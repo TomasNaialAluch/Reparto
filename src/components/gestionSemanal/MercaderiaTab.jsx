@@ -23,6 +23,8 @@ export default function MercaderiaTab({
   const [showDeleteCorteModal, setShowDeleteCorteModal] = useState(false);
   const [corteToDelete, setCorteToDelete] = useState(null);
   const [showWarningPrecios, setShowWarningPrecios] = useState(false);
+  const [showWarningDuplicado, setShowWarningDuplicado] = useState(false);
+  const [ultimosPrecios, setUltimosPrecios] = useState({});
   const [preciosHighlight, setPreciosHighlight] = useState(new Set());
 
   const [proveedores, setProveedores] = useState([]);
@@ -55,6 +57,9 @@ export default function MercaderiaTab({
         } else {
           setProveedores(PROVEEDORES);
           await guardarConfiguracionesUsuario({ proveedores: PROVEEDORES });
+        }
+        if (config?.ultimosPrecios && typeof config.ultimosPrecios === 'object') {
+          setUltimosPrecios(config.ultimosPrecios);
         }
         if (Array.isArray(config?.ultimosProveedoresUsados)) {
           setUltimosProveedoresUsados(config.ultimosProveedoresUsados);
@@ -108,6 +113,39 @@ export default function MercaderiaTab({
     });
     return [...todos].sort((a, b) => (conteo[b] ?? 0) - (conteo[a] ?? 0));
   }, [formMercaderia.proveedor, formMercaderia.cortes, semanaActiva?.mercaderia]);
+
+  // Último precio: primero en la semana actual (entrada más reciente), si no en lo guardado de semanas anteriores
+  const buscarUltimoPrecio = (proveedor, corte) => {
+    const entradas = semanaActiva?.mercaderia || [];
+    for (let i = entradas.length - 1; i >= 0; i--) {
+      const e = entradas[i];
+      if ((e.proveedor || '').trim() !== proveedor) continue;
+      const c = (e.cortes || []).find((x) => x.corte === corte && x.precioKg > 0);
+      if (c) return c.precioKg;
+    }
+    return ultimosPrecios?.[proveedor]?.[corte] ?? null;
+  };
+
+  // Al elegir proveedor, prellenar el precio de los cortes que no tengan uno escrito
+  useEffect(() => {
+    const proveedor = formMercaderia.proveedor?.trim();
+    if (!proveedor) return;
+    setFormMercaderia((prev) => {
+      if ((prev.proveedor || '').trim() !== proveedor) return prev;
+      const cortes = { ...prev.cortes };
+      let cambio = false;
+      [...CORTES_CARNE, ...Object.keys(prev.cortes)].forEach((corte) => {
+        if (cortes[corte]?.precioKg) return;
+        const precio = buscarUltimoPrecio(proveedor, corte);
+        if (precio) {
+          cortes[corte] = { ...cortes[corte], kg: cortes[corte]?.kg || '', precioKg: String(precio) };
+          cambio = true;
+        }
+      });
+      return cambio ? { ...prev, cortes } : prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formMercaderia.proveedor, ultimosPrecios]);
 
   const toggleExpandedMercaderia = (index) => {
     if (editingMercaderia !== null) {
@@ -251,7 +289,22 @@ export default function MercaderiaTab({
     });
   };
 
-  const handleAgregarMercaderia = async (forzarSinPrecios = false) => {
+  const esEntradaDuplicada = (dia, proveedor, cortes) => {
+    const firma = (lista) =>
+      lista
+        .map((c) => `${String(c.corte).trim().toLowerCase()}|${Number(c.kg) || 0}|${Number(c.precioKg) || 0}`)
+        .sort()
+        .join(';');
+    const nueva = firma(cortes);
+    return (semanaActiva?.mercaderia || []).some(
+      (e) =>
+        e.dia === dia &&
+        (e.proveedor || '').trim().toLowerCase() === proveedor.toLowerCase() &&
+        firma(e.cortes || []) === nueva
+    );
+  };
+
+  const handleAgregarMercaderia = async (forzarSinPrecios = false, forzarDuplicado = false) => {
     try {
       const cortesConDatos = Object.entries(formMercaderia.cortes)
         .filter(([_, datos]) => datos?.kg && parseFloat(datos.kg) > 0)
@@ -269,6 +322,11 @@ export default function MercaderiaTab({
       const proveedor = (formMercaderia.proveedor || '').trim();
       if (!proveedor) {
         addNotification('Debe elegir un proveedor', 'warning');
+        return;
+      }
+
+      if (forzarDuplicado !== true && esEntradaDuplicada(formMercaderia.dia, proveedor, cortesConDatos)) {
+        setShowWarningDuplicado(true);
         return;
       }
 
@@ -292,6 +350,16 @@ export default function MercaderiaTab({
         await guardarConfiguracionesUsuario({ ultimosProveedoresUsados: nuevosUltimos });
       } catch (e) {
         console.error('Error guardando últimos proveedores:', e);
+      }
+
+      const preciosProveedor = { ...(ultimosPrecios[proveedor] || {}) };
+      cortesConDatos.forEach((c) => { if (c.precioKg > 0) preciosProveedor[c.corte] = c.precioKg; });
+      const nuevosPrecios = { ...ultimosPrecios, [proveedor]: preciosProveedor };
+      setUltimosPrecios(nuevosPrecios);
+      try {
+        await guardarConfiguracionesUsuario({ ultimosPrecios: nuevosPrecios });
+      } catch (e) {
+        console.error('Error guardando últimos precios:', e);
       }
 
       setFormMercaderia({
@@ -1068,6 +1136,20 @@ export default function MercaderiaTab({
         message="Hay cortes sin precio por kg. Registrar los precios es clave para calcular tus costos. ¿Querés ingresar igual sin los precios?"
         confirmText="Ingresar sin precios"
         cancelText="Volver a completar"
+        confirmButtonClass="btn-warning"
+      />
+
+      <ConfirmModal
+        isOpen={showWarningDuplicado}
+        onClose={() => setShowWarningDuplicado(false)}
+        onConfirm={() => {
+          setShowWarningDuplicado(false);
+          handleAgregarMercaderia(false, true);
+        }}
+        title="⚠️ Entrada repetida"
+        message="Ya cargaste una entrada igual (mismo día, proveedor, cortes, kilos y precios). ¿Querés cargarla de nuevo igual?"
+        confirmText="Cargar igual"
+        cancelText="Cancelar"
         confirmButtonClass="btn-warning"
       />
 
