@@ -11,6 +11,7 @@ import { FloatingNavbar } from './components/floatingNavbar';
 
 // Pages
 import Home from './pages/Home';
+import HomeSwitch from './pages/HomeSwitch';
 import HomeAI from './pages/HomeAI';
 import MiReparto from './pages/MiReparto';
 import SaldoClientes from './pages/SaldoClientes';
@@ -88,7 +89,8 @@ const AppContent = () => {
       <Router>
         <div className="App">
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<HomeSwitch />} />
+            <Route path="/home-clasico" element={<Home />} />
             <Route path="/home-ai" element={<HomeAI />} />
             <Route path="/hoy" element={
               <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
