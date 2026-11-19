@@ -1,20 +1,18 @@
 import React from 'react';
 
-const FooterAI = () => {
+// Pie de Home AI: hoy hace de barra de tareas del escritorio (recibe los botones como children)
+const FooterAI = ({ children }) => {
   return (
-    <footer 
-      className="py-2" 
-      style={{ 
-        backgroundColor: '#A9D6E5', 
+    <footer
+      style={{
+        backgroundColor: '#A9D6E5',
         minHeight: '40px',
         position: 'relative',
-        zIndex: 1000 // Alto z-index para que los dropdowns aparezcan por encima del contenido
+        zIndex: 1000,
+        flexShrink: 0,
       }}
     >
-      <div className="container-fluid">
-        {/* Contenido vacío - se agregará después */}
-        {/* Los dropdowns aquí tendrán z-index alto para aparecer por encima del ContentAreaAI */}
-      </div>
+      {children}
     </footer>
   );
 };

@@ -13,7 +13,7 @@ import './FloatingNavbar.css';
 const TOP_LEVEL_ITEMS = NAV_ITEMS.filter((item) => !!item.path && !item.soloInicio);
 
 // Home ya muestra las secciones como tarjetas — la barra ahí es redundante.
-const HIDDEN_ON = ['/'];
+const HIDDEN_ON = ['/', '/home-ai'];
 
 const FloatingNavbar = () => {
   const { pathname, isItemActive, isContextualItemActive } = useActiveRoute();
