@@ -7,7 +7,6 @@ import {
   COLS,
   ROWS,
   COLOR_PISO,
-  COLOR_PISO_OSCURO,
   celdaAMundo,
   claveCelda,
   mundoACelda,
@@ -36,26 +35,16 @@ function crearTexturaBaldosa() {
   return tex;
 }
 
+// Paleta de pista de baile de los 80: magenta, cian, amarillo, violeta, naranja.
+const PALETA_80 = ['#ff2bd6', '#19f0ff', '#ffe14a', '#9b4dff', '#ff7a3d'].map((h) => new THREE.Color(h));
+const mezcla = (t) => t * t * (3 - 2 * t);
+
 function Piso({ estado }) {
   const ref = useRef();
-  const huecoRef = useRef();
   const textura = useMemo(crearTexturaBaldosa, []);
-  const texturaHueco = useMemo(() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
-    grad.addColorStop(0.55, 'rgba(255,255,255,0.45)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(c);
-  }, []);
   const tmp = useMemo(() => new THREE.Object3D(), []);
   const col = useMemo(() => new THREE.Color(), []);
-  const azul = useMemo(() => new THREE.Color(COLOR_PISO), []);
-  const oscuro = useMemo(() => new THREE.Color(COLOR_PISO_OSCURO), []);
+  const col2 = useMemo(() => new THREE.Color(), []);
   const baldosas = useMemo(() => {
     const arr = [];
     for (let c = 0; c < COLS; c++) {
@@ -72,62 +61,41 @@ function Piso({ estado }) {
     if (!mesh) return;
     const t = clock.elapsedTime;
     const e = estado.current;
-    const abierta = suavizar(e.open);
+    const n = PALETA_80.length;
 
     baldosas.forEach((b, i) => {
-      const ola = 0.5 + 0.5 * Math.sin(t * 0.9 - (b.c * 0.5 + b.r * 0.35));
       const grupo = e.celdas.get(b.clave);
       const halo = e.halo.get(b.clave);
+      // Ola diagonal: el color de cada baldosa avanza por la paleta con un desfase según su posición.
+      const fase = t * 0.9 - (b.c * 0.42 + b.r * 0.34);
+      const ola = 0.5 + 0.5 * Math.sin(fase * 2.1);
 
       if (grupo) {
         col.copy(grupo.color).multiplyScalar(0.8 + 0.35 * ola);
-      } else if (b.encendida) {
-        col.copy(azul).multiplyScalar(0.5 + 0.7 * ola);
       } else {
-        col.copy(oscuro).multiplyScalar(0.8 + 0.4 * ola);
+        const p = ((fase % n) + n) % n;
+        const i0 = Math.floor(p);
+        // Cambio de color rápido (como las luces de una pista), no un degradé lento.
+        const f = mezcla(Math.min(1, Math.max(0, (p - i0 - 0.55) / 0.45)));
+        col.copy(PALETA_80[i0 % n]);
+        col2.copy(PALETA_80[(i0 + 1) % n]);
+        col.lerp(col2, f);
+        col.multiplyScalar(b.encendida ? 0.85 + 0.55 * ola : 0.22 + 0.22 * ola);
       }
       if (!grupo && halo) {
         col.lerp(halo.color, halo.peso * 0.55);
         col.multiplyScalar(1 + halo.peso * 0.5 * (0.5 + ola));
       }
 
-      // Efecto "el tablero se parte": las baldosas cercanas se abren hacia afuera
-      let x = b.x;
-      let z = b.z;
-      let y = 0;
-      let escala = 0.94;
-      let giro = 0;
-      if (abierta > 0.001) {
-        const dx = b.x - e.cx;
-        const dz = b.z - e.cz;
-        const d = Math.hypot(dx, dz) || 0.0001;
-        const k = Math.max(0, 1 - d / 5) * abierta;
-        const empuje = k * k * 2.2 + (d < 1.7 ? abierta * (1.7 - d) * 0.6 : 0);
-        x += (dx / d) * empuje;
-        z += (dz / d) * empuje;
-        y = -k * 0.35;
-        giro = k * (b.c % 2 ? 0.35 : -0.35);
-        if (d < 1.5) escala *= 1 - abierta * 0.75;
-        col.multiplyScalar(1 - k * 0.6);
-      }
-      tmp.position.set(x, y, z);
-      tmp.rotation.set(-Math.PI / 2, 0, giro);
-      tmp.scale.set(escala, escala, 1);
+      tmp.position.set(b.x, 0, b.z);
+      tmp.rotation.set(-Math.PI / 2, 0, 0);
+      tmp.scale.set(0.94, 0.94, 1);
       tmp.updateMatrix();
       mesh.setMatrixAt(i, tmp.matrix);
       mesh.setColorAt(i, col);
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-
-    const hueco = huecoRef.current;
-    if (hueco) {
-      hueco.position.set(e.cx, -0.45, e.cz);
-      hueco.scale.setScalar(Math.max(0.0001, abierta * 2.6));
-      hueco.material.color.copy(e.colorAbierta).multiplyScalar(0.95 + 0.25 * Math.sin(t * 2));
-      hueco.material.opacity = abierta;
-      hueco.visible = abierta > 0.01;
-    }
   });
 
   return (
@@ -140,10 +108,6 @@ function Piso({ estado }) {
         <planeGeometry args={[60, 60]} />
         <meshBasicMaterial color="#02060c" />
       </mesh>
-      <mesh ref={huecoRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
-        <circleGeometry args={[1, 48]} />
-        <meshBasicMaterial map={texturaHueco} transparent depthWrite={false} toneMapped={false} />
-      </mesh>
     </group>
   );
 }
@@ -151,16 +115,17 @@ function Piso({ estado }) {
 /* ───────────── Cámara: paralaje suave y zoom al abrir una ficha ───────────── */
 
 function Rig({ estado, abierta }) {
-  const { camera, pointer } = useThree();
+  const { camera } = useThree();
   const mira = useMemo(() => new THREE.Vector3(), []);
   const pos = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, dt) => {
     const e = estado.current;
     e.open = THREE.MathUtils.damp(e.open, abierta ? 1 : 0, 3.2, Math.min(dt, 0.05));
     const o = suavizar(e.open);
-    const baseX = pointer.x * 0.7;
-    const baseY = 10.5;
-    const baseZ = 9.8 - pointer.y * 0.5;
+    // Cámara fija (sin seguir el mouse), vista más cenital.
+    const baseX = 0;
+    const baseY = 14.5;
+    const baseZ = 4.5;
     pos.set(
       THREE.MathUtils.lerp(baseX, e.cx, o),
       THREE.MathUtils.lerp(baseY, 6.6, o),
@@ -583,8 +548,11 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
         const pts = g.miembros.map((k) => positions[k]).filter(Boolean);
         const c = pts.reduce((a, p) => a + p.c, 0) / pts.length;
         const r = pts.reduce((a, p) => a + p.r, 0) / pts.length;
-        const [x, z] = celdaAMundo(c, r);
-        return <TituloGrupo key={g.id} grupo={g} posicion={[x, 1.1, z]} onTitulo={setTitulo} />;
+        // El título va centrado sobre el grupo pero por encima de su fila superior,
+        // para que no tape las fichas.
+        const [x] = celdaAMundo(c, r);
+        const [, zTope] = celdaAMundo(c, Math.min(...pts.map((p) => p.r)));
+        return <TituloGrupo key={g.id} grupo={g} posicion={[x, 0.3, zTope - 1.0]} onTitulo={setTitulo} />;
       })}
 
       <EffectComposer multisampling={0}>
@@ -597,7 +565,7 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
 export default function TableroScene(props) {
   return (
     <Canvas
-      camera={{ position: [0, 10.5, 9.8], fov: 38, near: 0.1, far: 100 }}
+      camera={{ position: [0, 14.5, 4.5], fov: 38, near: 0.1, far: 100 }}
       dpr={[1, 2]}
       gl={{ antialias: true }}
     >

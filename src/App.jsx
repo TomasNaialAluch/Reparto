@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 // Components
@@ -204,11 +204,18 @@ const AppContent = () => {
             } />
         </Routes>
         <FloatingNavbar />
-        <FabGeneral />
+        <FabSalvoInicio />
         </div>
       </Router>
     </PagosProveedoresProvider>
   );
+};
+
+// El FAB (pelota + arco) no se muestra en el inicio.
+const FabSalvoInicio = () => {
+  const { pathname } = useLocation();
+  if (pathname === '/') return null;
+  return <FabGeneral />;
 };
 
 // Componente principal que envuelve todo con el provider
