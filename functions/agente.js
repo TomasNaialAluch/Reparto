@@ -1,4 +1,3 @@
-'use strict';
 // Núcleo del asistente de IA de Mi Reparto.
 // No depende de Firebase ni de Gemini directamente: recibe `db` (Firestore admin) y
 // `crearModelo` (fábrica del modelo), así se puede probar con falsos.
@@ -421,7 +420,7 @@ async function resolverAccion({ db, uid, accionId, aceptar, FieldValue }) {
   return { ok: true, estado: 'ejecutada', docId };
 }
 
-module.exports = {
+export {
   LEIBLES,
   ESCRIBIBLES,
   RUTAS,

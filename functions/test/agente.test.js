@@ -1,7 +1,6 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { ejecutarAgente, resolverAccion } = require('../agente');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DECLARACIONES, ejecutarAgente, resolverAccion } from '../agente.js';
 
 // ── Firestore falso en memoria (solo lo que usa el agente) ──
 function crearDb(datos) {
@@ -243,7 +242,6 @@ test('proponer_cambio acepta datos_json (formato real de Gemini) y rechaza JSON 
 });
 
 test('ningún esquema de herramienta tiene OBJECT sin propiedades (Gemini lo rechaza)', () => {
-  const { DECLARACIONES } = require('../agente');
   const revisar = (nodo, ruta) => {
     if (!nodo || typeof nodo !== 'object') return;
     if (nodo.type === 'OBJECT') assert.ok(nodo.properties && Object.keys(nodo.properties).length, `OBJECT vacío en ${ruta}`);

@@ -1,5 +1,7 @@
 # Funciones de Firebase: asistente de IA
 
+En esta carpeta también vive el bot de Pedidos (`chatWeb`, ver `README-PEDIDOS-BACKEND.md`).
+
 El chat de Home AI (`Chat IA`) habla con dos funciones callable:
 
 | Función | Qué hace |
@@ -40,6 +42,6 @@ Las pruebas usan una base y un modelo falsos: no gastan la API ni tocan datos re
 ## Notas
 
 - Modelo: `gemini-2.5-flash` (constante `MODELO` en `index.js`).
-- Región: `us-central1` (la que usa por defecto el cliente).
+- Región: `us-central1` (la que usa por defecto el cliente). El bot de Pedidos usa `southamerica-east1`.
 - Las consultas de la IA envían a Gemini los datos que lee (clientes, saldos, etc.) para poder responder.
 - Las reglas de Firestore actuales permiten leer y escribir a cualquier usuario con sesión; eso incluye `asistente_acciones`. Un usuario con acceso a la consola del navegador podría alterar esa colección, aunque las funciones validan dueño, estado y colección antes de aplicar nada.
