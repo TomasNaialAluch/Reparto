@@ -15,7 +15,12 @@ const fechaCorta = (f) => {
   return m && d ? `${Number(d)}/${Number(m)}` : '';
 };
 
-const FilaPrecio = ({ corte, guardado, onGuardar }) => {
+const BOTON_CHICO = {
+  border: '1px solid #d3d9de', borderRadius: 8, background: 'transparent', color: COLORES.muted,
+  padding: '5px 10px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
+};
+
+const FilaPrecio = ({ corte, guardado, onGuardar, onOcultar }) => {
   const [texto, setTexto] = useState(guardado?.precioKg ? String(guardado.precioKg) : '');
   const [error, setError] = useState('');
   const [estado, setEstado] = useState(''); // '' | 'guardando' | 'guardado'
@@ -47,6 +52,16 @@ const FilaPrecio = ({ corte, guardado, onGuardar }) => {
   };
 
   const sinPrecio = !guardado?.precioKg;
+
+  const quitar = async () => {
+    setError('');
+    try {
+      await onOcultar(corte.id, corte.nombre, true);
+    } catch (e) {
+      console.error(e);
+      setError('No se pudo quitar. Probá de nuevo.');
+    }
+  };
 
   return (
     <div style={card(sinPrecio ? '#d3d9de' : disponible ? '#28a745' : '#adb5bd')}>
@@ -84,22 +99,23 @@ const FilaPrecio = ({ corte, guardado, onGuardar }) => {
           {estado === 'guardando' && <span style={{ fontSize: '0.72rem', color: COLORES.muted }}>Guardando</span>}
           {estado === 'guardado' && <Pill fondo="rgba(40,167,69,0.1)" color="#1a5c2a">Listo</Pill>}
         </div>
+        <button type="button" onClick={quitar} aria-label={`Quitar ${corte.nombre} de la lista`} style={BOTON_CHICO}>Quitar</button>
       </div>
       {error && <div style={{ color: '#8b1c26', fontSize: '0.74rem', marginTop: 6 }}>{error}</div>}
     </div>
   );
 };
 
-const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar }) => {
+const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar, onOcultar }) => {
   const [buscar, setBuscar] = useState('');
+  const [verQuitados, setVerQuitados] = useState(false);
   const porCorte = useMemo(() => Object.fromEntries(precios.map((p) => [p.id, p])), [precios]);
 
-  const visibles = useMemo(() => {
-    const q = normalizarNombre(buscar);
-    return q ? cortes.filter((c) => normalizarNombre(c.nombre).includes(q)) : cortes;
-  }, [cortes, buscar]);
-
-  const conPrecio = precios.filter((p) => p.precioKg > 0).length;
+  const enLista = cortes.filter((c) => !porCorte[c.id]?.oculto);
+  const quitados = cortes.filter((c) => porCorte[c.id]?.oculto);
+  const q = normalizarNombre(buscar);
+  const visibles = q ? enLista.filter((c) => normalizarNombre(c.nombre).includes(q)) : enLista;
+  const conPrecio = enLista.filter((c) => porCorte[c.id]?.precioKg > 0).length;
 
   if (!cargandoCortes && cortes.length === 0) {
     return (
@@ -125,15 +141,27 @@ const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar 
               style={{ ...INPUT, paddingLeft: 30 }}
             />
           </div>
-          <Pill fondo="rgba(106,136,153,0.12)" color={COLORES.aceroOscuro}>{conPrecio} de {cortes.length} con precio</Pill>
+          <Pill fondo="rgba(106,136,153,0.12)" color={COLORES.aceroOscuro}>{conPrecio} de {enLista.length} con precio</Pill>
         </div>
 
         {visibles.map((c) => (
-          <FilaPrecio key={c.id} corte={c} guardado={porCorte[c.id]} onGuardar={onGuardar} />
+          <FilaPrecio key={c.id} corte={c} guardado={porCorte[c.id]} onGuardar={onGuardar} onOcultar={onOcultar} />
         ))}
         {visibles.length === 0 && !cargandoCortes && (
           <VacioEstado titulo="Ningún corte coincide" detalle="Probá con otra palabra." />
         )}
+
+        {quitados.length > 0 && (
+          <button type="button" onClick={() => setVerQuitados((v) => !v)} style={{ ...BOTON_CHICO, alignSelf: 'flex-start' }}>
+            {verQuitados ? 'Ocultar los quitados' : `Ver quitados (${quitados.length})`}
+          </button>
+        )}
+        {verQuitados && quitados.map((c) => (
+          <div key={c.id} style={{ ...card('#adb5bd'), display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ flex: 1, color: COLORES.muted, fontSize: '0.88rem' }}>{c.nombre}</span>
+            <button type="button" onClick={() => onOcultar(c.id, c.nombre, false)} style={BOTON_CHICO}>Volver a la lista</button>
+          </div>
+        ))}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignSelf: 'start' }}>

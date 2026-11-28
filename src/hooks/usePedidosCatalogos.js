@@ -66,10 +66,19 @@ export const usePedidosPrecios = () => {
     [guardar]
   );
 
+  /**
+   * Saca un corte de la lista de precios (o lo vuelve a poner). El corte no se borra de ningún lado:
+   * solo queda marcado acá, y apagado para que el bot no mande su precio.
+   */
+  const ocultarCorte = useCallback(
+    (corteId, corte, oculto) => guardar({ corte, oculto, disponible: !oculto }, corteId),
+    [guardar]
+  );
+
   /** Fecha de la última actualización (la más reciente de la lista), para mostrarla al cliente. */
   const actualizado = items.reduce((max, p) => (p.actualizado > max ? p.actualizado : max), '');
 
-  return { precios: items, actualizado, loading, error, guardarPrecio, quitarPrecio: quitar };
+  return { precios: items, actualizado, loading, error, guardarPrecio, ocultarCorte, quitarPrecio: quitar };
 };
 
 /** { titulo, descripcion, desde, hasta, activa } — `desde`/`hasta` en YYYY-MM-DD, ambos opcionales. */

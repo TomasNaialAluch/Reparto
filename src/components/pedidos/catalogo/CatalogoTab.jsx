@@ -38,6 +38,7 @@ const CatalogoTab = () => {
           precios={precios.precios}
           actualizado={precios.actualizado}
           onGuardar={precios.guardarPrecio}
+          onOcultar={precios.ocultarCorte}
         />
       )}
 
