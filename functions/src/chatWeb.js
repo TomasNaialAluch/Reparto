@@ -157,7 +157,7 @@ export const chatWeb = onRequest(
         updatedAt: FieldValue.serverTimestamp(),
       });
 
-      res.status(200).json({ respuestas, estado: salida.estado });
+      res.status(200).json({ respuestas, estado: salida.estado, ...(salida.lista ? { lista: salida.lista } : {}) });
     } catch (error) {
       // Nunca se devuelve el detalle del error al visitante.
       logger.error('chatWeb falló', { mensaje: error?.message });

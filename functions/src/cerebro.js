@@ -6,6 +6,7 @@ import {
   opcionDeMenu, promocionesVigentes, textoEstadoPedido, textoHorarios, textoMenu, textoPrecios, textoPromociones,
 } from './compartido/pedidosBot.js';
 import { DIAS, diaSemana, enviosDe, proximosEnvios, sumarDias } from './compartido/whatsapp.js';
+import { listaDePrecios, textoPorGrupos } from './listaPrecios.js';
 import { menosDeUnaPieza, pesoEstimado } from './pesos.js';
 
 export const ZONA = 'America/Argentina/Buenos_Aires';
@@ -31,6 +32,7 @@ export const TEXTOS = {
   baja: 'Listo, no te mandamos más mensajes automáticos. Si querés volver a recibirlos, escribinos.',
   sinIdentificar: 'Para consultar un pedido necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 6 y una persona te ayuda.',
   menuAbajo: 'Si querés ver las opciones, escribí "menú".',
+  contame: 'Contame en qué te puedo ayudar y trato de resolverlo ahora. Si preferís hablar con una persona, escribí "persona".',
 };
 
 // ── Hora y fecha de Argentina ───────────────────────────────────────────────────────────
@@ -97,6 +99,11 @@ const ENVIO = /^(2|envio|con envio|por envio|enviar|enviamelo|envienmelo|mandame
 
 // El cliente deja claro que compra por menor.
 const POR_MENOR = /\b(por menor|minorista|para mi casa|para consumo (propio|personal)|soy (un )?particular|medio kilo|medio kg|cuarto kilo|cuarto de kilo|\d+ ?(g|gr|grs|gramos) de)\b/;
+
+// Insiste en hablar con alguien.
+const PIDE_PERSONA = /^(6|persona|una persona|con una persona|humano|quiero (hablar con )?(una persona|alguien)|hablar con (una persona|alguien))$/;
+// Cuántas veces puede repreguntar la IA antes de pasar a una persona.
+const MAX_REPREGUNTAS = 2;
 
 const NOMBRE_UNIDAD = { caja: ['caja', 'cajas'], cajon: ['cajón', 'cajones'], gancho: ['gancho', 'ganchos'] };
 
@@ -206,36 +213,115 @@ const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
       return respuesta([TEXTOS.pedirPedido], 'pedido');
     case 'horarios':
       return respuesta([textoHorarios(deps.config || {})], 'menu');
-    case 'precios':
-      return respuesta([textoPrecios(deps.precios || [], deps.actualizado || '')], 'menu');
+    case 'precios': {
+      const lista = listaDePrecios(deps.precios || [], deps.cortes || []);
+      if (lista.length === 0) return respuesta([textoPrecios([])], 'menu');
+      // `lista` la usa el chat de la página para mostrarla con buscador y filtros.
+      return respuesta([textoPorGrupos(lista, deps.actualizado)], 'menu', {
+        lista: { actualizado: deps.actualizado || '', items: lista },
+      });
+    }
     case 'promociones':
       return respuesta([textoPromociones(promocionesVigentes(deps.promociones || [], reloj.fecha))], 'menu');
     case 'estado':
       if (!entrada.identificado) return respuesta([TEXTOS.sinIdentificar], 'menu');
       return respuesta([textoEstadoPedido(deps.ultimoPedido || null)], 'menu');
     case 'humano':
-      return respuesta([TEXTOS.humano], 'humano', { accion: { tipo: 'humano', motivo: 'pidio' } });
+      return typeof deps.llm === 'function' ? respuesta([TEXTOS.contame], 'filtro') : pasarAPersona();
     default:
       return mostrarMenu();
   }
 };
 
-/** Texto suelto: contesta la IA solo con las preguntas frecuentes; si no sabe, pasa a una persona. */
-const textoLibre = async (texto, deps) => {
+const pasarAPersona = (texto) => respuesta(
+  [TEXTOS.humano], 'humano', { accion: { tipo: 'humano', motivo: 'pidio', ...(texto ? { texto } : {}) } }
+);
+
+/** Lo que la IA puede usar para contestar: los datos cargados y las reglas de venta. Nada más. */
+const datosDelNegocio = (deps, reloj) => [
+  textoHorarios(deps.config || {}),
+  textoPrecios(deps.precios || [], deps.actualizado || ''),
+  textoPromociones(promocionesVigentes(deps.promociones || [], reloj.fecha)),
+  `Cortes que se reconocen en un pedido: ${(deps.cortes || []).map((c) => c.nombre).join(', ') || 'sin cargar'}.`,
+  `Retiro en el local: el mínimo es una pieza entera.`,
+  `Envíos por mayor: desde ${MINIMO_MAYORISTA_KG} kg; los coordina una persona.`,
+  `Compras por menor con envío: se hacen en ${PEDIDOS_MINORISTAS}`,
+].join('\n\n');
+
+/** { respondible, respuesta, pedido } o null si no hay IA o falló: ante la duda no se inventa nada. */
+const consultarIa = async (texto, deps, reloj) => {
+  if (typeof deps.llm !== 'function') return null;
   const faq = (deps.faq || []).filter((f) => f.activa !== false && f.respuesta);
-  if (faq.length === 0 || typeof deps.llm !== 'function') {
-    return respuesta([TEXTOS.sinDato], 'humano', { accion: { tipo: 'humano', motivo: 'sinRespuesta', texto } });
-  }
-  let salida = null;
   try {
-    salida = await deps.llm({ texto, faq });
+    const salida = await deps.llm({ texto, faq, datos: datosDelNegocio(deps, reloj) });
+    const contesta = salida?.respondible === true && typeof salida.respuesta === 'string' && !!salida.respuesta.trim();
+    return salida ? { respondible: contesta, respuesta: contesta ? salida.respuesta.trim() : '', pedido: salida.pedido || '' } : null;
   } catch {
-    salida = null; // si la IA falla, no se inventa nada: pasa a una persona
+    return null;
   }
-  if (salida?.respondible === true && typeof salida.respuesta === 'string' && salida.respuesta.trim()) {
-    return respuesta([salida.respuesta.trim(), TEXTOS.menuAbajo], 'menu', { accion: { tipo: 'ia', texto } });
+};
+
+const numerosDe = (texto) => String(texto).match(/\d+/g) || [];
+
+/**
+ * El pedido que la IA entendió, solo si se lee sin dudas y no trae ninguna cantidad que el cliente no
+ * haya escrito. Igual lo tiene que confirmar el cliente.
+ */
+const pedidoDeLaIa = (ia, texto, deps) => {
+  if (!ia?.pedido) return null;
+  const escritos = new Set(numerosDe(texto));
+  if (!numerosDe(ia.pedido).every((n) => escritos.has(n))) return null;
+  const leido = interpretarRespuesta(ia.pedido, deps.cortes || []);
+  const seguro = leido.tipo === 'pedido' && leido.renglones.length > 0
+    && leido.renglones.every((r) => r.seguridad === 'segura');
+  return seguro ? leido : null;
+};
+
+/** La IA repregunta; null si ya repreguntó demasiadas veces. */
+const seguirConversando = (texto, entrada, estado) => {
+  const intentos = (entrada.pendiente?.intentos || 0) + 1;
+  return intentos > MAX_REPREGUNTAS ? null : respuesta([texto], estado, { pendiente: { intentos } });
+};
+
+/** Un pedido con dudas: antes de pasarlo a una persona, la IA intenta aclararlo. */
+const resolverPedido = async (interpretado, texto, deps, reloj, entrada) => {
+  const seguro = interpretado.renglones.length > 0 && interpretado.renglones.every((r) => r.seguridad === 'segura');
+  if (seguro) return procesarPedido(interpretado, deps, reloj);
+  const ia = await consultarIa(texto, deps, reloj);
+  const delaIa = pedidoDeLaIa(ia, texto, deps);
+  if (delaIa) return procesarPedido(delaIa, deps, reloj);
+  return (ia?.respondible && seguirConversando(ia.respuesta, entrada, 'pedido')) || procesarPedido(interpretado, deps, reloj);
+};
+
+const sinTildes = (t) => normal(t).replace(/ de cerdo\b/g, '').trim();
+const PREGUNTA_PRECIO = /^(?:precio|cuanto (?:sale|esta|cuesta))(?: del| de la| de| el| la)? (.+)$/;
+
+/** "precio de bondiola": contesta los precios cargados de ese corte, o null si no hay ninguno que coincida. */
+const precioDeCorte = (t, deps) => {
+  const pedido = PREGUNTA_PRECIO.exec(sinTildes(t))?.[1];
+  if (!pedido) return null;
+  const buscados = pedido.split('/').map((b) => b.trim()).filter(Boolean);
+  const hallados = (deps.precios || []).filter((p) => {
+    if (p.disponible === false || !(Number(p.precioKg) > 0) || !p.corte) return false;
+    const corte = sinTildes(p.corte);
+    return buscados.some((b) => corte === b || corte.startsWith(`${b} `) || b.startsWith(`${corte} `));
+  });
+  if (hallados.length === 0) return null;
+  return respuesta(
+    [`${textoPrecios(hallados, deps.actualizado || '')}\n\nSi querés pedir, escribime la cantidad y el corte.`],
+    'pedido'
+  );
+};
+
+/** Texto suelto: lo intenta resolver la IA; si no puede, pasa a una persona. */
+const textoLibre = async (texto, deps, reloj, entrada, motivo = 'sinRespuesta') => {
+  const ia = await consultarIa(texto, deps, reloj);
+  const delaIa = pedidoDeLaIa(ia, texto, deps);
+  if (delaIa) return procesarPedido(delaIa, deps, reloj);
+  if (ia?.respondible) {
+    return respuesta([ia.respuesta, TEXTOS.menuAbajo], 'menu', { accion: { tipo: 'ia', texto } });
   }
-  return respuesta([TEXTOS.sinDato], 'humano', { accion: { tipo: 'humano', motivo: 'sinRespuesta', texto } });
+  return respuesta([motivo === 'pidio' ? TEXTOS.humano : TEXTOS.sinDato], 'humano', { accion: { tipo: 'humano', motivo, texto } });
 };
 
 // ── Entrada principal ───────────────────────────────────────────────────────────────────
@@ -271,6 +357,19 @@ export const responder = async (entrada, deps = {}) => {
   }
 
   if (POR_MENOR.test(t)) return mandarAMinorista();
+
+  if (['menu', 'pedido', 'filtro'].includes(estado)) {
+    const precio = precioDeCorte(texto, deps);
+    if (precio) return precio;
+  }
+
+  if (estado === 'filtro') {
+    if (menuPedido) return mostrarMenu();
+    if (PIDE_PERSONA.test(t)) return pasarAPersona();
+    const interpretado = interpretarRespuesta(texto, deps.cortes || []);
+    if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
+    return textoLibre(texto, deps, reloj, entrada, 'pidio');
+  }
 
   if (estado === 'entrega') {
     const p = entrada.pendiente;
@@ -321,7 +420,12 @@ export const responder = async (entrada, deps = {}) => {
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
     if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
     const interpretado = interpretarRespuesta(texto, deps.cortes || []);
-    if (interpretado.tipo === 'pedido') return procesarPedido(interpretado, deps, reloj);
+    if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
+    if (PIDE_PERSONA.test(t)) return pasarAPersona();
+    const ia = await consultarIa(texto, deps, reloj);
+    const delaIa = pedidoDeLaIa(ia, texto, deps);
+    if (delaIa) return procesarPedido(delaIa, deps, reloj);
+    if (ia?.respondible) return seguirConversando(ia.respuesta, entrada, 'pedido') || pasarAPersona(texto);
     return respuesta([TEXTOS.noEntendi], 'pedido');
   }
 
@@ -335,8 +439,9 @@ export const responder = async (entrada, deps = {}) => {
   const cambio = interpretarCambio(texto, deps.cortes || []);
   if (cambio?.renglon.corteId) return cambioAPersona(texto);
   const interpretado = interpretarRespuesta(texto, deps.cortes || []);
-  if (interpretado.tipo === 'pedido') return procesarPedido(interpretado, deps, reloj);
+  if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
+  if (PIDE_PERSONA.test(t)) return ejecutarOpcion('humano', deps, reloj, entrada);
   const opcion = t.split(' ').length <= MAX_PALABRAS_CLAVE ? opcionDeMenu(texto) : null;
   if (opcion) return ejecutarOpcion(opcion, deps, reloj, entrada);
-  return textoLibre(texto, deps);
+  return textoLibre(texto, deps, reloj, entrada);
 };
