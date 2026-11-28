@@ -91,7 +91,7 @@ Cargadas en Pedidos → Catálogo → Preguntas frecuentes el 18/11/2026:
 - **Hasta qué hora se toman pedidos:** para envíos, hasta las **5 a.m.** del día de reparto; para retiro, a cualquier hora dentro del horario del local.
 - **Horario del local:** lunes a sábado, 4 a 12 hs; domingo cerrado. Dirección: José E. Rodó 6341, CABA.
 - **Precios sin IVA**, se puede facturar; para cotizar, pedir cotización a una persona.
-- **Pedidos de particulares:** https://tomasnaialaluch.github.io/RositaLista/ . **Por mayor:** por WhatsApp.
+- **Pedidos de particulares:** https://rosita-lista.web.app/ . **Por mayor:** por WhatsApp.
 - Frase del dueño para los clientes nuevos: "Hacemos entregas. ¿Por dónde queda tu local y qué volumen de compra tenés?".
 
 ## 5. Estado y qué sigue (en este orden)

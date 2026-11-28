@@ -46,16 +46,16 @@ test('lo dudoso no se adivina', () => {
   }
 });
 
-test('un pedido con unidades no se compara con el mínimo de 30 kg', async () => {
+test('un pedido con unidades que pesa más de 30 kg entra como mayorista', async () => {
   const r = await hablar('8 carre\n8 bondiola\n4 kg churrasquito');
   assert.equal(r.estado, 'confirmando');
-  assert.equal(r.pendiente.kg, null);
+  assert.equal(r.pendiente.kg, 64);
   assert.deepEqual(r.pendiente.renglones, ['8 Carré', '8 Bondiola', '4 kg Churrasquito']);
 });
 
-test('con unidades y sin días asignados, elegir envío pasa a una persona', async () => {
+test('con unidades y sin días asignados, elegir envío con 30 kg o más pasa a una persona', async () => {
   const sin = { programacion: undefined };
-  const r = await hablar('2 carre', {}, sin);
+  const r = await hablar('8 carre', {}, sin);
   const envio = await hablar('2', { estado: r.estado, pendiente: r.pendiente }, sin);
   assert.equal(envio.accion.motivo, 'envio');
 });

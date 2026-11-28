@@ -6,13 +6,14 @@ import {
   opcionDeMenu, promocionesVigentes, textoEstadoPedido, textoHorarios, textoMenu, textoPrecios, textoPromociones,
 } from './compartido/pedidosBot.js';
 import { DIAS, diaSemana, enviosDe, proximosEnvios, sumarDias } from './compartido/whatsapp.js';
+import { menosDeUnaPieza, pesoEstimado } from './pesos.js';
 
 export const ZONA = 'America/Argentina/Buenos_Aires';
 const APERTURA = 4 * 60; // 4:00
 const CIERRE = 12 * 60; // 12:00
 const CORTE_ENVIO = 5 * 60; // el pedido para envío entra hasta las 5:00 del día de reparto
 const MINIMO_MAYORISTA_KG = 30; // venta por mayor: desde 30 kg y por pieza
-const PEDIDOS_MINORISTAS = 'https://tomasnaialaluch.github.io/RositaLista/';
+const PEDIDOS_MINORISTAS = 'https://rosita-lista.web.app/';
 
 export const TEXTOS = {
   audio: 'Por ahora no puedo escuchar audios ni ver imágenes. Escribime el pedido, o elegí la opción 6 para hablar con una persona.',
@@ -26,6 +27,7 @@ export const TEXTOS = {
   elegirEntrega: '¿Lo retirás o te lo enviamos?\n1. Lo retiro en el local\n2. Envío',
   repetirEntrega: 'Respondé 1 para retirarlo en el local o 2 para envío. Para hablar con una persona, 6.',
   envioPersona: 'Para el envío, una persona se va a poner en contacto con vos.',
+  minorista: 'Para compras por menor, hacé tu pedido acá: https://rosita-lista.web.app/',
   baja: 'Listo, no te mandamos más mensajes automáticos. Si querés volver a recibirlos, escribinos.',
   sinIdentificar: 'Para consultar un pedido necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 6 y una persona te ayuda.',
   menuAbajo: 'Si querés ver las opciones, escribí "menú".',
@@ -93,6 +95,9 @@ const SOLO_NUMERO = /^\s*(opcion\s*)?\d\s*[.)]?\s*$/i;
 const RETIRO = /^(1|retiro|lo retiro|retirar|lo voy a retirar|paso a buscar(lo)?|lo paso a buscar|lo busco|en el local)$/;
 const ENVIO = /^(2|envio|con envio|por envio|enviar|enviamelo|envienmelo|mandamelo|mandenmelo|a domicilio|que me lo manden)$/;
 
+// El cliente deja claro que compra por menor.
+const POR_MENOR = /\b(por menor|minorista|para mi casa|para consumo (propio|personal)|soy (un )?particular|medio kilo|medio kg|cuarto kilo|cuarto de kilo|\d+ ?(g|gr|grs|gramos) de)\b/;
+
 const NOMBRE_UNIDAD = { caja: ['caja', 'cajas'], cajon: ['cajón', 'cajones'], gancho: ['gancho', 'ganchos'] };
 
 /** "8 Carre", "5 kg Churrasquito", "2 cajas Bondiola (chicas)": igual para el cliente y para la página Hoy. */
@@ -101,12 +106,7 @@ const lineaPedido = (r) => {
   return `${fmtKg(r.cantidad)} ${unidad}${r.corte || r.texto}${r.detalle ? ` (${r.detalle})` : ''}`;
 };
 
-/** Kilos del pedido, o null si algo va por unidad, caja o gancho (no se sabe cuánto pesa). */
-const kilosDe = (items) => (items.every((r) => r.unidad === 'kg')
-  ? Math.round(items.reduce((suma, r) => suma + r.cantidad, 0) * 100) / 100
-  : null);
-
-/** El mínimo mayorista solo se puede controlar cuando todo el pedido está en kilos. */
+/** El mínimo mayorista de los envíos solo se controla si se puede calcular el peso de todo el pedido. */
 const noLlegaAlMinimo = (kg) => typeof kg === 'number' && kg < MINIMO_MAYORISTA_KG;
 
 const respuesta = (respuestas, estado, extra = {}) => ({ respuestas, estado, pendiente: null, accion: null, ...extra });
@@ -115,11 +115,18 @@ const respuesta = (respuestas, estado, extra = {}) => ({ respuestas, estado, pen
 
 const mostrarMenu = (aviso) => respuesta([...(aviso ? [aviso] : []), textoMenu()], 'menu');
 
-/** Menos del mínimo mayorista: lo atiende el área de venta minorista. */
-const pasarAMinorista = (renglones, kg) => respuesta(
-  [`La venta por mayor es desde ${MINIMO_MAYORISTA_KG} kg y por pieza, y tu pedido suma ${fmtKg(kg)} kg.\nTe comunicamos con el área de venta minorista. También podés hacer tu pedido acá: ${PEDIDOS_MINORISTAS}`],
-  'humano',
-  { accion: { tipo: 'humano', motivo: 'minorista', renglones } }
+/** Compra por menor: se la manda a la página minorista. No se anota nada en Hoy. */
+const mandarAMinorista = (texto = TEXTOS.minorista) => respuesta([texto], 'menu', { accion: { tipo: 'minorista' } });
+
+/** Menos del mínimo mayorista. */
+const pasarAMinorista = (kg) => mandarAMinorista(
+  `Los envíos por mayor son desde ${MINIMO_MAYORISTA_KG} kg, y tu pedido suma unos ${fmtKg(kg)} kg.\nPara envíos por menor, hacé tu pedido acá: ${PEDIDOS_MINORISTAS}`
+);
+
+/** Para retirar en el local el mínimo es una pieza entera. */
+const pedirPiezaEntera = (faltan) => respuesta(
+  [`Para retirar en el local el mínimo es una pieza entera:\n${faltan.map((f) => `${f.nombre}: unos ${fmtKg(f.kg)} kg`).join('\n')}\n\nEscribime de nuevo el pedido. Si querés menos con envío, hacelo acá: ${PEDIDOS_MINORISTAS}`],
+  'pedido'
 );
 
 const pasarEnvioAPersona = (renglones, aviso) => respuesta(
@@ -156,7 +163,7 @@ const procesarPedido = (interpretado, deps, reloj) => {
     return respuesta([TEXTOS.revisar], 'menu', { accion: { tipo: 'revisar', renglones } });
   }
   const lineas = renglones.map(lineaPedido).join('\n');
-  const kg = kilosDe(renglones);
+  const kg = pesoEstimado(renglones);
   // `items` queda guardado para poder aplicar cambios ("que sean 7 bondiolas") antes de confirmar.
   const items = renglones.map(({ texto, cantidad, unidad, detalle, corte, corteId }) => ({ texto, cantidad, unidad, detalle, corte, corteId }));
   const pendiente = { renglones: renglones.map(lineaPedido), lineas, kg, items };
@@ -165,7 +172,7 @@ const procesarPedido = (interpretado, deps, reloj) => {
     return respuesta([`Anoté:\n${lineas}\n\n${TEXTOS.elegirEntrega}`], 'entrega', { pendiente });
   }
 
-  if (noLlegaAlMinimo(kg)) return pasarAMinorista(pendiente.renglones, kg);
+  if (noLlegaAlMinimo(kg)) return pasarAMinorista(kg);
   const fecha = fechaDeEnvio(reloj, deps.programacion);
   if (!fecha) return pasarEnvioAPersona(pendiente.renglones);
   return pedirConfirmacion(pendiente, 'envio', fecha, reloj, 'Anoté:\n');
@@ -263,12 +270,17 @@ export const responder = async (entrada, deps = {}) => {
     return respuesta([], 'humano');
   }
 
+  if (POR_MENOR.test(t)) return mandarAMinorista();
+
   if (estado === 'entrega') {
     const p = entrada.pendiente;
     if (!p?.renglones?.length || menuPedido) return mostrarMenu();
-    if (RETIRO.test(t)) return pedirConfirmacion(p, 'retiro', fechaDelPedido(reloj), reloj);
+    if (RETIRO.test(t)) {
+      const faltan = menosDeUnaPieza(p.items || []);
+      return faltan.length ? pedirPiezaEntera(faltan) : pedirConfirmacion(p, 'retiro', fechaDelPedido(reloj), reloj);
+    }
     if (ENVIO.test(t)) {
-      return noLlegaAlMinimo(p.kg) ? pasarAMinorista(p.renglones, p.kg) : pasarEnvioAPersona(p.renglones);
+      return noLlegaAlMinimo(p.kg) ? pasarAMinorista(p.kg) : pasarEnvioAPersona(p.renglones);
     }
     if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');

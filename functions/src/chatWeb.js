@@ -1,6 +1,6 @@
 // Chat de la página del negocio: el mismo bot que va a atender WhatsApp, para usarlo con clientes
-// mientras Meta termina de verificar. Pide nombre y teléfono, anota en la página Hoy los pedidos y lo
-// que tenga que atender una persona, y tiene límites de uso porque cualquiera que abra la página
+// mientras Meta termina de verificar. Para consultar no pide nada; para tomar un pedido o pasar a una
+// persona pide nombre y teléfono y lo anota en la página Hoy, y tiene límites de uso porque cualquiera que abra la página
 // puede escribirle. No muestra datos de clientes ya cargados. Se llama desde la página en /api/chat.
 import { logger } from 'firebase-functions';
 import { onRequest } from 'firebase-functions/v2/https';
@@ -97,10 +97,6 @@ export const chatWeb = onRequest(
       res.status(400).json({ error: 'Mensaje no válido.' });
       return;
     }
-    if (!contacto) {
-      res.status(400).json({ error: 'Faltan datos.', respuestas: ['Necesito tu nombre y un teléfono válido para atenderte.'] });
-      return;
-    }
 
     try {
       const ahora = new Date();
@@ -125,8 +121,17 @@ export const chatWeb = onRequest(
         { ...catalogo, ultimoPedido: null, llm }
       );
 
+      // Un pedido o un pase a persona necesitan saber de quién es: la página pide los datos y repite el
+      // mensaje. No se guarda el avance, así el mensaje repetido se entiende igual.
+      const necesitaDatos = ['entrega', 'confirmando'].includes(salida.estado)
+        || ['crearPedido', 'revisar', 'humano'].includes(salida.accion?.tipo);
+      if (!contacto && necesitaDatos) {
+        res.status(200).json({ respuestas: [], necesitaDatos: true, estado: previa.estado || 'menu' });
+        return;
+      }
+
       const respuestas = [...salida.respuestas];
-      const pedido = pedidoParaHoy({ accion: salida.accion, texto, contacto, reloj });
+      const pedido = contacto && pedidoParaHoy({ accion: salida.accion, texto, contacto, reloj });
       if (pedido) {
         const anotado = await anotarEnHoy(sesion, reloj, pedido);
         if (!anotado) {

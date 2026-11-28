@@ -165,9 +165,9 @@ test('envío sin días asignados con 30 kg o más: pasa a una persona con el ped
 
 test('envío sin días asignados con menos de 30 kg: pasa a venta minorista', async () => {
   const r = await elegir('2', 15);
-  assert.equal(r.estado, 'humano');
-  assert.equal(r.accion.motivo, 'minorista');
-  assert.match(r.respuestas[0], /área de venta minorista/);
+  assert.equal(r.estado, 'menu');
+  assert.equal(r.accion.tipo, 'minorista');
+  assert.match(r.respuestas[0], /rosita-lista\.web\.app/);
 });
 
 test('en la elección: persona, menú, pedido nuevo y preguntas', async () => {
@@ -203,10 +203,10 @@ test('con días asignados no pregunta: anota para su próximo día', async () =>
 
 test('con días asignados y menos de 30 kg: pasa a venta minorista', async () => {
   const r = await hablar('15 kg asado', {}, conDias());
-  assert.equal(r.estado, 'humano');
-  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'minorista', renglones: ['15 kg Asado'] });
+  assert.equal(r.estado, 'menu');
+  assert.deepEqual(r.accion, { tipo: 'minorista' });
   assert.match(r.respuestas[0], /desde 30 kg y por pieza, y tu pedido suma 15 kg/);
-  assert.match(r.respuestas[0], /RositaLista/);
+  assert.match(r.respuestas[0], /rosita-lista\.web\.app/);
 });
 
 test('con días asignados, 30 kg justos entra como mayorista', async () => {

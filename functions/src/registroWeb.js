@@ -7,7 +7,6 @@ export const AVISO_WHATSAPP = `Si querés, escribinos por WhatsApp: ${WHATSAPP}`
 
 const MOTIVOS = {
   pidio: 'Quiere hablar con una persona',
-  minorista: 'Menos del mínimo mayorista',
   envio: 'Pide envío',
   sinRespuesta: 'Hizo una pregunta que el bot no sabe',
   cambio: 'Pide un cambio en su pedido',
