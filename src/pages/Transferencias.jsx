@@ -98,6 +98,8 @@ const Transferencias = () => {
     }
   };
 
+  const lastSavedKeyRef = useRef(null);
+
   // Calcular saldo
   const calcularSaldo = () => {
     if (!clientName.trim()) {
@@ -133,7 +135,11 @@ const Transferencias = () => {
     if (!summaryData) {
       throw new Error('Primero debe calcular el saldo');
     }
+    // Evita duplicados: si este mismo resumen ya se guardó (p. ej. al imprimir), no lo guarda de nuevo
+    const key = JSON.stringify(summaryData);
+    if (lastSavedKeyRef.current === key) return;
     await addTransferencia(summaryData);
+    lastSavedKeyRef.current = key;
   };
 
   // Guardar y limpiar formulario (comportamiento del botón Guardar)

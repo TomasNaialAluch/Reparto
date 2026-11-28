@@ -1,98 +1,59 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Edges, Html, RoundedBox, useCursor } from '@react-three/drei';
-import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import {
   COLS,
   ROWS,
+  COLOR_ACENTO,
+  COLOR_BORDE,
+  COLOR_FICHA,
+  COLOR_FICHA_HOVER,
+  COLOR_FONDO,
   COLOR_PISO,
+  COLOR_TEXTO,
   celdaAMundo,
   claveCelda,
+  colorDeGrupo,
   mundoACelda,
 } from './tableroUtils';
 
-const TAM_FICHA = 0.8;
+const TAM_FICHA = 0.9;
+const ESCALA_ETIQUETA = 0.2925; // la etiqueta de 120px cubre el ancho de la ficha
+const FOV = 38;
 const ALTO_FICHA = 0.3;
-const COLOR_FICHA = '#0c1b2d';
-const BORDE = '#6A8899';
 
 const suavizar = (t) => t * t * (3 - 2 * t);
 
-/* ───────────── Piso: baldosas instanciadas con luces en ola ───────────── */
-
-function crearTexturaBaldosa() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 46);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(1, '#8a8a8a');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-// Paleta de pista de baile de los 80: magenta, cian, amarillo, violeta, naranja.
-const PALETA_80 = ['#ff2bd6', '#19f0ff', '#ffe14a', '#9b4dff', '#ff7a3d'].map((h) => new THREE.Color(h));
-const mezcla = (t) => t * t * (3 - 2 * t);
+/* ───────────── Piso: baldosas planas y quietas; solo se tiñen las de cada grupo ───────────── */
 
 function Piso({ estado }) {
   const ref = useRef();
-  const textura = useMemo(crearTexturaBaldosa, []);
   const tmp = useMemo(() => new THREE.Object3D(), []);
-  const col = useMemo(() => new THREE.Color(), []);
-  const col2 = useMemo(() => new THREE.Color(), []);
+  const base = useMemo(() => new THREE.Color(COLOR_PISO), []);
   const baldosas = useMemo(() => {
     const arr = [];
     for (let c = 0; c < COLS; c++) {
       for (let r = 0; r < ROWS; r++) {
         const [x, z] = celdaAMundo(c, r);
-        arr.push({ c, r, x, z, clave: claveCelda(c, r), encendida: (c + r) % 2 === 0 });
+        arr.push({ x, z, clave: claveCelda(c, r) });
       }
     }
     return arr;
   }, []);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const mesh = ref.current;
     if (!mesh) return;
-    const t = clock.elapsedTime;
-    const e = estado.current;
-    const n = PALETA_80.length;
-
     baldosas.forEach((b, i) => {
-      const grupo = e.celdas.get(b.clave);
-      const halo = e.halo.get(b.clave);
-      // Ola diagonal: el color de cada baldosa avanza por la paleta con un desfase según su posición.
-      const fase = t * 0.9 - (b.c * 0.42 + b.r * 0.34);
-      const ola = 0.5 + 0.5 * Math.sin(fase * 2.1);
-
-      if (grupo) {
-        col.copy(grupo.color).multiplyScalar(0.8 + 0.35 * ola);
-      } else {
-        const p = ((fase % n) + n) % n;
-        const i0 = Math.floor(p);
-        // Cambio de color rápido (como las luces de una pista), no un degradé lento.
-        const f = mezcla(Math.min(1, Math.max(0, (p - i0 - 0.55) / 0.45)));
-        col.copy(PALETA_80[i0 % n]);
-        col2.copy(PALETA_80[(i0 + 1) % n]);
-        col.lerp(col2, f);
-        col.multiplyScalar(b.encendida ? 0.85 + 0.55 * ola : 0.22 + 0.22 * ola);
-      }
-      if (!grupo && halo) {
-        col.lerp(halo.color, halo.peso * 0.55);
-        col.multiplyScalar(1 + halo.peso * 0.5 * (0.5 + ola));
-      }
-
-      tmp.position.set(b.x, 0, b.z);
+      const grupo = estado.current.celdas.get(b.clave);
+      const lado = grupo ? 1.08 : 0.94;
+      tmp.position.set(b.x, grupo ? 0.003 : 0, b.z);
       tmp.rotation.set(-Math.PI / 2, 0, 0);
-      tmp.scale.set(0.94, 0.94, 1);
+      tmp.scale.set(lado, lado, 1);
       tmp.updateMatrix();
       mesh.setMatrixAt(i, tmp.matrix);
-      mesh.setColorAt(i, col);
+      mesh.setColorAt(i, grupo?.color || base);
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -102,11 +63,11 @@ function Piso({ estado }) {
     <group>
       <instancedMesh ref={ref} args={[undefined, undefined, baldosas.length]}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={textura} toneMapped={false} />
+        <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.6, 0]}>
         <planeGeometry args={[60, 60]} />
-        <meshBasicMaterial color="#02060c" />
+        <meshBasicMaterial color={COLOR_FONDO} />
       </mesh>
     </group>
   );
@@ -114,24 +75,42 @@ function Piso({ estado }) {
 
 /* ───────────── Cámara: paralaje suave y zoom al abrir una ficha ───────────── */
 
-function Rig({ estado, abierta }) {
-  const { camera } = useThree();
+function Rig({ estado, abierta, positions }) {
+  const { camera, size } = useThree();
   const mira = useMemo(() => new THREE.Vector3(), []);
   const pos = useMemo(() => new THREE.Vector3(), []);
+  // Cuanto menos desparramadas estén las fichas, más cerca va la cámara y más grandes se ven.
+  const encuadre = useMemo(() => {
+    const puntos = Object.values(positions).map((p) => celdaAMundo(p.c, p.r));
+    const xs = puntos.map((p) => p[0]);
+    const zs = puntos.map((p) => p[1]);
+    const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const z = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const medioAncho = (Math.max(...xs) - Math.min(...xs)) / 2 + 1;
+    const medioAlto = (Math.max(...zs) - Math.min(...zs)) / 2 + 1.1; // incluye los títulos
+    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const distancia = Math.max(
+      8,
+      (medioAncho / (tan * (size.width / size.height))) * 1.05,
+      medioAlto / (tan * 0.82) // deja lugar al encabezado y a la ayuda
+    );
+    return { x, z: z - 0.25, distancia };
+  }, [positions, size.width, size.height]);
+
   useFrame((_, dt) => {
     const e = estado.current;
     e.open = THREE.MathUtils.damp(e.open, abierta ? 1 : 0, 3.2, Math.min(dt, 0.05));
     const o = suavizar(e.open);
     // Cámara fija (sin seguir el mouse), vista más cenital.
-    const baseX = 0;
-    const baseY = 14.5;
-    const baseZ = 4.5;
+    const { x, z, distancia } = encuadre;
+    const baseY = distancia * 0.955;
+    const baseZ = z + distancia * 0.296;
     pos.set(
-      THREE.MathUtils.lerp(baseX, e.cx, o),
-      THREE.MathUtils.lerp(baseY, 6.6, o),
-      THREE.MathUtils.lerp(baseZ, e.cz + 5.4, o)
+      THREE.MathUtils.lerp(x, e.cx, o),
+      THREE.MathUtils.lerp(baseY, 7.4, o),
+      THREE.MathUtils.lerp(baseZ, e.cz + 6, o)
     );
-    mira.set(THREE.MathUtils.lerp(0, e.cx, o), 0, THREE.MathUtils.lerp(0, e.cz, o));
+    mira.set(THREE.MathUtils.lerp(x, e.cx, o), 0, THREE.MathUtils.lerp(z, e.cz, o));
     camera.position.lerp(pos, 0.2);
     camera.lookAt(mira);
   });
@@ -141,6 +120,8 @@ function Rig({ estado, abierta }) {
 /* ───────────── Fichas ───────────── */
 
 function EtiquetaFicha({ Icon, label, subtitulo }) {
+  const masLarga = Math.max(...label.split(' ').map((p) => p.length));
+  const tamLetra = masLarga > 12 ? 15.5 : masLarga > 10 ? 18 : 21;
   return (
     <div
       style={{
@@ -151,16 +132,16 @@ function EtiquetaFicha({ Icon, label, subtitulo }) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-        color: 'white',
+        color: COLOR_TEXTO,
         fontFamily: "'Montserrat', sans-serif",
         textAlign: 'center',
         pointerEvents: 'none',
         userSelect: 'none',
       }}
     >
-      {Icon && <Icon size={34} />}
-      <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.1, padding: '0 4px' }}>{label}</div>
-      {subtitulo && <div style={{ fontSize: 12, opacity: 0.6 }}>{subtitulo}</div>}
+      {Icon && <Icon size={38} />}
+      <div style={{ fontSize: tamLetra, fontWeight: 700, lineHeight: 1.1, padding: '0 2px' }}>{label}</div>
+      {subtitulo && <div style={{ fontSize: 16, fontWeight: 600, color: '#506878' }}>{subtitulo}</div>}
     </div>
   );
 }
@@ -168,15 +149,20 @@ function EtiquetaFicha({ Icon, label, subtitulo }) {
 function CuerpoFicha({ item, colorBorde, hover, subtitulo }) {
   return (
     <>
+      {/* Sombra suave bajo la ficha */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.04, 0.006, 0.07]}>
+        <planeGeometry args={[TAM_FICHA, TAM_FICHA]} />
+        <meshBasicMaterial color={COLOR_ACENTO} transparent opacity={0.22} depthWrite={false} />
+      </mesh>
       <RoundedBox args={[TAM_FICHA, ALTO_FICHA, TAM_FICHA]} radius={0.07} smoothness={4} position={[0, ALTO_FICHA / 2, 0]}>
-        <meshStandardMaterial color={hover ? '#13304d' : COLOR_FICHA} metalness={0.35} roughness={0.3} />
+        <meshBasicMaterial color={hover ? COLOR_FICHA_HOVER : COLOR_FICHA} toneMapped={false} />
         <Edges color={colorBorde} threshold={20} />
       </RoundedBox>
       <Html
         transform
         position={[0, ALTO_FICHA + 0.012, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
-        scale={0.26}
+        scale={ESCALA_ETIQUETA}
         zIndexRange={[10, 0]}
         pointerEvents="none"
       >
@@ -241,14 +227,14 @@ function Hijo({ hijo, indice, total, estado, centro, onIr }) {
   const [hover, setHover] = useState(false);
   useCursor(hover);
   const destino = useMemo(() => {
-    const radio = 2.1;
+    const radio = 2.3;
     const abanico = Math.min(Math.PI * 1.5, 0.9 * total);
     const a0 = -Math.PI / 2 - abanico / 2; // abre hacia adelante (zona de la cámara) y arriba
     const ang = total === 1 ? Math.PI / 2 : a0 + (abanico * indice) / (total - 1) + Math.PI;
     return new THREE.Vector3(Math.cos(ang) * radio, 0, Math.sin(ang) * radio * 0.8);
   }, [indice, total]);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const g = ref.current;
     if (!g) return;
     const e = estado.current;
@@ -258,7 +244,7 @@ function Hijo({ hijo, indice, total, estado, centro, onIr }) {
     const hop = Math.sin(Math.min(1, p * 1.15) * Math.PI) * 1.3 * (1 - p * 0.3);
     g.position.set(
       centro.x + destino.x * ease,
-      0.05 + hop + (hover ? 0.08 : 0) + Math.sin(clock.elapsedTime * 1.5 + indice) * 0.015 * p,
+      0.05 + hop + (hover ? 0.08 : 0),
       centro.z + destino.z * ease
     );
     g.scale.setScalar(0.2 + 0.8 * ease);
@@ -278,7 +264,7 @@ function Hijo({ hijo, indice, total, estado, centro, onIr }) {
       }}
       onPointerOut={() => setHover(false)}
     >
-      <CuerpoFicha item={{ ...hijo, Icon: null }} colorBorde="#BEE3DB" hover={hover} />
+      <CuerpoFicha item={{ ...hijo, Icon: null }} colorBorde={COLOR_ACENTO} hover={hover} />
     </group>
   );
 }
@@ -341,11 +327,11 @@ function TituloGrupo({ grupo, posicion, onTitulo }) {
 
   const base = {
     fontFamily: "'Montserrat', sans-serif",
-    color: 'white',
-    border: `1px solid ${grupo.color}`,
-    boxShadow: `0 0 18px ${grupo.color}66`,
-    background: 'rgba(5,12,22,0.78)',
-    backdropFilter: 'blur(8px)',
+    color: COLOR_TEXTO,
+    border: '1px solid rgba(106,136,153,0.3)',
+    borderBottom: `3px solid ${colorDeGrupo(grupo.color)}`,
+    boxShadow: '0 4px 14px rgba(58,80,96,0.14)',
+    background: '#ffffff',
     borderRadius: 999,
     padding: '6px 14px',
     fontSize: 13,
@@ -378,7 +364,7 @@ function TituloGrupo({ grupo, posicion, onTitulo }) {
           <button
             type="button"
             onClick={() => setEditando(true)}
-            style={{ ...base, cursor: 'pointer', opacity: grupo.titulo ? 1 : 0.75, fontWeight: grupo.titulo ? 700 : 500 }}
+            style={{ ...base, cursor: 'pointer', fontWeight: grupo.titulo ? 700 : 500 }}
           >
             {grupo.titulo || '+ Poner título'}
           </button>
@@ -396,12 +382,10 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
   const drag = useRef(null);
   const estado = useRef({
     celdas: new Map(),
-    halo: new Map(),
     open: 0,
     cx: 0,
     cz: 0,
     abiertaKey: null,
-    colorAbierta: new THREE.Color('#2fb2ff'),
   });
 
   const porClave = useMemo(() => Object.fromEntries(items.map((it) => [it.k, it])), [items]);
@@ -411,35 +395,17 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
     return m;
   }, [grupos]);
 
-  // Mapas de celdas iluminadas (grupo + halo alrededor) que lee el piso en cada frame
+  // Celdas teñidas de cada grupo, que lee el piso en cada frame
   useEffect(() => {
     const celdas = new Map();
-    const halo = new Map();
     grupos.forEach((g) => {
-      const color = new THREE.Color(g.color);
+      const color = new THREE.Color(colorDeGrupo(g.color));
       g.miembros.forEach((k) => {
         const p = positions[k];
         if (p) celdas.set(claveCelda(p.c, p.r), { color });
       });
     });
-    grupos.forEach((g) => {
-      const color = new THREE.Color(g.color);
-      g.miembros.forEach((k) => {
-        const p = positions[k];
-        if (!p) return;
-        for (let dc = -2; dc <= 2; dc++) {
-          for (let dr = -2; dr <= 2; dr++) {
-            const cl = claveCelda(p.c + dc, p.r + dr);
-            if (celdas.has(cl)) continue;
-            const peso = Math.max(0, 1 - Math.max(Math.abs(dc), Math.abs(dr)) / 3);
-            const previo = halo.get(cl);
-            if (!previo || previo.peso < peso) halo.set(cl, { color, peso });
-          }
-        }
-      });
-    });
     estado.current.celdas = celdas;
-    estado.current.halo = halo;
   }, [grupos, positions]);
 
   const abrir = (k) => {
@@ -448,7 +414,6 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
     estado.current.cx = x;
     estado.current.cz = z;
     estado.current.abiertaKey = k;
-    estado.current.colorAbierta.set(grupoDe[k]?.color || COLOR_PISO);
     setHijosKey(k);
     setAbiertaKey(k);
   };
@@ -519,10 +484,8 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
 
   return (
     <>
-      <color attach="background" args={['#02060c']} />
-      <ambientLight intensity={0.9} />
-      <directionalLight position={[4, 10, 6]} intensity={1.2} />
-      <Rig estado={estado} abierta={!!abiertaKey} />
+      <color attach="background" args={[COLOR_FONDO]} />
+      <Rig estado={estado} abierta={!!abiertaKey} positions={positions} />
       <Piso estado={estado} />
       <Arrastre drag={drag} onSoltar={onSoltar} />
 
@@ -535,7 +498,7 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
           drag={drag}
           estado={estado}
           atenuada={!!abiertaKey}
-          colorBorde={grupoDe[it.k]?.color || BORDE}
+          colorBorde={grupoDe[it.k] ? COLOR_ACENTO : COLOR_BORDE}
           onDown={onDown}
         />
       ))}
@@ -554,10 +517,6 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
         const [, zTope] = celdaAMundo(c, Math.min(...pts.map((p) => p.r)));
         return <TituloGrupo key={g.id} grupo={g} posicion={[x, 0.3, zTope - 1.0]} onTitulo={setTitulo} />;
       })}
-
-      <EffectComposer multisampling={0}>
-        <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={1.15} />
-      </EffectComposer>
     </>
   );
 }
@@ -565,9 +524,10 @@ function Escena({ items, positions, grupos, mover, setTitulo, onIr }) {
 export default function TableroScene(props) {
   return (
     <Canvas
-      camera={{ position: [0, 14.5, 4.5], fov: 38, near: 0.1, far: 100 }}
+      camera={{ position: [0, 14.5, 4.5], fov: FOV, near: 0.1, far: 100 }}
       dpr={[1, 2]}
       gl={{ antialias: true }}
+      flat
     >
       <Escena {...props} />
     </Canvas>

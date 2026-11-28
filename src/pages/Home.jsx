@@ -141,7 +141,7 @@ const Home = () => (
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
-    padding: '40px 20px',
+    padding: '40px 20px 96px',
   }}>
     <div style={{ position: 'absolute', inset: 0, background: 'rgba(15, 24, 32, 0.58)', backdropFilter: 'blur(1.5px)' }} />
 

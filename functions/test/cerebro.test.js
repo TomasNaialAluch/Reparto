@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TEXTOS, ahoraAR, estaAbierto, etiquetaDia, fechaDelPedido, responder,
+  TEXTOS, ahoraAR, estaAbierto, etiquetaDia, fechaDeEnvio, fechaDelPedido, responder,
 } from '../src/cerebro.js';
 import { normalizarNombre } from '../src/compartido/nombres.js';
 
@@ -111,12 +111,12 @@ test('opción 1 pide el pedido', async () => {
   assert.equal(r.respuestas[0], TEXTOS.pedirPedido);
 });
 
-test('pedido claro pide confirmación y guarda lo pendiente', async () => {
+test('pedido claro pregunta si se retira o se envía', async () => {
   const r = await hablar('10 kg asado, 5 kg vacío');
-  assert.equal(r.estado, 'confirmando');
-  assert.deepEqual(r.pendiente, { renglones: ['10 Asado', '5 Vacío'], fecha: '2026-11-17' });
-  assert.match(r.respuestas[0], /Anoté para hoy:\n10 kg Asado\n5 kg Vacío/);
-  assert.doesNotMatch(r.respuestas[0], /cerrados/);
+  assert.equal(r.estado, 'entrega');
+  assert.deepEqual(r.pendiente.renglones, ['10 Asado', '5 Vacío']);
+  assert.match(r.respuestas[0], /Anoté:\n10 kg Asado\n5 kg Vacío/);
+  assert.match(r.respuestas[0], /¿Lo retirás o te lo enviamos\?/);
 });
 
 test('confirmar con 1 o "sí" crea el pedido', async () => {
@@ -134,11 +134,109 @@ test('corregir vuelve a pedir', async () => {
   assert.equal(r.estado, 'pedido');
 });
 
-test('pedido fuera de horario avisa y va al día siguiente', async () => {
-  const r = await hablar('10 kg asado', { ahora: MARTES_13 });
-  assert.match(r.respuestas[0], /Anoté para mañana/);
+// ── Retiro o envío (números sin días asignados) ──
+const pendienteDe = (kg) => ({ renglones: [`${kg} Asado`], lineas: `${kg} kg Asado`, kg });
+const elegir = (texto, kg, extra = {}) => hablar(texto, { estado: 'entrega', pendiente: pendienteDe(kg), ...extra });
+
+test('retiro: sin mínimo, para hoy si está abierto', async () => {
+  for (const texto of ['1', 'lo retiro', 'Paso a buscarlo']) {
+    const r = await elegir(texto, 2);
+    assert.equal(r.estado, 'confirmando', texto);
+    assert.equal(r.pendiente.entrega, 'retiro');
+    assert.equal(r.pendiente.fecha, '2026-11-17');
+    assert.match(r.respuestas[0], /Retiro en el local para hoy/);
+    assert.doesNotMatch(r.respuestas[0], /cerrados/);
+  }
+});
+
+test('retiro fuera de horario avisa y va al día siguiente', async () => {
+  const r = await elegir('1', 10, { ahora: MARTES_13 });
+  assert.match(r.respuestas[0], /Retiro en el local para mañana/);
   assert.match(r.respuestas[0], /Ahora estamos cerrados/);
   assert.equal(r.pendiente.fecha, '2026-11-18');
+});
+
+test('envío sin días asignados con 30 kg o más: pasa a una persona con el pedido', async () => {
+  const r = await elegir('2', 30);
+  assert.equal(r.estado, 'humano');
+  assert.equal(r.respuestas[0], TEXTOS.envioPersona);
+  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'envio', renglones: ['30 Asado'] });
+});
+
+test('envío sin días asignados con menos de 30 kg: pasa a venta minorista', async () => {
+  const r = await elegir('2', 15);
+  assert.equal(r.estado, 'humano');
+  assert.equal(r.accion.motivo, 'minorista');
+  assert.match(r.respuestas[0], /área de venta minorista/);
+});
+
+test('en la elección: persona, menú, pedido nuevo y preguntas', async () => {
+  assert.equal((await elegir('6', 10)).estado, 'humano');
+  assert.equal((await elegir('menú', 10)).estado, 'menu');
+  assert.deepEqual((await elegir('40 kg lomo', 10)).pendiente.renglones, ['40 Lomo']);
+  const pregunta = await elegir('cuánto sale el envío?', 40);
+  assert.equal(pregunta.estado, 'entrega');
+  assert.equal(pregunta.respuestas[0], TEXTOS.repetirEntrega);
+});
+
+// ── Clientes con días de envío asignados ──
+const LUN_JUE = { clienteId: 'x', activo: true, dias: [1, 4], hora: '08:00' };
+const conDias = (extra = {}) => deps({ programacion: { ...LUN_JUE, ...extra } });
+
+test('fechaDeEnvio: usa los días del cliente, con corte a las 5', () => {
+  assert.equal(fechaDeEnvio({ fecha: '2026-11-19', minutos: 299 }, LUN_JUE), '2026-11-19'); // jueves 4:59
+  assert.equal(fechaDeEnvio({ fecha: '2026-11-19', minutos: 300 }, LUN_JUE), '2026-11-23'); // jueves 5:00 → lunes
+  assert.equal(fechaDeEnvio({ fecha: '2026-11-17', minutos: 540 }, LUN_JUE), '2026-11-19');
+  assert.equal(fechaDeEnvio({ fecha: '2026-11-17', minutos: 540 }, { ...LUN_JUE, saltear: ['2026-11-19'] }), '2026-11-23');
+  assert.equal(fechaDeEnvio({ fecha: '2026-11-17', minutos: 540 }, { ...LUN_JUE, activo: false }), null);
+  assert.equal(fechaDeEnvio({ fecha: '2026-11-17', minutos: 540 }, null), null);
+});
+
+test('con días asignados no pregunta: anota para su próximo día', async () => {
+  const r = await hablar('40 kg asado', {}, conDias());
+  assert.equal(r.estado, 'confirmando');
+  assert.equal(r.pendiente.entrega, 'envio');
+  assert.equal(r.pendiente.fecha, '2026-11-19');
+  assert.match(r.respuestas[0], /Envío para el jueves/);
+  assert.doesNotMatch(r.respuestas[0], /retirás/);
+});
+
+test('con días asignados y menos de 30 kg: pasa a venta minorista', async () => {
+  const r = await hablar('15 kg asado', {}, conDias());
+  assert.equal(r.estado, 'humano');
+  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'minorista', renglones: ['15 Asado'] });
+  assert.match(r.respuestas[0], /desde 30 kg y por pieza, y tu pedido suma 15 kg/);
+  assert.match(r.respuestas[0], /RositaLista/);
+});
+
+test('con días asignados, 30 kg justos entra como mayorista', async () => {
+  assert.equal((await hablar('30 kg asado', {}, conDias())).estado, 'confirmando');
+});
+
+test('programación apagada: pregunta retiro o envío', async () => {
+  assert.equal((await hablar('40 kg asado', {}, conDias({ activo: false }))).estado, 'entrega');
+});
+
+test('con la programación pausada mucho tiempo, pasa a una persona', async () => {
+  const r = await hablar('40 kg asado', {}, conDias({ pausadoHasta: '2027-03-01' }));
+  assert.equal(r.estado, 'humano');
+  assert.equal(r.accion.motivo, 'envio');
+});
+
+test('confirmar un envío guarda la forma de entrega', async () => {
+  const pendiente = { ...pendienteDe(30), entrega: 'envio', fecha: '2026-11-19' };
+  const r = await hablar('1', { estado: 'confirmando', pendiente }, conDias());
+  assert.equal(r.accion.tipo, 'crearPedido');
+  assert.equal(r.accion.entrega, 'envio');
+  assert.equal(r.accion.fecha, '2026-11-19');
+});
+
+test('si confirma después del corte, se pregunta de nuevo con el día nuevo', async () => {
+  const pendiente = { ...pendienteDe(30), entrega: 'envio', fecha: '2026-11-17' };
+  const r = await hablar('si', { estado: 'confirmando', pendiente }, conDias());
+  assert.equal(r.accion, null);
+  assert.equal(r.pendiente.fecha, '2026-11-19');
+  assert.match(r.respuestas[0], /Cambió el día/);
 });
 
 test('pedido con corte dudoso o sin kilos no se crea solo', async () => {
@@ -171,7 +269,7 @@ test('confirmando con basura repite la pregunta', async () => {
 
 test('corregir mandando otro pedido directamente', async () => {
   const r = await hablar('8 kg lomo', { estado: 'confirmando', pendiente: { renglones: ['10 Asado'], fecha: '2026-11-17' } });
-  assert.equal(r.estado, 'confirmando');
+  assert.equal(r.estado, 'entrega');
   assert.deepEqual(r.pendiente.renglones, ['8 Lomo']);
 });
 
