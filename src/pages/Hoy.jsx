@@ -18,6 +18,7 @@ import PedidosBloque from '../components/hoy/PedidosBloque';
 import { usePedidos } from '../hooks/usePedidos';
 import DeudoresBloque from '../components/hoy/DeudoresBloque';
 import AlarmasAgenda from '../components/hoy/AlarmasAgenda';
+import AvisoPedidosWeb from '../components/hoy/AvisoPedidosWeb';
 import { useAgenda } from '../hooks/useAgenda';
 import ConfirmModal from '../components/ConfirmModal';
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/gestionSemanal/icons';
@@ -270,6 +271,8 @@ const Hoy = () => {
           <button type="button" style={chip(true)} onClick={() => setFecha(hoy)}>Hoy</button>
         )}
       </div>
+
+      <AvisoPedidosWeb hoy={hoy} fecha={fecha} onIr={setFecha} />
 
       <div className="hoy-grid">
       <div className="hoy-main">
