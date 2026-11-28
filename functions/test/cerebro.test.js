@@ -114,7 +114,7 @@ test('opción 1 pide el pedido', async () => {
 test('pedido claro pregunta si se retira o se envía', async () => {
   const r = await hablar('10 kg asado, 5 kg vacío');
   assert.equal(r.estado, 'entrega');
-  assert.deepEqual(r.pendiente.renglones, ['10 Asado', '5 Vacío']);
+  assert.deepEqual(r.pendiente.renglones, ['10 kg Asado', '5 kg Vacío']);
   assert.match(r.respuestas[0], /Anoté:\n10 kg Asado\n5 kg Vacío/);
   assert.match(r.respuestas[0], /¿Lo retirás o te lo enviamos\?/);
 });
@@ -173,7 +173,7 @@ test('envío sin días asignados con menos de 30 kg: pasa a venta minorista', as
 test('en la elección: persona, menú, pedido nuevo y preguntas', async () => {
   assert.equal((await elegir('6', 10)).estado, 'humano');
   assert.equal((await elegir('menú', 10)).estado, 'menu');
-  assert.deepEqual((await elegir('40 kg lomo', 10)).pendiente.renglones, ['40 Lomo']);
+  assert.deepEqual((await elegir('40 kg lomo', 10)).pendiente.renglones, ['40 kg Lomo']);
   const pregunta = await elegir('cuánto sale el envío?', 40);
   assert.equal(pregunta.estado, 'entrega');
   assert.equal(pregunta.respuestas[0], TEXTOS.repetirEntrega);
@@ -204,7 +204,7 @@ test('con días asignados no pregunta: anota para su próximo día', async () =>
 test('con días asignados y menos de 30 kg: pasa a venta minorista', async () => {
   const r = await hablar('15 kg asado', {}, conDias());
   assert.equal(r.estado, 'humano');
-  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'minorista', renglones: ['15 Asado'] });
+  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'minorista', renglones: ['15 kg Asado'] });
   assert.match(r.respuestas[0], /desde 30 kg y por pieza, y tu pedido suma 15 kg/);
   assert.match(r.respuestas[0], /RositaLista/);
 });
@@ -270,7 +270,7 @@ test('confirmando con basura repite la pregunta', async () => {
 test('corregir mandando otro pedido directamente', async () => {
   const r = await hablar('8 kg lomo', { estado: 'confirmando', pendiente: { renglones: ['10 Asado'], fecha: '2026-11-17' } });
   assert.equal(r.estado, 'entrega');
-  assert.deepEqual(r.pendiente.renglones, ['8 Lomo']);
+  assert.deepEqual(r.pendiente.renglones, ['8 kg Lomo']);
 });
 
 // ── Baja, audios, humano ──

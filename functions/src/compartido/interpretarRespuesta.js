@@ -2,14 +2,57 @@
 // Convierte lo que escribe un cliente por WhatsApp en renglones de pedido.
 // Es local y determinista (sin IA), igual que la carga rápida de pesadas: usa el catálogo de
 // cortes de `cortes.js`. Ante la duda NO adivina: marca el renglón para revisar.
+// Las formas de escribir salen de cómo piden los clientes mayoristas.
 import { normalizarNombre } from './nombres.js';
 import { MATCH_SEGURO, reconocerCorte } from './cortes.js';
 import { parseKg } from './pesadas.js';
 
-/** Se separa por salto de línea, ";", "," (menos la coma decimal: "3,5") y " y ". */
-const SEPARADORES = /\n|;|,(?!\d)|\s+y\s+/i;
+/** Se separa por salto de línea, ";", "," (menos la coma decimal: "3,5"), "." de cierre y " y ". */
+const SEPARADORES = /\n|;|,(?!\d)|[.!?]+(?!\d)|\s+y\s+/i;
 
-const UNIDADES = '(?:kgs?|kilos?|kilogramos?|k)';
+const NUMERO = '\\d+(?:[.,]\\d+)?';
+
+/** Cómo escriben cada unidad ("5k", "3 lg" y "3 kd" son kilos mal tipeados). */
+const UNIDADES = {
+  kg: 'kgs?|kilos?|kilogramos?|k|kd|lg',
+  u: 'unidades|unidad|unid|uni|u',
+  caja: 'cajas?',
+  cajon: 'cajon(?:es)?',
+  gancho: 'ganchos?',
+};
+const TODAS = Object.values(UNIDADES).join('|');
+const unidadDe = (palabra) => (palabra
+  ? Object.keys(UNIDADES).find((k) => new RegExp(`^(?:${UNIDADES[k]})$`).test(palabra)) ?? null
+  : null);
+
+/** Cortes que, si no se aclara nada, se piden por kilo o por unidad. Los demás no se adivinan. */
+const POR_KILO = /\b(churrasquito|manito|patita|pata|cuerito|cuero|recorte|papada|chinchulin)/;
+const POR_UNIDAD = /\b(carre|pechito|bondiola|rib|paleta|cochinillo|chivito)/;
+
+/** Otras formas de escribir un mismo corte. */
+const VARIANTES = [
+  [/^[ck]arres?$/, 'carre'],
+  [/^(churrasco|churraskito|churrasquito)s?$/, 'churrasquito'],
+  [/^(pecho|pechito|penchito)s?$/, 'pechito'],
+  [/^(bondiola|bomdiola|bondoila)s?$/, 'bondiola'],
+  [/^ribs?$/, 'ribs'],
+];
+
+/** Aclaraciones del cliente: no son parte del nombre del corte, pero hay que conservarlas. */
+const DETALLES = new RegExp(`\\(?\\b(?:${[
+  'bien chic[oa]s?', 'chic[oa]s? chic[oa]s?', 'chic[oa]s?', 'grandes?', 'lind[oa]s?', 'especial(?:es)?', 'cort[oa]s?',
+  'fresc[oa]s?', 'congelad[oa]s?', '(?:sin|poca) grasa', 'desgrasad[oa]s?', 'sin (?:la )?punta',
+  'cortad[oa]s?(?: en bifes)?', 'en bifes', 'lo mejor posible',
+].join('|')})\\b\\)?`, 'g');
+
+/** Saludos y cortesías que acompañan el pedido y no son un renglón. */
+const RUIDO = [
+  /^(hola|buen dia|buenos dias|buenas(?: tardes| noches)?)(?: (?:jorge|jorgito|tano|amigo))?\b/,
+  /\b(muchas )?gracias\b/,
+  /\bpor favor\b|\bporfa\b/,
+  /\b(para )?manana( me traes)?\b:?/,
+  /^(jorge|jorgito|tano|amigo)$/,
+];
 
 const normalizar = (texto) => normalizarNombre(texto).replace(/[¡!¿?.]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -29,46 +72,145 @@ export const esSinPedido = (texto) => {
     || /^(nada|nada hoy|nada por hoy|por hoy nada|por hoy no|hoy nada|no hoy)( gracias)?$/.test(t);
 };
 
+/** Quita saludos, "para mañana", "gracias", emojis y el "y" inicial. Devuelve '' si no queda nada. */
+const limpiarRuido = (linea) => {
+  let t = normalizarNombre(linea).replace(/[^a-z0-9,./() ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  RUIDO.forEach((r) => { t = t.replace(r, ' ').replace(/\s+/g, ' ').trim(); });
+  return t.replace(/^y /, '').replace(/^[,./ ]+|[,./ ]+$/g, '');
+};
+
+/** "1 carre 1 pechito 5k de recorte" (todo seguido) → un renglón por cada número. */
+const partirSeguidos = (linea) => (/^\d/.test(linea)
+  ? linea.split(new RegExp(`(?<=[a-z]{3,})\\s+(?=${NUMERO}\\s*[a-z])`))
+  : [linea]);
+
 /**
- * Una línea → { texto, kg }. Entiende "10 kg asado", "asado 10 kg", "asado 10", "3,5 bondiola".
- * `kg` es null si no hay número.
+ * Una línea → { texto, cantidad, unidad }. Entiende "10 kg asado", "asado 10 kg", "bondiola10",
+ * "30 unidades de ribs". `cantidad` es null si no hay número; `unidad` es null si no se aclaró.
  */
 export const separarRenglon = (linea) => {
   const limpia = String(linea ?? '').trim().replace(/\s+/g, ' ');
-  if (!limpia) return { texto: '', kg: null };
+  if (!limpia) return { texto: '', cantidad: null, unidad: null };
 
-  // Número primero: "10 kg asado", "5 kilos de vacío", "3,5 bondiola"
-  const inicio = limpia.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(?:${UNIDADES}\\b)?\\s*(?:de\\s+)?(.+)$`, 'i'));
-  if (inicio && /[a-záéíóúñ]/i.test(inicio[2])) {
-    const kg = parseKg(inicio[1]);
-    if (!Number.isNaN(kg)) return { texto: inicio[2].trim(), kg };
+  // Número primero: "10 kg asado", "5k d churrasquito", "8 carre"
+  const inicio = limpia.match(new RegExp(`^(${NUMERO})\\s*(?:(${TODAS})\\b)?\\s*(?:(?:de|d)\\b\\s*)?(.+)$`, 'i'));
+  if (inicio && /^[a-záéíóúñ]/i.test(inicio[3])) {
+    const cantidad = parseKg(inicio[1]);
+    if (!Number.isNaN(cantidad)) {
+      return { texto: inicio[3].trim(), cantidad, unidad: unidadDe(inicio[2]?.toLowerCase()) };
+    }
   }
 
-  // Número al final: "asado 10", "asado 10 kg"
-  const final = limpia.match(new RegExp(`^(.*?)\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:${UNIDADES})?$`, 'i'));
-  if (final && final[1].trim()) {
-    const kg = parseKg(final[2]);
-    if (!Number.isNaN(kg)) return { texto: final[1].trim().replace(/\s+de$/i, ''), kg };
+  // Número al final: "asado 10", "pechito3", "churrasquito 5k"
+  const final = limpia.match(new RegExp(`^(.*?)\\s*(${NUMERO})\\s*(?:(${TODAS})(?:\\s+de)?)?$`, 'i'));
+  if (final && final[1].trim() && !/\d\s*\/?$/.test(final[1])) {
+    const cantidad = parseKg(final[2]);
+    if (!Number.isNaN(cantidad)) {
+      // "2 cajas bondiolas" y "kg de ribs 4": la unidad puede venir pegada al nombre.
+      const texto = final[1].trim().replace(/\s+de$/i, '');
+      return { texto, cantidad, unidad: unidadDe(final[3]?.toLowerCase()) };
+    }
   }
 
-  return { texto: limpia, kg: null };
+  return { texto: limpia, cantidad: null, unidad: null };
+};
+
+/** El nombre escrito de la forma habitual: "karres" → "carre", "carre de cerdo" → "carre". */
+const nombreHabitual = (texto) => texto
+  .replace(/ de cerdo$/, '')
+  .split(' ')
+  .map((p) => VARIANTES.find(([r]) => r.test(p))?.[1] ?? p.replace(/(?<=[aeiou])s$/, ''))
+  .join(' ');
+
+/** Primero tal cual está escrito; si no alcanza, con la forma habitual del nombre. */
+const reconocer = (texto, catalogo) => {
+  const directo = reconocerCorte(texto, catalogo);
+  if (directo && MATCH_SEGURO.includes(directo.match)) return directo;
+  const habitual = reconocerCorte(nombreHabitual(texto), catalogo);
+  return habitual && MATCH_SEGURO.includes(habitual.match) ? { ...habitual, match: 'alias' } : directo;
 };
 
 /**
  * Seguridad de un renglón, para mostrarla en la bandeja:
- *   'segura'     → corte reconocido y kg
- *   'revisar'    → falta confirmar el corte (dudoso o nuevo)
- *   'incompleta' → no trae kg
+ *   'segura'     → corte reconocido, cantidad y unidad
+ *   'revisar'    → falta confirmar el corte (dudoso o nuevo) o no se sabe si son kilos o unidades
+ *   'incompleta' → no trae cantidad
  */
-const seguridadDe = (rec, kg) => {
-  if (kg === null || kg <= 0) return 'incompleta';
-  return rec && MATCH_SEGURO.includes(rec.match) ? 'segura' : 'revisar';
+const seguridadDe = (rec, cantidad, unidad) => {
+  if (cantidad === null || cantidad <= 0) return 'incompleta';
+  return unidad && rec && MATCH_SEGURO.includes(rec.match) ? 'segura' : 'revisar';
+};
+
+const armarRenglon = (linea, catalogo) => {
+  const detalles = linea.match(DETALLES) || [];
+  const sinDetalles = linea.replace(DETALLES, ' ').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const partes = separarRenglon(sinDetalles);
+  const { cantidad } = partes;
+  let { texto, unidad } = partes;
+  // "caja bondiola 2" o "2 cajas de bondiolas"
+  const conUnidad = texto.match(new RegExp(`^(${TODAS})\\s+(?:de\\s+)?(.+)$`));
+  if (!unidad && conUnidad) [unidad, texto] = [unidadDe(conUnidad[1]), conUnidad[2]];
+  const habitual = nombreHabitual(texto);
+  if (!unidad && cantidad !== null) {
+    if (POR_KILO.test(habitual)) unidad = 'kg';
+    else if (POR_UNIDAD.test(habitual)) unidad = 'u';
+  }
+  const rec = texto ? reconocer(texto, catalogo) : null;
+  return {
+    texto,
+    cantidad,
+    unidad,
+    kg: unidad === 'kg' ? cantidad : null,
+    detalle: detalles.map((d) => d.replace(/[()]/g, '')).join(', '),
+    corteId: rec?.corteId ?? null,
+    corte: rec?.corte ?? null,
+    match: rec?.match ?? 'nuevo',
+    candidatos: rec?.candidatos ?? [],
+    seguridad: seguridadDe(rec, cantidad, unidad),
+  };
+};
+
+const renglonesDe = (texto, catalogo) => String(texto ?? '')
+  .split(SEPARADORES)
+  .map(limpiarRuido)
+  .filter(Boolean)
+  .flatMap(partirSeguidos)
+  .map((linea) => armarRenglon(linea, catalogo))
+  .filter((r) => r.texto || r.cantidad !== null);
+
+/**
+ * Un cambio sobre un pedido ya escrito: "que sean 7 bondiolas", "y 3 bondiolas", "pechito no".
+ * Devuelve { accion: 'cambiar' | 'agregar' | 'quitar', renglon } o null si no es un cambio.
+ */
+export const interpretarCambio = (texto, catalogo = []) => {
+  const t = limpiarRuido(String(texto ?? '').trim());
+  if (!t || /\n|;/.test(String(texto).trim())) return null;
+  const formas = [
+    ['cambiar', /^(?:que sean|que sea|mejor que sean|poneme|ponele|cambiame a) (.+)$/],
+    ['cambiar', /^(.+?) que sean (\d.*)$/],
+    ['quitar', /^(?:sacame|saca|sacale|quitame|borrame|sin) (?:el |la |los |las )?(.+)$/],
+    ['quitar', /^(.+) no$/],
+    ['agregar', /^(?:agregame|agrega|agregale|sumame|suma|sumale) (.+)$/],
+    ['agregar', /^(.+?) (?:tambien|mas)(?: si puede ser)?$/],
+  ];
+  // "Y 3 bondiolas": el "y" inicial indica que se suma al pedido.
+  const conY = /^\s*y\s+\d/i.test(String(texto));
+  for (const [accion, forma] of conY ? [['agregar', /^(.+)$/], ...formas] : formas) {
+    const m = t.match(forma);
+    if (m) {
+      const pedido = m.slice(1).join(' ').replace(/^(los|las) /, '');
+      const renglon = armarRenglon(pedido, catalogo);
+      if (renglon.texto) return { accion, renglon };
+    }
+  }
+  return null;
 };
 
 /**
  * Interpreta un mensaje entrante.
  *   tipo: 'baja' | 'sinPedido' | 'pedido' | 'audio' | 'imagen' | 'vacio' | 'otro'
- *   renglones: [{ texto, kg, corteId, corte, match, candidatos, seguridad }]
+ *   renglones: [{ texto, cantidad, unidad, kg, detalle, corteId, corte, match, candidatos, seguridad }]
+ *   unidad: 'kg' | 'u' | 'caja' | 'cajon' | 'gancho' | null; `kg` solo tiene valor si la unidad es 'kg'.
  * Un mensaje es 'pedido' si al menos un renglón trae cantidad. Si no, es 'otro': una pregunta o
  * texto suelto que el bot trata con el menú o con las preguntas frecuentes.
  * `media` es el tipo de adjunto ('audio' | 'imagen') cuando el mensaje no trae texto.
@@ -82,25 +224,9 @@ export const interpretarRespuesta = (texto, catalogo = [], { media = null } = {}
   if (esBaja(limpio)) return { tipo: 'baja', renglones: [] };
   if (esSinPedido(limpio)) return { tipo: 'sinPedido', renglones: [] };
 
-  const renglones = limpio
-    .split(SEPARADORES)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((linea) => {
-      const { texto: corteTexto, kg } = separarRenglon(linea);
-      const rec = corteTexto ? reconocerCorte(corteTexto, catalogo) : null;
-      return {
-        texto: corteTexto,
-        kg,
-        corteId: rec?.corteId ?? null,
-        corte: rec?.corte ?? null,
-        match: rec?.match ?? 'nuevo',
-        candidatos: rec?.candidatos ?? [],
-        seguridad: seguridadDe(rec, kg),
-      };
-    })
-    .filter((r) => r.texto || r.kg !== null);
-
-  const hayCantidad = renglones.some((r) => r.kg !== null && r.kg > 0 && r.texto);
+  const renglones = renglonesDe(limpio, catalogo);
+  // Un rango ("120/140 churrasco") también es un pedido, pero lo confirma una persona.
+  const hayCantidad = renglones.some((r) => (r.cantidad !== null && r.cantidad > 0 && r.texto)
+    || /^\d+ ?\/ ?\d+ [a-z]/.test(r.texto));
   return { tipo: hayCantidad ? 'pedido' : 'otro', renglones: hayCantidad ? renglones : [] };
 };

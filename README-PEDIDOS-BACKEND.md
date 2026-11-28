@@ -63,7 +63,7 @@ El menú va como lista desplegable de WhatsApp (hasta 10 opciones), con el texto
 
 ## 5. Flujo de pedido
 
-1. El cliente escribe, por ejemplo, "10 kg asado, 5 kg vacío".
+1. El cliente escribe, por ejemplo, "8 carré, 6 pechitos, 5 kg churrasquito". Carré, pechito, bondiola y ribs van por unidad; churrasquito, manitos, patitas, cuerito, recorte y papada por kilo; de cualquier otro corte sin aclarar no se adivina (va a revisión). El mínimo de 30 kg solo se controla si todo el pedido está en kilos. Antes de confirmar se aceptan cambios ("que sean 7 bondiolas", "y 3 ribs", "pechito no"); si son dudosos pasan a una persona.
 2. `interpretarRespuesta` devuelve renglones con seguridad (`segura` | `revisar` | `incompleta`).
 3. **Todos seguros:** el bot repite lo que entendió ("Anoté: 10 kg Asado, 5 kg Vacío. ¿Está bien? 1 Sí · 2 Corregir"). Con "1" se crea el pedido en `pedidos` (`origen: 'whatsapp'`, `estado: 'pendiente'`) y aparece en Hoy con el ícono de chat.
 4. **Alguno dudoso o sin kilos:** no se crea el pedido. Queda como mensaje `nuevo` en la bandeja **Respuestas** con la propuesta, y el bot dice "Lo reviso con una persona y te confirmo".

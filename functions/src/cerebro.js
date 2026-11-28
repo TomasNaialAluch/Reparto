@@ -1,7 +1,7 @@
 // Cerebro del bot: dado lo que escribió el cliente y el estado de la conversación, decide qué contestar.
 // No toca Firebase ni Gemini: todo lo que necesita entra por `deps`, así se prueba entero con datos falsos.
 // Sirve igual para el chat de la página (prueba) y para WhatsApp. Diseño: README-PEDIDOS-BACKEND.md.
-import { esBaja, esSinPedido, interpretarRespuesta } from './compartido/interpretarRespuesta.js';
+import { esBaja, esSinPedido, interpretarCambio, interpretarRespuesta } from './compartido/interpretarRespuesta.js';
 import {
   opcionDeMenu, promocionesVigentes, textoEstadoPedido, textoHorarios, textoMenu, textoPrecios, textoPromociones,
 } from './compartido/pedidosBot.js';
@@ -16,8 +16,8 @@ const PEDIDOS_MINORISTAS = 'https://tomasnaialaluch.github.io/RositaLista/';
 
 export const TEXTOS = {
   audio: 'Por ahora no puedo escuchar audios ni ver imágenes. Escribime el pedido, o elegí la opción 6 para hablar con una persona.',
-  pedirPedido: 'Escribime los cortes y los kilos, por ejemplo: 10 kg asado, 5 kg vacío.',
-  noEntendi: 'No te entendí. Escribime los cortes y los kilos, por ejemplo: 10 kg asado, 5 kg vacío. O escribí "menú" para ver las opciones.',
+  pedirPedido: 'Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 5 kg churrasquito.',
+  noEntendi: 'No te entendí. Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 5 kg churrasquito. O escribí "menú" para ver las opciones.',
   sinPedido: 'Listo, hoy no anoto nada. Cuando quieras hacer un pedido, escribime.',
   revisar: 'Anoté tu mensaje, pero hay algo que quiero confirmar con una persona. Te escribimos enseguida.',
   humano: 'Listo, ya aviso para que te atienda una persona. Te van a escribir a la brevedad.',
@@ -92,10 +92,21 @@ const SOLO_NUMERO = /^\s*(opcion\s*)?\d\s*[.)]?\s*$/i;
 const RETIRO = /^(1|retiro|lo retiro|retirar|lo voy a retirar|paso a buscar(lo)?|lo paso a buscar|lo busco|en el local)$/;
 const ENVIO = /^(2|envio|con envio|por envio|enviar|enviamelo|envienmelo|mandamelo|mandenmelo|a domicilio|que me lo manden)$/;
 
-/** "10 kg Asado" para mostrarle al cliente. */
-const lineaVisible = (r) => `${fmtKg(r.kg)} kg ${r.corte || r.texto}`;
-/** "10 Asado": el formato de los renglones de la página Hoy. */
-const lineaRenglon = (r) => `${fmtKg(r.kg)} ${r.corte || r.texto}`;
+const NOMBRE_UNIDAD = { caja: ['caja', 'cajas'], cajon: ['cajón', 'cajones'], gancho: ['gancho', 'ganchos'] };
+
+/** "8 Carre", "5 kg Churrasquito", "2 cajas Bondiola (chicas)": igual para el cliente y para la página Hoy. */
+const lineaPedido = (r) => {
+  const unidad = r.unidad === 'kg' ? 'kg ' : NOMBRE_UNIDAD[r.unidad] ? `${NOMBRE_UNIDAD[r.unidad][r.cantidad === 1 ? 0 : 1]} ` : '';
+  return `${fmtKg(r.cantidad)} ${unidad}${r.corte || r.texto}${r.detalle ? ` (${r.detalle})` : ''}`;
+};
+
+/** Kilos del pedido, o null si algo va por unidad, caja o gancho (no se sabe cuánto pesa). */
+const kilosDe = (items) => (items.every((r) => r.unidad === 'kg')
+  ? Math.round(items.reduce((suma, r) => suma + r.cantidad, 0) * 100) / 100
+  : null);
+
+/** El mínimo mayorista solo se puede controlar cuando todo el pedido está en kilos. */
+const noLlegaAlMinimo = (kg) => typeof kg === 'number' && kg < MINIMO_MAYORISTA_KG;
 
 const respuesta = (respuestas, estado, extra = {}) => ({ respuestas, estado, pendiente: null, accion: null, ...extra });
 
@@ -143,18 +154,42 @@ const procesarPedido = (interpretado, deps, reloj) => {
   if (!todoSeguro) {
     return respuesta([TEXTOS.revisar], 'menu', { accion: { tipo: 'revisar', renglones } });
   }
-  const lineas = renglones.map(lineaVisible).join('\n');
-  const kg = Math.round(renglones.reduce((suma, r) => suma + Number(r.kg), 0) * 100) / 100;
-  const pendiente = { renglones: renglones.map(lineaRenglon), lineas, kg };
+  const lineas = renglones.map(lineaPedido).join('\n');
+  const kg = kilosDe(renglones);
+  // `items` queda guardado para poder aplicar cambios ("que sean 7 bondiolas") antes de confirmar.
+  const items = renglones.map(({ texto, cantidad, unidad, detalle, corte, corteId }) => ({ texto, cantidad, unidad, detalle, corte, corteId }));
+  const pendiente = { renglones: renglones.map(lineaPedido), lineas, kg, items };
 
   if (!tieneDiasDeEnvio(deps.programacion)) {
     return respuesta([`Anoté:\n${lineas}\n\n${TEXTOS.elegirEntrega}`], 'entrega', { pendiente });
   }
 
-  if (kg < MINIMO_MAYORISTA_KG) return pasarAMinorista(pendiente.renglones, kg);
+  if (noLlegaAlMinimo(kg)) return pasarAMinorista(pendiente.renglones, kg);
   const fecha = fechaDeEnvio(reloj, deps.programacion);
   if (!fecha) return pasarEnvioAPersona(pendiente.renglones);
   return pedirConfirmacion(pendiente, 'envio', fecha, reloj, 'Anoté:\n');
+};
+
+/** Un cambio que no se puede aplicar solo lo revisa una persona. */
+const cambioAPersona = (texto, renglones = []) => respuesta(
+  [TEXTOS.revisar], 'humano', { accion: { tipo: 'humano', motivo: 'cambio', texto, renglones } }
+);
+
+/** Aplica "que sean…", "y…" o "… no" al pedido que falta confirmar y vuelve a procesarlo. */
+const aplicarCambio = (cambio, pendiente, texto, deps, reloj) => {
+  const items = pendiente?.items || [];
+  const { accion, renglon } = cambio;
+  const clave = (r) => r.corteId || r.texto;
+  const i = renglon.corteId ? items.findIndex((r) => clave(r) === renglon.corteId) : -1;
+  let nuevos = null;
+  if (accion === 'quitar' && i >= 0 && items.length > 1) nuevos = items.filter((_, n) => n !== i);
+  if (accion === 'cambiar' && i >= 0 && renglon.seguridad === 'segura') {
+    nuevos = items.map((r, n) => (n === i ? { ...renglon, detalle: renglon.detalle || r.detalle } : r));
+  }
+  // Sumar un corte que ya estaba es ambiguo (¿en total o además?): lo confirma una persona.
+  if (accion === 'agregar' && items.length > 0 && i < 0 && renglon.seguridad === 'segura') nuevos = [...items, renglon];
+  if (!nuevos) return cambioAPersona(texto, pendiente?.renglones);
+  return procesarPedido({ renglones: nuevos.map((r) => ({ ...r, seguridad: 'segura' })) }, deps, reloj);
 };
 
 const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
@@ -232,7 +267,7 @@ export const responder = async (entrada, deps = {}) => {
     if (!p?.renglones?.length || menuPedido) return mostrarMenu();
     if (RETIRO.test(t)) return pedirConfirmacion(p, 'retiro', fechaDelPedido(reloj), reloj);
     if (ENVIO.test(t)) {
-      return p.kg < MINIMO_MAYORISTA_KG ? pasarAMinorista(p.renglones, p.kg) : pasarEnvioAPersona(p.renglones);
+      return noLlegaAlMinimo(p.kg) ? pasarAMinorista(p.renglones, p.kg) : pasarEnvioAPersona(p.renglones);
     }
     if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
@@ -261,6 +296,8 @@ export const responder = async (entrada, deps = {}) => {
     if (NO.test(t)) return respuesta([TEXTOS.pedirPedido], 'pedido');
     if (menuPedido) return mostrarMenu();
     if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
+    const cambio = interpretarCambio(texto, deps.cortes || []);
+    if (cambio) return aplicarCambio(cambio, entrada.pendiente, texto, deps, reloj);
     const nuevo = interpretarRespuesta(texto, deps.cortes || []);
     if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, deps, reloj);
     return respuesta(['Respondé 1 si está bien o 2 para corregir.'], 'confirmando', { pendiente: entrada.pendiente });
@@ -281,6 +318,9 @@ export const responder = async (entrada, deps = {}) => {
     const opcion = opcionDeMenu(texto);
     return opcion ? ejecutarOpcion(opcion, deps, reloj, entrada) : mostrarMenu('Esa opción no existe.');
   }
+  // Un cambio sin pedido a la vista ("pechito no", "que sean 7 bondiolas") se refiere a uno anterior.
+  const cambio = interpretarCambio(texto, deps.cortes || []);
+  if (cambio?.renglon.corteId) return cambioAPersona(texto);
   const interpretado = interpretarRespuesta(texto, deps.cortes || []);
   if (interpretado.tipo === 'pedido') return procesarPedido(interpretado, deps, reloj);
   const opcion = t.split(' ').length <= MAX_PALABRAS_CLAVE ? opcionDeMenu(texto) : null;
