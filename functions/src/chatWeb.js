@@ -1,6 +1,7 @@
-// Chat de prueba de la página del negocio: el mismo bot que va a atender WhatsApp, para probarlo
-// mientras Meta termina de verificar. NO crea pedidos de verdad (los simula) y tiene límites de uso,
-// porque cualquiera que abra la página puede escribirle. Se llama desde la página en /api/chat.
+// Chat de la página del negocio: el mismo bot que va a atender WhatsApp, para usarlo con clientes
+// mientras Meta termina de verificar. Pide nombre y teléfono, anota en la página Hoy los pedidos y lo
+// que tenga que atender una persona, y tiene límites de uso porque cualquiera que abra la página
+// puede escribirle. No muestra datos de clientes ya cargados. Se llama desde la página en /api/chat.
 import { logger } from 'firebase-functions';
 import { onRequest } from 'firebase-functions/v2/https';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -8,10 +9,12 @@ import { ahoraAR, responder } from './cerebro.js';
 import { REGION } from './config.js';
 import { cargarCatalogo, db } from './datos.js';
 import { crearLlm, listarModelos } from './llm.js';
+import { AVISO_WHATSAPP, leerContacto, pedidoParaHoy } from './registroWeb.js';
 
 const MAX_POR_HORA = 40;
 const MAX_POR_DIA = 1000;
 const MAX_HISTORIAL = 20;
+const MAX_ANOTADOS_POR_DIA = 10; // por sesión: evita que alguien llene la página Hoy
 const SESION_VALIDA = /^[A-Za-z0-9_-]{8,64}$/;
 
 const gemini = crearLlm({
@@ -56,6 +59,30 @@ const registrarUso = async (sesion, reloj) => {
   });
 };
 
+/** Guarda en `pedidos` (la página Hoy). false si esa sesión ya anotó demasiado hoy. */
+const anotarEnHoy = async (sesion, reloj, pedido) => {
+  const refCupo = db.collection('pedidos_limites').doc(`web_anotados_${sesion}_${reloj.fecha.replaceAll('-', '')}`);
+  const refPedido = db.collection('pedidos').doc();
+  return db.runTransaction(async (tx) => {
+    const n = ((await tx.get(refCupo)).data()?.n || 0) + 1;
+    if (n > MAX_ANOTADOS_POR_DIA) return false;
+    tx.set(refCupo, { n, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(refPedido, {
+      fecha: pedido.fecha,
+      cliente: pedido.cliente,
+      clienteId: null,
+      renglones: pedido.renglones.map((texto, i) => ({ id: `lin_${refPedido.id}_${i}`, texto, hecha: false })),
+      estado: 'pendiente',
+      origen: 'web',
+      notas: pedido.notas,
+      creada: new Date().toISOString(),
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
+};
+
 export const chatWeb = onRequest(
   { region: REGION, memory: '256MiB', timeoutSeconds: 30, maxInstances: 5, invoker: 'public' },
   async (req, res) => {
@@ -64,9 +91,14 @@ export const chatWeb = onRequest(
       res.status(405).json({ error: 'Usá POST.' });
       return;
     }
-    const { sesion, texto } = req.body || {};
+    const { sesion, texto, nombre, telefono } = req.body || {};
+    const contacto = leerContacto(nombre, telefono);
     if (!SESION_VALIDA.test(String(sesion || '')) || typeof texto !== 'string' || !texto.trim() || texto.length > 500) {
       res.status(400).json({ error: 'Mensaje no válido.' });
+      return;
+    }
+    if (!contacto) {
+      res.status(400).json({ error: 'Faltan datos.', respuestas: ['Necesito tu nombre y un teléfono válido para atenderte.'] });
       return;
     }
 
@@ -77,8 +109,8 @@ export const chatWeb = onRequest(
       if (bloqueo) {
         res.status(429).json({
           respuestas: [bloqueo === 'sesion'
-            ? 'Escribiste muchos mensajes seguidos. Esperá un rato y seguimos.'
-            : 'El chat de prueba llegó al límite de hoy. Probá de nuevo mañana.'],
+            ? `Escribiste muchos mensajes seguidos. Esperá un rato y seguimos. ${AVISO_WHATSAPP}`
+            : `El chat llegó al límite de hoy. ${AVISO_WHATSAPP}`],
           estado: 'menu',
         });
         return;
@@ -94,8 +126,14 @@ export const chatWeb = onRequest(
       );
 
       const respuestas = [...salida.respuestas];
-      if (salida.accion?.tipo === 'crearPedido' && respuestas.length > 0) {
-        respuestas[respuestas.length - 1] += '\n\n(Modo prueba: este pedido NO se guardó de verdad.)';
+      const pedido = pedidoParaHoy({ accion: salida.accion, texto, contacto, reloj });
+      if (pedido) {
+        const anotado = await anotarEnHoy(sesion, reloj, pedido);
+        if (!anotado) {
+          respuestas.splice(0, respuestas.length, `Por hoy no puedo anotar más desde este chat. ${AVISO_WHATSAPP}`);
+        } else if (salida.accion.tipo !== 'crearPedido' && respuestas.length > 0) {
+          respuestas[respuestas.length - 1] += `\n\n${AVISO_WHATSAPP}`;
+        }
       }
 
       const historial = [
@@ -106,6 +144,7 @@ export const chatWeb = onRequest(
 
       await refConversacion.set({
         canal: 'web',
+        contacto,
         estado: salida.estado,
         pendiente: salida.pendiente || null,
         historial,
@@ -117,7 +156,7 @@ export const chatWeb = onRequest(
     } catch (error) {
       // Nunca se devuelve el detalle del error al visitante.
       logger.error('chatWeb falló', { mensaje: error?.message });
-      res.status(500).json({ respuestas: ['Tuve un problema técnico. Probá de nuevo en un momento.'], estado: 'menu' });
+      res.status(500).json({ respuestas: [`Tuve un problema técnico. Probá de nuevo en un momento. ${AVISO_WHATSAPP}`], estado: 'menu' });
     }
   }
 );

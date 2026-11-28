@@ -21,6 +21,7 @@ export const TEXTOS = {
   sinPedido: 'Listo, hoy no anoto nada. Cuando quieras hacer un pedido, escribime.',
   revisar: 'Anoté tu mensaje, pero hay algo que quiero confirmar con una persona. Te escribimos enseguida.',
   humano: 'Listo, ya aviso para que te atienda una persona. Te van a escribir a la brevedad.',
+  esperandoPersona: 'Ya avisamos para que te atienda una persona; en este chat no te van a contestar. Escribinos por WhatsApp: https://wa.me/5491173508899\nPara seguir con el asistente, escribí "menú".',
   sinDato: 'Ese dato no lo tengo cargado. Te paso con una persona que te lo confirma.',
   elegirEntrega: '¿Lo retirás o te lo enviamos?\n1. Lo retiro en el local\n2. Envío',
   repetirEntrega: 'Respondé 1 para retirarlo en el local o 2 para envío. Para hablar con una persona, 6.',
@@ -252,12 +253,12 @@ export const responder = async (entrada, deps = {}) => {
   if (!texto) return mostrarMenu();
   if (esBaja(texto)) return respuesta([TEXTOS.baja], 'menu', { accion: { tipo: 'baja' } });
 
-  // Con una persona atendiendo, el bot se calla en WhatsApp. En la prueba de la página se puede volver.
+  // Con una persona atendiendo, el bot se calla en WhatsApp. En el chat de la página se puede volver.
   if (estado === 'humano') {
     if (entrada.canal === 'web') {
       return menuPedido
         ? mostrarMenu()
-        : respuesta(['(Prueba) Estás en atención humana: acá no hay nadie del otro lado. Escribí "menú" para volver al bot.'], 'humano');
+        : respuesta([TEXTOS.esperandoPersona], 'humano');
     }
     return respuesta([], 'humano');
   }
