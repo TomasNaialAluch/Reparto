@@ -105,6 +105,10 @@ const PIDE_PERSONA = /^(6|persona|una persona|con una persona|humano|quiero (hab
 // Cuántas veces puede repreguntar la IA antes de pasar a una persona.
 const MAX_REPREGUNTAS = 2;
 
+// Respuestas a "¿está completo el pedido?".
+const COMPLETO = /^(1|si|sip|listo|ok|dale|completo|esta completo|si esta completo|si completo|eso es todo|es todo|nada mas|no nada mas|solo eso)$/;
+const FALTA = /^(2|no|falta|me falta|me falta algo|agregar|agregar algo|quiero agregar|quiero agregar algo)$/;
+
 const NOMBRE_UNIDAD = { caja: ['caja', 'cajas'], cajon: ['cajón', 'cajones'], gancho: ['gancho', 'ganchos'] };
 
 /** "8 Carre", "5 kg Churrasquito", "2 cajas Bondiola (chicas)": igual para el cliente y para la página Hoy. */
@@ -163,7 +167,7 @@ const pedirConfirmacion = (pendiente, entrega, fecha, reloj, aviso = '') => {
  * Un pedido por texto. Si hay dudas lo deja para una persona. Si el cliente tiene días de envío asignados
  * se anota para el próximo; si no, se le pregunta si lo retira o quiere envío.
  */
-const procesarPedido = (interpretado, deps, reloj) => {
+const procesarPedido = (interpretado, deps, reloj, completo = false) => {
   const renglones = interpretado.renglones;
   const todoSeguro = renglones.length > 0 && renglones.every((r) => r.seguridad === 'segura');
   if (!todoSeguro) {
@@ -174,6 +178,15 @@ const procesarPedido = (interpretado, deps, reloj) => {
   // `items` queda guardado para poder aplicar cambios ("que sean 7 bondiolas") antes de confirmar.
   const items = renglones.map(({ texto, cantidad, unidad, detalle, corte, corteId }) => ({ texto, cantidad, unidad, detalle, corte, corteId }));
   const pendiente = { renglones: renglones.map(lineaPedido), lineas, kg, items };
+
+  // Antes de seguir, el cliente dice si ya está todo.
+  if (!completo) {
+    return respuesta(
+      [`Anoté:\n${lineas}\n\n¿Está completo el pedido?\n1. Sí, está completo\n2. Quiero agregar algo`],
+      'completar',
+      { pendiente }
+    );
+  }
 
   if (!tieneDiasDeEnvio(deps.programacion)) {
     return respuesta([`Anoté:\n${lineas}\n\n${TEXTOS.elegirEntrega}`], 'entrega', { pendiente });
@@ -191,7 +204,7 @@ const cambioAPersona = (texto, renglones = []) => respuesta(
 );
 
 /** Aplica "que sean…", "y…" o "… no" al pedido que falta confirmar y vuelve a procesarlo. */
-const aplicarCambio = (cambio, pendiente, texto, deps, reloj) => {
+const aplicarCambio = (cambio, pendiente, texto, deps, reloj, completo = true) => {
   const items = pendiente?.items || [];
   const { accion, renglon } = cambio;
   const clave = (r) => r.corteId || r.texto;
@@ -204,7 +217,7 @@ const aplicarCambio = (cambio, pendiente, texto, deps, reloj) => {
   // Sumar un corte que ya estaba es ambiguo (¿en total o además?): lo confirma una persona.
   if (accion === 'agregar' && items.length > 0 && i < 0 && renglon.seguridad === 'segura') nuevos = [...items, renglon];
   if (!nuevos) return cambioAPersona(texto, pendiente?.renglones);
-  return procesarPedido({ renglones: nuevos.map((r) => ({ ...r, seguridad: 'segura' })) }, deps, reloj);
+  return procesarPedido({ renglones: nuevos.map((r) => ({ ...r, seguridad: 'segura' })) }, deps, reloj, completo);
 };
 
 const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
@@ -369,6 +382,24 @@ export const responder = async (entrada, deps = {}) => {
     const interpretado = interpretarRespuesta(texto, deps.cortes || []);
     if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
     return textoLibre(texto, deps, reloj, entrada, 'pidio');
+  }
+
+  if (estado === 'completar') {
+    const p = entrada.pendiente;
+    if (!p?.items?.length || menuPedido) return mostrarMenu();
+    const anotados = p.items.map((r) => ({ ...r, seguridad: 'segura' }));
+    if (COMPLETO.test(t)) return procesarPedido({ renglones: anotados }, deps, reloj, true);
+    if (FALTA.test(t)) return respuesta(['Dale, escribime qué agregás.'], 'completar', { pendiente: p });
+    if (PIDE_PERSONA.test(t)) return ejecutarOpcion('humano', deps, reloj, entrada);
+    if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
+    const cambio = interpretarCambio(texto, deps.cortes || []);
+    if (cambio) return aplicarCambio(cambio, p, texto, deps, reloj, false);
+    const mas = interpretarRespuesta(texto, deps.cortes || []);
+    if (mas.tipo === 'pedido') {
+      // Lo nuevo se suma a lo que ya estaba.
+      return resolverPedido({ ...mas, renglones: [...anotados, ...mas.renglones] }, texto, deps, reloj, entrada);
+    }
+    return respuesta(['Respondé 1 si está completo o escribime qué agregás.'], 'completar', { pendiente: p });
   }
 
   if (estado === 'entrega') {
