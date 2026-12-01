@@ -7,6 +7,9 @@ import {
 } from './compartido/pedidosBot.js';
 import { DIAS, diaSemana, enviosDe, proximosEnvios, sumarDias } from './compartido/whatsapp.js';
 import { listaDePrecios, textoPorGrupos } from './listaPrecios.js';
+import {
+  interpretarAclaracion, pedidoSinCantidad, preguntaDe, prepararTexto, revisarPedido,
+} from './mayorista.js';
 import { menosDeUnaPieza, pesoEstimado } from './pesos.js';
 
 export const ZONA = 'America/Argentina/Buenos_Aires';
@@ -111,8 +114,13 @@ const FALTA = /^(2|no|falta|me falta|me falta algo|agregar|agregar algo|quiero a
 
 const NOMBRE_UNIDAD = { caja: ['caja', 'cajas'], cajon: ['cajón', 'cajones'], gancho: ['gancho', 'ganchos'] };
 
+/** Lee un pedido o un cambio aceptando "medio gancho" y "un gancho". */
+const leerPedido = (texto, deps) => interpretarRespuesta(prepararTexto(texto), deps.cortes || []);
+const leerCambio = (texto, deps) => interpretarCambio(prepararTexto(texto), deps.cortes || []);
+
 /** "8 Carre", "5 kg Churrasquito", "2 cajas Bondiola (chicas)": igual para el cliente y para la página Hoy. */
 const lineaPedido = (r) => {
+  if (r.unidad === 'gancho' && r.cantidad === 0.5) return `medio gancho ${r.corte || r.texto}${r.detalle ? ` (${r.detalle})` : ''}`;
   const unidad = r.unidad === 'kg' ? 'kg ' : NOMBRE_UNIDAD[r.unidad] ? `${NOMBRE_UNIDAD[r.unidad][r.cantidad === 1 ? 0 : 1]} ` : '';
   return `${fmtKg(r.cantidad)} ${unidad}${r.corte || r.texto}${r.detalle ? ` (${r.detalle})` : ''}`;
 };
@@ -163,13 +171,53 @@ const pedirConfirmacion = (pendiente, entrega, fecha, reloj, aviso = '') => {
   );
 };
 
+/** Lo que se guarda de cada renglón entre un mensaje y otro (sin `undefined`, que la base no acepta). */
+const guardar = ({ texto, cantidad = null, unidad = null, detalle = '', corte = null, corteId = null, match = 'nuevo' }) => (
+  { texto, cantidad, unidad, detalle, corte, corteId, match, seguridad: 'segura' }
+);
+
+/** Muestra lo que ya está anotado y hace una sola pregunta: la primera que falta resolver. */
+const pedirAclaracion = (listos, dudas, intentos = 0) => {
+  const anotado = listos.length ? `Anoté:\n${listos.map(lineaPedido).join('\n')}\n\n` : '';
+  return respuesta([`${anotado}${preguntaDe(dudas[0])}`], 'aclarar', {
+    pendiente: {
+      items: listos.map(guardar),
+      dudas: dudas.map((d) => ({ ...d, renglon: guardar(d.renglon) })),
+      intentos,
+    },
+  });
+};
+
+/** La respuesta del cliente a la pregunta pendiente. */
+const resolverAclaracion = (texto, entrada, deps, reloj) => {
+  const { items = [], dudas = [], intentos = 0 } = entrada.pendiente || {};
+  const [actual, ...demas] = dudas;
+  if (!actual) return mostrarMenu();
+  const dicho = interpretarAclaracion(texto, actual, deps.cortes || []);
+  if (!dicho) {
+    return intentos >= MAX_REPREGUNTAS
+      ? cambioAPersona(texto, [...items, ...dudas.map((d) => d.renglon)].map((r) => r.corte || r.texto))
+      : pedirAclaracion(items, dudas, intentos + 1);
+  }
+  const pendientes = demas.map((d) => d.renglon);
+  let renglones;
+  if (dicho.quitar) renglones = [...items, ...pendientes];
+  else if (dicho.renglon) renglones = [...items, dicho.renglon, ...pendientes];
+  else renglones = [...items, ...(dicho.reemplaza ? [] : [actual.renglon]), ...dicho.renglones, ...pendientes];
+  if (renglones.length === 0) return respuesta([TEXTOS.sinPedido], 'menu');
+  return procesarPedido({ renglones }, deps, reloj);
+};
+
 /**
  * Un pedido por texto. Si hay dudas lo deja para una persona. Si el cliente tiene días de envío asignados
  * se anota para el próximo; si no, se le pregunta si lo retira o quiere envío.
  */
 const procesarPedido = (interpretado, deps, reloj, completo = false) => {
-  const renglones = interpretado.renglones;
-  const todoSeguro = renglones.length > 0 && renglones.every((r) => r.seguridad === 'segura');
+  const { listos, dudas, resto } = revisarPedido(interpretado.renglones, deps.cortes || []);
+  // Antes de seguir se corrige lo que no se puede vender así o se pregunta lo que falta.
+  if (dudas.length > 0 && resto.length === 0) return pedirAclaracion(listos, dudas);
+  const renglones = [...listos, ...resto, ...dudas.map((d) => d.renglon)];
+  const todoSeguro = renglones.length > 0 && resto.length === 0;
   if (!todoSeguro) {
     return respuesta([TEXTOS.revisar], 'menu', { accion: { tipo: 'revisar', renglones } });
   }
@@ -209,15 +257,17 @@ const aplicarCambio = (cambio, pendiente, texto, deps, reloj, completo = true) =
   const { accion, renglon } = cambio;
   const clave = (r) => r.corteId || r.texto;
   const i = renglon.corteId ? items.findIndex((r) => clave(r) === renglon.corteId) : -1;
+  // Alcanza con que las reglas sepan resolverlo, aunque sea preguntando.
+  const sirve = revisarPedido([renglon], deps.cortes || []).resto.length === 0;
   let nuevos = null;
   if (accion === 'quitar' && i >= 0 && items.length > 1) nuevos = items.filter((_, n) => n !== i);
-  if (accion === 'cambiar' && i >= 0 && renglon.seguridad === 'segura') {
+  if (accion === 'cambiar' && i >= 0 && sirve) {
     nuevos = items.map((r, n) => (n === i ? { ...renglon, detalle: renglon.detalle || r.detalle } : r));
   }
   // Sumar un corte que ya estaba es ambiguo (¿en total o además?): lo confirma una persona.
-  if (accion === 'agregar' && items.length > 0 && i < 0 && renglon.seguridad === 'segura') nuevos = [...items, renglon];
+  if (accion === 'agregar' && items.length > 0 && i < 0 && sirve) nuevos = [...items, renglon];
   if (!nuevos) return cambioAPersona(texto, pendiente?.renglones);
-  return procesarPedido({ renglones: nuevos.map((r) => ({ ...r, seguridad: 'segura' })) }, deps, reloj, completo);
+  return procesarPedido({ renglones: nuevos.map((r) => ({ match: 'exacto', ...r, seguridad: r.seguridad || 'segura' })) }, deps, reloj, completo);
 };
 
 const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
@@ -284,9 +334,9 @@ const pedidoDeLaIa = (ia, texto, deps) => {
   if (!ia?.pedido) return null;
   const escritos = new Set(numerosDe(texto));
   if (!numerosDe(ia.pedido).every((n) => escritos.has(n))) return null;
-  const leido = interpretarRespuesta(ia.pedido, deps.cortes || []);
+  const leido = leerPedido(ia.pedido, deps);
   const seguro = leido.tipo === 'pedido' && leido.renglones.length > 0
-    && leido.renglones.every((r) => r.seguridad === 'segura');
+    && revisarPedido(leido.renglones, deps.cortes || []).resto.length === 0;
   return seguro ? leido : null;
 };
 
@@ -298,7 +348,8 @@ const seguirConversando = (texto, entrada, estado) => {
 
 /** Un pedido con dudas: antes de pasarlo a una persona, la IA intenta aclararlo. */
 const resolverPedido = async (interpretado, texto, deps, reloj, entrada) => {
-  const seguro = interpretado.renglones.length > 0 && interpretado.renglones.every((r) => r.seguridad === 'segura');
+  const seguro = interpretado.renglones.length > 0
+    && revisarPedido(interpretado.renglones, deps.cortes || []).resto.length === 0;
   if (seguro) return procesarPedido(interpretado, deps, reloj);
   const ia = await consultarIa(texto, deps, reloj);
   const delaIa = pedidoDeLaIa(ia, texto, deps);
@@ -379,9 +430,21 @@ export const responder = async (entrada, deps = {}) => {
   if (estado === 'filtro') {
     if (menuPedido) return mostrarMenu();
     if (PIDE_PERSONA.test(t)) return pasarAPersona();
-    const interpretado = interpretarRespuesta(texto, deps.cortes || []);
+    const interpretado = leerPedido(texto, deps);
     if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
     return textoLibre(texto, deps, reloj, entrada, 'pidio');
+  }
+
+  if (estado === 'aclarar') {
+    if (menuPedido) return mostrarMenu();
+    if (/\b(persona|humano)\b/.test(t)) return ejecutarOpcion('humano', deps, reloj, entrada);
+    return resolverAclaracion(texto, entrada, deps, reloj);
+  }
+
+  // "morcilla" o "quiero chorizo": se pregunta el tipo y cuántos ganchos.
+  if (['menu', 'pedido', 'filtro'].includes(estado)) {
+    const suelto = pedidoSinCantidad(texto);
+    if (suelto) return procesarPedido({ renglones: [suelto] }, deps, reloj);
   }
 
   if (estado === 'completar') {
@@ -392,9 +455,9 @@ export const responder = async (entrada, deps = {}) => {
     if (FALTA.test(t)) return respuesta(['Dale, escribime qué agregás.'], 'completar', { pendiente: p });
     if (PIDE_PERSONA.test(t)) return ejecutarOpcion('humano', deps, reloj, entrada);
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
-    const cambio = interpretarCambio(texto, deps.cortes || []);
+    const cambio = leerCambio(texto, deps);
     if (cambio) return aplicarCambio(cambio, p, texto, deps, reloj, false);
-    const mas = interpretarRespuesta(texto, deps.cortes || []);
+    const mas = leerPedido(texto, deps);
     if (mas.tipo === 'pedido') {
       // Lo nuevo se suma a lo que ya estaba.
       return resolverPedido({ ...mas, renglones: [...anotados, ...mas.renglones] }, texto, deps, reloj, entrada);
@@ -414,7 +477,7 @@ export const responder = async (entrada, deps = {}) => {
     }
     if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
-    const nuevo = interpretarRespuesta(texto, deps.cortes || []);
+    const nuevo = leerPedido(texto, deps);
     if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, deps, reloj);
     return respuesta([TEXTOS.repetirEntrega], 'entrega', { pendiente: p });
   }
@@ -439,9 +502,9 @@ export const responder = async (entrada, deps = {}) => {
     if (NO.test(t)) return respuesta([TEXTOS.pedirPedido], 'pedido');
     if (menuPedido) return mostrarMenu();
     if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
-    const cambio = interpretarCambio(texto, deps.cortes || []);
+    const cambio = leerCambio(texto, deps);
     if (cambio) return aplicarCambio(cambio, entrada.pendiente, texto, deps, reloj);
-    const nuevo = interpretarRespuesta(texto, deps.cortes || []);
+    const nuevo = leerPedido(texto, deps);
     if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, deps, reloj);
     return respuesta(['Respondé 1 si está bien o 2 para corregir.'], 'confirmando', { pendiente: entrada.pendiente });
   }
@@ -450,7 +513,7 @@ export const responder = async (entrada, deps = {}) => {
     if (menuPedido) return mostrarMenu();
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
     if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
-    const interpretado = interpretarRespuesta(texto, deps.cortes || []);
+    const interpretado = leerPedido(texto, deps);
     if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
     if (PIDE_PERSONA.test(t)) return pasarAPersona();
     const ia = await consultarIa(texto, deps, reloj);
@@ -467,9 +530,9 @@ export const responder = async (entrada, deps = {}) => {
     return opcion ? ejecutarOpcion(opcion, deps, reloj, entrada) : mostrarMenu('Esa opción no existe.');
   }
   // Un cambio sin pedido a la vista ("pechito no", "que sean 7 bondiolas") se refiere a uno anterior.
-  const cambio = interpretarCambio(texto, deps.cortes || []);
+  const cambio = leerCambio(texto, deps);
   if (cambio?.renglon.corteId) return cambioAPersona(texto);
-  const interpretado = interpretarRespuesta(texto, deps.cortes || []);
+  const interpretado = leerPedido(texto, deps);
   if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
   if (PIDE_PERSONA.test(t)) return ejecutarOpcion('humano', deps, reloj, entrada);
   const opcion = t.split(' ').length <= MAX_PALABRAS_CLAVE ? opcionDeMenu(texto) : null;
