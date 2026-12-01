@@ -10,7 +10,10 @@ const MOTIVOS = {
   envio: 'Pide envío',
   sinRespuesta: 'Hizo una pregunta que el bot no sabe',
   cambio: 'Pide un cambio en su pedido',
+  presupuesto: 'Pide presupuesto',
 };
+// Cómo resolvió el pedido que tenía a medias antes de pasar a una persona.
+const RESOLUCION = { completo: 'pedido completo', descartado: 'DESCARTÓ el pedido', sinResolver: 'pedido sin resolver' };
 const MAX_RENGLONES = 30;
 
 /** { nombre, telefono } prolijos, o null si falta alguno o no sirven. */
@@ -27,7 +30,7 @@ export const leerContacto = (nombre, telefono) => {
 const lineasDe = (texto) => String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
 
 /**
- * Devuelve { fecha, cliente, renglones: [texto], notas } o null si no hay nada para anotar.
+ * Devuelve { fecha, cliente, renglones: [texto], notas, etiqueta? } o null si no hay nada para anotar.
  * Lo que no es un pedido confirmado va marcado con ⚠ para que lo atienda una persona.
  */
 export const pedidoParaHoy = ({ accion, texto, contacto, reloj }) => {
@@ -40,12 +43,14 @@ export const pedidoParaHoy = ({ accion, texto, contacto, reloj }) => {
   }
   if (accion?.tipo !== 'revisar' && accion?.tipo !== 'humano') return null;
 
-  const motivo = accion.tipo === 'revisar' ? 'Revisar pedido' : MOTIVOS[accion.motivo] || 'Atender';
+  const razon = accion.tipo === 'revisar' ? 'Revisar pedido' : MOTIVOS[accion.motivo] || 'Atender';
+  const motivo = RESOLUCION[accion.pedido] ? `${razon} · ${RESOLUCION[accion.pedido]}` : razon;
   // En "revisar" los renglones son los interpretados: se muestra lo que el cliente escribió, tal cual.
   const anotados = (accion.renglones || []).filter((r) => typeof r === 'string');
   const escrito = accion.tipo === 'revisar' ? lineasDe(texto) : lineasDe(accion.texto);
   return {
     ...base,
+    ...(accion.pedido === 'descartado' ? { etiqueta: 'descartado' } : {}),
     fecha: fechaDelPedido(reloj),
     cliente: `${quien} (web, atender)`,
     renglones: [`⚠ ${motivo}`, ...anotados, ...escrito].slice(0, MAX_RENGLONES),

@@ -14,6 +14,8 @@ const ESTADOS = {
   pendiente: { texto: 'pendiente', fondo: '#fef3c7', color: '#92400e' },
   armado: { texto: 'armado', fondo: '#dcfce7', color: '#166534' },
   entregado: { texto: 'entregado', fondo: '#e5e7eb', color: '#4b5563' },
+  // El cliente lo descartó en el chat antes de pasar a una persona: hay que contactarlo.
+  descartado: { texto: 'descartado', fondo: '#fee2e2', color: '#b91c1c' },
 };
 
 /** Cuadradito de kg a la derecha del renglón: se anota a medida que se arma, para facturar después. */
@@ -62,7 +64,8 @@ const Bloque = ({ pedido, acciones }) => {
   const [renglonABorrar, setRenglonABorrar] = useState(null);
   const renglones = pedido.renglones || [];
   const hechos = renglones.filter((r) => r.hecha).length;
-  const estado = ESTADOS[pedido.estado] || ESTADOS.pendiente;
+  const descartado = pedido.etiqueta === 'descartado';
+  const estado = ESTADOS[descartado ? 'descartado' : pedido.estado] || ESTADOS.pendiente;
   const entregado = pedido.estado === 'entregado';
   const totalKg = sumarKg(renglones);
 
@@ -83,7 +86,7 @@ const Bloque = ({ pedido, acciones }) => {
       style={{
         background: '#fff', border: '1px solid var(--color-primary-border)', borderRadius: 12,
         padding: '10px 12px', opacity: entregado ? 0.6 : 1,
-        borderLeft: `4px solid ${pedido.estado === 'armado' ? '#16a34a' : 'var(--color-primary-border)'}`,
+        borderLeft: `4px solid ${descartado ? '#dc2626' : pedido.estado === 'armado' ? '#16a34a' : 'var(--color-primary-border)'}`,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -238,7 +241,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
 
   const activos = pedidos.filter((p) => p.estado !== 'entregado');
   const entregados = pedidos.filter((p) => p.estado === 'entregado');
-  const faltan = activos.filter((p) => p.estado === 'pendiente').length;
+  const faltan = activos.filter((p) => p.estado === 'pendiente' && p.etiqueta !== 'descartado').length;
 
   const consulta = normalizarNombre(nombre);
   const sugeridos = useMemo(() => {

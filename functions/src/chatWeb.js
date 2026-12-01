@@ -74,6 +74,7 @@ const anotarEnHoy = async (sesion, reloj, pedido) => {
       renglones: pedido.renglones.map((texto, i) => ({ id: `lin_${refPedido.id}_${i}`, texto, hecha: false })),
       estado: 'pendiente',
       origen: 'web',
+      ...(pedido.etiqueta ? { etiqueta: pedido.etiqueta } : {}),
       notas: pedido.notas,
       creada: new Date().toISOString(),
       createdAt: FieldValue.serverTimestamp(),

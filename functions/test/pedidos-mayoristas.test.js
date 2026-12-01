@@ -47,7 +47,8 @@ test('lo dudoso no se adivina', () => {
 });
 
 test('un pedido con unidades que pesa más de 30 kg entra como mayorista', async () => {
-  const r = await hablar('8 carre\n8 bondiola\n4 kg churrasquito');
+  const anotado = await hablar('8 carre\n8 bondiola\n4 kg churrasquito');
+  const r = await hablar('1', { estado: anotado.estado, pendiente: anotado.pendiente });
   assert.equal(r.estado, 'confirmando');
   assert.equal(r.pendiente.kg, 64);
   assert.deepEqual(r.pendiente.renglones, ['8 Carré', '8 Bondiola', '4 kg Churrasquito']);
@@ -55,7 +56,8 @@ test('un pedido con unidades que pesa más de 30 kg entra como mayorista', async
 
 test('con unidades y sin días asignados, elegir envío con 30 kg o más pasa a una persona', async () => {
   const sin = { programacion: undefined };
-  const r = await hablar('8 carre', {}, sin);
+  const anotado = await hablar('8 carre', {}, sin);
+  const r = await hablar('1', { estado: anotado.estado, pendiente: anotado.pendiente }, sin);
   const envio = await hablar('2', { estado: r.estado, pendiente: r.pendiente }, sin);
   assert.equal(envio.accion.motivo, 'envio');
 });
@@ -77,6 +79,7 @@ test('cambios antes de confirmar', async () => {
   assert.deepEqual((await seguir('Que sean 7 carres')).pendiente.renglones, ['7 Carré', '6 Pechito']);
   assert.deepEqual((await seguir('Y 3 bondiolas')).pendiente.renglones, ['7 Carré', '6 Pechito', '3 Bondiola']);
   assert.deepEqual((await seguir('Pechito no')).pendiente.renglones, ['7 Carré', '3 Bondiola']);
+  await seguir('1'); // está completo
   assert.deepEqual((await seguir('1')).accion.renglones, ['7 Carré', '3 Bondiola']);
 });
 

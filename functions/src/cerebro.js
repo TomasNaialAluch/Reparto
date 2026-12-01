@@ -20,7 +20,7 @@ const MINIMO_MAYORISTA_KG = 30; // venta por mayor: desde 30 kg y por pieza
 const PEDIDOS_MINORISTAS = 'https://rosita-lista.web.app/';
 
 export const TEXTOS = {
-  audio: 'Por ahora no puedo escuchar audios ni ver imágenes. Escribime el pedido, o elegí la opción 6 para hablar con una persona.',
+  audio: 'Por ahora no puedo escuchar audios ni ver imágenes. Escribime el pedido, o elegí la opción 7 para hablar con una persona.',
   pedirPedido: 'Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 5 kg churrasquito.',
   noEntendi: 'No te entendí. Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 5 kg churrasquito. O escribí "menú" para ver las opciones.',
   sinPedido: 'Listo, hoy no anoto nada. Cuando quieras hacer un pedido, escribime.',
@@ -29,11 +29,16 @@ export const TEXTOS = {
   esperandoPersona: 'Ya avisamos para que te atienda una persona; en este chat no te van a contestar. Escribinos por WhatsApp: https://wa.me/5491173508899\nPara seguir con el asistente, escribí "menú".',
   sinDato: 'Ese dato no lo tengo cargado. Te paso con una persona que te lo confirma.',
   elegirEntrega: '¿Lo retirás o te lo enviamos?\n1. Lo retiro en el local\n2. Envío',
-  repetirEntrega: 'Respondé 1 para retirarlo en el local o 2 para envío. Para hablar con una persona, 6.',
+  repetirEntrega: 'Respondé 1 para retirarlo en el local o 2 para envío. Para hablar con una persona, 7.',
   envioPersona: 'Para el envío, una persona se va a poner en contacto con vos.',
   minorista: 'Para compras por menor, hacé tu pedido acá: https://rosita-lista.web.app/',
+  pedirPresupuesto: 'Dale, armamos tu presupuesto. Contame en un mensaje:\n- Qué cortes necesitás\n- Cuántos kilos, más o menos, y cada cuánto\n- Por qué zona queda tu local',
+  presupuestoAnotado: 'Listo, anotamos tu pedido de presupuesto. Una persona te va a contactar para pasártelo.',
+  resolverPedido: '¿Está completo o lo querés descartar?\n1. Está completo\n2. Descartarlo',
+  pedidoCompleto: 'Listo, tu pedido quedó anotado. Una persona te va a contactar.',
+  pedidoDescartado: 'Listo, descartamos el pedido. Una persona te va a contactar.',
   baja: 'Listo, no te mandamos más mensajes automáticos. Si querés volver a recibirlos, escribinos.',
-  sinIdentificar: 'Para consultar un pedido necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 6 y una persona te ayuda.',
+  sinIdentificar: 'Para consultar un pedido necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 7 y una persona te ayuda.',
   menuAbajo: 'Si querés ver las opciones, escribí "menú".',
   contame: 'Contame en qué te puedo ayudar y trato de resolverlo ahora. Si preferís hablar con una persona, escribí "persona".',
 };
@@ -104,7 +109,11 @@ const ENVIO = /^(2|envio|con envio|por envio|enviar|enviamelo|envienmelo|mandame
 const POR_MENOR = /\b(por menor|minorista|para mi casa|para consumo (propio|personal)|soy (un )?particular|medio kilo|medio kg|cuarto kilo|cuarto de kilo|\d+ ?(g|gr|grs|gramos) de)\b/;
 
 // Insiste en hablar con alguien.
-const PIDE_PERSONA = /^(6|persona|una persona|con una persona|humano|quiero (hablar con )?(una persona|alguien)|hablar con (una persona|alguien))$/;
+const PIDE_PERSONA = /^(7|persona|una persona|con una persona|humano|quiero (hablar con )?(una persona|alguien)|hablar con (una persona|alguien))$/;
+// Pide una cotización con sus palabras.
+const PRESUPUESTO = /\b(presupuesto|presupuestar|cotizacion|cotizar|cotizame)\b/;
+// Respuesta a "¿está completo o lo querés descartar?" cuando va a pasar a una persona.
+const DESCARTAR = /^(2|descartar|descartarlo|descartalo|lo descarto|descarto|cancelar|cancelarlo|cancelalo|anular|anulalo|borrar|borralo)$/;
 // Cuántas veces puede repreguntar la IA antes de pasar a una persona.
 const MAX_REPREGUNTAS = 2;
 
@@ -159,7 +168,7 @@ const pedirConfirmacion = (pendiente, entrega, fecha, reloj, aviso = '') => {
   const cuando = etiquetaDia(fecha, reloj.fecha);
   let detalle;
   if (entrega === 'envio') {
-    detalle = `Envío para ${cuando}. Si necesitás otro día, escribí 6.`;
+    detalle = `Envío para ${cuando}. Si necesitás otro día, escribí 7.`;
   } else {
     detalle = `Retiro en el local para ${cuando}.`;
     if (!estaAbierto(reloj)) detalle += '\nAhora estamos cerrados (atendemos de lunes a sábado, de 4 a 12 hs).';
@@ -274,6 +283,8 @@ const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
   switch (opcion) {
     case 'pedido':
       return respuesta([TEXTOS.pedirPedido], 'pedido');
+    case 'presupuesto':
+      return respuesta([TEXTOS.pedirPresupuesto], 'presupuesto');
     case 'horarios':
       return respuesta([textoHorarios(deps.config || {})], 'menu');
     case 'precios': {
@@ -299,6 +310,32 @@ const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
 const pasarAPersona = (texto) => respuesta(
   [TEXTOS.humano], 'humano', { accion: { tipo: 'humano', motivo: 'pidio', ...(texto ? { texto } : {}) } }
 );
+
+/** El presupuesto lo arma una persona: se le pasa lo que contó el cliente, tal cual. */
+const anotarPresupuesto = (texto) => respuesta(
+  [TEXTOS.presupuestoAnotado], 'humano', { accion: { tipo: 'humano', motivo: 'presupuesto', texto } }
+);
+
+/** Pide una persona con un pedido a medias: antes dice si está completo o lo descarta. */
+const preguntarPorPedido = (renglones = [], intentos = 0) => respuesta(
+  [`Antes de pasarte con una persona, resolvamos tu pedido:\n${renglones.join('\n')}\n\n${TEXTOS.resolverPedido}`],
+  'resolver',
+  { pendiente: { renglones, intentos } }
+);
+
+/** La respuesta a esa pregunta. De las dos formas queda anotado, para que la persona lo contacte. */
+const resolverPendiente = (t, pendiente) => {
+  const { renglones = [], intentos = 0 } = pendiente || {};
+  if (!renglones.length) return mostrarMenu();
+  const pedido = DESCARTAR.test(t) ? 'descartado' : COMPLETO.test(t) ? 'completo' : null;
+  // Si no contesta, igual pasa a una persona: el pedido no se puede perder.
+  if (!pedido && intentos < MAX_REPREGUNTAS) return preguntarPorPedido(renglones, intentos + 1);
+  const texto = pedido === 'descartado' ? TEXTOS.pedidoDescartado
+    : pedido === 'completo' ? TEXTOS.pedidoCompleto : TEXTOS.humano;
+  return respuesta([texto], 'humano', {
+    accion: { tipo: 'humano', motivo: 'pidio', renglones, pedido: pedido || 'sinResolver' },
+  });
+};
 
 /** Lo que la IA puede usar para contestar: los datos cargados y las reglas de venta. Nada más. */
 const datosDelNegocio = (deps, reloj) => [
@@ -420,7 +457,21 @@ export const responder = async (entrada, deps = {}) => {
     return respuesta([], 'humano');
   }
 
+  if (estado === 'resolver') return resolverPendiente(t, entrada.pendiente);
+
   if (POR_MENOR.test(t)) return mandarAMinorista();
+
+  if (estado === 'presupuesto') {
+    if (menuPedido) return mostrarMenu();
+    if (PIDE_PERSONA.test(t)) return pasarAPersona();
+    if (NO.test(t) || esSinPedido(texto)) return mostrarMenu();
+    return anotarPresupuesto(texto);
+  }
+
+  // Con cantidades ya contó lo que necesita; si no, se le pregunta.
+  if (['menu', 'pedido', 'filtro'].includes(estado) && PRESUPUESTO.test(t)) {
+    return /\d/.test(t) ? anotarPresupuesto(texto) : ejecutarOpcion('presupuesto', deps, reloj, entrada);
+  }
 
   if (['menu', 'pedido', 'filtro'].includes(estado)) {
     const precio = precioDeCorte(texto, deps);
@@ -437,7 +488,10 @@ export const responder = async (entrada, deps = {}) => {
 
   if (estado === 'aclarar') {
     if (menuPedido) return mostrarMenu();
-    if (/\b(persona|humano)\b/.test(t)) return ejecutarOpcion('humano', deps, reloj, entrada);
+    if (/\b(persona|humano)\b/.test(t)) {
+      const { items = [], dudas = [] } = entrada.pendiente || {};
+      return preguntarPorPedido([...items.map(lineaPedido), ...dudas.map((d) => d.renglon.texto)]);
+    }
     return resolverAclaracion(texto, entrada, deps, reloj);
   }
 
@@ -453,7 +507,7 @@ export const responder = async (entrada, deps = {}) => {
     const anotados = p.items.map((r) => ({ ...r, seguridad: 'segura' }));
     if (COMPLETO.test(t)) return procesarPedido({ renglones: anotados }, deps, reloj, true);
     if (FALTA.test(t)) return respuesta(['Dale, escribime qué agregás.'], 'completar', { pendiente: p });
-    if (PIDE_PERSONA.test(t)) return ejecutarOpcion('humano', deps, reloj, entrada);
+    if (PIDE_PERSONA.test(t)) return preguntarPorPedido(p.renglones);
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
     const cambio = leerCambio(texto, deps);
     if (cambio) return aplicarCambio(cambio, p, texto, deps, reloj, false);
@@ -475,7 +529,7 @@ export const responder = async (entrada, deps = {}) => {
     if (ENVIO.test(t)) {
       return noLlegaAlMinimo(p.kg) ? pasarAMinorista(p.kg) : pasarEnvioAPersona(p.renglones);
     }
-    if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
+    if (PIDE_PERSONA.test(t)) return preguntarPorPedido(p.renglones);
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
     const nuevo = leerPedido(texto, deps);
     if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, deps, reloj);
@@ -501,7 +555,7 @@ export const responder = async (entrada, deps = {}) => {
     }
     if (NO.test(t)) return respuesta([TEXTOS.pedirPedido], 'pedido');
     if (menuPedido) return mostrarMenu();
-    if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
+    if (PIDE_PERSONA.test(t)) return preguntarPorPedido(entrada.pendiente?.renglones);
     const cambio = leerCambio(texto, deps);
     if (cambio) return aplicarCambio(cambio, entrada.pendiente, texto, deps, reloj);
     const nuevo = leerPedido(texto, deps);
@@ -512,7 +566,7 @@ export const responder = async (entrada, deps = {}) => {
   if (estado === 'pedido') {
     if (menuPedido) return mostrarMenu();
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
-    if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
+    if (t === '7') return ejecutarOpcion('humano', deps, reloj, entrada);
     const interpretado = leerPedido(texto, deps);
     if (interpretado.tipo === 'pedido') return resolverPedido(interpretado, texto, deps, reloj, entrada);
     if (PIDE_PERSONA.test(t)) return pasarAPersona();

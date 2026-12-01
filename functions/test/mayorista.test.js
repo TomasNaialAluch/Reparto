@@ -105,7 +105,8 @@ test('si no se entiende, repregunta y al final pasa a una persona', async () => 
 });
 
 test('desde la duda se puede pedir una persona o volver al menú', async () => {
-  assert.equal((await charla(['morcilla', 'persona'])).accion.tipo, 'humano');
+  assert.equal((await charla(['morcilla', 'persona'])).estado, 'resolver');
+  assert.equal((await charla(['morcilla', 'persona', '2'])).accion.pedido, 'descartado');
   assert.equal((await charla(['morcilla', 'menú'])).estado, 'menu');
 });
 

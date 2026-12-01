@@ -26,6 +26,13 @@ const deps = (extra = {}) => ({
 
 const hablar = (texto, entrada = {}, d = deps()) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9, ...entrada }, d);
 
+/** Manda el pedido y contesta "1" a "¿Está completo el pedido?". */
+const completo = async (texto, d = deps()) => {
+  const r = await hablar(texto, {}, d);
+  assert.equal(r.estado, 'completar', texto);
+  return hablar('1', { estado: r.estado, pendiente: r.pendiente }, d);
+};
+
 // ── Hora y fecha ──
 test('ahoraAR convierte a hora de Buenos Aires', () => {
   assert.deepEqual(ahoraAR(MARTES_9), { fecha: '2026-11-17', minutos: 540, dow: 2 });
@@ -59,36 +66,43 @@ test('saludo muestra el menú', async () => {
   for (const t of ['hola', 'Buen día', 'menú', 'MENU', 'ayuda']) {
     const r = await hablar(t);
     assert.equal(r.estado, 'menu', t);
-    assert.match(r.respuestas[0], /6\. Hablar con una persona/, t);
+    assert.match(r.respuestas[0], /7. Hablar con una persona/, t);
   }
 });
 
-test('opción 2: horarios y dirección', async () => {
-  const r = await hablar('2');
+test('opción 3: horarios y dirección', async () => {
+  const r = await hablar('3');
   assert.match(r.respuestas[0], /José E\. Rodó 6341/);
   assert.match(r.respuestas[0], /4 a 12 hs/);
 });
 
-test('opción 3: precios solo de lo disponible', async () => {
-  const r = await hablar('3');
+test('opción 4: precios solo de lo disponible', async () => {
+  const r = await hablar('4');
   assert.match(r.respuestas[0], /Asado: \$9\.800/);
   assert.match(r.respuestas[0], /Vacío: \$12\.500/);
 });
 
-test('opción 4: promociones vigentes', async () => {
-  assert.match((await hablar('4')).respuestas[0], /Asado x 5 kg/);
-  const sin = await hablar('4', {}, deps({ promociones: [] }));
+test('opción 5: promociones vigentes', async () => {
+  assert.match((await hablar('5')).respuestas[0], /Asado x 5 kg/);
+  const sin = await hablar('5', {}, deps({ promociones: [] }));
   assert.match(sin.respuestas[0], /Por ahora no tenemos promociones/);
 });
 
-test('opción 5: sin identificar y con pedido', async () => {
-  assert.equal((await hablar('5')).respuestas[0], TEXTOS.sinIdentificar);
-  const r = await hablar('5', { identificado: true }, deps({ ultimoPedido: { estado: 'armado', fecha: '2026-11-17' } }));
+test('opción 6: sin identificar y con pedido', async () => {
+  assert.equal((await hablar('6')).respuestas[0], TEXTOS.sinIdentificar);
+  const r = await hablar('6', { identificado: true }, deps({ ultimoPedido: { estado: 'armado', fecha: '2026-11-17' } }));
   assert.match(r.respuestas[0], /ya está armado/);
 });
 
-test('opción 6: pasa a humano', async () => {
-  const r = await hablar('6');
+test('opción 7: la IA intenta resolver antes de pasar a una persona', async () => {
+  const filtro = await hablar('7');
+  assert.equal(filtro.estado, 'filtro');
+  assert.equal(filtro.respuestas[0], TEXTOS.contame);
+  assert.equal((await hablar('persona', { estado: 'filtro' })).estado, 'humano');
+});
+
+test('opción 7 sin IA: pasa a humano', async () => {
+  const r = await hablar('7', {}, deps({ llm: undefined }));
   assert.equal(r.estado, 'humano');
   assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'pidio' });
 });
@@ -112,7 +126,7 @@ test('opción 1 pide el pedido', async () => {
 });
 
 test('pedido claro pregunta si se retira o se envía', async () => {
-  const r = await hablar('10 kg asado, 5 kg vacío');
+  const r = await completo('10 kg asado, 5 kg vacío');
   assert.equal(r.estado, 'entrega');
   assert.deepEqual(r.pendiente.renglones, ['10 kg Asado', '5 kg Vacío']);
   assert.match(r.respuestas[0], /Anoté:\n10 kg Asado\n5 kg Vacío/);
@@ -171,7 +185,7 @@ test('envío sin días asignados con menos de 30 kg: pasa a venta minorista', as
 });
 
 test('en la elección: persona, menú, pedido nuevo y preguntas', async () => {
-  assert.equal((await elegir('6', 10)).estado, 'humano');
+  assert.equal((await elegir('7', 10)).estado, 'resolver');
   assert.equal((await elegir('menú', 10)).estado, 'menu');
   assert.deepEqual((await elegir('40 kg lomo', 10)).pendiente.renglones, ['40 kg Lomo']);
   const pregunta = await elegir('cuánto sale el envío?', 40);
@@ -193,7 +207,7 @@ test('fechaDeEnvio: usa los días del cliente, con corte a las 5', () => {
 });
 
 test('con días asignados no pregunta: anota para su próximo día', async () => {
-  const r = await hablar('40 kg asado', {}, conDias());
+  const r = await completo('40 kg asado', conDias());
   assert.equal(r.estado, 'confirmando');
   assert.equal(r.pendiente.entrega, 'envio');
   assert.equal(r.pendiente.fecha, '2026-11-19');
@@ -202,23 +216,23 @@ test('con días asignados no pregunta: anota para su próximo día', async () =>
 });
 
 test('con días asignados y menos de 30 kg: pasa a venta minorista', async () => {
-  const r = await hablar('15 kg asado', {}, conDias());
+  const r = await completo('15 kg asado', conDias());
   assert.equal(r.estado, 'menu');
   assert.deepEqual(r.accion, { tipo: 'minorista' });
-  assert.match(r.respuestas[0], /desde 30 kg y por pieza, y tu pedido suma 15 kg/);
+  assert.match(r.respuestas[0], /desde 30 kg, y tu pedido suma unos 15 kg/);
   assert.match(r.respuestas[0], /rosita-lista\.web\.app/);
 });
 
 test('con días asignados, 30 kg justos entra como mayorista', async () => {
-  assert.equal((await hablar('30 kg asado', {}, conDias())).estado, 'confirmando');
+  assert.equal((await completo('30 kg asado', conDias())).estado, 'confirmando');
 });
 
 test('programación apagada: pregunta retiro o envío', async () => {
-  assert.equal((await hablar('40 kg asado', {}, conDias({ activo: false }))).estado, 'entrega');
+  assert.equal((await completo('40 kg asado', conDias({ activo: false }))).estado, 'entrega');
 });
 
 test('con la programación pausada mucho tiempo, pasa a una persona', async () => {
-  const r = await hablar('40 kg asado', {}, conDias({ pausadoHasta: '2027-03-01' }));
+  const r = await completo('40 kg asado', conDias({ pausadoHasta: '2027-03-01' }));
   assert.equal(r.estado, 'humano');
   assert.equal(r.accion.motivo, 'envio');
 });
@@ -241,7 +255,7 @@ test('si confirma después del corte, se pregunta de nuevo con el día nuevo', a
 
 test('pedido con corte dudoso o sin kilos no se crea solo', async () => {
   for (const t of ['2 kg picaña', '5 kg lomo, vacío', '3 kg cost']) {
-    const r = await hablar(t);
+    const r = await hablar(t, {}, deps({ llm: undefined }));
     assert.equal(r.accion?.tipo, 'revisar', t);
     assert.equal(r.estado, 'menu');
     assert.equal(r.respuestas[0], TEXTOS.revisar);
@@ -250,12 +264,12 @@ test('pedido con corte dudoso o sin kilos no se crea solo', async () => {
 
 test('en estado pedido: "hoy no", texto sin kilos y volver al menú', async () => {
   assert.equal((await hablar('hoy no', { estado: 'pedido' })).respuestas[0], TEXTOS.sinPedido);
-  assert.equal((await hablar('asado', { estado: 'pedido' })).respuestas[0], TEXTOS.noEntendi);
+  assert.equal((await hablar('asado', { estado: 'pedido' }, deps({ llm: undefined }))).respuestas[0], TEXTOS.noEntendi);
   assert.equal((await hablar('menú', { estado: 'pedido' })).estado, 'menu');
 });
 
 test('"hoy no sé qué pedir" no se toma como "hoy no pido nada"', async () => {
-  const r = await hablar('hoy no sé qué pedir', { estado: 'pedido' });
+  const r = await hablar('hoy no sé qué pedir', { estado: 'pedido' }, deps({ llm: undefined }));
   assert.equal(r.estado, 'pedido');
   assert.equal(r.respuestas[0], TEXTOS.noEntendi);
 });
@@ -269,7 +283,7 @@ test('confirmando con basura repite la pregunta', async () => {
 
 test('corregir mandando otro pedido directamente', async () => {
   const r = await hablar('8 kg lomo', { estado: 'confirmando', pendiente: { renglones: ['10 Asado'], fecha: '2026-11-17' } });
-  assert.equal(r.estado, 'entrega');
+  assert.equal(r.estado, 'completar');
   assert.deepEqual(r.pendiente.renglones, ['8 kg Lomo']);
 });
 
@@ -319,10 +333,10 @@ test('si la IA falla o devuelve basura, pasa a una persona y no inventa', async 
   }
 });
 
-test('sin preguntas frecuentes cargadas ni se llama a la IA', async () => {
+test('sin preguntas frecuentes igual consulta la IA y, si no sabe, pasa a una persona', async () => {
   let llamadas = 0;
   const r = await hablar('tienen pollo?', {}, deps({ faq: [], llm: async () => { llamadas += 1; return null; } }));
-  assert.equal(llamadas, 0);
+  assert.equal(llamadas, 1);
   assert.equal(r.estado, 'humano');
 });
 
@@ -359,4 +373,68 @@ test('texto vacío muestra el menú', async () => {
 test('un mensaje larguísimo no rompe nada', async () => {
   const r = await hablar('a'.repeat(5000));
   assert.ok(Array.isArray(r.respuestas));
+});
+
+// ── Presupuesto ──
+test('opción 2: pide los datos del presupuesto y lo pasa a una persona', async () => {
+  const r = await hablar('2');
+  assert.equal(r.estado, 'presupuesto');
+  assert.equal(r.respuestas[0], TEXTOS.pedirPresupuesto);
+  const texto = '300 kg de asado por semana, local en Morón';
+  const fin = await hablar(texto, { estado: 'presupuesto' });
+  assert.equal(fin.estado, 'humano');
+  assert.deepEqual(fin.accion, { tipo: 'humano', motivo: 'presupuesto', texto });
+});
+
+test('presupuesto: pedido con sus palabras, y salidas', async () => {
+  assert.equal((await hablar('necesito un presupuesto')).estado, 'presupuesto');
+  assert.equal((await hablar('cotizame 200 kg de asado')).accion.motivo, 'presupuesto');
+  assert.equal((await hablar('menú', { estado: 'presupuesto' })).estado, 'menu');
+  assert.equal((await hablar('persona', { estado: 'presupuesto' })).accion.motivo, 'pidio');
+});
+
+// ── Pedir una persona con un pedido a medias ──
+const A_MEDIAS = {
+  ...pendienteDe(40), entrega: 'envio', fecha: '2026-11-19',
+  items: [{ texto: '40 kg asado', cantidad: 40, unidad: 'kg', corte: 'Asado', corteId: 'a' }],
+};
+
+test('7 o "persona" con un pedido a medias pregunta si está completo o lo descarta', async () => {
+  for (const estado of ['completar', 'entrega', 'confirmando']) {
+    for (const t of ['7', 'persona']) {
+      const r = await hablar(t, { estado, pendiente: A_MEDIAS });
+      assert.equal(r.estado, 'resolver', `${estado} ${t}`);
+      assert.equal(r.accion, null);
+      assert.deepEqual(r.pendiente.renglones, ['40 Asado']);
+      assert.match(r.respuestas[0], /40 Asado[\s\S]*Descartarlo/);
+    }
+  }
+});
+
+test('completo o descartado: las dos pasan a una persona con el pedido', async () => {
+  const pregunta = await hablar('7', { estado: 'confirmando', pendiente: A_MEDIAS });
+  for (const [t, pedido] of [['1', 'completo'], ['está completo', 'completo'], ['2', 'descartado'], ['Descartarlo', 'descartado']]) {
+    const r = await hablar(t, { estado: 'resolver', pendiente: pregunta.pendiente });
+    assert.equal(r.estado, 'humano', t);
+    assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'pidio', renglones: ['40 Asado'], pedido }, t);
+  }
+});
+
+test('sin contestar se repite la pregunta y al final pasa igual, sin perder el pedido', async () => {
+  let r = await hablar('7', { estado: 'confirmando', pendiente: A_MEDIAS });
+  for (const t of ['menú', 'no sé']) {
+    r = await hablar(t, { estado: r.estado, pendiente: r.pendiente });
+    assert.equal(r.estado, 'resolver', t);
+  }
+  r = await hablar('?', { estado: r.estado, pendiente: r.pendiente });
+  assert.equal(r.estado, 'humano');
+  assert.equal(r.accion.pedido, 'sinResolver');
+});
+
+test('pedir una persona mientras falta una aclaración también pregunta', async () => {
+  const duda = await hablar('morcilla');
+  assert.equal(duda.estado, 'aclarar');
+  const r = await hablar('persona', { estado: duda.estado, pendiente: duda.pendiente });
+  assert.equal(r.estado, 'resolver');
+  assert.match(r.pendiente.renglones[0], /morcilla/i);
 });

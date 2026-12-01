@@ -11,11 +11,12 @@ export const HORARIOS_DEFAULT = 'lunes a sábado, de 4 a 12 hs. Domingos cerrado
 /** El orden es el del menú que ve el cliente. */
 export const OPCIONES_MENU = [
   { id: 'pedido', numero: 1, titulo: 'Hacer un pedido' },
-  { id: 'horarios', numero: 2, titulo: 'Ver horarios y ubicación' },
-  { id: 'precios', numero: 3, titulo: 'Pedir precios' },
-  { id: 'promociones', numero: 4, titulo: 'Ver promociones' },
-  { id: 'estado', numero: 5, titulo: 'Ver el estado de mi pedido' },
-  { id: 'humano', numero: 6, titulo: 'Hablar con una persona' },
+  { id: 'presupuesto', numero: 2, titulo: 'Solicitar presupuesto' },
+  { id: 'horarios', numero: 3, titulo: 'Ver horarios y ubicación' },
+  { id: 'precios', numero: 4, titulo: 'Pedir precios' },
+  { id: 'promociones', numero: 5, titulo: 'Ver promociones' },
+  { id: 'estado', numero: 6, titulo: 'Ver el estado de mi pedido' },
+  { id: 'humano', numero: 7, titulo: 'Hablar con una persona' },
 ];
 
 /** Texto del menú (también sirve de respaldo si el cliente no puede ver la lista desplegable). */
@@ -31,6 +32,7 @@ export const textoMenu = () => [
 const PALABRAS = [
   ['humano', /\b(humano|persona|alguien|asesor|operador|atienda|hablar con)\b/],
   ['estado', /\b(estado|mi pedido|donde esta|cuando (llega|viene|sale))\b/],
+  ['presupuesto', /\b(presupuesto|presupuestar|cotizacion|cotizar|cotizame)\b/],
   ['promociones', /\b(promo|promos|promocion|promociones|oferta|ofertas|descuento)\b/],
   ['precios', /\b(precio|precios|cuesta|cuanto sale|lista)\b/],
   ['horarios', /\b(horario|horarios|hora|abren|cierran|ubicacion|direccion|donde estan|donde queda)\b/],

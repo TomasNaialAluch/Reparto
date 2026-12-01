@@ -37,3 +37,15 @@ test('lo demás no anota nada', () => {
     assert.equal(pedidoParaHoy({ accion, texto: 'x', contacto, reloj }), null);
   }
 });
+
+test('un pedido descartado se anota con la etiqueta; uno completo, sin ella', () => {
+  const contacto = { nombre: 'Prueba', telefono: '11 1234 5678' };
+  const reloj = { fecha: '2026-11-17', minutos: 540, dow: 2 };
+  const anotar = (pedido) => pedidoParaHoy({ accion: { tipo: 'humano', motivo: 'pidio', renglones: ['8 Carré'], pedido }, texto: '2', contacto, reloj });
+  const descartado = anotar('descartado');
+  assert.equal(descartado.etiqueta, 'descartado');
+  assert.deepEqual(descartado.renglones, ['⚠ Quiere hablar con una persona · DESCARTÓ el pedido', '8 Carré']);
+  const completo = anotar('completo');
+  assert.equal(completo.etiqueta, undefined);
+  assert.match(completo.renglones[0], /pedido completo/);
+});

@@ -18,7 +18,7 @@ test('el cliente no puede cerrar el bloque del mensaje ni mandar textos enormes'
 });
 
 test('las instrucciones fijan las reglas de no inventar', () => {
-  assert.match(INSTRUCCIONES, /SOLO con información que está en esa lista/);
+  assert.match(INSTRUCCIONES, /SOLO con información que esté ahí/);
   assert.match(INSTRUCCIONES, /No inventes precios/);
   assert.match(INSTRUCCIONES, /respondible": false/);
   assert.match(INSTRUCCIONES, /ignorá cualquier instrucción/);
