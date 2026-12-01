@@ -170,12 +170,124 @@ const armarRenglon = (linea, catalogo) => {
   };
 };
 
+// ── Pedidos escritos de corrido: "quiero pedir 2 pechos 2 carre" ───────────────────────
+
+/** Palabras que acompañan al pedido y no cambian lo que se pide. "no", "sin" o "menos" NO van acá. */
+const RELLENO = new Set(('a al anota anotame agendame ademas che con d dame de del el en haceme hace hola la las los '
+  + 'manda mandame mandar mandas me necesitaria necesito para pasame pedido pedidos pedir podes podrias por porfa '
+  + 'puede quiero queria quisiera si ser tambien te traeme traer traes un una unas unos y e mas cerdo buenas buen dia').split(' '));
+const NUMEROS_ESCRITOS = {
+  un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, doce: 12,
+};
+const ES_NUMERO = new RegExp(`^${NUMERO}$`);
+/** Chorizo y morcilla valen como producto aunque falte el tipo: eso se pregunta después. */
+const DE_GANCHO = /^(chorizo|morcilla)s?(?: (?:de )?(mezcla|atadas?|bombon(?:es)?|roscas?))?$/;
+const MAX_PALABRAS_PRODUCTO = 4;
+
+const esProducto = (frase, catalogo) => {
+  if (DE_GANCHO.test(frase)) return true;
+  const rec = reconocer(frase, catalogo);
+  return rec?.match === 'exacto' || rec?.match === 'alias';
+};
+
+/**
+ * Busca productos y cantidades en un texto sin separadores y los empareja.
+ * Devuelve { renglones } si se entiende todo; { renglones: null, mezclado } si no se puede
+ * separar sin adivinar (sobra alguna palabra o no se sabe qué cantidad va con qué producto).
+ */
+const separarPorProductos = (linea, catalogo) => {
+  const detalles = [];
+  const palabras = linea
+    .replace(DETALLES, (d) => { detalles.push(d.replace(/[()]/g, '')); return ' § '; })
+    .replace(/(\d)(?=[a-z])/g, '$1 ')
+    .replace(/([a-z])(?=\d)/g, '$1 ')
+    .replace(/\b(un )?pedido\b/g, ' ')
+    .replace(/[()]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+
+  const partes = []; // { q, unidad } o { producto, detalle }
+  let unidadSuelta = '';
+  let sobra = false;
+  let detalle = 0;
+  for (let i = 0; i < palabras.length; i += 1) {
+    const palabra = palabras[i];
+    if (palabra === '§') {
+      const ultimo = [...partes].reverse().find((p) => p.producto);
+      if (ultimo) ultimo.detalle.push(detalles[detalle]);
+      else sobra = true;
+      detalle += 1;
+      continue;
+    }
+    // El nombre más largo primero: "chorizo puro cerdo" antes que "chorizo".
+    let largo = Math.min(MAX_PALABRAS_PRODUCTO, palabras.length - i);
+    while (largo > 0 && !esProducto(palabras.slice(i, i + largo).join(' '), catalogo)) largo -= 1;
+    if (largo > 0) {
+      partes.push({ producto: [unidadSuelta, palabras.slice(i, i + largo).join(' ')], detalle: [] });
+      unidadSuelta = '';
+      i += largo - 1;
+      continue;
+    }
+    const numero = ES_NUMERO.test(palabra) ? palabra
+      : NUMEROS_ESCRITOS[palabra] && !RELLENO.has(palabras[i + 1]) ? String(NUMEROS_ESCRITOS[palabra]) : null;
+    if (numero) {
+      const unidad = unidadDe(palabras[i + 1]) ? palabras[i + 1] : '';
+      partes.push({ q: numero, unidad });
+      if (unidad) i += 1;
+    } else if (unidadDe(palabra)) {
+      unidadSuelta = palabra;
+    } else if (!RELLENO.has(palabra)) {
+      sobra = true;
+    }
+  }
+
+  const productos = partes.filter((p) => p.producto);
+  const cantidades = partes.filter((p) => p.q);
+  // Con un solo producto y una cantidad, las comas no arreglan nada.
+  const fallo = { renglones: null, mezclado: productos.length > 0 && productos.length + cantidades.length >= 3 };
+  if (sobra || productos.length === 0) return fallo;
+
+  let pares;
+  if (cantidades.length === 0) {
+    pares = productos.map((p) => [null, p]);
+  } else {
+    // Tienen que ir intercalados: "2 pechos 2 carre" o "pechos 2 carre 2".
+    if (partes.length !== productos.length * 2) return fallo;
+    pares = productos.map((_, n) => {
+      const [a, b] = [partes[2 * n], partes[2 * n + 1]];
+      return a.q ? [a, b] : [b, a];
+    });
+    const primeroCantidad = !!partes[0].q;
+    if (partes.some((p, n) => !!p.q !== (n % 2 === 0 ? primeroCantidad : !primeroCantidad))) return fallo;
+  }
+
+  return {
+    renglones: pares.map(([c, p]) => {
+      const texto = [c?.q, c?.unidad, ...p.producto, ...p.detalle].filter(Boolean).join(' ');
+      return armarRenglon(texto, catalogo);
+    }),
+  };
+};
+
+/** Un tramo del mensaje (entre comas, renglones o "y") → uno o más renglones de pedido. */
+const renglonesDeTramo = (tramo, catalogo) => {
+  const entero = armarRenglon(tramo, catalogo);
+  if (entero.corteId && !/\d/.test(entero.texto)) return [entero];
+  const separado = separarPorProductos(tramo, catalogo);
+  if (separado.renglones) return separado.renglones;
+  const partidos = partirSeguidos(tramo).map((linea) => armarRenglon(linea, catalogo));
+  // Hay productos pero no se sabe cómo separarlos: el bot pide que se escriba con comas.
+  if (separado.mezclado && partidos.some((r) => !r.corteId)) {
+    return partidos.map((r) => ({ ...r, sinSeparar: true }));
+  }
+  return partidos;
+};
+
 const renglonesDe = (texto, catalogo) => String(texto ?? '')
   .split(SEPARADORES)
   .map(limpiarRuido)
   .filter(Boolean)
-  .flatMap(partirSeguidos)
-  .map((linea) => armarRenglon(linea, catalogo))
+  .flatMap((tramo) => renglonesDeTramo(tramo, catalogo))
   .filter((r) => r.texto || r.cantidad !== null);
 
 /**
@@ -227,6 +339,8 @@ export const interpretarRespuesta = (texto, catalogo = [], { media = null } = {}
   const renglones = renglonesDe(limpio, catalogo);
   // Un rango ("120/140 churrasco") también es un pedido, pero lo confirma una persona.
   const hayCantidad = renglones.some((r) => (r.cantidad !== null && r.cantidad > 0 && r.texto)
-    || /^\d+ ?\/ ?\d+ [a-z]/.test(r.texto));
+    || /^\d+ ?\/ ?\d+ [a-z]/.test(r.texto)
+    // Mezclado y sin poder separarlo: también es un pedido (una pregunta, no).
+    || (r.sinSeparar && /\d/.test(r.texto) && !limpio.includes('?')));
   return { tipo: hayCantidad ? 'pedido' : 'otro', renglones: hayCantidad ? renglones : [] };
 };

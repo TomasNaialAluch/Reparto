@@ -2,6 +2,7 @@
 // Se guardan un minuto en memoria para no leer Firestore en cada mensaje.
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { conProductos } from './productos.js';
 
 if (getApps().length === 0) initializeApp();
 export const db = getFirestore();
@@ -22,7 +23,7 @@ export const cargarCatalogo = async () => {
     db.collection('pedidos_config').doc('bot').get(),
   ]);
   const valor = {
-    cortes: cortes.filter((c) => c.activo !== false),
+    cortes: conProductos(cortes.filter((c) => c.activo !== false)),
     precios,
     actualizado: precios.reduce((max, p) => (p.actualizado > max ? p.actualizado : max), ''),
     promociones,

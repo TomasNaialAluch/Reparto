@@ -37,6 +37,7 @@ export const TEXTOS = {
   resolverPedido: '¿Está completo o lo querés descartar?\n1. Está completo\n2. Descartarlo',
   pedidoCompleto: 'Listo, tu pedido quedó anotado. Una persona te va a contactar.',
   pedidoDescartado: 'Listo, descartamos el pedido. Una persona te va a contactar.',
+  usarComas: 'No pude separar bien tu pedido. Escribilo separando con comas, por ejemplo: 2 pechitos, 2 carré, 5 kg bondiola.',
   baja: 'Listo, no te mandamos más mensajes automáticos. Si querés volver a recibirlos, escribinos.',
   sinIdentificar: 'Para consultar un pedido necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 7 y una persona te ayuda.',
   menuAbajo: 'Si querés ver las opciones, escribí "menú".',
@@ -311,10 +312,20 @@ const pasarAPersona = (texto) => respuesta(
   [TEXTOS.humano], 'humano', { accion: { tipo: 'humano', motivo: 'pidio', ...(texto ? { texto } : {}) } }
 );
 
-/** El presupuesto lo arma una persona: se le pasa lo que contó el cliente, tal cual. */
-const anotarPresupuesto = (texto) => respuesta(
-  [TEXTOS.presupuestoAnotado], 'humano', { accion: { tipo: 'humano', motivo: 'presupuesto', texto } }
-);
+/**
+ * El presupuesto lo arma una persona. Los cortes que se reconocen van uno por renglón; si algo no se
+ * reconoce (la zona, cada cuánto), además va el mensaje tal cual, para que no se pierda nada.
+ */
+const anotarPresupuesto = (texto, deps) => {
+  const leidos = leerPedido(texto, deps).renglones;
+  const cortes = leidos.filter((r) => r.corte);
+  const renglones = cortes.map((r) => (r.cantidad > 0 ? lineaPedido(r) : r.corte));
+  const todoLeido = cortes.length > 0 && cortes.length === leidos.length;
+  const resto = todoLeido ? '' : renglones.length ? `Mensaje: ${texto}` : texto;
+  return respuesta([TEXTOS.presupuestoAnotado], 'humano', {
+    accion: { tipo: 'humano', motivo: 'presupuesto', renglones, texto: resto },
+  });
+};
 
 /** Pide una persona con un pedido a medias: antes dice si está completo o lo descarta. */
 const preguntarPorPedido = (renglones = [], intentos = 0) => respuesta(
@@ -364,13 +375,14 @@ const consultarIa = async (texto, deps, reloj) => {
 const numerosDe = (texto) => String(texto).match(/\d+/g) || [];
 
 /**
- * El pedido que la IA entendió, solo si se lee sin dudas y no trae ninguna cantidad que el cliente no
- * haya escrito. Igual lo tiene que confirmar el cliente.
+ * El pedido que la IA entendió, solo si se lee sin dudas y trae exactamente las cantidades que escribió
+ * el cliente. Igual lo tiene que confirmar el cliente.
  */
 const pedidoDeLaIa = (ia, texto, deps) => {
   if (!ia?.pedido) return null;
-  const escritos = new Set(numerosDe(texto));
-  if (!numerosDe(ia.pedido).every((n) => escritos.has(n))) return null;
+  // Las mismas cantidades, la misma cantidad de veces: ni inventadas ni perdidas.
+  const mismas = (t) => numerosDe(t).sort().join(' ');
+  if (mismas(ia.pedido) !== mismas(texto)) return null;
   const leido = leerPedido(ia.pedido, deps);
   const seguro = leido.tipo === 'pedido' && leido.renglones.length > 0
     && revisarPedido(leido.renglones, deps.cortes || []).resto.length === 0;
@@ -388,6 +400,12 @@ const resolverPedido = async (interpretado, texto, deps, reloj, entrada) => {
   const seguro = interpretado.renglones.length > 0
     && revisarPedido(interpretado.renglones, deps.cortes || []).resto.length === 0;
   if (seguro) return procesarPedido(interpretado, deps, reloj);
+  // Escrito de corrido y sin poder separarlo: se le pide una vez que use comas.
+  if (interpretado.renglones.some((r) => r.sinSeparar) && !entrada.pendiente?.pidioComas) {
+    const estado = entrada.estado === 'completar' ? 'completar' : 'pedido';
+    const previo = estado === 'completar' ? entrada.pendiente : {};
+    return respuesta([TEXTOS.usarComas], estado, { pendiente: { ...previo, pidioComas: true } });
+  }
   const ia = await consultarIa(texto, deps, reloj);
   const delaIa = pedidoDeLaIa(ia, texto, deps);
   if (delaIa) return procesarPedido(delaIa, deps, reloj);
@@ -465,12 +483,12 @@ export const responder = async (entrada, deps = {}) => {
     if (menuPedido) return mostrarMenu();
     if (PIDE_PERSONA.test(t)) return pasarAPersona();
     if (NO.test(t) || esSinPedido(texto)) return mostrarMenu();
-    return anotarPresupuesto(texto);
+    return anotarPresupuesto(texto, deps);
   }
 
   // Con cantidades ya contó lo que necesita; si no, se le pregunta.
   if (['menu', 'pedido', 'filtro'].includes(estado) && PRESUPUESTO.test(t)) {
-    return /\d/.test(t) ? anotarPresupuesto(texto) : ejecutarOpcion('presupuesto', deps, reloj, entrada);
+    return /\d/.test(t) ? anotarPresupuesto(texto, deps) : ejecutarOpcion('presupuesto', deps, reloj, entrada);
   }
 
   if (['menu', 'pedido', 'filtro'].includes(estado)) {

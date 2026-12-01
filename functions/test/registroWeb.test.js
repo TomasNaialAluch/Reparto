@@ -47,5 +47,8 @@ test('un pedido descartado se anota con la etiqueta; uno completo, sin ella', ()
   assert.deepEqual(descartado.renglones, ['⚠ Quiere hablar con una persona · DESCARTÓ el pedido', '8 Carré']);
   const completo = anotar('completo');
   assert.equal(completo.etiqueta, undefined);
+  const presupuesto = pedidoParaHoy({ accion: { tipo: 'humano', motivo: 'presupuesto', renglones: ['8 Carré'], texto: '' }, texto: '8 carre', contacto, reloj });
+  assert.equal(presupuesto.etiqueta, 'presupuesto');
+  assert.deepEqual(presupuesto.renglones, ['⚠ Pide presupuesto', '8 Carré']);
   assert.match(completo.renglones[0], /pedido completo/);
 });

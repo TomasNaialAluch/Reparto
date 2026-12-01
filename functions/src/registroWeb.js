@@ -51,6 +51,7 @@ export const pedidoParaHoy = ({ accion, texto, contacto, reloj }) => {
   return {
     ...base,
     ...(accion.pedido === 'descartado' ? { etiqueta: 'descartado' } : {}),
+    ...(accion.motivo === 'presupuesto' ? { etiqueta: 'presupuesto' } : {}),
     fecha: fechaDelPedido(reloj),
     cliente: `${quien} (web, atender)`,
     renglones: [`⚠ ${motivo}`, ...anotados, ...escrito].slice(0, MAX_RENGLONES),

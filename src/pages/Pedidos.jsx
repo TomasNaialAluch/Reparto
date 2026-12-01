@@ -8,6 +8,8 @@ import { usePedidos } from '../hooks/usePedidos';
 import { usePedidosProgramacion } from '../hooks/usePedidosProgramacion';
 import { usePedidosMensajes } from '../hooks/usePedidosMensajes';
 import { usePedidosConfig } from '../hooks/usePedidosConfig';
+import { usePedidosWeb } from '../hooks/usePedidosWeb';
+import EntrantesTab from '../components/pedidos/EntrantesTab';
 import HoyTocaTab from '../components/pedidos/HoyTocaTab';
 import RespuestasTab from '../components/pedidos/RespuestasTab';
 import ProgramacionTab from '../components/pedidos/ProgramacionTab';
@@ -19,7 +21,7 @@ import PedidosMenuLateral from '../components/pedidos/PedidosMenuLateral';
 import { IndicadorConexion } from '../components/pedidos/ui';
 import ContactoFormModal from '../components/ContactoFormModal';
 import {
-  IconCalendar, IconChat, IconClipboard, IconClock, IconSettings,
+  IconCalendar, IconChat, IconClipboard, IconClock, IconSettings, IconBox,
 } from '../components/gestionSemanal/icons';
 import './Pedidos.css';
 
@@ -27,6 +29,7 @@ import './Pedidos.css';
 const ROLES_NUEVO = { proveedor: false, cliente: true };
 
 const PESTANAS = [
+  { clave: 'entrantes', titulo: 'Entrantes', Icono: IconBox },
   { clave: 'hoy', titulo: 'Hoy', Icono: IconCalendar },
   { clave: 'respuestas', titulo: 'Respuestas', Icono: IconChat },
   { clave: 'programacion', titulo: 'Programación', Icono: IconClock },
@@ -38,7 +41,7 @@ const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const Pedidos = () => {
   const hoy = getLocalDateString();
-  const [pestana, setPestana] = useState('hoy');
+  const [pestana, setPestana] = useState('entrantes');
   const [direccion, setDireccion] = useState(1);
   const indiceAnterior = useRef(0);
   const [menuAbierto, setMenuAbierto] = useState(false);
@@ -55,9 +58,10 @@ const Pedidos = () => {
   const mensajes = usePedidosMensajes();
   const config = usePedidosConfig();
   const pedidosHoy = usePedidos(hoy);
+  const web = usePedidosWeb();
 
   const conectado = config.config.conectado === true;
-  const contadores = { respuestas: mensajes.entrantesNuevos.length };
+  const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.entrantesNuevos.length };
 
   const cambiarPestana = (clave) => {
     const nuevo = PESTANAS.findIndex((p) => p.clave === clave);
@@ -134,7 +138,9 @@ const Pedidos = () => {
         contadores={contadores}
         direccion={direccion}
       >
-        {cargando && <div style={{ color: '#6c757d', padding: 12 }}>Cargando…</div>}
+        {pestana === 'entrantes' && <EntrantesTab datos={web} />}
+
+        {cargando && pestana !== 'entrantes' && <div style={{ color: '#6c757d', padding: 12 }}>Cargando…</div>}
 
         {!cargando && pestana === 'hoy' && (
           <HoyTocaTab

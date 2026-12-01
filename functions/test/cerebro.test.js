@@ -383,7 +383,21 @@ test('opción 2: pide los datos del presupuesto y lo pasa a una persona', async 
   const texto = '300 kg de asado por semana, local en Morón';
   const fin = await hablar(texto, { estado: 'presupuesto' });
   assert.equal(fin.estado, 'humano');
-  assert.deepEqual(fin.accion, { tipo: 'humano', motivo: 'presupuesto', texto });
+  assert.deepEqual(fin.accion, { tipo: 'humano', motivo: 'presupuesto', renglones: [], texto });
+});
+
+test('presupuesto: un corte por renglón', async () => {
+  const d = deps({ cortes: ['Paleta', 'Jamón', 'Pechito', 'Carré'].map((n) => mk(n, n)) });
+  const r = await hablar('paleta 10kg, jamon 25 kg, 9 pechos, 7 carres', { estado: 'presupuesto' }, d);
+  assert.deepEqual(r.accion.renglones, ['10 kg Paleta', '25 kg Jamón', '9 Pechito', '7 Carré']);
+  assert.equal(r.accion.texto, '');
+});
+
+test('presupuesto: lo que no es un corte no se pierde', async () => {
+  const texto = '20 kg bondiola, zona lanus';
+  const r = await hablar(texto, { estado: 'presupuesto' });
+  assert.deepEqual(r.accion.renglones, ['20 kg Bondiola']);
+  assert.equal(r.accion.texto, `Mensaje: ${texto}`);
 });
 
 test('presupuesto: pedido con sus palabras, y salidas', async () => {

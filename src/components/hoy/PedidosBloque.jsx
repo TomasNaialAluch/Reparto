@@ -2,6 +2,7 @@
 // Cada renglón se tacha con un toque; cuando están todos tachados el pedido pasa a "armado".
 import { useMemo, useState } from 'react';
 import { normalizarNombre } from '../../utils/nombres';
+import { leerPedidoWeb } from '../../utils/pedidosWeb';
 import { IconPlus, IconTrash } from '../gestionSemanal/icons';
 
 const chipBase = {
@@ -16,6 +17,7 @@ const ESTADOS = {
   entregado: { texto: 'entregado', fondo: '#e5e7eb', color: '#4b5563' },
   // El cliente lo descartó en el chat antes de pasar a una persona: hay que contactarlo.
   descartado: { texto: 'descartado', fondo: '#fee2e2', color: '#b91c1c' },
+  presupuesto: { texto: 'presupuesto', fondo: '#dbeafe', color: '#1e40af' },
 };
 
 /** Cuadradito de kg a la derecha del renglón: se anota a medida que se arma, para facturar después. */
@@ -65,7 +67,9 @@ const Bloque = ({ pedido, acciones }) => {
   const renglones = pedido.renglones || [];
   const hechos = renglones.filter((r) => r.hecha).length;
   const descartado = pedido.etiqueta === 'descartado';
-  const estado = ESTADOS[descartado ? 'descartado' : pedido.estado] || ESTADOS.pendiente;
+  const presupuesto = pedido.origen === 'web' && leerPedidoWeb(pedido).tipo === 'presupuesto';
+  const marca = descartado ? 'descartado' : presupuesto && pedido.estado !== 'entregado' ? 'presupuesto' : pedido.estado;
+  const estado = ESTADOS[marca] || ESTADOS.pendiente;
   const entregado = pedido.estado === 'entregado';
   const totalKg = sumarKg(renglones);
 
@@ -241,7 +245,8 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
 
   const activos = pedidos.filter((p) => p.estado !== 'entregado');
   const entregados = pedidos.filter((p) => p.estado === 'entregado');
-  const faltan = activos.filter((p) => p.estado === 'pendiente' && p.etiqueta !== 'descartado').length;
+  const faltan = activos.filter((p) => p.estado === 'pendiente' && p.etiqueta !== 'descartado'
+    && !(p.origen === 'web' && leerPedidoWeb(p).tipo === 'presupuesto')).length;
 
   const consulta = normalizarNombre(nombre);
   const sugeridos = useMemo(() => {
