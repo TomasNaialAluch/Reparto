@@ -1,0 +1,104 @@
+// Qué se hace con cada mensaje de WhatsApp: decide el cerebro (el mismo del chat de la página) y acá se
+// resuelve qué se guarda y qué se contesta. La base y el envío entran por `deps`, así se prueba entero.
+import { ahoraAR, responder } from './cerebro.js';
+import { normalizarTelefonoAR } from './compartido/whatsapp.js';
+import { pedidoParaHoy } from './registroWeb.js';
+
+// Pasadas estas horas sin actividad, una conversación que estaba con una persona vuelve al bot.
+export const HORAS_CON_PERSONA = 12;
+const MAX_HISTORIAL = 20;
+
+/** El contacto dueño de ese número, o null si no hay ninguno o hay más de uno (no se adivina). */
+export const clienteDe = (telefono, contactos = []) => {
+  const buscado = normalizarTelefonoAR(telefono);
+  if (!buscado) return null;
+  const hallados = contactos.filter((c) => normalizarTelefonoAR(c.contacto?.telefono) === buscado);
+  return hallados.length === 1 ? hallados[0] : null;
+};
+
+/** El estado con el que se lee la conversación: la atención humana vence sola. */
+export const estadoVigente = (previa, ahora) => {
+  if (previa?.estado !== 'humano') return previa || {};
+  const hace = ahora.getTime() - new Date(previa.ultimaActividad || 0).getTime();
+  return hace > HORAS_CON_PERSONA * 3600_000 ? { ...previa, estado: 'menu', pendiente: null } : previa;
+};
+
+/** Lo que va a la colección `pedidos`, o null. Un número sin identificar no genera un pedido directo. */
+const aPedido = ({ salida, mensaje, cliente, reloj }) => {
+  const contacto = { nombre: cliente?.nombre || mensaje.nombre || 'Sin nombre', telefono: `+${mensaje.de}` };
+  const pedido = pedidoParaHoy({ accion: salida.accion, texto: mensaje.texto, contacto, reloj, canal: 'whatsapp' });
+  if (!pedido) return null;
+  if (!cliente && salida.accion.tipo === 'crearPedido') {
+    pedido.renglones = ['⚠ Pedido de un número sin identificar', ...pedido.renglones];
+  }
+  return { ...pedido, clienteId: cliente?.id || null, sumar: !!cliente && salida.accion.tipo === 'crearPedido' };
+};
+
+/**
+ * mensaje: { id, de, nombre, numeroId, texto, media }
+ * deps: { yaProcesado(id), excedeLimite(de), leerConversacion(de), contactos(), datosCliente(id),
+ *         catalogo(), llm, guardar(cambios) → false si ya estaba, enviar({ numeroId, para, texto }), ahora }
+ * Devuelve 'repetido' | 'limite' | 'atendido'.
+ */
+export const atenderMensaje = async (mensaje, deps) => {
+  const ahora = deps.ahora || new Date();
+  if (await deps.yaProcesado(mensaje.id)) return 'repetido';
+  if (await deps.excedeLimite(mensaje.de)) return 'limite';
+
+  const previa = estadoVigente(await deps.leerConversacion(mensaje.de), ahora);
+  const cliente = clienteDe(mensaje.de, await deps.contactos());
+  const datos = cliente ? await deps.datosCliente(cliente.id) : {};
+  const salida = await responder(
+    {
+      canal: 'whatsapp', estado: previa.estado, pendiente: previa.pendiente, texto: mensaje.texto,
+      media: mensaje.media, ahora, identificado: !!cliente,
+    },
+    { ...(await deps.catalogo()), programacion: datos.programacion, ultimoPedido: datos.ultimoPedido, llm: deps.llm }
+  );
+
+  const escrito = mensaje.texto || (mensaje.media === 'audio' ? '[audio]' : '[archivo]');
+  // Con una persona atendiendo, el bot calla y el mensaje queda en Respuestas para que lo vean.
+  const paraPersona = previa.estado === 'humano';
+  const historial = [
+    ...(previa.historial || []),
+    { de: 'cliente', texto: escrito, en: ahora.toISOString() },
+    ...salida.respuestas.map((r) => ({ de: 'bot', texto: r, en: ahora.toISOString() })),
+  ].slice(-MAX_HISTORIAL);
+
+  const nuevo = await deps.guardar({
+    mensajeId: mensaje.id,
+    telefono: mensaje.de,
+    conversacion: {
+      canal: 'whatsapp',
+      clienteId: cliente?.id || null,
+      estado: salida.estado,
+      pendiente: salida.pendiente || null,
+      historial,
+      ultimoEntrante: ahora.toISOString(),
+      ultimaActividad: ahora.toISOString(),
+    },
+    pedido: paraPersona ? null : aPedido({ salida, mensaje, cliente, reloj: ahoraAR(ahora) }),
+    bandeja: paraPersona
+      ? { clienteId: cliente?.id || null, cliente: cliente?.nombre || mensaje.nombre || `+${mensaje.de}`, texto: escrito, fecha: ahoraAR(ahora).fecha }
+      : null,
+    baja: salida.accion?.tipo === 'baja' && cliente ? cliente.id : null,
+  });
+  if (nuevo === false) return 'repetido';
+
+  // Ya está guardado: si falla un envío no se reintenta todo, para no anotar dos veces.
+  for (const texto of salida.respuestas) {
+    await deps.enviar({ numeroId: mensaje.numeroId, para: mensaje.de, texto });
+  }
+  return 'atendido';
+};
+
+/** Una persona contestó desde el celular: el bot se calla en ese chat. */
+export const atenderEco = async (eco, deps) => {
+  const ahora = deps.ahora || new Date();
+  await deps.guardar({
+    mensajeId: eco.id,
+    telefono: eco.para,
+    conversacion: { canal: 'whatsapp', estado: 'humano', pendiente: null, ultimaActividad: ahora.toISOString() },
+    parcial: true,
+  });
+};

@@ -1,5 +1,8 @@
-// Lo que entra por el chat de la web (colección `pedidos`, origen 'web'): qué tipo de cosa es
+// Lo que entra por el chat de la web o por WhatsApp (colección `pedidos`): qué tipo de cosa es
 // y cómo se muestra. Lo que no es un pedido confirmado viene con un primer renglón "⚠ motivo".
+
+/** Los pedidos que no se anotaron a mano. */
+export const ORIGENES_CHAT = ['web', 'whatsapp'];
 
 export const TIPOS_WEB = {
   presupuesto: { texto: 'Solicitud de presupuesto', fondo: '#dbeafe', color: '#1e40af', acento: '#2563eb' },
@@ -17,7 +20,7 @@ export const leerPedidoWeb = (pedido) => {
     : pedido?.etiqueta === 'presupuesto' || aviso.startsWith('Pide presupuesto') ? 'presupuesto'
       : aviso ? 'atender' : 'pedido';
   // `cliente` viene como "Nombre · teléfono (web, …)".
-  const [nombre, resto = ''] = String(pedido?.cliente || '').replace(/\s*\(web[^)]*\)$/, '').split(' · ');
+  const [nombre, resto = ''] = String(pedido?.cliente || '').replace(/\s*\((?:web|whatsapp)[^)]*\)$/, '').split(' · ');
   return {
     tipo,
     // En un presupuesto el motivo repite el nombre del tipo.

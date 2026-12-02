@@ -8,7 +8,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { ahoraAR, responder } from './cerebro.js';
 import { REGION } from './config.js';
 import { cargarCatalogo, db } from './datos.js';
-import { crearLlm, listarModelos } from './llm.js';
+import { llm } from './llmBot.js';
 import { AVISO_WHATSAPP, leerContacto, pedidoParaHoy } from './registroWeb.js';
 
 const MAX_POR_HORA = 40;
@@ -16,31 +16,6 @@ const MAX_POR_DIA = 1000;
 const MAX_HISTORIAL = 20;
 const MAX_ANOTADOS_POR_DIA = 10; // por sesión: evita que alguien llene la página Hoy
 const SESION_VALIDA = /^[A-Za-z0-9_-]{8,64}$/;
-
-const gemini = crearLlm({
-  alUsarModelo: (modelo) => logger.info('Gemini: modelo en uso', { modelo }),
-  alFallar: (intento) => logger.warn('Gemini: intento fallido', intento),
-});
-
-/** Igual que Gemini, pero deja constancia de por qué falló (sin el texto del cliente). */
-const llm = async (entrada) => {
-  try {
-    const salida = await gemini(entrada);
-    if (!salida) logger.warn('Gemini devolvió una salida que no sirve', { preguntas: entrada.faq.length });
-    return salida;
-  } catch (error) {
-    logger.error('Gemini falló', { mensaje: error?.message, codigo: error?.status || error?.code });
-    if ((error?.status || error?.code) === 404) {
-      // El modelo configurado no existe en este proyecto: se deja en el registro cuáles sí hay.
-      try {
-        logger.warn('Modelos Gemini disponibles', { modelos: await listarModelos() });
-      } catch (e) {
-        logger.warn('No se pudo listar los modelos', { mensaje: e?.message });
-      }
-    }
-    throw error;
-  }
-};
 
 /** Cuenta el mensaje contra el límite de la sesión por hora y el límite general por día. */
 const registrarUso = async (sesion, reloj) => {

@@ -1,0 +1,96 @@
+// La base de datos para el webhook de WhatsApp.
+import { FieldValue } from 'firebase-admin/firestore';
+import { ultimoPedidoDe } from './compartido/pedidosBot.js';
+import { db } from './datos.js';
+
+const MAX_POR_VENTANA = 30; // mensajes de un mismo número cada 10 minutos
+const YA_EXISTE = 6; // código de Firestore
+
+const refConversacion = (telefono) => db.collection('pedidos_conversaciones').doc(telefono);
+const refRecibido = (id) => db.collection('pedidos_recibidos').doc(Buffer.from(id).toString('base64url'));
+
+export const yaProcesado = async (id) => (await refRecibido(id).get()).exists;
+
+export const excedeLimite = async (telefono) => {
+  const ventana = Math.floor(Date.now() / 600_000);
+  const ref = db.collection('pedidos_limites').doc(`wa_${telefono}_${ventana}`);
+  return db.runTransaction(async (tx) => {
+    const n = ((await tx.get(ref)).data()?.n || 0) + 1;
+    if (n > MAX_POR_VENTANA) return true;
+    tx.set(ref, { n, updatedAt: FieldValue.serverTimestamp() });
+    return false;
+  });
+};
+
+export const leerConversacion = async (telefono) => (await refConversacion(telefono).get()).data() || {};
+
+export const contactos = async () => (await db.collection('contactos').get()).docs
+  .map((d) => ({ id: d.id, ...d.data() }))
+  .filter((c) => c.activo !== false && c.roles?.cliente);
+
+export const datosCliente = async (clienteId) => {
+  const [programacion, pedidos] = await Promise.all([
+    db.collection('pedidos_programacion').doc(clienteId).get(),
+    db.collection('pedidos').where('clienteId', '==', clienteId).get(),
+  ]);
+  return {
+    programacion: programacion.exists ? { id: clienteId, ...programacion.data() } : undefined,
+    ultimoPedido: ultimoPedidoDe(pedidos.docs.map((d) => d.data()), clienteId),
+  };
+};
+
+/** El pedido pendiente de ese cliente para ese día, si ya hay uno: se le suman los renglones. */
+const pedidoAbierto = async ({ clienteId, fecha }) => (await db.collection('pedidos').where('clienteId', '==', clienteId).get())
+  .docs.find((d) => d.data().fecha === fecha && d.data().estado === 'pendiente' && !d.data().etiqueta);
+
+/**
+ * Guarda todo junto, incluida la marca de "ya recibido": si Meta repite el aviso, no se anota dos veces.
+ * Devuelve false si el mensaje ya estaba.
+ */
+export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bandeja, baja, parcial }) => {
+  const abierto = pedido?.sumar ? await pedidoAbierto(pedido) : null;
+  const lote = db.batch();
+  const ahora = FieldValue.serverTimestamp();
+  lote.create(refRecibido(mensajeId), { en: ahora });
+  lote.set(refConversacion(telefono), { ...conversacion, updatedAt: ahora }, { merge: !!parcial });
+
+  if (pedido) {
+    const ref = abierto?.ref || db.collection('pedidos').doc();
+    const base = Date.now().toString(36);
+    const renglones = pedido.renglones.map((texto, i) => ({ id: `lin_${ref.id}_${base}_${i}`, texto, hecha: false }));
+    if (abierto) {
+      lote.update(ref, { renglones: FieldValue.arrayUnion(...renglones), updatedAt: ahora });
+    } else {
+      lote.set(ref, {
+        fecha: pedido.fecha,
+        cliente: pedido.cliente,
+        clienteId: pedido.clienteId,
+        renglones,
+        estado: 'pendiente',
+        origen: 'whatsapp',
+        ...(pedido.etiqueta ? { etiqueta: pedido.etiqueta } : {}),
+        notas: pedido.notas,
+        creada: new Date().toISOString(),
+        createdAt: ahora,
+        updatedAt: ahora,
+      });
+    }
+  }
+  if (bandeja) {
+    lote.set(db.collection('pedidos_mensajes').doc(), {
+      ...bandeja, direccion: 'entrante', estado: 'nuevo', origen: 'whatsapp', pedidoId: null,
+      creada: new Date().toISOString(), createdAt: ahora,
+    });
+  }
+  if (baja) {
+    lote.set(db.collection('pedidos_programacion').doc(baja), { clienteId: baja, activo: false, baja: true, updatedAt: ahora }, { merge: true });
+  }
+
+  try {
+    await lote.commit();
+    return true;
+  } catch (error) {
+    if (error?.code === YA_EXISTE) return false;
+    throw error;
+  }
+};

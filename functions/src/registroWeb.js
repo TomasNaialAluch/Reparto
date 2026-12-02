@@ -33,13 +33,13 @@ const lineasDe = (texto) => String(texto || '').split('\n').map((l) => l.trim())
  * Devuelve { fecha, cliente, renglones: [texto], notas, etiqueta? } o null si no hay nada para anotar.
  * Lo que no es un pedido confirmado va marcado con ⚠ para que lo atienda una persona.
  */
-export const pedidoParaHoy = ({ accion, texto, contacto, reloj }) => {
+export const pedidoParaHoy = ({ accion, texto, contacto, reloj, canal = 'web' }) => {
   const quien = `${contacto.nombre} · ${contacto.telefono}`;
-  const base = { notas: `Chat de la web. Teléfono: ${contacto.telefono}` };
+  const base = { notas: `${canal === 'web' ? 'Chat de la web' : 'WhatsApp'}. Teléfono: ${contacto.telefono}` };
 
   if (accion?.tipo === 'crearPedido') {
     const entrega = accion.entrega === 'envio' ? 'envío' : 'retira';
-    return { ...base, fecha: accion.fecha, cliente: `${quien} (web, ${entrega})`, renglones: accion.renglones.slice(0, MAX_RENGLONES) };
+    return { ...base, fecha: accion.fecha, cliente: `${quien} (${canal}, ${entrega})`, renglones: accion.renglones.slice(0, MAX_RENGLONES) };
   }
   if (accion?.tipo !== 'revisar' && accion?.tipo !== 'humano') return null;
 
@@ -53,7 +53,7 @@ export const pedidoParaHoy = ({ accion, texto, contacto, reloj }) => {
     ...(accion.pedido === 'descartado' ? { etiqueta: 'descartado' } : {}),
     ...(accion.motivo === 'presupuesto' ? { etiqueta: 'presupuesto' } : {}),
     fecha: fechaDelPedido(reloj),
-    cliente: `${quien} (web, atender)`,
+    cliente: `${quien} (${canal}, atender)`,
     renglones: [`⚠ ${motivo}`, ...anotados, ...escrito].slice(0, MAX_RENGLONES),
   };
 };

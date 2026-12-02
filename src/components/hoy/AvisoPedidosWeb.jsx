@@ -20,7 +20,7 @@ const usePedidosWebDeOtrosDias = (hoy, fecha) => {
 
   const porDia = {};
   docs
-    .filter((p) => p.origen === 'web' && p.estado === 'pendiente' && p.fecha !== fecha)
+    .filter((p) => ['web', 'whatsapp'].includes(p.origen) && p.estado === 'pendiente' && p.fecha !== fecha)
     .forEach((p) => { porDia[p.fecha] = (porDia[p.fecha] || 0) + 1; });
   return Object.keys(porDia).sort().map((dia) => ({ fecha: dia, cantidad: porDia[dia] }));
 };

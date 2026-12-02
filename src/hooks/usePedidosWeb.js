@@ -1,9 +1,10 @@
-// Todo lo que entró por el chat de la web, de cualquier día, lo más nuevo primero.
+// Todo lo que entró por el chat de la web o por WhatsApp, de cualquier día, lo más nuevo primero.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { ORIGENES_CHAT } from '../utils/pedidosWeb';
 
 export const usePedidosWeb = () => {
   const [docs, setDocs] = useState([]);
@@ -11,7 +12,7 @@ export const usePedidosWeb = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const q = query(collection(db, 'pedidos'), where('origen', '==', 'web'));
+    const q = query(collection(db, 'pedidos'), where('origen', 'in', ORIGENES_CHAT));
     return onSnapshot(
       q,
       (snap) => {

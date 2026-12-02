@@ -2,7 +2,7 @@
 // Cada renglón se tacha con un toque; cuando están todos tachados el pedido pasa a "armado".
 import { useMemo, useState } from 'react';
 import { normalizarNombre } from '../../utils/nombres';
-import { leerPedidoWeb } from '../../utils/pedidosWeb';
+import { ORIGENES_CHAT, leerPedidoWeb } from '../../utils/pedidosWeb';
 import { IconPlus, IconTrash } from '../gestionSemanal/icons';
 
 const chipBase = {
@@ -67,7 +67,7 @@ const Bloque = ({ pedido, acciones }) => {
   const renglones = pedido.renglones || [];
   const hechos = renglones.filter((r) => r.hecha).length;
   const descartado = pedido.etiqueta === 'descartado';
-  const presupuesto = pedido.origen === 'web' && leerPedidoWeb(pedido).tipo === 'presupuesto';
+  const presupuesto = ORIGENES_CHAT.includes(pedido.origen) && leerPedidoWeb(pedido).tipo === 'presupuesto';
   const marca = descartado ? 'descartado' : presupuesto && pedido.estado !== 'entregado' ? 'presupuesto' : pedido.estado;
   const estado = ESTADOS[marca] || ESTADOS.pendiente;
   const entregado = pedido.estado === 'entregado';
@@ -246,7 +246,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
   const activos = pedidos.filter((p) => p.estado !== 'entregado');
   const entregados = pedidos.filter((p) => p.estado === 'entregado');
   const faltan = activos.filter((p) => p.estado === 'pendiente' && p.etiqueta !== 'descartado'
-    && !(p.origen === 'web' && leerPedidoWeb(p).tipo === 'presupuesto')).length;
+    && !(ORIGENES_CHAT.includes(p.origen) && leerPedidoWeb(p).tipo === 'presupuesto')).length;
 
   const consulta = normalizarNombre(nombre);
   const sugeridos = useMemo(() => {
