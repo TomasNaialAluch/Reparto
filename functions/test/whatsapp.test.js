@@ -57,7 +57,7 @@ test('lee mensajes, audios, botones y ecos; ignora reacciones y estados', () => 
   const aviso = {
     object: 'whatsapp_business_account',
     entry: [{ changes: [{ value: {
-      metadata: { phone_number_id: '123' },
+      metadata: { phone_number_id: '123', display_phone_number: '+54 9 11 7350-8899' },
       contacts: [{ wa_id: NUMERO, profile: { name: 'Ana' } }],
       messages: [
         { id: 'a', from: NUMERO, type: 'text', text: { body: '2 carre' } },
@@ -73,6 +73,9 @@ test('lee mensajes, audios, botones y ecos; ignora reacciones y estados', () => 
   assert.deepEqual(mensajes.map((m) => [m.id, m.texto, m.media, m.nombre]), [['a', '2 carre', null, 'Ana'], ['b', '', 'audio', 'Ana'], ['c', '4', null, 'Ana']]);
   assert.deepEqual(ecos, [{ id: 'e', para: NUMERO, numeroId: '123' }]);
   assert.deepEqual(leerAviso({ object: 'otro' }), { mensajes: [], ecos: [] });
+  // Si el aviso es de otro número de la cuenta, el bot no se mete.
+  aviso.entry[0].changes[0].value.metadata.display_phone_number = '5491100001111';
+  assert.deepEqual(leerAviso(aviso), { mensajes: [], ecos: [] });
 });
 
 test('el envío va a Meta y un rechazo no muestra datos del cliente', async () => {

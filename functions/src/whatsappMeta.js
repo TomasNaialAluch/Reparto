@@ -41,6 +41,10 @@ const leerMensaje = (m) => {
   return { texto: '', media: 'imagen' };
 };
 
+/** El único número donde atiende el bot: +54 9 11 7350-8899. Cualquier otro de la cuenta se ignora. */
+export const NUMERO_DEL_BOT = '73508899';
+const esDelBot = (numero) => String(numero || '').replace(/\D/g, '').endsWith(NUMERO_DEL_BOT);
+
 /**
  * { mensajes, ecos } de un aviso. `ecos` son los mensajes que una persona mandó desde la app del
  * celular: sirven para que el bot se calle en ese chat. Los cambios de estado (entregado, leído) se ignoran.
@@ -51,7 +55,7 @@ export const leerAviso = (cuerpo) => {
   const cambios = (cuerpo.entry || []).flatMap((e) => e?.changes || []);
   cambios.forEach(({ value } = {}) => {
     const numeroId = value?.metadata?.phone_number_id;
-    if (!numeroId) return;
+    if (!numeroId || !esDelBot(value.metadata.display_phone_number)) return;
     const nombres = Object.fromEntries((value.contacts || []).map((c) => [c.wa_id, c.profile?.name || '']));
     (value.messages || []).forEach((m) => {
       const leido = m?.id && m.from ? leerMensaje(m) : null;
