@@ -105,6 +105,30 @@ export const useContactos = () => {
   }, []);
 
   /**
+   * Guarda (upsert) el último precio por corte pagado a un proveedor, sobre el propio contacto.
+   * Así "sugerir el último precio" al cargar mercadería no depende de releer semanas anteriores
+   * (eso además se rompía justo al arrancar una semana nueva, sin compras todavía): el contacto
+   * ya está en memoria (useContactos lo trae completo) y queda siempre al día sin lecturas extra.
+   */
+  const actualizarPreciosProveedor = useCallback(async (id, cortesConPrecio) => {
+    const validos = (cortesConPrecio || []).filter((c) => c.corte && Number(c.precioKg) > 0);
+    if (!id || validos.length === 0) return;
+    const actual = contactos.find((c) => c.id === id);
+    const previos = actual?.preciosPorCorte || [];
+    const fecha = new Date().toISOString();
+    const porClave = new Map(previos.map((p) => [p.corteNormalizado, p]));
+    validos.forEach(({ corte, precioKg }) => {
+      const clave = normalizarNombre(corte);
+      if (!clave) return;
+      porClave.set(clave, { corte, corteNormalizado: clave, precioKg: Number(precioKg), fecha });
+    });
+    await updateDoc(doc(db, COLECCION, id), {
+      preciosPorCorte: Array.from(porClave.values()),
+      updatedAt: serverTimestamp(),
+    });
+  }, [contactos]);
+
+  /**
    * Edita datos de un contacto. Si cambia el nombre se recalcula la clave normalizada
    * y se rechaza si choca con OTRO contacto. Devuelve { ok, motivo }.
    * Nota: las entradas ya cargadas conservan el nombre con el que se guardaron.
@@ -130,6 +154,6 @@ export const useContactos = () => {
   return {
     contactos, activos, proveedores, loading, error,
     buscarExacto, buscarParecidos, crearContacto, agregarRol,
-    archivarContacto, reactivarContacto, actualizarContacto,
+    archivarContacto, reactivarContacto, actualizarContacto, actualizarPreciosProveedor,
   };
 };

@@ -42,6 +42,7 @@ export default function MercaderiaTab({
     crearContacto,
     agregarRol,
     archivarContacto,
+    actualizarPreciosProveedor,
   } = useContactos();
   const proveedores = useMemo(() => contactosProveedor.map((c) => c.nombre), [contactosProveedor]);
   const [busquedaProveedor, setBusquedaProveedor] = useState('');
@@ -198,17 +199,21 @@ export default function MercaderiaTab({
     return { cortesVisibles: visibles, cortesOcultos: ocultos };
   }, [formMercaderia.proveedor, formMercaderia.proveedorId, formMercaderia.cortes, cortesActivos, usoCortesDe, usoGlobalCortes, semanaActiva?.mercaderia, contactos]);
 
-  // Al elegir proveedor, prellenar el $/kg con el último precio que se le pagó (sin pisar lo ya escrito)
+  // Al elegir proveedor, prellenar el $/kg con el último precio que se le pagó (sin pisar lo ya escrito).
+  // Primero se busca en el propio contacto (ya está en memoria, sin leer nada de más y sin depender
+  // de qué semana esté activa); si todavía no tiene ese dato cacheado, se cae al historial de semanas.
   useEffect(() => {
     const proveedor = formMercaderia.proveedor?.trim();
     if (!proveedor) return;
+    const contacto = formMercaderia.proveedorId ? contactos.find((c) => c.id === formMercaderia.proveedorId) : null;
+    const preciosContacto = new Map((contacto?.preciosPorCorte || []).map((p) => [p.corteNormalizado, p.precioKg]));
     setFormMercaderia((prev) => {
       if ((prev.proveedor || '').trim() !== proveedor) return prev;
       const cortes = { ...prev.cortes };
       let cambio = false;
       cortesVisibles.forEach((corte) => {
         if (cortes[corte]?.precioKg) return;
-        const precio = ultimoPrecioPara(prev.proveedorId || null, proveedor, corte);
+        const precio = preciosContacto.get(normalizarNombre(corte)) || ultimoPrecioPara(prev.proveedorId || null, proveedor, corte);
         if (precio) {
           cortes[corte] = { ...cortes[corte], kg: cortes[corte]?.kg || '', precioKg: String(precio) };
           cambio = true;
@@ -217,7 +222,7 @@ export default function MercaderiaTab({
       return cambio ? { ...prev, cortes } : prev;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formMercaderia.proveedor, formMercaderia.proveedorId, ultimoPrecioPara]);
+  }, [formMercaderia.proveedor, formMercaderia.proveedorId, ultimoPrecioPara, contactos]);
 
   // Buscador y filtro por categoría: al filtrar se busca en TODO el catálogo (no sólo lo habitual).
   // Los cortes con datos cargados siempre quedan a la vista.
@@ -375,6 +380,10 @@ export default function MercaderiaTab({
         cortes: cortesAGuardar
       };
       await actualizarMercaderia(index, dataToSave);
+      if (dataToSave.proveedorId) {
+        actualizarPreciosProveedor(dataToSave.proveedorId, cortesAGuardar)
+          .catch((e) => console.error('Error al guardar precios del proveedor:', e));
+      }
       addNotification('Mercadería actualizada', 'success');
       setEditingMercaderia(null);
       setTempMercaderiaData({});
@@ -533,6 +542,11 @@ export default function MercaderiaTab({
         proveedorId: formMercaderia.proveedorId || null,
         cortes: cortesConDatos
       });
+
+      if (formMercaderia.proveedorId) {
+        actualizarPreciosProveedor(formMercaderia.proveedorId, cortesConDatos)
+          .catch((e) => console.error('Error al guardar precios del proveedor:', e));
+      }
 
       const nuevosUltimos = [proveedor, ...ultimosProveedoresUsados.filter((x) => x !== proveedor)].slice(0, 5);
       setUltimosProveedoresUsados(nuevosUltimos);
