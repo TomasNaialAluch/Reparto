@@ -106,6 +106,8 @@ export const styles = `
     overflow: hidden;
   }
   .gs-content .card:hover { box-shadow: none; }
+  /* overflow: clip mantiene las esquinas redondeadas sin volver al card un contenedor de scroll (rompería el botón fijo) */
+  .gs-content [data-tab="mercaderia"] .card { overflow: clip; }
 
   /* Bordes de color completos -> acento izquierdo (regla NEWLOOK) */
   .gs-content .card.border-primary   { border: 1px solid #d3d9de !important; border-left: 3px solid #6A8899 !important; }
