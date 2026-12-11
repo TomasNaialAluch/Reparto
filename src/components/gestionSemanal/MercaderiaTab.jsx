@@ -234,7 +234,9 @@ export default function MercaderiaTab({
   const ordenCortesPorUso = useMemo(() => {
     if (!filtrandoCortes) return mostrarMasCortes ? [...cortesVisibles, ...cortesOcultos] : cortesVisibles;
     return [...cortesVisibles, ...cortesOcultos].filter((n) => {
-      if (formMercaderia.cortes[n] !== undefined) return true;
+      // Solo se fuerzan a la vista los cortes con kilos cargados. Los que tienen únicamente el
+      // precio sugerido (prellenado al elegir proveedor) sí deben respetar el buscador y el filtro.
+      if (Number(formMercaderia.cortes[n]?.kg) > 0) return true;
       const k = normalizarNombre(n);
       return (!consultaCorte || k.includes(consultaCorte)) && (!categoriaAplicada || categoriaDeCorte.get(k) === categoriaAplicada);
     });
