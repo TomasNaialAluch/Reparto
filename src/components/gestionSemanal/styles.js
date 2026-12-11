@@ -400,10 +400,11 @@ export const styles = `
 
   .gs-agregar-fijo {
     position: sticky;
-    bottom: 0;
+    /* La barra de navegación flotante (fixed, ~72px) ocupa el borde inferior: la barra verde queda justo arriba */
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     z-index: 4;
     margin: 0 -1rem -1rem;
-    padding: 10px 1rem calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 1rem;
     background: rgba(255, 255, 255, 0.96);
     border-top: 1px solid #e3e8ec;
     box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
