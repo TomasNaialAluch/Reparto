@@ -106,8 +106,6 @@ export const styles = `
     overflow: hidden;
   }
   .gs-content .card:hover { box-shadow: none; }
-  /* overflow: clip mantiene las esquinas redondeadas sin volver al card un contenedor de scroll (rompería el botón fijo) */
-  .gs-content [data-tab="mercaderia"] .card { overflow: clip; }
 
   /* Bordes de color completos -> acento izquierdo (regla NEWLOOK) */
   .gs-content .card.border-primary   { border: 1px solid #d3d9de !important; border-left: 3px solid #6A8899 !important; }
@@ -398,17 +396,20 @@ export const styles = `
   }
   .gs-cortes-mas:hover { background: #f4f7f9; }
 
-  .gs-agregar-fijo {
-    position: sticky;
-    /* La barra de navegación flotante (fixed, ~72px) ocupa el borde inferior: la barra verde queda justo arriba */
-    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-    z-index: 4;
-    margin: 0 -1rem -1rem;
-    padding: 10px 1rem;
-    background: rgba(255, 255, 255, 0.96);
-    border-top: 1px solid #e3e8ec;
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
-    backdrop-filter: blur(4px);
+  /* Botón flotante: aparece solo cuando el botón grande "Agregar Entrada" no se ve en pantalla */
+  .gs-agregar-flotante {
+    position: fixed;
+    right: 16px;
+    /* arriba de la navegación flotante (~72px) */
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    z-index: 1001;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    padding: 11px 18px;
+    border-radius: 9px;
+    font-weight: 600;
+    background: #28a745;
+    border-color: #28a745;
+    color: #fff;
   }
 
   .gs-cortes-filtros {

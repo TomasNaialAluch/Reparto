@@ -305,7 +305,7 @@ export default function GestionSemanal() {
           </div>
 
           {/* Contenido tabs */}
-          <div className="gs-content" style={{ background: 'white', borderRadius: '0 0 9px 9px', padding: '16px', overflow: 'clip' }}>
+          <div className="gs-content" style={{ background: 'white', borderRadius: '0 0 9px 9px', padding: '16px', overflow: 'hidden' }}>
           <AnimatePresence mode="wait" custom={tabDirection}>
           <motion.div
             key={activeTab}
