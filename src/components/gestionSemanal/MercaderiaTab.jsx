@@ -234,7 +234,9 @@ export default function MercaderiaTab({
   const ordenCortesPorUso = useMemo(() => {
     if (!filtrandoCortes) return mostrarMasCortes ? [...cortesVisibles, ...cortesOcultos] : cortesVisibles;
     return [...cortesVisibles, ...cortesOcultos].filter((n) => {
-      if (formMercaderia.cortes[n] !== undefined) return true;
+      // Solo se fuerzan a la vista los cortes con kilos cargados. Los que tienen únicamente el
+      // precio sugerido (prellenado al elegir proveedor) sí deben respetar el buscador y el filtro.
+      if (Number(formMercaderia.cortes[n]?.kg) > 0) return true;
       const k = normalizarNombre(n);
       return (!consultaCorte || k.includes(consultaCorte)) && (!categoriaAplicada || categoriaDeCorte.get(k) === categoriaAplicada);
     });
@@ -1076,14 +1078,17 @@ export default function MercaderiaTab({
               </div>
             </div>
 
-            <button 
-              ref={agregarEntradaBtnRef}
-              type="button"
-              className="btn btn-success btn-lg w-100 d-inline-flex align-items-center justify-content-center gap-2"
-              onClick={handleAgregarMercaderia}
-            >
-              <IconCheck size={16} /> Agregar Entrada
-            </button>
+            {/* Barra fija abajo: el botón queda siempre a la vista sin recorrer toda la lista de cortes */}
+            <div className="gs-agregar-fijo">
+              <button 
+                ref={agregarEntradaBtnRef}
+                type="button"
+                className="btn btn-success btn-lg w-100 d-inline-flex align-items-center justify-content-center gap-2"
+                onClick={handleAgregarMercaderia}
+              >
+                <IconCheck size={16} /> Agregar Entrada
+              </button>
+            </div>
           </div>
         </div>
       </div>

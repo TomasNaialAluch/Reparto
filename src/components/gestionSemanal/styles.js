@@ -106,6 +106,8 @@ export const styles = `
     overflow: hidden;
   }
   .gs-content .card:hover { box-shadow: none; }
+  /* overflow: clip mantiene las esquinas redondeadas sin volver al card un contenedor de scroll (rompería el botón fijo) */
+  .gs-content [data-tab="mercaderia"] .card { overflow: clip; }
 
   /* Bordes de color completos -> acento izquierdo (regla NEWLOOK) */
   .gs-content .card.border-primary   { border: 1px solid #d3d9de !important; border-left: 3px solid #6A8899 !important; }
@@ -395,6 +397,18 @@ export const styles = `
     cursor: pointer;
   }
   .gs-cortes-mas:hover { background: #f4f7f9; }
+
+  .gs-agregar-fijo {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin: 0 -1rem -1rem;
+    padding: 10px 1rem calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #e3e8ec;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+    backdrop-filter: blur(4px);
+  }
 
   .gs-cortes-filtros {
     position: sticky;
