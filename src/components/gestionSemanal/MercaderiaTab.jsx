@@ -84,6 +84,8 @@ export default function MercaderiaTab({
   const agregarEntradaBtnRef = useRef(null);
   const formAgregarRef = useRef(null);
   const [botonAgregarVisible, setBotonAgregarVisible] = useState(true);
+  // Posición horizontal del flotante: pegado al borde derecho de la tarjeta del formulario (no de la pantalla)
+  const [fabDerecha, setFabDerecha] = useState(16);
   // Detecta si el botón grande "Agregar Entrada" está dentro de la pantalla
   useEffect(() => {
     const el = agregarEntradaBtnRef.current;
@@ -104,6 +106,20 @@ export default function MercaderiaTab({
     cortes: {}
   });
   // Cuántos cortes tienen kilos cargados en la entrada actual (se muestra en el botón flotante)
+  useEffect(() => {
+    if (botonAgregarVisible) return undefined;
+    const alinear = () => {
+      const r = formAgregarRef.current?.getBoundingClientRect();
+      if (r) setFabDerecha(Math.max(8, document.documentElement.clientWidth - r.right + 12));
+    };
+    alinear();
+    window.addEventListener('resize', alinear);
+    window.addEventListener('scroll', alinear, { passive: true });
+    return () => {
+      window.removeEventListener('resize', alinear);
+      window.removeEventListener('scroll', alinear);
+    };
+  }, [botonAgregarVisible]);
   const cortesCargados = Object.values(formMercaderia.cortes || {}).filter((c) => Number(c?.kg) > 0).length;
 
   const [nuevoCorte, setNuevoCorte] = useState('');
@@ -1107,6 +1123,7 @@ export default function MercaderiaTab({
               <button
                 type="button"
                 className="btn btn-success gs-agregar-flotante d-inline-flex align-items-center gap-2"
+                style={{ right: fabDerecha }}
                 onClick={handleAgregarMercaderia}
               >
                 <IconCheck size={16} /> Agregar{cortesCargados > 0 ? ` (${cortesCargados})` : ''}
