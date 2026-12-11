@@ -1078,14 +1078,17 @@ export default function MercaderiaTab({
               </div>
             </div>
 
-            <button 
-              ref={agregarEntradaBtnRef}
-              type="button"
-              className="btn btn-success btn-lg w-100 d-inline-flex align-items-center justify-content-center gap-2"
-              onClick={handleAgregarMercaderia}
-            >
-              <IconCheck size={16} /> Agregar Entrada
-            </button>
+            {/* Barra fija abajo: el botón queda siempre a la vista sin recorrer toda la lista de cortes */}
+            <div className="gs-agregar-fijo">
+              <button 
+                ref={agregarEntradaBtnRef}
+                type="button"
+                className="btn btn-success btn-lg w-100 d-inline-flex align-items-center justify-content-center gap-2"
+                onClick={handleAgregarMercaderia}
+              >
+                <IconCheck size={16} /> Agregar Entrada
+              </button>
+            </div>
           </div>
         </div>
       </div>

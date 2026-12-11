@@ -396,6 +396,18 @@ export const styles = `
   }
   .gs-cortes-mas:hover { background: #f4f7f9; }
 
+  .gs-agregar-fijo {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin: 0 -1rem -1rem;
+    padding: 10px 1rem calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #e3e8ec;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+    backdrop-filter: blur(4px);
+  }
+
   .gs-cortes-filtros {
     position: sticky;
     top: 0;
