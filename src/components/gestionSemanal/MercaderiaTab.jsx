@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useMemo, Fragment } from 'react';
-import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { DIAS_SEMANA, CORTES_CARNE, getDiaActual } from './constants';
 import { useContactos } from '../../hooks/useContactos';
 import { useCortes } from '../../hooks/useCortes';
 import GestionCortesModal from './GestionCortesModal';
+import AgregarFlotante from './AgregarFlotante';
 import { normalizarNombre } from '../../utils/nombres';
 import { fusionarContactos } from '../../utils/fusionContactos';
 import { idBoleta } from '../../utils/boletas';
@@ -83,21 +83,6 @@ export default function MercaderiaTab({
   const nuevoCorteInputRef = useRef(null);
   const agregarEntradaBtnRef = useRef(null);
   const formAgregarRef = useRef(null);
-  const [botonAgregarVisible, setBotonAgregarVisible] = useState(true);
-  // Posición horizontal del flotante: pegado al borde derecho de la tarjeta del formulario (no de la pantalla)
-  const [fabDerecha, setFabDerecha] = useState(16);
-  // Detecta si el botón grande "Agregar Entrada" está dentro de la pantalla
-  useEffect(() => {
-    const el = agregarEntradaBtnRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    // El flotante aparece solo si el botón grande quedó ABAJO de la pantalla (no si ya se pasó para arriba)
-    const obs = new IntersectionObserver(([entry]) => {
-      const debajo = !entry.isIntersecting && entry.boundingClientRect.top > (entry.rootBounds?.bottom ?? window.innerHeight);
-      setBotonAgregarVisible(!debajo);
-    });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
 
   const [formMercaderia, setFormMercaderia] = useState({
     dia: getDiaActual(),
@@ -106,20 +91,6 @@ export default function MercaderiaTab({
     cortes: {}
   });
   // Cuántos cortes tienen kilos cargados en la entrada actual (se muestra en el botón flotante)
-  useEffect(() => {
-    if (botonAgregarVisible) return undefined;
-    const alinear = () => {
-      const r = formAgregarRef.current?.getBoundingClientRect();
-      if (r) setFabDerecha(Math.max(8, document.documentElement.clientWidth - r.right + 12));
-    };
-    alinear();
-    window.addEventListener('resize', alinear);
-    window.addEventListener('scroll', alinear, { passive: true });
-    return () => {
-      window.removeEventListener('resize', alinear);
-      window.removeEventListener('scroll', alinear);
-    };
-  }, [botonAgregarVisible]);
   const cortesCargados = Object.values(formMercaderia.cortes || {}).filter((c) => Number(c?.kg) > 0).length;
 
   const [nuevoCorte, setNuevoCorte] = useState('');
@@ -1118,18 +1089,12 @@ export default function MercaderiaTab({
             >
               <IconCheck size={16} /> Agregar Entrada
             </button>
-            {/* Mientras el botón grande no se ve (hay que scrollear), aparece este flotante */}
-            {!botonAgregarVisible && createPortal(
-              <button
-                type="button"
-                className="btn btn-success gs-agregar-flotante d-inline-flex align-items-center gap-2"
-                style={{ right: fabDerecha }}
-                onClick={handleAgregarMercaderia}
-              >
-                <IconCheck size={16} /> Agregar{cortesCargados > 0 ? ` (${cortesCargados})` : ''}
-              </button>,
-              document.body
-            )}
+            <AgregarFlotante
+              btnRef={agregarEntradaBtnRef}
+              cardRef={formAgregarRef}
+              cantidad={cortesCargados}
+              onClick={handleAgregarMercaderia}
+            />
           </div>
         </div>
       </div>
