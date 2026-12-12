@@ -210,7 +210,8 @@ const AppContent = () => {
         </Routes>
         <FloatingNavbar />
         <FabSalvoInicio />
-        <FabAsistente />
+        {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
+        {import.meta.env.DEV && <FabAsistente />}
         <AlertaAviso />
         </div>
       </Router>
