@@ -1,6 +1,8 @@
 // Pedidos para armar: bloques por nombre en columnas, como el cuaderno.
 // Cada renglón se tacha con un toque; cuando están todos tachados el pedido pasa a "armado".
 import { useMemo, useState } from 'react';
+import { confirmarPedido } from '../../hooks/usePedidos';
+import { porConfirmar } from '../../utils/avisos';
 import { normalizarNombre } from '../../utils/nombres';
 import { ORIGENES_CHAT, TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
 import { normalizarTelefonoAR } from '../../utils/whatsapp';
@@ -255,29 +257,36 @@ const Bloque = ({ pedido, acciones }) => {
   );
 };
 
-/** Presupuestos, cancelados y consultas del bot: no se arman, hay que hablar con la persona. */
-const paraHablar = (p) => ORIGENES_CHAT.includes(p.origen) && leerPedidoWeb(p).tipo !== 'pedido';
-
-const Contacto = ({ pedido, acciones }) => {
-  const [abierto, setAbierto] = useState(false);
+/** Un pedido del bot sin chequear: primero se habla con la persona. */
+const PorConfirmar = ({ pedido, acciones }) => {
+  const [confirmaBorrar, setConfirmaBorrar] = useState(false);
   const { tipo, motivo, renglones, nombre, telefono } = leerPedidoWeb(pedido);
   const numero = normalizarTelefonoAR(telefono);
 
   return (
-    <div style={{ borderTop: '1px solid var(--color-primary-soft)', padding: '8px 0' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 200px', minWidth: 0, fontSize: '0.86rem' }}>
-          <strong>{nombre}</strong>
-          <span style={{ color: '#92400e' }}> · {motivo || TIPOS_WEB[tipo].texto}</span>
-          <div style={{ color: '#6c757d', fontSize: '0.8rem', wordBreak: 'break-word' }}>{renglones.map((r) => r.texto).join(' · ')}</div>
-        </div>
-        {numero && (
-          <a className="hoy-mini" href={`https://wa.me/${numero.slice(1)}`} target="_blank" rel="noopener noreferrer">Escribirle</a>
-        )}
-        <button type="button" className="hoy-mini" onClick={() => setAbierto((v) => !v)}>{abierto ? 'Cerrar' : 'Armar igual'}</button>
-        <button type="button" className="hoy-mini" onClick={() => acciones.marcarEntregado(pedido.id, true)}>Ya lo atendí</button>
+    <div className="hoy-confirmar__fila">
+      <div style={{ flex: '1 1 220px', minWidth: 0, fontSize: '0.86rem' }}>
+        <strong>{nombre}</strong>
+        {telefono && <span style={{ color: '#6c757d' }}> · {telefono}</span>}
+        {tipo !== 'pedido' && <span style={{ color: '#92400e' }}> · {motivo || TIPOS_WEB[tipo].texto}</span>}
+        <div style={{ color: '#333', wordBreak: 'break-word' }}>{renglones.map((r) => r.texto).join(' · ')}</div>
       </div>
-      {abierto && <div style={{ marginTop: 8, maxWidth: 300 }}><Bloque pedido={pedido} acciones={acciones} /></div>}
+      {confirmaBorrar ? (
+        <>
+          <span style={{ fontSize: '0.8rem' }}>¿Borrar el pedido?</span>
+          <button type="button" className="hoy-mini hoy-mini--rojo" onClick={() => acciones.eliminarPedido(pedido.id)}>Borrar</button>
+          <button type="button" className="hoy-mini" onClick={() => setConfirmaBorrar(false)}>No</button>
+        </>
+      ) : (
+        <>
+          {numero && <a className="hoy-mini" href={`tel:${numero}`}>Llamar</a>}
+          {numero && <a className="hoy-mini" href={`https://wa.me/${numero.slice(1)}`} target="_blank" rel="noopener noreferrer">Escribirle</a>}
+          <button type="button" className="hoy-mini hoy-mini--si" onClick={() => confirmarPedido(pedido.id).catch(console.error)}>Confirmar</button>
+          {tipo === 'pedido'
+            ? <button type="button" className="hoy-mini" onClick={() => setConfirmaBorrar(true)}>No va</button>
+            : <button type="button" className="hoy-mini" onClick={() => acciones.marcarEntregado(pedido.id, true)}>Ya lo atendí</button>}
+        </>
+      )}
     </div>
   );
 };
@@ -291,8 +300,8 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
 
   const activos = pedidos.filter((p) => p.estado !== 'entregado');
   const entregados = pedidos.filter((p) => p.estado === 'entregado');
-  const cuadros = activos.filter((p) => !paraHablar(p));
-  const contactar = activos.filter(paraHablar);
+  const sinConfirmar = activos.filter(porConfirmar);
+  const cuadros = activos.filter((p) => !porConfirmar(p));
   const faltan = cuadros.filter((p) => p.estado === 'pendiente').length;
 
   const consulta = normalizarNombre(nombre);
@@ -368,6 +377,13 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
 
       {error && <div className="alert alert-warning">No se pudieron cargar los pedidos: {error}</div>}
 
+      {sinConfirmar.length > 0 && (
+        <div className="hoy-confirmar">
+          <div className="hoy-confirmar__titulo">Del bot, por confirmar ({sinConfirmar.length})</div>
+          {sinConfirmar.map((p) => <PorConfirmar key={p.id} pedido={p} acciones={datos} />)}
+        </div>
+      )}
+
       {loading ? (
         <div style={{ color: '#9ca3af', padding: '8px 0' }}>Cargando…</div>
       ) : activos.length === 0 && entregados.length === 0 ? (
@@ -377,13 +393,6 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
       ) : (
         <div className="hoy-pedidos">
           {cuadros.map((p) => <Bloque key={p.id} pedido={p} acciones={datos} />)}
-        </div>
-      )}
-
-      {contactar.length > 0 && (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ fontWeight: 700, color: '#92400e', fontSize: '0.86rem' }}>Para llamar o escribir ({contactar.length})</div>
-          {contactar.map((p) => <Contacto key={p.id} pedido={p} acciones={datos} />)}
         </div>
       )}
 

@@ -19,6 +19,24 @@ const estadoSegunRenglones = (estadoActual, renglones) => {
   return renglones.length > 0 && renglones.every((r) => r.hecha) ? 'armado' : 'pendiente';
 };
 
+/** Alguien habló con la persona y es real: pasa a los cuadritos, sin las notas "⚠" del bot. */
+export const confirmarPedido = async (pedidoId) => {
+  const ref = doc(db, COLECCION, pedidoId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const renglones = (snap.data().renglones || []).filter((r) => !String(r.texto).startsWith('⚠'));
+    tx.update(ref, {
+      renglones,
+      etiqueta: null,
+      estado: estadoSegunRenglones('pendiente', renglones),
+      confirmadoEn: serverTimestamp(),
+      vistoEn: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+};
+
 export const usePedidos = (fecha) => {
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +67,7 @@ export const usePedidos = (fecha) => {
   );
 
   const crearPedido = useCallback(async ({
-    cliente, clienteId = null, origen = 'manual', renglones = [], notas = '',
+    cliente, clienteId = null, origen = 'manual', renglones = [], notas = '', confirmado = false,
   }) => {
     const nombre = String(cliente || '').trim();
     if (!nombre) throw new Error('Falta el nombre');
@@ -61,6 +79,7 @@ export const usePedidos = (fecha) => {
       estado: 'pendiente',
       origen,
       notas,
+      ...(confirmado ? { confirmadoEn: serverTimestamp() } : {}),
       creada: new Date().toISOString(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

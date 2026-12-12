@@ -109,6 +109,7 @@ const Pedidos = () => {
       origen: mensaje.origen === 'whatsapp' ? 'whatsapp' : 'manual',
       renglones,
       notas: 'Respuesta de WhatsApp',
+      confirmado: true, // la leyó y la pasó una persona
     });
     await mensajes.marcarProcesado(mensaje.id, pedidoId);
   };

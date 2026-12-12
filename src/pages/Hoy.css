@@ -186,3 +186,9 @@ a.hoy-mini { text-decoration: none; }
 
 /* Un bloque abierto usa todo el ancho: las pesadas necesitan lugar */
 .hoy-abajo > .hoy-plegable:has(> :nth-child(2)) { grid-column: 1 / -1; }
+
+/* Lo del bot va aparte hasta que alguien lo confirme */
+.hoy-confirmar { border: 1px dashed #e0b252; background: #fffaf0; border-radius: 12px; padding: 8px 12px 2px; margin-bottom: 12px; }
+.hoy-confirmar__titulo { font-weight: 700; color: #92400e; font-size: 0.86rem; }
+.hoy-confirmar__fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid #f3e2bd; margin-top: 6px; }
+.hoy-mini--si { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }

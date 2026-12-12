@@ -39,9 +39,9 @@ export const datosCliente = async (clienteId) => {
   };
 };
 
-/** El pedido pendiente de ese cliente para ese día, si ya hay uno: se le suman los renglones. */
+/** El pedido pendiente del bot para ese cliente y día: se le suman los renglones. A lo anotado a mano no. */
 const pedidoAbierto = async ({ clienteId, fecha }) => (await db.collection('pedidos').where('clienteId', '==', clienteId).get())
-  .docs.find((d) => d.data().fecha === fecha && d.data().estado === 'pendiente' && !d.data().etiqueta);
+  .docs.find((d) => d.data().fecha === fecha && d.data().estado === 'pendiente' && !d.data().etiqueta && d.data().origen !== 'manual');
 
 /**
  * Guarda todo junto, incluida la marca de "ya recibido": si Meta repite el aviso, no se anota dos veces.

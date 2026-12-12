@@ -2,7 +2,8 @@
 // y pases a una persona). Acá se atienden y se marcan como resueltos.
 import { useState } from 'react';
 import { TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
-import { aAviso } from '../../utils/avisos';
+import { confirmarPedido } from '../../hooks/usePedidos';
+import { porConfirmar, aAviso } from '../../utils/avisos';
 import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconChat } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
@@ -22,6 +23,7 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
   const resuelto = pedido.estado === 'entregado';
   const numero = normalizarTelefonoAR(telefono);
   const nuevo = aAviso(pedido).estado === 'nueva';
+  const sinConfirmar = porConfirmar(pedido);
 
   return (
     <article
@@ -31,6 +33,7 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
       }}
     >
       <Pill fondo={estilo.fondo} color={estilo.color}>{estilo.texto}</Pill>
+      {sinConfirmar && <Pill fondo="#fef3c7" color="#92400e" style={{ marginLeft: 6 }}>por confirmar</Pill>}
       {nuevo && <Pill fondo="#b91c1c" color="#fff" style={{ marginLeft: 6 }}>NUEVO</Pill>}
       <div style={{ fontWeight: 800, color: COLORES.texto, marginTop: 6, wordBreak: 'break-word' }}>{nombre}</div>
       <div style={{ fontSize: '0.76rem', color: COLORES.muted }}>
@@ -55,9 +58,14 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
           </BotonGhost>
         )}
         {nuevo && <BotonGhost onClick={() => onVisto([pedido.id])}>Ya lo vi</BotonGhost>}
-        <BotonGhost onClick={() => onResolver(pedido.id, !resuelto)}>
-          {resuelto ? 'Reabrir' : tipo === 'pedido' ? 'Marcar entregado' : 'Ya lo atendí'}
-        </BotonGhost>
+        {sinConfirmar && (
+          <BotonGhost onClick={() => confirmarPedido(pedido.id).catch(console.error)}>Confirmar pedido</BotonGhost>
+        )}
+        {!(sinConfirmar && tipo === 'pedido') && (
+          <BotonGhost onClick={() => onResolver(pedido.id, !resuelto)}>
+            {resuelto ? 'Reabrir' : tipo === 'pedido' ? 'Marcar entregado' : 'Ya lo atendí'}
+          </BotonGhost>
+        )}
         {confirmaBorrar ? (
           <>
             <span style={{ fontSize: '0.78rem', color: COLORES.muted }}>¿Borrar?</span>

@@ -3,7 +3,7 @@
 //   nueva    → nadie lo vio desde la última vez que el bot escribió en él
 //   vista    → alguien lo vio, pero sigue sin resolver
 //   resuelta → estado "entregado" (lo mismo que "Marcar resuelto")
-import { leerPedidoWeb } from './pedidosWeb.js';
+import { ORIGENES_CHAT, leerPedidoWeb } from './pedidosWeb.js';
 
 /** Milisegundos de un Timestamp de Firestore, una fecha ISO o nada. */
 export const aMillis = (valor) => {
@@ -48,4 +48,14 @@ export const haceCuanto = (momento, ahora = Date.now()) => {
   if (horas < 24) return `hace ${horas} h`;
   const dias = Math.floor(horas / 24);
   return dias === 1 ? 'ayer' : `hace ${dias} días`;
+};
+
+/**
+ * Pedido del bot que todavía no chequeó nadie: no se mezcla con los anotados en persona.
+ * Si el bot vuelve a escribir en uno ya confirmado, vuelve a quedar por confirmar.
+ */
+export const porConfirmar = (pedido) => {
+  if (!ORIGENES_CHAT.includes(pedido.origen) || pedido.estado !== 'pendiente') return false;
+  const momento = aMillis(pedido.novedadBot) || aMillis(pedido.creada);
+  return !(pedido.confirmadoEn && aMillis(pedido.confirmadoEn) >= momento);
 };
