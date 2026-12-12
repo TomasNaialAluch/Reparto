@@ -98,6 +98,12 @@ export const usePedidos = (fecha) => {
     [editarRenglones]
   );
 
+  /** La cruz del cuaderno: tacha (o destacha) el pedido entero. */
+  const armarTodo = useCallback(
+    (pedidoId, hecha) => editarRenglones(pedidoId, (r) => r.map((x) => ({ ...x, hecha }))),
+    [editarRenglones]
+  );
+
   /** Anota los kg de un renglón (texto libre: "3,5"); vacío lo borra. */
   const fijarKgRenglon = useCallback(
     (pedidoId, renglonId, kg) => editarRenglones(
@@ -137,6 +143,6 @@ export const usePedidos = (fecha) => {
 
   return {
     pedidos, loading, error,
-    crearPedido, agregarRenglon, alternarRenglon, fijarKgRenglon, quitarRenglon, marcarEntregado, eliminarPedido, renombrarPedido,
+    crearPedido, agregarRenglon, alternarRenglon, armarTodo, fijarKgRenglon, quitarRenglon, marcarEntregado, eliminarPedido, renombrarPedido,
   };
 };

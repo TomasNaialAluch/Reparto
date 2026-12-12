@@ -2,7 +2,8 @@
 // Cada renglón se tacha con un toque; cuando están todos tachados el pedido pasa a "armado".
 import { useMemo, useState } from 'react';
 import { normalizarNombre } from '../../utils/nombres';
-import { ORIGENES_CHAT, leerPedidoWeb } from '../../utils/pedidosWeb';
+import { ORIGENES_CHAT, TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
+import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconPlus, IconTrash } from '../gestionSemanal/icons';
 
 const chipBase = {
@@ -12,11 +13,11 @@ const chipBase = {
 };
 
 const ESTADOS = {
-  pendiente: { texto: 'pendiente', fondo: '#fef3c7', color: '#92400e' },
+  pendiente: { texto: 'falta armar', fondo: '#fef3c7', color: '#92400e' },
   armado: { texto: 'armado', fondo: '#dcfce7', color: '#166534' },
   entregado: { texto: 'entregado', fondo: '#e5e7eb', color: '#4b5563' },
   // El cliente lo descartó en el chat antes de pasar a una persona: hay que contactarlo.
-  descartado: { texto: 'descartado', fondo: '#fee2e2', color: '#b91c1c' },
+  descartado: { texto: 'lo canceló', fondo: '#fee2e2', color: '#b91c1c' },
   presupuesto: { texto: 'presupuesto', fondo: '#dbeafe', color: '#1e40af' },
 };
 
@@ -71,6 +72,9 @@ const Bloque = ({ pedido, acciones }) => {
   const marca = descartado ? 'descartado' : presupuesto && pedido.estado !== 'entregado' ? 'presupuesto' : pedido.estado;
   const estado = ESTADOS[marca] || ESTADOS.pendiente;
   const entregado = pedido.estado === 'entregado';
+  const delBot = ORIGENES_CHAT.includes(pedido.origen);
+  const leido = delBot ? leerPedidoWeb(pedido) : null;
+  const armado = pedido.estado === 'armado';
   const totalKg = sumarKg(renglones);
 
   const agregar = async () => {
@@ -87,6 +91,7 @@ const Bloque = ({ pedido, acciones }) => {
 
   return (
     <div
+      className={armado ? 'hoy-cuadro hoy-cuadro--armado' : 'hoy-cuadro'}
       style={{
         background: '#fff', border: '1px solid var(--color-primary-border)', borderRadius: 12,
         padding: '10px 12px', opacity: entregado ? 0.6 : 1,
@@ -95,8 +100,9 @@ const Bloque = ({ pedido, acciones }) => {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{ flex: 1, fontWeight: 800, color: '#333', minWidth: 0, wordBreak: 'break-word' }}>
-          {pedido.cliente}
-          {pedido.origen === 'whatsapp' && <span title="Llegó por WhatsApp" style={{ marginLeft: 6 }}>💬</span>}
+          {leido ? leido.nombre : pedido.cliente}
+          {delBot && <span className="hoy-bot" title={pedido.origen === 'whatsapp' ? 'Entró por WhatsApp' : 'Entró por la web'}>bot</span>}
+          {leido?.telefono && <div style={{ fontWeight: 500, fontSize: '0.74rem', color: '#6c757d' }}>{leido.telefono}</div>}
         </div>
         <span style={{ fontSize: '0.68rem', fontWeight: 700, borderRadius: 999, padding: '1px 8px', background: estado.fondo, color: estado.color }}>
           {estado.texto}
@@ -189,7 +195,8 @@ const Bloque = ({ pedido, acciones }) => {
         <input
           type="text"
           value={texto}
-          placeholder="12 b pata  ⏎"
+          placeholder="Sumar corte y Enter"
+          aria-label="Sumar un corte (ej. 12 b pata)"
           autoComplete="off"
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } }}
@@ -216,9 +223,21 @@ const Bloque = ({ pedido, acciones }) => {
           <button
             type="button"
             onClick={() => setConfirmaBorrar(true)}
-            style={{ border: 'none', background: 'none', color: '#d1d5db', fontSize: '0.76rem', padding: 0 }}
+            aria-label="Borrar el pedido"
+            title="Borrar el pedido"
+            style={{ border: 'none', background: 'none', color: '#9ca3af', padding: 4, lineHeight: 1 }}
           >
-            borrar
+            <IconTrash size={14} />
+          </button>
+        )}
+        {pedido.estado === 'pendiente' && renglones.length > 0 && (
+          <button type="button" style={{ ...chipBase, background: '#fff', padding: '2px 12px' }} onClick={() => acciones.armarTodo(pedido.id, true)}>
+            ✕ Armado
+          </button>
+        )}
+        {armado && (
+          <button type="button" style={{ ...chipBase, background: '#fff', padding: '2px 12px' }} onClick={() => acciones.armarTodo(pedido.id, false)}>
+            Destachar
           </button>
         )}
         {pedido.estado === 'armado' && (
@@ -236,6 +255,33 @@ const Bloque = ({ pedido, acciones }) => {
   );
 };
 
+/** Presupuestos, cancelados y consultas del bot: no se arman, hay que hablar con la persona. */
+const paraHablar = (p) => ORIGENES_CHAT.includes(p.origen) && leerPedidoWeb(p).tipo !== 'pedido';
+
+const Contacto = ({ pedido, acciones }) => {
+  const [abierto, setAbierto] = useState(false);
+  const { tipo, motivo, renglones, nombre, telefono } = leerPedidoWeb(pedido);
+  const numero = normalizarTelefonoAR(telefono);
+
+  return (
+    <div style={{ borderTop: '1px solid var(--color-primary-soft)', padding: '8px 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 200px', minWidth: 0, fontSize: '0.86rem' }}>
+          <strong>{nombre}</strong>
+          <span style={{ color: '#92400e' }}> · {motivo || TIPOS_WEB[tipo].texto}</span>
+          <div style={{ color: '#6c757d', fontSize: '0.8rem', wordBreak: 'break-word' }}>{renglones.map((r) => r.texto).join(' · ')}</div>
+        </div>
+        {numero && (
+          <a className="hoy-mini" href={`https://wa.me/${numero.slice(1)}`} target="_blank" rel="noopener noreferrer">Escribirle</a>
+        )}
+        <button type="button" className="hoy-mini" onClick={() => setAbierto((v) => !v)}>{abierto ? 'Cerrar' : 'Armar igual'}</button>
+        <button type="button" className="hoy-mini" onClick={() => acciones.marcarEntregado(pedido.id, true)}>Ya lo atendí</button>
+      </div>
+      {abierto && <div style={{ marginTop: 8, maxWidth: 300 }}><Bloque pedido={pedido} acciones={acciones} /></div>}
+    </div>
+  );
+};
+
 const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
   const { pedidos, loading, error, crearPedido } = datos;
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -245,8 +291,9 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
 
   const activos = pedidos.filter((p) => p.estado !== 'entregado');
   const entregados = pedidos.filter((p) => p.estado === 'entregado');
-  const faltan = activos.filter((p) => p.estado === 'pendiente' && p.etiqueta !== 'descartado'
-    && !(ORIGENES_CHAT.includes(p.origen) && leerPedidoWeb(p).tipo === 'presupuesto')).length;
+  const cuadros = activos.filter((p) => !paraHablar(p));
+  const contactar = activos.filter(paraHablar);
+  const faltan = cuadros.filter((p) => p.estado === 'pendiente').length;
 
   const consulta = normalizarNombre(nombre);
   const sugeridos = useMemo(() => {
@@ -273,8 +320,8 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
     <section className="hoy-zona">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
         <div style={{ fontWeight: 700, color: '#3a5060', flex: 1 }}>
-          Pedidos para armar
-          {pedidos.length > 0 && (
+          Pedidos
+          {cuadros.length > 0 && (
             <span style={{ marginLeft: 8, fontSize: '0.75rem', fontWeight: 600, color: '#6c757d' }}>
               {faltan > 0 ? `${faltan} por armar` : 'todo armado'}
             </span>
@@ -329,7 +376,14 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
         </div>
       ) : (
         <div className="hoy-pedidos">
-          {activos.map((p) => <Bloque key={p.id} pedido={p} acciones={datos} />)}
+          {cuadros.map((p) => <Bloque key={p.id} pedido={p} acciones={datos} />)}
+        </div>
+      )}
+
+      {contactar.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontWeight: 700, color: '#92400e', fontSize: '0.86rem' }}>Para llamar o escribir ({contactar.length})</div>
+          {contactar.map((p) => <Contacto key={p.id} pedido={p} acciones={datos} />)}
         </div>
       )}
 

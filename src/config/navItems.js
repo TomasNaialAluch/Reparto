@@ -13,8 +13,8 @@ import {
 export const NAV_ITEMS = [
   {
     path: '/hoy',
-    label: 'Hoy',
-    desc: 'Pesadas del día, agenda, pedidos y deudores',
+    label: 'Hoja del día',
+    desc: 'Pedidos, cobros, pagos, deudores y pesadas',
     Icon: IconCalendar,
   },
   {
