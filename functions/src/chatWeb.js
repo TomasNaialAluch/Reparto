@@ -51,6 +51,7 @@ const anotarEnHoy = async (sesion, reloj, pedido) => {
       origen: 'web',
       ...(pedido.etiqueta ? { etiqueta: pedido.etiqueta } : {}),
       notas: pedido.notas,
+      novedadBot: FieldValue.serverTimestamp(),
       creada: new Date().toISOString(),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

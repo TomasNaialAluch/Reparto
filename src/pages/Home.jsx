@@ -5,6 +5,7 @@ import {
   IconChevronDown,
 } from '../components/gestionSemanal/icons';
 import { NAV_ITEMS } from '../config/navItems';
+import PanelAvisos from '../components/avisos/PanelAvisos';
 
 const NavIconWrap = ({ Icon }) => (
   <span style={{
@@ -158,6 +159,8 @@ const Home = () => (
           ¿Qué necesitás hacer hoy?
         </div>
       </div>
+
+      <PanelAvisos />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '20px' }}>
         {NAV_ITEMS.map((item, i) => (

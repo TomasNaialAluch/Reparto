@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import CampanaAvisos from './avisos/CampanaAvisos';
 
 const Navbar = () => {
   return (
@@ -7,6 +8,7 @@ const Navbar = () => {
       className="navbar navbar-expand-lg main-navbar" 
       style={{ backgroundColor: '#A9D6E5' }}
     >
+      <CampanaAvisos className="avisos-en-navbar" />
       <div className="container">
         {/* Menu items - Visible en desktop */}
         <div className="collapse navbar-collapse" id="navbarNav">

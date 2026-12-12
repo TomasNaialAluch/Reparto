@@ -5,6 +5,7 @@ import useTableroLayout from '../components/tablero/useTableroLayout';
 import { claveItem } from '../components/tablero/tableroUtils';
 import { IconSparkles } from '../components/gestionSemanal/icons';
 import { NAV_ITEMS } from '../config/navItems';
+import CampanaAvisos from '../components/avisos/CampanaAvisos';
 
 const ITEMS = [
   ...NAV_ITEMS.map((it, i) => ({ ...it, k: claveItem(it, i) })),
@@ -37,6 +38,10 @@ const HomeTablero = () => {
 
       <div style={{ position: 'absolute', bottom: 84, left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', color: '#506878', fontSize: '0.8rem' }}>
         Tocá una ficha para entrar · Arrastralas para moverlas · Juntá 3 o más para armar un grupo
+      </div>
+
+      <div style={{ position: 'absolute', top: 20, right: 210, background: '#6A8899', borderRadius: 10 }}>
+        <CampanaAvisos />
       </div>
 
       <button

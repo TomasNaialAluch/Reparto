@@ -1,0 +1,37 @@
+.avisos-titulo { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 700; color: #506878; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.avisos-lista { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.avisos-fila { display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; text-align: left; background: #fff; border: 1px solid #d3d9de; border-left: 4px solid; border-radius: 10px; padding: 8px 10px; cursor: pointer; color: #333; }
+.avisos-fila:hover { background: #f8f9fa; }
+.avisos-nueva { background: #fffdf5; }
+.avisos-fila-arriba { display: flex; align-items: center; gap: 6px; }
+.avisos-pill { white-space: nowrap; padding: 1px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; }
+.avisos-nuevo { font-size: 0.64rem; font-weight: 800; color: #fff; background: #b91c1c; border-radius: 999px; padding: 1px 7px; letter-spacing: 0.04em; }
+.avisos-hace { white-space: nowrap; margin-left: auto; font-size: 0.72rem; color: #6c757d; }
+.avisos-nombre { font-weight: 700; font-size: 0.9rem; word-break: break-word; }
+.avisos-detalle { font-size: 0.78rem; color: #6c757d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.avisos-vacio { font-size: 0.82rem; color: #6c757d; padding: 4px 0; }
+.avisos-ver-todos { border: none; background: none; color: #3a5060; font-weight: 700; font-size: 0.8rem; padding: 6px 0; min-height: 36px; cursor: pointer; }
+.avisos-controles { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid #dde2e6; padding-top: 8px; }
+.avisos-control { border: 1px solid #ccd3d9; border-radius: 999px; background: transparent; color: #3a5060; font-size: 0.74rem; font-weight: 600; padding: 5px 12px; min-height: 40px; cursor: pointer; }
+.avisos-control-falta { background: #fff6e0; border-color: #e0b252; color: #6b4a00; }
+.avisos-nota { font-size: 0.72rem; color: #6c757d; }
+
+.avisos-campana { position: relative; }
+.avisos-campana-boton { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 10px; background: transparent; color: #fff; cursor: pointer; }
+.avisos-campana-boton:hover { background: rgba(255,255,255,0.22); }
+.avisos-contador { position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #506878; color: #fff; font-size: 0.68rem; font-weight: 800; line-height: 18px; text-align: center; }
+.avisos-contador-nuevo { background: #b91c1c; }
+.avisos-desplegable { position: absolute; top: 50px; right: 0; width: min(340px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; background: #fff; border: 1px solid #d3d9de; border-radius: 14px; padding: 12px; box-shadow: 0 14px 34px rgba(0,0,0,0.18); z-index: 1100; }
+
+.avisos-en-navbar { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); z-index: 1001; }
+@media (max-width: 991.98px) {
+  .avisos-en-navbar { right: auto; left: 12px; }
+  .avisos-en-navbar .avisos-desplegable { right: auto; left: 0; }
+}
+
+.avisos-panel { background: rgba(255,255,255,0.96); border: 1px solid #d3d9de; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+.avisos-panel-nuevo { border: 2px solid #FFD166; }
+
+.avisos-alerta { position: fixed; top: 80px; right: 12px; z-index: 1090; width: min(340px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 6px; background: #fff; border: 2px solid #FFD166; border-radius: 14px; padding: 12px; box-shadow: 0 14px 34px rgba(0,0,0,0.22); }
+.avisos-alerta .avisos-titulo { margin-bottom: 2px; }
+.avisos-cerrar { margin-left: auto; border: none; background: none; color: #6c757d; font-size: 0.72rem; font-weight: 700; min-height: 40px; cursor: pointer; }
