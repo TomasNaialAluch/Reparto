@@ -1,6 +1,7 @@
 // Qué se hace con cada mensaje de WhatsApp: decide el cerebro (el mismo del chat de la página) y acá se
 // resuelve qué se guarda y qué se contesta. La base y el envío entran por `deps`, así se prueba entero.
 import { ahoraAR, fechaDeEnvio, responder, tieneDiasDeEnvio } from './cerebro.js';
+import { saludoDe } from './compartido/clientesFijos.js';
 import { esSinPedido } from './compartido/interpretarRespuesta.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
 import { pedidoParaHoy } from './registroWeb.js';
@@ -76,7 +77,7 @@ export const atenderMensaje = async (mensaje, deps) => {
     { ...(await deps.catalogo()), programacion: datos.programacion, ultimoPedido: datos.ultimoPedido, llm: deps.llm }
   );
 
-  salida.respuestas = salida.respuestas.map((r) => conNombre(r, cliente?.nombre));
+  salida.respuestas = salida.respuestas.map((r) => conNombre(r, cliente && saludoDe(datos.programacion, cliente.nombre)));
 
   const escrito = mensaje.texto || (mensaje.media === 'audio' ? '[audio]' : '[archivo]');
   // Con una persona atendiendo, el bot calla y el mensaje queda en Respuestas para que lo vean.

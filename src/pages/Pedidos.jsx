@@ -80,11 +80,11 @@ const Pedidos = () => {
   }, [navegacion, destino]);
 
   // Entra al grupo para los dos repartos. Si ya existe como contacto, se reutiliza y se le pone el número.
-  const agregarAFijos = async (nombre, telefono) => {
+  const agregarAFijos = async (nombre, telefono, saludo) => {
     const { id, nombre: guardado } = await crearContacto(nombre, ROLES_NUEVO);
     const listo = await actualizarContacto(id, { telefono });
     if (!listo.ok) throw new Error(listo.motivo);
-    await programacion.guardar(id, { cliente: guardado, dias: [2, 5], activo: true, baja: false });
+    await programacion.guardar(id, { cliente: guardado, dias: [2, 5], activo: true, baja: false, saludo });
   };
 
   const alCrearContacto = ({ roles }) => {

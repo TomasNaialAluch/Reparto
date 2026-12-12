@@ -8,7 +8,7 @@ import { input, aviso } from '../estilos';
 import { BotonGhost, BotonPrimario } from '../ui';
 import { COLORES } from '../colores';
 
-const Mensaje = ({ config, onGuardar }) => {
+const Mensaje = ({ config, ejemplo, onGuardar }) => {
   const [borrador, setBorrador] = useState(null); // null = sin cambios
   const caja = useRef(null);
   const texto = borrador ?? config.mensaje;
@@ -35,9 +35,9 @@ const Mensaje = ({ config, onGuardar }) => {
       </div>
       {error && <div role="alert" style={{ color: '#991b1b', fontSize: '0.83rem', fontWeight: 600 }}>{error}</div>}
 
-      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: COLORES.aceroOscuro }}>Así le llega a cada uno</div>
+      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: COLORES.aceroOscuro }}>Así le llega, por ejemplo, a {ejemplo}</div>
       <div style={{ background: '#e7f7df', borderRadius: 12, padding: '8px 12px', fontSize: '0.88rem', whiteSpace: 'pre-wrap' }}>
-        {textoMensaje('Comisaría 44', config.repartos[0].dia, texto)}
+        {textoMensaje(ejemplo, config.repartos[0].dia, texto)}
       </div>
       <div style={{ fontSize: '0.76rem', color: COLORES.muted }}>
         WhatsApp tiene que aprobar el texto antes de usarlo. Si lo cambiás después, hay que aprobarlo de nuevo
@@ -59,7 +59,7 @@ const Mensaje = ({ config, onGuardar }) => {
   );
 };
 
-const EnvioAutomatico = ({ config, cantidad, onGuardar }) => {
+const EnvioAutomatico = ({ config, cantidad, ejemplo, onGuardar }) => {
   const [confirmando, setConfirmando] = useState(false);
 
   const cambiarReparto = (dia, cambios) => onGuardar({
@@ -84,7 +84,7 @@ const EnvioAutomatico = ({ config, cantidad, onGuardar }) => {
         </fieldset>
       ))}
 
-      <Mensaje config={config} onGuardar={onGuardar} />
+      <Mensaje config={config} ejemplo={ejemplo} onGuardar={onGuardar} />
 
       {config.activo ? (
         <BotonGhost onClick={() => onGuardar({ activo: false })} style={{ alignSelf: 'flex-start' }}>Apagar el envío automático</BotonGhost>

@@ -1,7 +1,7 @@
 // El envío a los clientes fijos: a quién le toca y que salga una sola vez. Sin Firebase ni Meta, para probarlo.
 import { ahoraAR } from './cerebro.js';
 import {
-  configVigente, enviosQueTocan, MENSAJE_BASE, nombreDia, PLANTILLA, recibe, variablesDe,
+  configVigente, enviosQueTocan, MENSAJE_BASE, nombreDia, PLANTILLA, recibe, saludoDe, variablesDe,
 } from './compartido/clientesFijos.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
 
@@ -34,7 +34,7 @@ export const enviarPendientes = async (deps) => {
       try {
         await deps.enviar({
           numeroId, para, nombre: config.plantilla, idioma: PLANTILLA.idioma,
-          variables: variablesDe(config.mensajeAprobado || MENSAJE_BASE, { nombre: contacto.nombre, dia: nombreDia(reparto.dia) }),
+          variables: variablesDe(config.mensajeAprobado || MENSAJE_BASE, { nombre: saludoDe(miembro, contacto.nombre), dia: nombreDia(reparto.dia) }),
         });
         await deps.resultado(id, 'enviado', para);
         cuenta.enviados += 1;

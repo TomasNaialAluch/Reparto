@@ -35,7 +35,7 @@ test('el lunes al mediodía sale el del martes, una sola vez', async () => {
   assert.deepEqual(await m.correr(), { enviados: 1, fallidos: 0 });
   assert.deepEqual(await m.correr(), { enviados: 0, fallidos: 0 });
   assert.equal(m.enviados[0].para, '5491155550000');
-  assert.deepEqual(m.enviados[0].variables, ['Comisaría', 'martes']);
+  assert.deepEqual(m.enviados[0].variables, ['Comisaría']);
   assert.deepEqual(m.resultados, [['2026-11-17_c1', 'enviado']]);
 });
 
@@ -66,7 +66,7 @@ test('fechas del reparto y del envío', () => {
   assert.equal(fechaEnvio('2026-11-17', martes), '2026-11-16');
   assert.equal(fechaEnvio('2026-11-20', viernes), '2026-11-19');
   assert.equal(enviosQueTocan(configVigente(prendido), { fecha: '2026-11-19', minutos: 12 * 60 })[0].fechaReparto, '2026-11-20');
-  assert.match(textoMensaje('Ana', 5), /^Hola Ana, .*reparto fijo del viernes\./);
+  assert.match(textoMensaje('Ana', 5), /^Hola Ana, ¿qué te preparo para mañana\?/);
 });
 
 test('estado en el tablero', () => {
@@ -132,4 +132,10 @@ test('el mensaje editado se valida y lo que sale es la plantilla aprobada', asyn
   await m.correr();
   assert.equal(m.enviados[0].nombre, 'reparto_fijo_2');
   assert.deepEqual(m.enviados[0].variables, ['martes', 'Comisaría']);
+});
+
+test('el saludo usa el nombre elegido para el saludo', async () => {
+  const m = envios({ miembros: [{ ...miembro, saludo: 'Jorge' }] });
+  await m.correr();
+  assert.deepEqual(m.enviados[0].variables, ['Jorge']);
 });

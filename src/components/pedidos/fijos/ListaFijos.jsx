@@ -11,6 +11,7 @@ const DIAS_REPARTO = [2, 5];
 const Agregar = ({ contactos, miembros, onAgregar }) => {
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
+  const [saludo, setSaludo] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -33,7 +34,8 @@ const Agregar = ({ contactos, miembros, onAgregar }) => {
     setGuardando(true);
     setError('');
     try {
-      await onAgregar(nombre, telefono);
+      await onAgregar(nombre, telefono, saludo.trim());
+      setSaludo('');
       setNombre('');
       setTelefono('');
     } catch (err) {
@@ -57,10 +59,33 @@ const Agregar = ({ contactos, miembros, onAgregar }) => {
         aria-label="WhatsApp" type="tel" placeholder="WhatsApp: 11 4567-8901"
         style={{ ...input, flex: '1 1 160px' }} value={telefono} onChange={(e) => setTelefono(e.target.value)}
       />
+      <input
+        aria-label="Nombre para el saludo" placeholder="Nombre para el saludo (ej. Jorge)"
+        style={{ ...input, flex: '1 1 200px' }} value={saludo} onChange={(e) => setSaludo(e.target.value)}
+      />
       <BotonPrimario disabled={guardando} style={{ flex: '0 0 auto' }} onClick={agregar}>Agregar a la lista</BotonPrimario>
       <button type="submit" hidden aria-hidden="true" />
       {error && <div role="alert" style={{ color: '#991b1b', fontSize: '0.83rem', fontWeight: 600, width: '100%' }}>{error}</div>}
     </form>
+  );
+};
+
+// Cómo lo llama el mensaje: "Hola Jorge". Vacío, usa el nombre de la lista.
+const Saludo = ({ miembro, onCambiar }) => {
+  const [valor, setValor] = useState(null);
+  const guardar = () => {
+    if (valor !== null && valor.trim() !== (miembro.saludo || '')) onCambiar(miembro.id, { saludo: valor.trim() });
+    setValor(null);
+  };
+  return (
+    <label style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0 0', fontSize: '0.8rem', color: COLORES.muted }}>
+      Nombre para el saludo
+      <input
+        style={{ ...input, fontSize: '0.82rem', padding: '3px 8px', width: 160 }} placeholder={miembro.nombre}
+        value={valor ?? miembro.saludo ?? ''} onChange={(e) => setValor(e.target.value)} onBlur={guardar}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+      />
+    </label>
   );
 };
 
@@ -96,6 +121,7 @@ const Fila = ({ miembro, onCambiar, onTelefono, onQuitar }) => {
             {numero ? miembro.telefono : 'Falta un WhatsApp válido'} · cambiar
           </button>
         )}
+        <Saludo miembro={miembro} onCambiar={onCambiar} />
         {miembro.baja && <span style={{ ...ETIQUETAS.aviso, marginLeft: 6 }}>pidió no recibir</span>}
       </div>
       <div style={{ display: 'flex', gap: 6 }} role="group" aria-label={`Repartos de ${miembro.nombre}`}>

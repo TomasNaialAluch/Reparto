@@ -4,9 +4,10 @@
 // y los días y horas de envío en `pedidos_config/clientes_fijos`.
 import { DIAS, diaSemana, fechaSalteada, sumarDias } from './whatsapp.js';
 
-// {nombre} es el nombre guardado en la lista; {dia}, el día del reparto ("martes" o "viernes").
-export const MENSAJE_BASE = 'Hola {nombre}, buen día. Soy el bot de La Trinidad y te escribo por tu reparto fijo del {dia}. '
-  + 'Para prepararlo, respondé este mensaje con tu pedido, o con «Estoy completo» si esta vez no necesitás nada.';
+// {nombre} es el "nombre para el saludo" de la lista (si no tiene, el del contacto); {dia}, "martes" o "viernes".
+export const MENSAJE_BASE = 'Hola {nombre}, ¿qué te preparo para mañana? Soy el bot de La Trinidad, puedo tomar tu pedido por acá.';
+
+export const saludoDe = (miembro, nombre) => String(miembro?.saludo || '').trim() || nombre;
 
 /** El mensaje es una plantilla de Meta: lo que sale es lo aprobado, aunque acá se escriba otra cosa. */
 export const PLANTILLA = { nombre: 'reparto_fijo', idioma: 'es_AR', categoria: 'UTILITY' };

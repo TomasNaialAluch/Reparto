@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useClientesFijos } from '../../../hooks/useClientesFijos';
 import {
-  estadoRespuesta, fechaEnvio, nombreDia, proximaFecha, recibe,
+  estadoRespuesta, fechaEnvio, nombreDia, proximaFecha, recibe, saludoDe,
 } from '../../../utils/clientesFijos';
 import { normalizarTelefonoAR } from '../../../utils/whatsapp';
 import { IconChat } from '../../gestionSemanal/icons';
@@ -137,7 +137,7 @@ const FijosTab = ({ contactos, programacion, onAgregar, onGuardarTelefono }) => 
 
       <section>
         <Eyebrow style={{ marginBottom: 8 }}>Envío automático · {config.activo ? 'prendido' : 'apagado'}</Eyebrow>
-        <EnvioAutomatico config={config} cantidad={cantidad} onGuardar={(c) => probar(guardarConfig(c))} />
+        <EnvioAutomatico config={config} cantidad={cantidad} ejemplo={miembros[0] ? saludoDe(miembros[0], miembros[0].nombre) : 'Jorge'} onGuardar={(c) => probar(guardarConfig(c))} />
       </section>
     </div>
   );
