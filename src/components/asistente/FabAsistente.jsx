@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ChatIA from '../escritorio/ChatIA';
 import { EscritorioContext } from '../escritorio/EscritorioContext';
 import { IconSparkles } from '../gestionSemanal/icons';
+import { useFirebase } from '../../contexts/FirebaseContext';
 import './FabAsistente.css';
 
 // Hasta que se abre por primera vez, un globo avisa para qué es el botón.
@@ -11,6 +12,8 @@ const LS_VISTO = 'mireparto_asistente_visto';
 // Botón flotante del asistente: está en todas las pantallas y abre el chat sin salir de ellas.
 const FabAsistente = () => {
   const [abierto, setAbierto] = useState(false);
+  const { user } = useFirebase();
+  const sinGoogle = !user || user.isAnonymous;
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const botonRef = useRef(null);
@@ -59,7 +62,11 @@ const FabAsistente = () => {
     return (
       <>
         {!visto && (
-          <p className="fab-asistente__globo">¿Necesitás ayuda? Preguntame cómo hacer las cosas.</p>
+          <p className="fab-asistente__globo">
+            {sinGoogle
+              ? 'Para usar el asistente tenés que ingresar con tu cuenta de Google.'
+              : '¿Necesitás ayuda? Preguntame cómo hacer las cosas.'}
+          </p>
         )}
         <button
           ref={botonRef}
@@ -70,7 +77,10 @@ const FabAsistente = () => {
           onClick={abrir}
         >
           <IconSparkles />
-          <span>Asistente</span>
+          <span className="fab-asistente__texto">
+            Asistente
+            {sinGoogle && <small>Ingresá con Google</small>}
+          </span>
         </button>
       </>
     );

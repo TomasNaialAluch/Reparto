@@ -4,6 +4,8 @@ import { functions } from '../../firebase/config';
 import { useEscritorio } from './EscritorioContext';
 import BarraMotor from '../asistente/BarraMotor';
 import useMotor from '../asistente/useMotor';
+import IngresoGoogle from '../asistente/IngresoGoogle';
+import { useFirebase } from '../../contexts/FirebaseContext';
 
 const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
@@ -111,7 +113,9 @@ const ChatIA = () => {
   const [mensajes, setMensajes] = useState(cargarHistorial);
   const [texto, setTexto] = useState('');
   const [pensando, setPensando] = useState(false);
-  const { motor, elegirMotor, resumen, actualizarResumen } = useMotor();
+  const { user } = useFirebase();
+  const conGoogle = !!user && !user.isAnonymous;
+  const { motor, elegirMotor, resumen, actualizarResumen, sinPermiso } = useMotor(conGoogle ? user.uid : null);
   const finRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -174,6 +178,14 @@ const ChatIA = () => {
   };
 
   const limpiarChat = () => setMensajes([BIENVENIDA]);
+
+  if (!conGoogle || sinPermiso) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 360, fontFamily: "'Montserrat', sans-serif", background: '#F5F7F9' }}>
+        <IngresoGoogle cuenta={conGoogle ? user.email : null} />
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 360, fontFamily: "'Montserrat', sans-serif", background: '#F5F7F9' }}>

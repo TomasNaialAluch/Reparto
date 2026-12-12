@@ -21,6 +21,18 @@
   cursor: pointer;
 }
 
+.fab-asistente__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.fab-asistente__texto small {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .fab-asistente svg {
   width: 24px;
   height: 24px;
