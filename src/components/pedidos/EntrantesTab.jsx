@@ -2,6 +2,7 @@
 // y pases a una persona). Acá se atienden y se marcan como resueltos.
 import { useState } from 'react';
 import { TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
+import { aAviso } from '../../utils/avisos';
 import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconChat } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
@@ -14,12 +15,13 @@ const cuandoEntro = (creada) => {
   });
 };
 
-const Tarjeta = ({ pedido, onResolver, onBorrar }) => {
+const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
   const [confirmaBorrar, setConfirmaBorrar] = useState(false);
   const { tipo, motivo, renglones, nombre, telefono } = leerPedidoWeb(pedido);
   const estilo = TIPOS_WEB[tipo];
   const resuelto = pedido.estado === 'entregado';
   const numero = normalizarTelefonoAR(telefono);
+  const nuevo = aAviso(pedido).estado === 'nueva';
 
   return (
     <article
@@ -29,6 +31,7 @@ const Tarjeta = ({ pedido, onResolver, onBorrar }) => {
       }}
     >
       <Pill fondo={estilo.fondo} color={estilo.color}>{estilo.texto}</Pill>
+      {nuevo && <Pill fondo="#b91c1c" color="#fff" style={{ marginLeft: 6 }}>NUEVO</Pill>}
       <div style={{ fontWeight: 800, color: COLORES.texto, marginTop: 6, wordBreak: 'break-word' }}>{nombre}</div>
       <div style={{ fontSize: '0.76rem', color: COLORES.muted }}>
         {[telefono, cuandoEntro(pedido.creada)].filter(Boolean).join(' · ')}
@@ -44,13 +47,14 @@ const Tarjeta = ({ pedido, onResolver, onBorrar }) => {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {numero && !resuelto && (
           <BotonGhost
-            onClick={() => window.open(`https://wa.me/${numero.slice(1)}`, '_blank', 'noopener')}
+            onClick={() => { onVisto([pedido.id]); window.open(`https://wa.me/${numero.slice(1)}`, '_blank', 'noopener'); }}
             color="#1a5c2a"
             borde="#28a745"
           >
             WhatsApp
           </BotonGhost>
         )}
+        {nuevo && <BotonGhost onClick={() => onVisto([pedido.id])}>Visto</BotonGhost>}
         <BotonGhost onClick={() => onResolver(pedido.id, !resuelto)}>
           {resuelto ? 'Reabrir' : 'Marcar resuelto'}
         </BotonGhost>
@@ -77,7 +81,7 @@ const Tarjeta = ({ pedido, onResolver, onBorrar }) => {
 const grilla = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10, alignItems: 'start' };
 
 const EntrantesTab = ({ datos }) => {
-  const { pendientes, resueltos, loading, error, marcarResuelto, eliminar } = datos;
+  const { pendientes, resueltos, loading, error, marcarResuelto, eliminar, marcarVisto } = datos;
   const [verResueltos, setVerResueltos] = useState(false);
 
   if (loading) return <div style={{ color: COLORES.muted, padding: 12 }}>Cargando…</div>;
@@ -85,7 +89,7 @@ const EntrantesTab = ({ datos }) => {
 
   const tarjetas = (lista) => (
     <div style={grilla}>
-      {lista.map((p) => <Tarjeta key={p.id} pedido={p} onResolver={marcarResuelto} onBorrar={eliminar} />)}
+      {lista.map((p) => <Tarjeta key={p.id} pedido={p} onResolver={marcarResuelto} onBorrar={eliminar} onVisto={marcarVisto} />)}
     </div>
   );
 

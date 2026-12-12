@@ -9,6 +9,9 @@ import Login from './components/Login';
 import { FabGeneral } from './components/fab';
 import { FloatingNavbar } from './components/floatingNavbar';
 
+import { AvisosProvider } from './contexts/AvisosProvider';
+import AlertaAviso from './components/avisos/AlertaAviso';
+
 // Pages
 import Home from './pages/Home';
 import HomeSwitch from './pages/HomeSwitch';
@@ -86,6 +89,7 @@ const AppContent = () => {
   // Si está autenticado, mostrar la aplicación
   return (
     <PagosProveedoresProvider>
+      <AvisosProvider>
       <Router>
         <div className="App">
           <Routes>
@@ -205,8 +209,10 @@ const AppContent = () => {
         </Routes>
         <FloatingNavbar />
         <FabSalvoInicio />
+        <AlertaAviso />
         </div>
       </Router>
+      </AvisosProvider>
     </PagosProveedoresProvider>
   );
 };

@@ -1,6 +1,7 @@
 // Pedidos: mensajes de WhatsApp a los clientes y recepción de lo que piden.
 // Diseño: README-PEDIDOS-WHATSAPP.md (sección 6). Plan por fases: README-PEDIDOS-IMPLEMENTACION.md.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { getLocalDateString } from '../utils/date';
 import { fechaLarga } from '../utils/pesadas';
 import { useContactos } from '../hooks/useContactos';
@@ -71,6 +72,16 @@ const Pedidos = () => {
     setAbrirId(null);
     setMenuAbierto(false);
   };
+
+  // Al tocar un aviso estando ya en Pedidos, se vuelve a Entrantes.
+  const { key: navegacion, state: destino } = useLocation();
+  useEffect(() => {
+    if (destino?.pestana === 'entrantes') {
+      indiceAnterior.current = 0;
+      setDireccion(-1);
+      setPestana('entrantes');
+    }
+  }, [navegacion, destino]);
 
   const irAProgramacionDe = (clienteId) => {
     cambiarPestana('programacion');

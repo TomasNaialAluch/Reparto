@@ -1,32 +1,12 @@
 // Todo lo que entró por el chat de la web o por WhatsApp, de cualquier día, lo más nuevo primero.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where,
-} from 'firebase/firestore';
+import { useCallback, useMemo } from 'react';
+import { deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { ORIGENES_CHAT } from '../utils/pedidosWeb';
+import { useAvisos } from '../contexts/avisosContext';
 
 export const usePedidosWeb = () => {
-  const [docs, setDocs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const q = query(collection(db, 'pedidos'), where('origen', 'in', ORIGENES_CHAT));
-    return onSnapshot(
-      q,
-      (snap) => {
-        setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        setLoading(false);
-        setError(null);
-      },
-      (err) => {
-        console.error('Error al cargar lo que entró por el chat:', err);
-        setError(err.message);
-        setLoading(false);
-      }
-    );
-  }, []);
+  // La escucha es una sola para toda la app (AvisosProvider).
+  const { docs, loading, error, marcarVisto } = useAvisos();
 
   const ordenados = useMemo(
     () => [...docs].sort((a, b) => String(b.creada || '').localeCompare(String(a.creada || ''))),
@@ -42,5 +22,5 @@ export const usePedidosWeb = () => {
 
   const eliminar = useCallback((id) => deleteDoc(doc(db, 'pedidos', id)), []);
 
-  return { pendientes, resueltos, loading, error, marcarResuelto, eliminar };
+  return { pendientes, resueltos, loading, error, marcarResuelto, eliminar, marcarVisto };
 };

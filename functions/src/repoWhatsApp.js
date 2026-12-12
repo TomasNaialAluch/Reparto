@@ -59,7 +59,7 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bande
     const base = Date.now().toString(36);
     const renglones = pedido.renglones.map((texto, i) => ({ id: `lin_${ref.id}_${base}_${i}`, texto, hecha: false }));
     if (abierto) {
-      lote.update(ref, { renglones: FieldValue.arrayUnion(...renglones), updatedAt: ahora });
+      lote.update(ref, { renglones: FieldValue.arrayUnion(...renglones), novedadBot: ahora, updatedAt: ahora });
     } else {
       lote.set(ref, {
         fecha: pedido.fecha,
@@ -70,6 +70,7 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bande
         origen: 'whatsapp',
         ...(pedido.etiqueta ? { etiqueta: pedido.etiqueta } : {}),
         notas: pedido.notas,
+        novedadBot: ahora,
         creada: new Date().toISOString(),
         createdAt: ahora,
         updatedAt: ahora,
