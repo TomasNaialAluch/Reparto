@@ -3,7 +3,7 @@ export const ACCESOS = [
   { clave: 'pesada', titulo: 'Nueva pesada', donde: 'Hoja del día', path: '/hoy?ir=pesada' },
   { clave: 'hoja', titulo: 'Pedidos para armar', donde: 'Hoja del día', path: '/hoy' },
   { clave: 'entrantes', titulo: 'Lo que entró', donde: 'Pedidos · Entrantes', path: '/pedidos?pestana=entrantes' },
-  { clave: 'mensajes', titulo: 'Mensajes de hoy', donde: 'Pedidos', path: '/pedidos?pestana=hoy' },
+  { clave: 'mensajes', titulo: 'Clientes fijos', donde: 'Pedidos', path: '/pedidos?pestana=fijos' },
   { clave: 'catalogo', titulo: 'Precios del bot', donde: 'Pedidos · Lo que contesta el bot', path: '/pedidos?pestana=catalogo' },
   { clave: 'mercaderia', titulo: 'Cargar mercadería', donde: 'Gestión Semanal', path: '/gestion-semanal?tab=mercaderia' },
   { clave: 'embutidos', titulo: 'Embutidos', donde: 'Gestión Semanal', path: '/gestion-semanal?tab=embutidos' },

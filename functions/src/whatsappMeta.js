@@ -83,3 +83,26 @@ export const enviarTexto = async ({ token, numeroId, para, texto, pedir = fetch 
     throw new Error(`Meta rechazó el envío (${r.status}, código ${detalle?.error?.code ?? 'sin dato'})`);
   }
 };
+
+/** Manda una plantilla aprobada (lo único que deja Meta si el cliente no escribió en las últimas 24 h). */
+export const enviarPlantilla = async ({ token, numeroId, para, nombre, idioma, variables = [], pedir = fetch }) => {
+  const r = await pedir(`https://graph.facebook.com/${VERSION_GRAPH}/${numeroId}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: para,
+      type: 'template',
+      template: {
+        name: nombre,
+        language: { code: idioma },
+        components: [{ type: 'body', parameters: variables.map((v) => ({ type: 'text', text: String(v) })) }],
+      },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!r.ok) {
+    const detalle = await r.json().catch(() => ({}));
+    throw new Error(`Meta rechazó el envío (${r.status}, código ${detalle?.error?.code ?? 'sin dato'})`);
+  }
+};

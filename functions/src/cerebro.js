@@ -100,7 +100,7 @@ const normal = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[�
 const SALUDO = /^(hola|holis|buen(os|as)?( dias?| tardes?| noches?)?|menu|inicio|ayuda|opciones|volver)( que tal| como (estas|andas|andan|va)| buen(os|as)?( dias?| tardes?| noches?)?)*$/;
 // Las palabras clave del menú solo valen en mensajes cortos; una pregunta larga va a las preguntas frecuentes.
 const MAX_PALABRAS_CLAVE = 5;
-const SI = /^(1|si|sip|ok|dale|listo|correcto|confirmo|esta bien|joya)$/;
+const SI = /^(1|(ya )?(estoy|estamos) completos?|si|sip|ok|dale|listo|correcto|confirmo|esta bien|joya)$/;
 const NO = /^(2|no|nop|corregir|cambiar|mal)$/;
 const SOLO_NUMERO = /^\s*(opcion\s*)?\d\s*[.)]?\s*$/i;
 // Respuestas a "¿lo retirás o te lo enviamos?". Ancladas: una pregunta sobre envíos no cuenta como elección.
@@ -120,7 +120,9 @@ const DESCARTAR = /^(2|descartar|descartarlo|descartalo|lo descarto|descarto|can
 const MAX_REPREGUNTAS = 2;
 
 // Respuestas a "¿está completo el pedido?".
-const COMPLETO = /^(1|si|sip|listo|ok|dale|completo|esta completo|si esta completo|si completo|eso es todo|es todo|nada mas|no nada mas|solo eso)$/;
+// Lo que contesta un cliente fijo cuando esta vez no necesita nada.
+const ESTOY_COMPLETO = /^(hola )?(buen dia )?(no )?(ya )?(estoy|estamos) completos?( por (hoy|ahora|esta vez))?( (muchas )?gracias)?$/;
+const COMPLETO = /^(1|si|sip|listo|ok|dale|completo|(ya )?(estoy|estamos) completos?|esta completo|si esta completo|si completo|eso es todo|es todo|nada mas|no nada mas|solo eso)$/;
 const FALTA = /^(2|no|falta|me falta|me falta algo|agregar|agregar algo|quiero agregar|quiero agregar algo)$/;
 
 const NOMBRE_UNIDAD = { caja: ['caja', 'cajas'], cajon: ['cajón', 'cajones'], gancho: ['gancho', 'ganchos'] };
@@ -523,6 +525,12 @@ export const responder = async (entrada, deps = {}) => {
   }
 
   if (estado === 'resolver') return resolverPendiente(t, entrada.pendiente);
+
+  // "Estoy completo" sin un pedido a medias: no se anota nada. Un cliente fijo también puede decir "no, gracias".
+  if (['menu', 'pedido', 'filtro'].includes(estado)
+    && (ESTOY_COMPLETO.test(t) || (deps.programacion && esSinPedido(texto)))) {
+    return respuesta(['Listo, esta vez no anoto nada. ¡Gracias!'], 'menu', { accion: { tipo: 'sinPedido' } });
+  }
 
   if (POR_MENOR.test(t)) return mandarAMinorista();
   // Primer paso de todo pedido nuevo, antes de la IA y de pedir datos: ¿es por menor o por mayor?

@@ -118,3 +118,17 @@ Requisitos previos de la Fase 8 (los hacen ustedes): plan **Blaze** de Firebase,
 6. ¿Cómo se avisa en la página que alguien pidió hablar con una persona?
 7. Para las preguntas frecuentes: ¿hacen envíos? ¿A qué zonas, con qué mínimo y en qué días? ¿Qué formas de pago aceptan?
 8. ¿Las promociones llevan foto? (WhatsApp permite mandar imágenes; habría que guardarlas en Firebase Storage.)
+
+## 7. Clientes fijos (Pedidos > Clientes fijos)
+
+Un solo grupo de clientes que recibe la plantilla `reparto_fijo` antes de cada reparto (martes y viernes), y un tablero con lo que contestó cada uno. Reemplaza a las pestañas "Mensajes de hoy" y "Días y horarios".
+
+- La lista es `pedidos_programacion` (`dias` = días de **reparto**). Los días y horas de envío están en `pedidos_config/clientes_fijos`. Arranca apagado.
+- `functions/src/enviarFijos.js` corre cada 5 minutos. Cada envío se reserva en `pedidos_fijos_envios/{fecha}_{cliente}` para que no se repita.
+- Las respuestas quedan en `pedidos_fijos_respuestas/{fecha}_{cliente}`. Los pedidos entran a la Hoja del día como "del bot, por confirmar".
+
+**Antes de prenderlo** (nada de esto está hecho):
+
+1. Crear en Meta la plantilla `reparto_fijo`, categoría Utilidad, idioma `es_AR`, con el texto de `src/utils/clientesFijos.js`.
+2. Publicar la web y las funciones `webhookWhatsApp` y `enviarClientesFijos` (usa Cloud Scheduler).
+3. Probar con una lista que tenga solo un número propio.

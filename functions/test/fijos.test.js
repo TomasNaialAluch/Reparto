@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { atenderMensaje } from '../src/atencionWhatsApp.js';
+import { responder } from '../src/cerebro.js';
+import {
+  configVigente, enviosQueTocan, estadoRespuesta, fechaEnvio, proximaFecha, textoMensaje,
+} from '../src/compartido/clientesFijos.js';
+import { normalizarNombre } from '../src/compartido/nombres.js';
+import { enviarPendientes } from '../src/envioFijos.js';
+import { enviarPlantilla } from '../src/whatsappMeta.js';
+
+const LUNES_MEDIODIA = new Date('2026-11-16T15:05:00Z'); // lunes 12:05 en Buenos Aires
+const prendido = { activo: true };
+const comisaria = { id: 'c1', nombre: 'Comisaría', contacto: { telefono: '11 5555-0000' }, roles: { cliente: true } };
+const miembro = { id: 'c1', clienteId: 'c1', dias: [2, 5], activo: true };
+const cortes = ['Carré'].map((nombre) => ({ id: 'k', nombre, nombreNormalizado: normalizarNombre(nombre), alias: [] }));
+
+const envios = ({ config = prendido, miembros = [miembro], ahora = LUNES_MEDIODIA, falla = false } = {}) => {
+  const m = { enviados: [], reservas: new Set(), resultados: [] };
+  m.correr = () => enviarPendientes({
+    ahora,
+    config: async () => config,
+    numeroId: async () => '123',
+    miembros: async () => miembros,
+    contactos: async () => [comisaria],
+    reservar: async (id) => (m.reservas.has(id) ? false : !!m.reservas.add(id)),
+    enviar: async (e) => { if (falla) throw new Error('no'); m.enviados.push(e); },
+    resultado: async (id, estado) => { m.resultados.push([id, estado]); },
+  });
+  return m;
+};
+
+test('el lunes al mediodía sale el del martes, una sola vez', async () => {
+  const m = envios();
+  assert.deepEqual(await m.correr(), { enviados: 1, fallidos: 0 });
+  assert.deepEqual(await m.correr(), { enviados: 0, fallidos: 0 });
+  assert.equal(m.enviados[0].para, '5491155550000');
+  assert.deepEqual(m.enviados[0].variables, ['Comisaría', 'martes']);
+  assert.deepEqual(m.resultados, [['2026-11-17_c1', 'enviado']]);
+});
+
+test('apagado, fuera de hora, pausado o sin ese día no sale nada', async () => {
+  for (const caso of [
+    { config: {} },
+    { ahora: new Date('2026-11-16T14:00:00Z') }, // 11:00
+    { ahora: new Date('2026-11-16T19:00:00Z') }, // 16:00: ya no se manda tarde
+    { miembros: [{ ...miembro, activo: false }] },
+    { miembros: [{ ...miembro, dias: [5] }] },
+  ]) {
+    const m = envios(caso);
+    await m.correr();
+    assert.equal(m.enviados.length, 0);
+  }
+});
+
+test('si Meta rechaza el envío queda como fallido y no se reintenta', async () => {
+  const m = envios({ falla: true });
+  assert.deepEqual(await m.correr(), { enviados: 0, fallidos: 1 });
+  assert.deepEqual(await m.correr(), { enviados: 0, fallidos: 0 });
+});
+
+test('fechas del reparto y del envío', () => {
+  const [martes, viernes] = configVigente(prendido).repartos;
+  assert.equal(proximaFecha(2, { fecha: '2026-11-17', minutos: 4 * 60 }), '2026-11-17');
+  assert.equal(proximaFecha(2, { fecha: '2026-11-17', minutos: 6 * 60 }), '2026-11-24');
+  assert.equal(fechaEnvio('2026-11-17', martes), '2026-11-16');
+  assert.equal(fechaEnvio('2026-11-20', viernes), '2026-11-19');
+  assert.equal(enviosQueTocan(configVigente(prendido), { fecha: '2026-11-19', minutos: 12 * 60 })[0].fechaReparto, '2026-11-20');
+  assert.match(textoMensaje('Ana', 5), /^Hola Ana, .*reparto fijo del viernes\./);
+});
+
+test('estado en el tablero', () => {
+  assert.equal(estadoRespuesta(undefined, { estado: 'enviado' }), 'sin');
+  assert.equal(estadoRespuesta(undefined, { estado: 'fallido' }), 'fallido');
+  assert.equal(estadoRespuesta({ textos: [{}] }), 'revisar');
+  assert.equal(estadoRespuesta({ textos: [{}], completo: true }), 'completo');
+  assert.equal(estadoRespuesta({ textos: [{}], completo: true, pedido: true }), 'pedido');
+});
+
+test('"estoy completo" no anota nada y en un pedido a medias lo da por cerrado', async () => {
+  const nada = await responder({ canal: 'whatsapp', texto: 'Hola, estoy completo, gracias' }, { cortes });
+  assert.equal(nada.accion.tipo, 'sinPedido');
+  const medio = await responder(
+    { canal: 'whatsapp', estado: 'completar', texto: 'estoy completo', pendiente: { renglones: ['60 Carré'], items: [{ texto: '60 carre', cantidad: 60, unidad: 'u', corte: 'Carré', corteId: 'k' }] } },
+    { cortes, programacion: miembro }
+  );
+  assert.notEqual(medio.accion?.tipo, 'sinPedido');
+  assert.equal(medio.estado, 'confirmando');
+});
+
+test('la respuesta de un cliente fijo va a su próximo reparto y lo saluda por el nombre', async () => {
+  const guardados = [];
+  const enviados = [];
+  const deps = {
+    ahora: LUNES_MEDIODIA,
+    llm: null,
+    yaProcesado: async () => false,
+    excedeLimite: async () => false,
+    leerConversacion: async () => ({}),
+    contactos: async () => [comisaria],
+    datosCliente: async () => ({ programacion: miembro }),
+    catalogo: async () => ({ cortes, precios: [], promociones: [], faq: [], config: {} }),
+    guardar: async (c) => { guardados.push(c); return true; },
+    enviar: async (e) => { enviados.push(e); },
+  };
+  const escribir = (texto) => atenderMensaje({ id: texto, de: '5491155550000', numeroId: '123', texto, media: null }, deps);
+  await escribir('estoy completo');
+  assert.deepEqual(
+    [guardados[0].respuestaFijos.fechaReparto, guardados[0].respuestaFijos.tipo, guardados[0].pedido],
+    ['2026-11-17', 'completo', null]
+  );
+  await escribir('hola');
+  assert.match(enviados.at(-1).texto, /^Hola Comisaría! Somos/);
+});
+
+test('la plantilla se manda con sus dos variables', async () => {
+  let cuerpo;
+  await enviarPlantilla({
+    token: 't', numeroId: '1', para: '549', nombre: 'reparto_fijo', idioma: 'es_AR', variables: ['Ana', 'martes'],
+    pedir: async (_, opciones) => { cuerpo = JSON.parse(opciones.body); return { ok: true }; },
+  });
+  assert.equal(cuerpo.type, 'template');
+  assert.deepEqual(cuerpo.template.components[0].parameters.map((p) => p.text), ['Ana', 'martes']);
+});
