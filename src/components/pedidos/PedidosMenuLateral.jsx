@@ -6,7 +6,7 @@ import { IconUserPlus, IconX } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
 import { Eyebrow, IndicadorConexion, Pill, BotonPrimario } from './ui';
 
-const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, conectado, onNuevo, onIrAConexion }) => {
+const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, ultimo, onNuevo, onIrAConexion }) => {
   useEffect(() => {
     if (!abierto) return undefined;
     const alTeclear = (e) => { if (e.key === 'Escape') onCerrar(); };
@@ -64,7 +64,7 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
         </nav>
 
         <div style={{ padding: 12, borderTop: '1px solid #f3f4f6', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <IndicadorConexion conectado={conectado} onClick={onIrAConexion} />
+          <IndicadorConexion ultimo={ultimo} onClick={onIrAConexion} />
           <BotonPrimario onClick={onNuevo} style={{ width: '100%', padding: '11px' }}>
             <IconUserPlus size={16} /> Nuevo cliente
           </BotonPrimario>

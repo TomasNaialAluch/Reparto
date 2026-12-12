@@ -6,6 +6,7 @@ import {
 } from '../components/gestionSemanal/icons';
 import { NAV_ITEMS } from '../config/navItems';
 import PanelAvisos from '../components/avisos/PanelAvisos';
+import MisAccesos from '../components/home/MisAccesos';
 
 const NavIconWrap = ({ Icon }) => (
   <span style={{
@@ -161,6 +162,7 @@ const Home = () => (
       </div>
 
       <PanelAvisos />
+      <MisAccesos />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '20px' }}>
         {NAV_ITEMS.map((item, i) => (

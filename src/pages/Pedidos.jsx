@@ -1,14 +1,14 @@
 // Pedidos: mensajes de WhatsApp a los clientes y recepción de lo que piden.
 // Diseño: README-PEDIDOS-WHATSAPP.md (sección 6). Plan por fases: README-PEDIDOS-IMPLEMENTACION.md.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { getLocalDateString } from '../utils/date';
+import { aAviso } from '../utils/avisos';
 import { fechaLarga } from '../utils/pesadas';
 import { useContactos } from '../hooks/useContactos';
 import { usePedidos } from '../hooks/usePedidos';
 import { usePedidosProgramacion } from '../hooks/usePedidosProgramacion';
 import { usePedidosMensajes } from '../hooks/usePedidosMensajes';
-import { usePedidosConfig } from '../hooks/usePedidosConfig';
 import { usePedidosWeb } from '../hooks/usePedidosWeb';
 import EntrantesTab from '../components/pedidos/EntrantesTab';
 import HoyTocaTab from '../components/pedidos/HoyTocaTab';
@@ -31,20 +31,24 @@ const ROLES_NUEVO = { proveedor: false, cliente: true };
 
 const PESTANAS = [
   { clave: 'entrantes', titulo: 'Entrantes', Icono: IconBox },
-  { clave: 'hoy', titulo: 'Hoy', Icono: IconCalendar },
+  { clave: 'hoy', titulo: 'Mensajes de hoy', Icono: IconCalendar },
   { clave: 'respuestas', titulo: 'Respuestas', Icono: IconChat },
-  { clave: 'programacion', titulo: 'Programación', Icono: IconClock },
-  { clave: 'catalogo', titulo: 'Catálogo', Icono: IconClipboard },
-  { clave: 'conexion', titulo: 'Conexión', Icono: IconSettings },
+  { clave: 'programacion', titulo: 'Días y horarios', Icono: IconClock },
+  { clave: 'catalogo', titulo: 'Lo que contesta el bot', Icono: IconClipboard },
+  { clave: 'conexion', titulo: 'Estado del bot', Icono: IconSettings },
 ];
 
 const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const Pedidos = () => {
   const hoy = getLocalDateString();
-  const [pestana, setPestana] = useState('entrantes');
+  // Los accesos directos del inicio entran con /pedidos?pestana=…
+  const [parametros] = useSearchParams();
+  const pedida = parametros.get('pestana');
+  const inicial = Math.max(0, PESTANAS.findIndex((p) => p.clave === pedida));
+  const [pestana, setPestana] = useState(PESTANAS[inicial].clave);
   const [direccion, setDireccion] = useState(1);
-  const indiceAnterior = useRef(0);
+  const indiceAnterior = useRef(inicial);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [creando, setCreando] = useState(false);
   const [abrirId, setAbrirId] = useState(null); // cliente recién creado o a corregir: se abre su programación
@@ -57,11 +61,11 @@ const Pedidos = () => {
 
   const programacion = usePedidosProgramacion();
   const mensajes = usePedidosMensajes();
-  const config = usePedidosConfig();
   const pedidosHoy = usePedidos(hoy);
   const web = usePedidosWeb();
 
-  const conectado = config.config.conectado === true;
+  // Cuándo escribió el bot por última vez (en cualquier pedido suyo)
+  const ultimoDelBot = Math.max(0, ...[...web.pendientes, ...web.resueltos].map((p) => aAviso(p).momento));
   const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.entrantesNuevos.length };
 
   const cambiarPestana = (clave) => {
@@ -109,16 +113,7 @@ const Pedidos = () => {
     await mensajes.marcarProcesado(mensaje.id, pedidoId);
   };
 
-  const simularRespuesta = (cliente, texto) => mensajes.registrarMensaje({
-    clienteId: cliente.id,
-    cliente: cliente.nombre,
-    direccion: 'entrante',
-    texto,
-    estado: 'nuevo',
-    origen: 'manual',
-  });
-
-  const cargando = cargandoContactos || programacion.loading || mensajes.loading || config.loading;
+  const cargando = cargandoContactos || programacion.loading || mensajes.loading;
   const error = programacion.error || mensajes.error;
   const titulo = pestana === 'hoy'
     ? capitalizar(fechaLarga(hoy))
@@ -128,7 +123,7 @@ const Pedidos = () => {
     <div className="pedidos-page">
       <PedidosEncabezado
         titulo={titulo}
-        conectado={conectado}
+        ultimo={ultimoDelBot}
         onMenu={() => setMenuAbierto(true)}
         onNuevo={abrirAlta}
         onIrAConexion={() => cambiarPestana('conexion')}
@@ -136,7 +131,7 @@ const Pedidos = () => {
 
       <div className="pedidos-solo-celular" style={{ marginBottom: 12 }}>
         <div style={{ flex: 1 }}>
-          <IndicadorConexion conectado={conectado} onClick={() => cambiarPestana('conexion')} />
+          <IndicadorConexion ultimo={ultimoDelBot} onClick={() => cambiarPestana('conexion')} />
         </div>
       </div>
 
@@ -167,10 +162,8 @@ const Pedidos = () => {
 
         {!cargando && pestana === 'respuestas' && (
           <RespuestasTab
-            clientes={clientes}
             nuevos={mensajes.entrantesNuevos}
             resueltos={mensajes.entrantesResueltos}
-            onSimular={simularRespuesta}
             onPasarAPedido={pasarAPedido}
             onDescartar={mensajes.descartar}
           />
@@ -191,11 +184,7 @@ const Pedidos = () => {
         {pestana === 'catalogo' && <CatalogoTab />}
 
         {!cargando && pestana === 'conexion' && (
-          <ConexionTab
-            config={config.config}
-            onElegirProveedor={(proveedor) => config.guardar({ proveedor })}
-            onMarcarPaso={config.marcarPaso}
-          />
+          <ConexionTab ultimo={ultimoDelBot} />
         )}
       </PedidosTabs>
 
@@ -206,7 +195,7 @@ const Pedidos = () => {
         activa={pestana}
         onElegir={cambiarPestana}
         contadores={contadores}
-        conectado={conectado}
+        ultimo={ultimoDelBot}
         onNuevo={abrirAlta}
         onIrAConexion={() => cambiarPestana('conexion')}
       />

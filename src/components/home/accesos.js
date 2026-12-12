@@ -1,0 +1,22 @@
+// Las partes de la app a las que se puede crear un acceso directo desde el inicio.
+export const ACCESOS = [
+  { clave: 'pesada', titulo: 'Nueva pesada', donde: 'Hoja del día', path: '/hoy?ir=pesada' },
+  { clave: 'hoja', titulo: 'Pedidos para armar', donde: 'Hoja del día', path: '/hoy' },
+  { clave: 'entrantes', titulo: 'Lo que entró', donde: 'Pedidos · Entrantes', path: '/pedidos?pestana=entrantes' },
+  { clave: 'mensajes', titulo: 'Mensajes de hoy', donde: 'Pedidos', path: '/pedidos?pestana=hoy' },
+  { clave: 'catalogo', titulo: 'Precios del bot', donde: 'Pedidos · Lo que contesta el bot', path: '/pedidos?pestana=catalogo' },
+  { clave: 'mercaderia', titulo: 'Cargar mercadería', donde: 'Gestión Semanal', path: '/gestion-semanal?tab=mercaderia' },
+  { clave: 'embutidos', titulo: 'Embutidos', donde: 'Gestión Semanal', path: '/gestion-semanal?tab=embutidos' },
+  { clave: 'empleados', titulo: 'Empleados', donde: 'Gestión Semanal', path: '/gestion-semanal?tab=empleados' },
+  { clave: 'gastos', titulo: 'Gastos', donde: 'Gestión Semanal', path: '/gestion-semanal?tab=gastos' },
+  { clave: 'pagos', titulo: 'Pagos a proveedores', donde: 'Gestión Semanal', path: '/gestion-semanal?tab=pagos-proveedores' },
+  { clave: 'reparto', titulo: 'Mi Reparto', donde: 'Clientes del día', path: '/reparto' },
+  { clave: 'saldo', titulo: 'Saldo Proveedores', donde: 'Saldos', path: '/saldo-proveedores' },
+  { clave: 'transferencias', titulo: 'Transferencias', donde: 'Transferencias', path: '/transferencias' },
+  { clave: 'facturacion', titulo: 'Facturación', donde: 'Facturas', path: '/facturacion' },
+  { clave: 'contactos', titulo: 'Proveedores y Clientes', donde: 'Contactos', path: '/contactos' },
+  { clave: 'deudas', titulo: 'Deudas', donde: 'Gestión', path: '/gestion-deudas' },
+  { clave: 'cheques', titulo: 'Libro de Cheques', donde: 'Gestión', path: '/libro-cheques' },
+  { clave: 'precios', titulo: 'Lista de Precios', donde: 'Herramientas', path: '/lista-precios' },
+  { clave: 'dolar', titulo: 'DolarHoy', donde: 'Herramientas', path: '/dolar' },
+];

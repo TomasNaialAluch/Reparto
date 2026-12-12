@@ -3,7 +3,7 @@
 // Colores según README-NEWLOOK.md (pills con 8–12 % de opacidad; acento izquierdo para el estado).
 
 export const ESTADOS = {
-  programado: { texto: 'Programado', acento: '#adb5bd', fondo: 'rgba(108,117,125,0.1)', color: '#495057' },
+  programado: { texto: 'Falta escribir', acento: '#adb5bd', fondo: 'rgba(108,117,125,0.1)', color: '#495057' },
   enviado: { texto: 'Enviado', acento: '#6A8899', fondo: 'rgba(106,136,153,0.12)', color: '#3a5060' },
   entregado: { texto: 'Entregado', acento: '#6A8899', fondo: 'rgba(106,136,153,0.12)', color: '#3a5060' },
   leido: { texto: 'Leído', acento: '#28a745', fondo: 'rgba(40,167,69,0.1)', color: '#1a5c2a' },
@@ -20,6 +20,6 @@ export const estadoVisual = (clave) => ESTADOS[clave] || ESTADOS.programado;
 export const GRUPOS_RESUMEN = [
   { clave: 'enviados', texto: 'Enviados', acento: '#6A8899', estados: ['enviado', 'entregado'] },
   { clave: 'contestaron', texto: 'Contestaron', acento: '#28a745', estados: ['leido', 'contesto'] },
-  { clave: 'porSalir', texto: 'Por salir', acento: '#adb5bd', estados: ['programado'] },
-  { clave: 'fallaron', texto: 'Con problemas', acento: '#dc3545', estados: ['fallido', 'sinNumero', 'sinResponder'] },
+  { clave: 'porSalir', texto: 'Falta escribir', acento: '#adb5bd', estados: ['programado'] },
+  { clave: 'fallaron', texto: 'Sin WhatsApp o sin respuesta', acento: '#dc3545', estados: ['fallido', 'sinNumero', 'sinResponder'] },
 ];

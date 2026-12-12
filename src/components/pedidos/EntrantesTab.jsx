@@ -51,12 +51,12 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
             color="#1a5c2a"
             borde="#28a745"
           >
-            WhatsApp
+            Escribirle
           </BotonGhost>
         )}
-        {nuevo && <BotonGhost onClick={() => onVisto([pedido.id])}>Visto</BotonGhost>}
+        {nuevo && <BotonGhost onClick={() => onVisto([pedido.id])}>Ya lo vi</BotonGhost>}
         <BotonGhost onClick={() => onResolver(pedido.id, !resuelto)}>
-          {resuelto ? 'Reabrir' : 'Marcar resuelto'}
+          {resuelto ? 'Reabrir' : tipo === 'pedido' ? 'Marcar entregado' : 'Ya lo atendí'}
         </BotonGhost>
         {confirmaBorrar ? (
           <>
@@ -95,7 +95,7 @@ const EntrantesTab = ({ datos }) => {
 
   return (
     <div>
-      <Eyebrow style={{ marginBottom: 8 }}>Del chat y WhatsApp · {pendientes.length} sin resolver</Eyebrow>
+      <Eyebrow style={{ marginBottom: 8 }}>Lo que entró por la web y WhatsApp · {pendientes.length} sin resolver</Eyebrow>
       {pendientes.length === 0 ? (
         <VacioEstado
           icono={<IconChat size={28} />}
