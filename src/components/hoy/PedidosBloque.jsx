@@ -1,6 +1,7 @@
 // Pedidos para armar: bloques por nombre en columnas, como el cuaderno.
 // Cada renglón se tacha con un toque; cuando están todos tachados el pedido pasa a "armado".
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { confirmarPedido } from '../../hooks/usePedidos';
 import { porConfirmar } from '../../utils/avisos';
 import { normalizarNombre } from '../../utils/nombres';
@@ -379,7 +380,10 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
 
       {sinConfirmar.length > 0 && (
         <div className="hoy-confirmar">
-          <div className="hoy-confirmar__titulo">Del bot, por confirmar ({sinConfirmar.length})</div>
+          <div className="hoy-confirmar__titulo">
+            <span>Del bot, por confirmar ({sinConfirmar.length})</span>
+            <Link className="hoy-mini" to="/pedidos?pestana=entrantes">Ir a Pedidos ›</Link>
+          </div>
           {sinConfirmar.map((p) => <PorConfirmar key={p.id} pedido={p} acciones={datos} />)}
         </div>
       )}
