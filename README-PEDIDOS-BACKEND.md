@@ -85,7 +85,7 @@ El renglón se guarda en el mismo formato que usa el cuaderno de Hoy: `"{kg} {co
 
 - La opción 6 (o la IA, cuando no sabe) pone la conversación en `humano`: el bot se calla en ese chat.
 - La página lo muestra en **Respuestas** con una marca "pide una persona". Hay un botón **"Devolver al bot"**.
-- **Respaldo automático:** si pasan 12 horas sin actividad, la conversación vuelve a `menu` sola.
+- **Respaldo automático:** la conversación vuelve a `menu` sola 15 minutos después del último mensaje enviado desde el celular, o a las 12 horas si nadie llegó a contestar. El cliente puede volver antes escribiendo "menú". Los tiempos están en `functions/src/atencionWhatsApp.js`.
 - **Celular y bot a la vez:** como el número sigue conectado a la app de WhatsApp Business, la persona puede contestar desde el celular. Cuando eso pasa, Meta avisa con un evento de eco; el backend lo usa para poner la conversación en `humano` automáticamente. *(Nombre exacto del evento y su disponibilidad en este tipo de cuenta: a confirmar al implementar.)*
 
 ## 8. Envío automático diario

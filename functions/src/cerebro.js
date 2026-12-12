@@ -487,6 +487,8 @@ export const responder = async (entrada, deps = {}) => {
   const menuPedido = SALUDO.test(t);
 
   if (entrada.media === 'audio' || entrada.media === 'imagen') {
+    // Con una persona atendiendo en WhatsApp, tampoco se contestan audios ni fotos.
+    if (estado === 'humano' && entrada.canal !== 'web') return respuesta([], 'humano');
     return respuesta([TEXTOS.audio], estado, { pendiente: entrada.pendiente || null });
   }
   if (!texto) return mostrarMenu();
@@ -509,14 +511,15 @@ export const responder = async (entrada, deps = {}) => {
     return mandarAMinorista(TEXTOS.esMinorista);
   }
 
-  // Con una persona atendiendo, el bot se calla en WhatsApp. En el chat de la página se puede volver.
+  // Con una persona atendiendo, el bot se calla en WhatsApp; el cliente lo recupera escribiendo "menú".
+  // En el chat de la página se puede volver con cualquier saludo.
   if (estado === 'humano') {
     if (entrada.canal === 'web') {
       return menuPedido
         ? mostrarMenu()
         : respuesta([TEXTOS.esperandoPersona], 'humano');
     }
-    return respuesta([], 'humano');
+    return t === 'menu' ? mostrarMenu() : respuesta([], 'humano');
   }
 
   if (estado === 'resolver') return resolverPendiente(t, entrada.pendiente);

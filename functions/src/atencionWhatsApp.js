@@ -4,8 +4,11 @@ import { ahoraAR, responder } from './cerebro.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
 import { pedidoParaHoy } from './registroWeb.js';
 
-// Pasadas estas horas sin actividad, una conversación que estaba con una persona vuelve al bot.
-export const HORAS_CON_PERSONA = 12;
+// ── Descansos del bot en WhatsApp: para cambiarlos, tocar estos números y publicar de nuevo. ──
+// Minutos que el bot se calla desde el último mensaje que una persona mandó desde el celular.
+export const MINUTOS_CON_PERSONA = 15;
+// Horas que espera si el bot derivó a una persona y todavía nadie contestó.
+export const HORAS_ESPERANDO_PERSONA = 12;
 const MAX_HISTORIAL = 20;
 
 /** El contacto dueño de ese número, o null si no hay ninguno o hay más de uno (no se adivina). */
@@ -19,8 +22,10 @@ export const clienteDe = (telefono, contactos = []) => {
 /** El estado con el que se lee la conversación: la atención humana vence sola. */
 export const estadoVigente = (previa, ahora) => {
   if (previa?.estado !== 'humano') return previa || {};
-  const hace = ahora.getTime() - new Date(previa.ultimaActividad || 0).getTime();
-  return hace > HORAS_CON_PERSONA * 3600_000 ? { ...previa, estado: 'menu', pendiente: null } : previa;
+  const [desde, dura] = previa.ultimaPersona
+    ? [previa.ultimaPersona, MINUTOS_CON_PERSONA * 60_000]
+    : [previa.ultimaActividad || 0, HORAS_ESPERANDO_PERSONA * 3600_000];
+  return ahora.getTime() - new Date(desde).getTime() > dura ? { ...previa, estado: 'menu', pendiente: null } : previa;
 };
 
 /** Lo que va a la colección `pedidos`, o null. Un número sin identificar no genera un pedido directo. */
@@ -58,7 +63,7 @@ export const atenderMensaje = async (mensaje, deps) => {
 
   const escrito = mensaje.texto || (mensaje.media === 'audio' ? '[audio]' : '[archivo]');
   // Con una persona atendiendo, el bot calla y el mensaje queda en Respuestas para que lo vean.
-  const paraPersona = previa.estado === 'humano';
+  const paraPersona = previa.estado === 'humano' && salida.estado === 'humano';
   const historial = [
     ...(previa.historial || []),
     { de: 'cliente', texto: escrito, en: ahora.toISOString() },
@@ -76,6 +81,8 @@ export const atenderMensaje = async (mensaje, deps) => {
       historial,
       ultimoEntrante: ahora.toISOString(),
       ultimaActividad: ahora.toISOString(),
+      // La hora de la persona se conserva: lo que escribe el cliente no estira el descanso.
+      ...(paraPersona && previa.ultimaPersona ? { ultimaPersona: previa.ultimaPersona } : {}),
     },
     pedido: paraPersona ? null : aPedido({ salida, mensaje, cliente, reloj: ahoraAR(ahora) }),
     bandeja: paraPersona
@@ -98,7 +105,10 @@ export const atenderEco = async (eco, deps) => {
   await deps.guardar({
     mensajeId: eco.id,
     telefono: eco.para,
-    conversacion: { canal: 'whatsapp', estado: 'humano', pendiente: null, ultimaActividad: ahora.toISOString() },
+    conversacion: {
+      canal: 'whatsapp', estado: 'humano', pendiente: null,
+      ultimaPersona: ahora.toISOString(), ultimaActividad: ahora.toISOString(),
+    },
     parcial: true,
   });
 };

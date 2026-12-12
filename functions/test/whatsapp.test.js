@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { atenderEco, atenderMensaje, clienteDe, estadoVigente } from '../src/atencionWhatsApp.js';
+import { responder } from '../src/cerebro.js';
 import { normalizarNombre } from '../src/compartido/nombres.js';
 import { desafioValido, enviarTexto, firmaValida, leerAviso } from '../src/whatsappMeta.js';
 
@@ -123,10 +124,14 @@ test('con una persona atendiendo el bot calla y el mensaje queda en Respuestas',
   const m = mundo({ contactos: [ana] });
   await atenderEco({ id: 'eco', para: NUMERO }, m.deps);
   const antes = m.enviados.length;
-  await m.escribir('menú');
+  await m.escribir('hola');
   assert.equal(m.enviados.length, antes);
-  assert.equal(m.ultimo().bandeja.texto, 'menú');
+  assert.equal(m.ultimo().bandeja.texto, 'hola');
   assert.equal(m.ultimo().pedido, null);
+  await m.escribir('menú');
+  assert.equal(m.enviados.length, antes + 1);
+  assert.equal(m.ultimo().conversacion.estado, 'menu');
+  assert.equal(m.ultimo().bandeja, null);
 });
 
 test('la atención humana vence a las 12 horas', () => {
@@ -147,4 +152,20 @@ test('BAJA marca al cliente', async () => {
   const m = mundo({ contactos: [ana] });
   await m.escribir('baja');
   assert.equal(m.ultimo().baja, 'ana');
+});
+
+test('el descanso tras responder desde el celular dura 15 minutos y el cliente no lo estira', () => {
+  const hace = (min) => new Date(AHORA.getTime() - min * 60_000).toISOString();
+  const previa = { estado: 'humano', ultimaPersona: hace(14), ultimaActividad: hace(0) };
+  assert.equal(estadoVigente(previa, AHORA).estado, 'humano');
+  assert.equal(estadoVigente({ ...previa, ultimaPersona: hace(16) }, AHORA).estado, 'menu');
+});
+
+test('con una persona atendiendo solo "menú" trae de vuelta al bot', async () => {
+  const callado = await responder({ canal: 'whatsapp', estado: 'humano', texto: 'hola', ahora: AHORA }, {});
+  const audio = await responder({ canal: 'whatsapp', estado: 'humano', media: 'audio', ahora: AHORA }, {});
+  const vuelve = await responder({ canal: 'whatsapp', estado: 'humano', texto: 'Menú', ahora: AHORA }, {});
+  assert.deepEqual([callado.respuestas, audio.respuestas], [[], []]);
+  assert.equal(vuelve.estado, 'menu');
+  assert.equal(vuelve.respuestas.length, 1);
 });
