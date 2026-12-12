@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../firebase/config';
 import { useEscritorio } from './EscritorioContext';
+import BarraMotor from '../asistente/BarraMotor';
+import useMotor from '../asistente/useMotor';
 
 const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
   '¿Quiénes me deben más plata?',
-  'Abrime la pantalla de Hoy',
+  '¿Cómo cargo una entrada de mercadería?',
   '¿Qué tengo anotado en la agenda?',
-  'Anotá en la agenda: pagar el flete mañana',
+  'Resumime la semana actual',
 ];
 
 const chatAsistente = httpsCallable(functions, 'chatAsistente', { timeout: 120000 });
@@ -18,7 +20,7 @@ const BIENVENIDA = {
   id: 'bienvenida',
   rol: 'model',
   texto:
-    '¡Hola! Soy tu asistente de Mi Reparto. Puedo buscar clientes y proveedores, consultar saldos y pedidos, abrirte pantallas y anotar cosas. Si hay que cambiar algo, primero te lo muestro y vos confirmás.',
+    '¡Hola! Soy tu asistente de Mi Reparto. Te explico cómo se hace cada cosa, busco clientes, proveedores, saldos y pedidos, y te abro la pantalla que necesites. Por ahora no cambio ningún dato.',
   acciones: [],
 };
 
@@ -35,7 +37,7 @@ function cargarHistorial() {
 function mensajeDeError(err) {
   const code = err?.code || '';
   if (code.includes('not-found') || code.includes('unavailable') || err?.message === 'internal') {
-    return 'El asistente todavía no está disponible en el servidor. Hay que desplegar las funciones de Firebase (ver functions/README.md).';
+    return 'El asistente todavía no está disponible. Falta publicarlo.';
   }
   if (code.includes('unauthenticated')) return 'Tu sesión venció. Volvé a iniciar sesión.';
   if (code.includes('deadline-exceeded')) return 'Tardé demasiado en responder. Probá de nuevo.';
@@ -109,6 +111,7 @@ const ChatIA = () => {
   const [mensajes, setMensajes] = useState(cargarHistorial);
   const [texto, setTexto] = useState('');
   const [pensando, setPensando] = useState(false);
+  const { motor, elegirMotor, resumen, actualizarResumen } = useMotor();
   const finRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -140,7 +143,8 @@ const ChatIA = () => {
         const payload = historial
           .filter((m) => m.id !== 'bienvenida' && !m.error)
           .map((m) => ({ rol: m.rol, texto: m.texto }));
-        const { data } = await chatAsistente({ mensajes: payload });
+        const pantalla = `${window.location.pathname}${window.location.search}`;
+        const { data } = await chatAsistente({ mensajes: payload, pantalla, motor });
         const acciones = (data.acciones || []).map((a) => (a.tipo === 'cambio' ? { ...a, estado: 'pendiente' } : a));
         acciones.filter((a) => a.tipo === 'abrir').forEach((a) => abrirRuta(a.ruta));
         setMensajes((prev) => [...prev, { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones }]);
@@ -148,10 +152,11 @@ const ChatIA = () => {
         setMensajes((prev) => [...prev, { id: `e${Date.now()}`, rol: 'model', texto: mensajeDeError(err), acciones: [], error: true }]);
       } finally {
         setPensando(false);
+        actualizarResumen();
         inputRef.current?.focus();
       }
     },
-    [texto, pensando, mensajes, abrirRuta]
+    [texto, pensando, mensajes, abrirRuta, motor, actualizarResumen]
   );
 
   const actualizarAccion = (accionId, cambios) =>
@@ -172,6 +177,7 @@ const ChatIA = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 360, fontFamily: "'Montserrat', sans-serif", background: '#F5F7F9' }}>
+      <BarraMotor motor={motor} onElegir={elegirMotor} resumen={resumen} />
       <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {mensajes.map((m) => (
           <div key={m.id} style={{ alignSelf: m.rol === 'user' ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>
