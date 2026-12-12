@@ -4,16 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { getLocalDateString } from '../utils/date';
 import { aAviso } from '../utils/avisos';
-import { fechaLarga } from '../utils/pesadas';
 import { useContactos } from '../hooks/useContactos';
 import { usePedidos } from '../hooks/usePedidos';
 import { usePedidosProgramacion } from '../hooks/usePedidosProgramacion';
 import { usePedidosMensajes } from '../hooks/usePedidosMensajes';
 import { usePedidosWeb } from '../hooks/usePedidosWeb';
 import EntrantesTab from '../components/pedidos/EntrantesTab';
-import HoyTocaTab from '../components/pedidos/HoyTocaTab';
+import FijosTab from '../components/pedidos/fijos/FijosTab';
 import RespuestasTab from '../components/pedidos/RespuestasTab';
-import ProgramacionTab from '../components/pedidos/ProgramacionTab';
 import ConexionTab from '../components/pedidos/ConexionTab';
 import CatalogoTab from '../components/pedidos/catalogo/CatalogoTab';
 import PedidosEncabezado from '../components/pedidos/PedidosEncabezado';
@@ -22,7 +20,7 @@ import PedidosMenuLateral from '../components/pedidos/PedidosMenuLateral';
 import { IndicadorConexion } from '../components/pedidos/ui';
 import ContactoFormModal from '../components/ContactoFormModal';
 import {
-  IconCalendar, IconChat, IconClipboard, IconClock, IconSettings, IconBox,
+  IconCalendar, IconChat, IconClipboard, IconSettings, IconBox,
 } from '../components/gestionSemanal/icons';
 import './Pedidos.css';
 
@@ -31,14 +29,11 @@ const ROLES_NUEVO = { proveedor: false, cliente: true };
 
 const PESTANAS = [
   { clave: 'entrantes', titulo: 'Entrantes', Icono: IconBox },
-  { clave: 'hoy', titulo: 'Mensajes de hoy', Icono: IconCalendar },
+  { clave: 'fijos', titulo: 'Clientes fijos', Icono: IconCalendar },
   { clave: 'respuestas', titulo: 'Respuestas', Icono: IconChat },
-  { clave: 'programacion', titulo: 'Días y horarios', Icono: IconClock },
   { clave: 'catalogo', titulo: 'Lo que contesta el bot', Icono: IconClipboard },
   { clave: 'conexion', titulo: 'Estado del bot', Icono: IconSettings },
 ];
-
-const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const Pedidos = () => {
   const hoy = getLocalDateString();
@@ -51,13 +46,11 @@ const Pedidos = () => {
   const indiceAnterior = useRef(inicial);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [creando, setCreando] = useState(false);
-  const [abrirId, setAbrirId] = useState(null); // cliente recién creado o a corregir: se abre su programación
 
   const {
     activos, actualizarContacto, buscarExacto, buscarParecidos, crearContacto, loading: cargandoContactos,
   } = useContactos();
   const clientes = useMemo(() => activos.filter((c) => c.roles?.cliente), [activos]);
-  const clientesPorId = useMemo(() => Object.fromEntries(clientes.map((c) => [c.id, c])), [clientes]);
 
   const programacion = usePedidosProgramacion();
   const mensajes = usePedidosMensajes();
@@ -73,7 +66,6 @@ const Pedidos = () => {
     setDireccion(nuevo >= indiceAnterior.current ? 1 : -1);
     indiceAnterior.current = nuevo;
     setPestana(clave);
-    setAbrirId(null);
     setMenuAbierto(false);
   };
 
@@ -87,14 +79,16 @@ const Pedidos = () => {
     }
   }, [navegacion, destino]);
 
-  const irAProgramacionDe = (clienteId) => {
-    cambiarPestana('programacion');
-    setAbrirId(clienteId);
+  // Entra al grupo para los dos repartos. Si ya existe como contacto, se reutiliza y se le pone el número.
+  const agregarAFijos = async (nombre, telefono, saludo) => {
+    const { id, nombre: guardado } = await crearContacto(nombre, ROLES_NUEVO);
+    const listo = await actualizarContacto(id, { telefono });
+    if (!listo.ok) throw new Error(listo.motivo);
+    await programacion.guardar(id, { cliente: guardado, dias: [2, 5], activo: true, baja: false, saludo });
   };
 
-  // Si lo creado es cliente, se pasa a Programación con su ficha abierta para configurarlo.
-  const alCrearContacto = ({ id, roles }) => {
-    if (roles.cliente) irAProgramacionDe(id);
+  const alCrearContacto = ({ roles }) => {
+    if (roles.cliente) cambiarPestana('fijos');
   };
 
   const abrirAlta = () => {
@@ -116,9 +110,7 @@ const Pedidos = () => {
 
   const cargando = cargandoContactos || programacion.loading || mensajes.loading;
   const error = programacion.error || mensajes.error;
-  const titulo = pestana === 'hoy'
-    ? capitalizar(fechaLarga(hoy))
-    : PESTANAS.find((p) => p.clave === pestana).titulo;
+  const titulo = PESTANAS.find((p) => p.clave === pestana).titulo;
 
   return (
     <div className="pedidos-page">
@@ -149,15 +141,12 @@ const Pedidos = () => {
 
         {cargando && pestana !== 'entrantes' && <div style={{ color: '#6c757d', padding: 12 }}>Cargando…</div>}
 
-        {!cargando && pestana === 'hoy' && (
-          <HoyTocaTab
-            fecha={hoy}
-            programaciones={programacion.programaciones}
-            clientesPorId={clientesPorId}
-            mensajes={mensajes.mensajes}
-            onRevisar={() => cambiarPestana('respuestas')}
-            onCorregir={irAProgramacionDe}
-            onIrAProgramacion={() => cambiarPestana('programacion')}
+        {!cargando && pestana === 'fijos' && (
+          <FijosTab
+            contactos={clientes}
+            programacion={programacion}
+            onAgregar={agregarAFijos}
+            onGuardarTelefono={(id, telefono) => actualizarContacto(id, { telefono })}
           />
         )}
 
@@ -167,18 +156,6 @@ const Pedidos = () => {
             resueltos={mensajes.entrantesResueltos}
             onPasarAPedido={pasarAPedido}
             onDescartar={mensajes.descartar}
-          />
-        )}
-
-        {!cargando && pestana === 'programacion' && (
-          <ProgramacionTab
-            clientes={clientes}
-            porCliente={programacion.porCliente}
-            abrirId={abrirId}
-            onNuevoCliente={abrirAlta}
-            onGuardar={programacion.guardar}
-            onGuardarTelefono={(id, telefono) => actualizarContacto(id, { telefono })}
-            onQuitar={programacion.quitar}
           />
         )}
 

@@ -47,8 +47,12 @@ const pedidoAbierto = async ({ clienteId, fecha }) => (await db.collection('pedi
  * Guarda todo junto, incluida la marca de "ya recibido": si Meta repite el aviso, no se anota dos veces.
  * Devuelve false si el mensaje ya estaba.
  */
-export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bandeja, baja, parcial }) => {
+export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bandeja, baja, parcial, respuestaFijos, numeroId }) => {
   const abierto = pedido?.sumar ? await pedidoAbierto(pedido) : null;
+  // Una charla suelta solo entra al tablero si a ese cliente ya se le escribió por ese reparto.
+  const idFijos = respuestaFijos && `${respuestaFijos.fechaReparto}_${respuestaFijos.clienteId}`;
+  const anotarFijos = !!respuestaFijos
+    && (respuestaFijos.tipo !== 'otro' || (await db.collection('pedidos_fijos_envios').doc(idFijos).get()).exists);
   const lote = db.batch();
   const ahora = FieldValue.serverTimestamp();
   lote.create(refRecibido(mensajeId), { en: ahora });
@@ -86,6 +90,18 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bande
   if (baja) {
     lote.set(db.collection('pedidos_programacion').doc(baja), { clienteId: baja, activo: false, baja: true, updatedAt: ahora }, { merge: true });
   }
+
+  if (anotarFijos) {
+    const { texto, tipo, ...datos } = respuestaFijos;
+    lote.set(db.collection('pedidos_fijos_respuestas').doc(idFijos), {
+      ...datos,
+      textos: FieldValue.arrayUnion({ texto, en: new Date().toISOString() }),
+      ...(tipo === 'otro' ? {} : { [tipo]: true }),
+      updatedAt: ahora,
+    }, { merge: true });
+  }
+  // El envío programado necesita saber desde qué número escribir: el mismo por el que llegan.
+  if (numeroId) lote.set(db.collection('pedidos_config').doc('whatsapp'), { numeroId }, { merge: true });
 
   try {
     await lote.commit();

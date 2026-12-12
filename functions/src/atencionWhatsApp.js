@@ -1,6 +1,8 @@
 // Qué se hace con cada mensaje de WhatsApp: decide el cerebro (el mismo del chat de la página) y acá se
 // resuelve qué se guarda y qué se contesta. La base y el envío entran por `deps`, así se prueba entero.
-import { ahoraAR, responder } from './cerebro.js';
+import { ahoraAR, fechaDeEnvio, responder, tieneDiasDeEnvio } from './cerebro.js';
+import { saludoDe } from './compartido/clientesFijos.js';
+import { esSinPedido } from './compartido/interpretarRespuesta.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
 import { pedidoParaHoy } from './registroWeb.js';
 
@@ -39,6 +41,20 @@ const aPedido = ({ salida, mensaje, cliente, reloj }) => {
   return { ...pedido, clienteId: cliente?.id || null, sumar: !!cliente && salida.accion.tipo === 'crearPedido' };
 };
 
+/** Lo que un cliente fijo contestó, para el tablero de su próximo reparto. null si no está en la lista. */
+const aRespuestaFijos = ({ salida, mensaje, escrito, cliente, programacion, reloj }) => {
+  if (!cliente || !tieneDiasDeEnvio(programacion)) return null;
+  const fechaReparto = fechaDeEnvio(reloj, programacion);
+  if (!fechaReparto) return null;
+  const tipo = salida.accion?.tipo === 'crearPedido' ? 'pedido'
+    : salida.accion?.tipo === 'sinPedido' || esSinPedido(mensaje.texto) ? 'completo'
+      : 'otro';
+  return { fechaReparto, clienteId: cliente.id, cliente: cliente.nombre, texto: escrito, tipo };
+};
+
+/** El saludo lleva el nombre guardado del cliente. */
+const conNombre = (texto, nombre) => (nombre ? texto.replace(/^Hola! Somos/, `Hola ${nombre}! Somos`) : texto);
+
 /**
  * mensaje: { id, de, nombre, numeroId, texto, media }
  * deps: { yaProcesado(id), excedeLimite(de), leerConversacion(de), contactos(), datosCliente(id),
@@ -60,6 +76,8 @@ export const atenderMensaje = async (mensaje, deps) => {
     },
     { ...(await deps.catalogo()), programacion: datos.programacion, ultimoPedido: datos.ultimoPedido, llm: deps.llm }
   );
+
+  salida.respuestas = salida.respuestas.map((r) => conNombre(r, cliente && saludoDe(datos.programacion, cliente.nombre)));
 
   const escrito = mensaje.texto || (mensaje.media === 'audio' ? '[audio]' : '[archivo]');
   // Con una persona atendiendo, el bot calla y el mensaje queda en Respuestas para que lo vean.
@@ -89,6 +107,10 @@ export const atenderMensaje = async (mensaje, deps) => {
       ? { clienteId: cliente?.id || null, cliente: cliente?.nombre || mensaje.nombre || `+${mensaje.de}`, texto: escrito, fecha: ahoraAR(ahora).fecha }
       : null,
     baja: salida.accion?.tipo === 'baja' && cliente ? cliente.id : null,
+    respuestaFijos: salida.accion?.tipo === 'baja'
+      ? null
+      : aRespuestaFijos({ salida, mensaje, escrito, cliente, programacion: datos.programacion, reloj: ahoraAR(ahora) }),
+    numeroId: mensaje.numeroId,
   });
   if (nuevo === false) return 'repetido';
 

@@ -5,3 +5,5 @@ export { chatWeb } from './src/chatWeb.js';
 // Mientras falten, exportarlo frena cualquier publicación de funciones.
 export { webhookWhatsApp } from './src/webhookWhatsApp.js';
 export { chatAsistente, confirmarAccion, consumoAsistente } from './src/asistente.js';
+// Clientes fijos: escribe antes de cada reparto. Arranca apagado (Pedidos > Clientes fijos).
+export { enviarClientesFijos } from './src/enviarFijos.js';
