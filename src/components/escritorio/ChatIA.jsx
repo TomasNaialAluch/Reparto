@@ -204,7 +204,7 @@ const ChatIA = () => {
                   key={a.ruta}
                   type="button"
                   onClick={() => abrirRuta(a.ruta)}
-                  style={{ marginTop: 6, marginRight: 6, background: 'white', border: '1px solid #6A8899', color: '#35525f', borderRadius: 999, padding: '4px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                  style={{ marginTop: 6, marginRight: 6, background: 'white', border: '1px solid #6A8899', color: '#35525f', borderRadius: 999, padding: '8px 14px', minHeight: 44, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
                 >
                   Abrí: {a.titulo}
                 </button>
@@ -224,7 +224,7 @@ const ChatIA = () => {
                 key={s}
                 type="button"
                 onClick={() => enviar(s)}
-                style={{ background: 'white', border: '1px solid #A9D6E5', color: '#35525f', borderRadius: 999, padding: '6px 12px', fontSize: 13, cursor: 'pointer' }}
+                style={{ background: 'white', border: '1px solid #A9D6E5', color: '#35525f', borderRadius: 999, padding: '10px 14px', minHeight: 44, fontSize: 15, textAlign: 'left', cursor: 'pointer' }}
               >
                 {s}
               </button>
@@ -266,7 +266,7 @@ const ChatIA = () => {
           type="button"
           onClick={limpiarChat}
           title="Empezar una conversación nueva"
-          style={{ background: 'transparent', border: '1px solid #b8c4cc', borderRadius: 12, padding: '10px 12px', fontSize: 12, color: '#6c757d', cursor: 'pointer' }}
+          style={{ background: 'transparent', border: '1px solid #b8c4cc', borderRadius: 12, padding: '10px 12px', fontSize: 14, color: '#4b5a63', cursor: 'pointer' }}
         >
           Nuevo
         </button>

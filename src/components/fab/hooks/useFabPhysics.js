@@ -17,7 +17,7 @@ const clampPosition = (pos, size = FAB_TRIGGER_SIZE) => {
 
 const initialPosition = () =>
   clampPosition({
-    x: window.innerWidth - FAB_TRIGGER_SIZE - FAB_INITIAL_OFFSET.right,
+    x: FAB_INITIAL_OFFSET.left,
     y: window.innerHeight - FAB_TRIGGER_SIZE - FAB_INITIAL_OFFSET.bottom,
   });
 
@@ -148,7 +148,7 @@ export function useFabPhysics({ physics: physicsOverrides = {}, pauseAutoKick = 
   const getRestPosition = useCallback(
     () =>
       clampPosition({
-        x: window.innerWidth - FAB_TRIGGER_SIZE - FAB_INITIAL_OFFSET.right,
+        x: FAB_INITIAL_OFFSET.left,
         y: window.innerHeight - FAB_TRIGGER_SIZE - FAB_INITIAL_OFFSET.bottom,
       }),
     []

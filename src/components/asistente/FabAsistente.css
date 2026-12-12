@@ -1,28 +1,74 @@
-/* Abajo a la izquierda: la derecha ya la usan la pelota y el arco del FAB general. */
+/* Abajo a la derecha, donde se suele buscar la ayuda. El borde blanco hace que se vea
+   tanto sobre el fondo oscuro del inicio como sobre las pantallas claras. */
 .fab-asistente {
   position: fixed;
-  left: 14px;
-  bottom: 90px;
+  right: 16px;
+  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
   z-index: 1210;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 52px;
-  padding: 0 18px;
-  border: none;
+  min-height: 60px;
+  padding: 0 22px;
+  border: 3px solid #fff;
   border-radius: 999px;
-  background: #35525f;
+  background: #1f6f8b;
   color: #fff;
   font-family: 'Montserrat', sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  box-shadow: 0 6px 18px rgba(29, 52, 66, 0.35);
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 
 .fab-asistente svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+}
+
+.fab-asistente:focus-visible,
+.panel-asistente button:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+.fab-asistente--nuevo {
+  animation: fab-asistente-latido 1.6s ease-out 5;
+}
+
+@keyframes fab-asistente-latido {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.9), 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 20px rgba(255, 209, 102, 0), 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-asistente--nuevo {
+    animation: none;
+    outline: 3px solid #ffd166;
+  }
+}
+
+.fab-asistente__globo {
+  position: fixed;
+  right: 16px;
+  bottom: calc(162px + env(safe-area-inset-bottom, 0px));
+  z-index: 1210;
+  max-width: 230px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px solid #ffd166;
+  border-radius: 14px 14px 4px 14px;
+  background: #fff;
+  color: #1d3442;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
 }
 
 .panel-asistente {
@@ -72,6 +118,7 @@
 
 @media print {
   .fab-asistente,
+  .fab-asistente__globo,
   .panel-asistente {
     display: none !important;
   }

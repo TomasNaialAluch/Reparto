@@ -3,7 +3,7 @@
   border-bottom: 1px solid #d6dde2;
   background: #fff;
   color: #1d3442;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .barra-motor__opciones {
@@ -16,7 +16,7 @@
 }
 
 .barra-motor__opciones button {
-  min-height: 36px;
+  min-height: 44px;
   border: none;
   border-radius: 9px;
   background: transparent;
@@ -40,6 +40,7 @@
   width: 100%;
   justify-content: space-between;
   gap: 8px;
+  min-height: 44px;
   padding: 6px 2px;
   border: none;
   background: transparent;
@@ -55,7 +56,7 @@
 .barra-motor__tabla table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .barra-motor__tabla th,
@@ -73,5 +74,5 @@
 .barra-motor__tabla p {
   margin: 6px 0 0;
   color: #5b6b75;
-  font-size: 11px;
+  font-size: 12px;
 }
