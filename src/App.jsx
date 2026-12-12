@@ -34,6 +34,7 @@ import TablasPrecios from './pages/TablasPrecios';
 import Contactos from './pages/Contactos';
 import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
+import Noticias from './pages/Noticias';
 
 // Firebase Provider
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
@@ -97,6 +98,12 @@ const AppContent = () => {
             <Route path="/" element={<HomeSwitch />} />
             <Route path="/home-clasico" element={<Home />} />
             <Route path="/home-ai" element={<HomeAI />} />
+            <Route path="/noticias" element={
+              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <Navbar />
+                <Noticias />
+              </div>
+            } />
             <Route path="/hoy" element={
               <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Navbar />
@@ -209,7 +216,7 @@ const AppContent = () => {
             } />
         </Routes>
         <FloatingNavbar />
-        <FabSalvoInicio />
+        <FabSoloInicio />
         {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
         {import.meta.env.DEV && <FabAsistente />}
         <AlertaAviso />
@@ -220,10 +227,10 @@ const AppContent = () => {
   );
 };
 
-// El FAB (pelota + arco) no se muestra en el inicio.
-const FabSalvoInicio = () => {
+// El FAB (pelota + arco) se muestra solo en el inicio.
+const FabSoloInicio = () => {
   const { pathname } = useLocation();
-  if (pathname === '/') return null;
+  if (pathname !== '/' && pathname !== '/home-clasico') return null;
   return <FabGeneral />;
 };
 

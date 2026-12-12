@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import FabTriggerButton from './FabTriggerButton';
 import FabGoalButton from './FabGoalButton';
 import FabModalShell from './FabModalShell';
@@ -27,6 +28,7 @@ const FabGeneral = ({ theme = activeFabTheme }) => {
   const [ballStored, setBallStored] = useState(false);
   const [isScoring, setIsScoring] = useState(false);
   const goalRef = useRef(null);
+  const navigate = useNavigate();
 
   const { ballRef, kickFlash, kickOnClick, shootBallTo, releaseBallFrom, getRestPosition } =
     useFabPhysics({
@@ -111,6 +113,10 @@ const FabGeneral = ({ theme = activeFabTheme }) => {
     e.preventDefault();
     e.stopPropagation();
     registerTouch();
+    if (theme.ruta) {
+      navigate(theme.ruta);
+      return;
+    }
     setIsPanelOpen(true);
     kickOnClick();
     scheduleIdleStore();

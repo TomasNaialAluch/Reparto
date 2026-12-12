@@ -1,5 +1,4 @@
 import BocaFabPanel from './BocaFabPanel';
-import { initBocaCache } from './bocaCache';
 
 /**
  * Tema del FAB General — Boca Juniors (Liga Profesional Argentina, vía ESPN).
@@ -8,7 +7,9 @@ import { initBocaCache } from './bocaCache';
  */
 export const bocaFabTheme = {
   id: 'boca',
-  ariaLabel: 'Boca Juniors',
+  ariaLabel: 'Noticias, dólar y Boca Juniors',
+  // Al tocar la pelota se abre esta página en lugar de la ventana.
+  ruta: '/noticias',
 
   modal: {
     eyebrow: 'Liga Profesional',
@@ -30,7 +31,6 @@ export const bocaFabTheme = {
   },
 
   Panel: BocaFabPanel,
-  initCache: initBocaCache,
 
   footer: {
     label: '¡Vamos Boca!',

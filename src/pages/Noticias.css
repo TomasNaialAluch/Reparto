@@ -1,0 +1,153 @@
+.noticias {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 14px;
+  color: #1d3442;
+  font-family: 'Montserrat', sans-serif;
+  text-align: left;
+}
+
+.noticias__encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.noticias h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.noticias__encabezado button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #6a8899;
+  border-radius: 12px;
+  background: #fff;
+  color: #35525f;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.noticias__encabezado button:disabled {
+  cursor: progress;
+}
+
+.noticias__bloque {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid #d3d9de;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.noticias h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.noticias__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.noticias__lista li + li {
+  border-top: 1px solid #e7ecf0;
+}
+
+.noticias__lista a {
+  display: block;
+  padding: 10px 0;
+  color: #1d3442;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.noticias__lista a:hover {
+  text-decoration: underline;
+}
+
+.noticias small {
+  display: block;
+  color: #52616b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.noticias table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.noticias caption {
+  caption-side: top;
+  padding: 8px 0 2px;
+  color: #52616b;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.noticias th,
+.noticias td {
+  padding: 8px 4px;
+  border-bottom: 1px solid #e7ecf0;
+  text-align: right;
+}
+
+.noticias th:first-child,
+.noticias td:first-child {
+  text-align: left;
+}
+
+.noticias__suba {
+  color: #1f6b3a;
+}
+
+.noticias__baja {
+  color: #a5282d;
+}
+
+.noticias__boca {
+  background: #fff4cc;
+  font-weight: 800;
+}
+
+.noticias__partido {
+  padding: 6px 0;
+}
+
+.noticias__partido strong {
+  display: block;
+}
+
+.noticias__destacado {
+  margin: 0;
+  font-size: 17px;
+}
+
+.noticias__aviso {
+  margin: 6px 0 0;
+  color: #52616b;
+  font-size: 14px;
+}
+
+.noticias__origen {
+  margin: 8px 0 0;
+  color: #66737c;
+  font-size: 12px;
+}
+
+.noticias a:focus-visible,
+.noticias button:focus-visible {
+  outline: 3px solid #35525f;
+  outline-offset: 2px;
+}

@@ -7,3 +7,6 @@ export { webhookWhatsApp } from './src/webhookWhatsApp.js';
 export { chatAsistente, confirmarAccion, consumoAsistente } from './src/asistente.js';
 // Clientes fijos: escribe antes de cada reparto. Arranca apagado (Pedidos > Clientes fijos).
 export { enviarClientesFijos } from './src/enviarFijos.js';
+
+// Portal de Noticias (no es parte del bot). Se publica solo con --only functions:portalNoticias.
+export { portalNoticias } from './src/portalNoticias.js';

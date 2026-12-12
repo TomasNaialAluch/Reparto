@@ -3,6 +3,7 @@ import { IconSparkles } from '../gestionSemanal/icons';
 import ChatIA from './ChatIA';
 
 import Hoy from '../../pages/Hoy';
+import Noticias from '../../pages/Noticias';
 import Pedidos from '../../pages/Pedidos';
 import MiReparto from '../../pages/MiReparto';
 import SaldoClientes from '../../pages/SaldoClientes';
@@ -23,6 +24,7 @@ import TablasPrecios from '../../pages/TablasPrecios';
 // path -> componente de página real (las mismas que usa el router principal)
 export const PAGINAS = {
   '/hoy': Hoy,
+  '/noticias': Noticias,
   '/pedidos': Pedidos,
   '/reparto': MiReparto,
   '/mi-reparto': MiReparto,

@@ -8,6 +8,7 @@ import {
   IconReceipt,
   IconCalendar,
   IconInbox,
+  IconLayers,
 } from '../components/gestionSemanal/icons';
 
 export const NAV_ITEMS = [
@@ -42,6 +43,13 @@ export const NAV_ITEMS = [
     label: 'Proveedores y Clientes',
     desc: 'Creá, mirá y editá tus proveedores y clientes',
     Icon: IconUsers,
+  },
+  {
+    path: '/noticias',
+    soloInicio: true,
+    label: 'Noticias',
+    desc: 'Lo último del día, dólar, mercados y Boca',
+    Icon: IconLayers,
   },
   {
     path: '/transferencias',
