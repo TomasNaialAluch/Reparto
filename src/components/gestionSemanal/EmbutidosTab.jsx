@@ -4,6 +4,7 @@ import { formatCurrency } from '../../utils/money';
 import { normalizarNombre } from '../../utils/nombres';
 import { BoletaTicket } from '../BoletaTicketModal';
 import ConfirmModal from '../ConfirmModal';
+import AgregarFlotante from './AgregarFlotante';
 import { IconCheck, IconX, IconEdit, IconTrash, IconPlus } from './icons';
 
 export default function EmbutidosTab({
@@ -26,6 +27,7 @@ export default function EmbutidosTab({
   const buscarTipoInputRef = useRef(null);
   const tipoInputRefs = useRef([]);
   const agregarEntradaBtnRef = useRef(null);
+  const formAgregarRef = useRef(null);
 
   const [showWarningPrecios, setShowWarningPrecios] = useState(false);
   const [preciosHighlight, setPreciosHighlight] = useState(new Set());
@@ -600,7 +602,7 @@ export default function EmbutidosTab({
           <div className="card-header bg-primary text-white">
             <h5 className="mb-0">Agregar Embutidos</h5>
           </div>
-          <div className="card-body" onKeyDown={handleFormKeyDown}>
+          <div className="card-body" ref={formAgregarRef} onKeyDown={handleFormKeyDown}>
             <div className="mb-3">
               <label className="form-label fw-bold">Día de la semana:</label>
               <select
@@ -741,6 +743,12 @@ export default function EmbutidosTab({
             >
               <IconCheck size={16} /> Agregar Entrada
             </button>
+            <AgregarFlotante
+              btnRef={agregarEntradaBtnRef}
+              cardRef={formAgregarRef}
+              cantidad={Object.values(formEmbutidos.embutidos || {}).filter((c) => Number(c?.kg) > 0).length}
+              onClick={() => handleAgregarEmbutidos()}
+            />
           </div>
         </div>
       </div>
