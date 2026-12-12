@@ -4,14 +4,29 @@
 // y los días y horas de envío en `pedidos_config/clientes_fijos`.
 import { DIAS, diaSemana, fechaSalteada, sumarDias } from './whatsapp.js';
 
-/** El mensaje es una plantilla de Meta: cambiar el texto obliga a aprobarla de nuevo. */
-export const PLANTILLA = {
-  nombre: 'reparto_fijo',
-  idioma: 'es_AR',
-  categoria: 'UTILITY',
-  texto: 'Hola {{1}}, buen día. Soy el bot de La Trinidad y te escribo por tu reparto fijo del {{2}}. '
-    + 'Para prepararlo, respondé este mensaje con tu pedido, o con «Estoy completo» si esta vez no necesitás nada.',
+// {nombre} es el nombre guardado en la lista; {dia}, el día del reparto ("martes" o "viernes").
+export const MENSAJE_BASE = 'Hola {nombre}, buen día. Soy el bot de La Trinidad y te escribo por tu reparto fijo del {dia}. '
+  + 'Para prepararlo, respondé este mensaje con tu pedido, o con «Estoy completo» si esta vez no necesitás nada.';
+
+/** El mensaje es una plantilla de Meta: lo que sale es lo aprobado, aunque acá se escriba otra cosa. */
+export const PLANTILLA = { nombre: 'reparto_fijo', idioma: 'es_AR', categoria: 'UTILITY' };
+
+const VARIABLE = /\{(nombre|dia)\}/g;
+
+/** Por qué Meta no aceptaría ese texto como plantilla, o '' si está bien. */
+export const errorDeMensaje = (texto) => {
+  const t = String(texto || '').trim();
+  if (!t) return 'Escribí el mensaje.';
+  if (t.length > 1024) return 'Es demasiado largo: el máximo son 1024 letras.';
+  const usadas = t.match(VARIABLE) || [];
+  if (/[{}]/.test(t.replace(VARIABLE, ''))) return 'Entre llaves solo se puede usar {nombre} y {dia}.';
+  if (new Set(usadas).size !== usadas.length) return 'Usá {nombre} y {dia} una sola vez cada uno.';
+  if (/^\{(nombre|dia)\}|\{(nombre|dia)\}$/.test(t)) return 'No puede empezar ni terminar con {nombre} o {dia}: poné una palabra antes o después.';
+  return '';
 };
+
+/** Los datos en el orden en que aparecen en el texto, que es como los numera la plantilla. */
+export const variablesDe = (texto, valores) => (String(texto).match(VARIABLE) || []).map((v) => valores[v.slice(1, -1)]);
 
 export const CONFIG_INICIAL = {
   activo: false, // nada sale solo hasta que se prende
@@ -26,6 +41,10 @@ const MARGEN_ENVIO = 3 * 60; // si el envío no pudo salir a la hora, se intenta
 
 export const configVigente = (guardada) => ({
   activo: guardada?.activo === true,
+  mensaje: guardada?.mensaje || MENSAJE_BASE,
+  // Se completan cuando Meta aprueba un texto.
+  plantilla: guardada?.plantilla || PLANTILLA.nombre,
+  mensajeAprobado: guardada?.mensajeAprobado || '',
   repartos: CONFIG_INICIAL.repartos.map((base) => ({
     ...base, ...(guardada?.repartos || []).find((r) => r.dia === base.dia),
   })),
@@ -33,9 +52,8 @@ export const configVigente = (guardada) => ({
 
 export const nombreDia = (dia) => DIAS.find((d) => d.n === dia)?.largo.toLowerCase() || '';
 
-export const textoMensaje = (nombre, dia) => PLANTILLA.texto
-  .replace('{{1}}', nombre)
-  .replace('{{2}}', nombreDia(dia));
+export const textoMensaje = (nombre, dia, texto = MENSAJE_BASE) => texto
+  .replace(VARIABLE, (_, clave) => (clave === 'nombre' ? nombre : nombreDia(dia)));
 
 const aMinutos = (hhmm) => {
   const [h, m] = String(hhmm || '').split(':').map(Number);

@@ -1,10 +1,63 @@
 // Cuándo sale el mensaje y qué dice. Se prende y se apaga acá.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DIAS } from '../../../utils/whatsapp';
-import { nombreDia, textoMensaje } from '../../../utils/clientesFijos';
-import { input } from '../estilos';
+import {
+  errorDeMensaje, MENSAJE_BASE, nombreDia, textoMensaje,
+} from '../../../utils/clientesFijos';
+import { input, aviso } from '../estilos';
 import { BotonGhost, BotonPrimario } from '../ui';
 import { COLORES } from '../colores';
+
+const Mensaje = ({ config, onGuardar }) => {
+  const [borrador, setBorrador] = useState(null); // null = sin cambios
+  const caja = useRef(null);
+  const texto = borrador ?? config.mensaje;
+  const error = errorDeMensaje(texto);
+
+  // Pone el dato donde está el cursor.
+  const insertar = (dato) => {
+    const { selectionStart: a, selectionEnd: b } = caja.current;
+    setBorrador(texto.slice(0, a) + dato + texto.slice(b));
+    caja.current.focus();
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 520 }}>
+      <label htmlFor="fijos-mensaje" style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0 }}>Mensaje</label>
+      <textarea
+        id="fijos-mensaje" ref={caja} rows={5} style={{ ...input, resize: 'vertical' }} value={texto}
+        onChange={(e) => setBorrador(e.target.value)}
+      />
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <BotonGhost onClick={() => insertar('{nombre}')}>+ nombre del cliente</BotonGhost>
+        <BotonGhost onClick={() => insertar('{dia}')}>+ día del reparto</BotonGhost>
+        {texto !== MENSAJE_BASE && <BotonGhost onClick={() => setBorrador(MENSAJE_BASE)}>Volver al original</BotonGhost>}
+      </div>
+      {error && <div role="alert" style={{ color: '#991b1b', fontSize: '0.83rem', fontWeight: 600 }}>{error}</div>}
+
+      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: COLORES.aceroOscuro }}>Así le llega a cada uno</div>
+      <div style={{ background: '#e7f7df', borderRadius: 12, padding: '8px 12px', fontSize: '0.88rem', whiteSpace: 'pre-wrap' }}>
+        {textoMensaje('Comisaría 44', config.repartos[0].dia, texto)}
+      </div>
+      <div style={{ fontSize: '0.76rem', color: COLORES.muted }}>
+        WhatsApp tiene que aprobar el texto antes de usarlo. Si lo cambiás después, hay que aprobarlo de nuevo
+        y mientras tanto sale el anterior. Con ofertas o precios lo toma como publicidad.
+      </div>
+      {config.mensajeAprobado && config.mensajeAprobado !== config.mensaje && (
+        <div style={aviso}>Este texto todavía no está aprobado. Hoy sale: “{config.mensajeAprobado}”</div>
+      )}
+
+      {borrador !== null && borrador !== config.mensaje && (
+        <div style={{ display: 'flex', gap: 8 }}>
+          <BotonPrimario disabled={!!error} onClick={() => { onGuardar({ mensaje: texto.trim() }); setBorrador(null); }}>
+            Guardar mensaje
+          </BotonPrimario>
+          <BotonGhost onClick={() => setBorrador(null)}>Cancelar</BotonGhost>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const EnvioAutomatico = ({ config, cantidad, onGuardar }) => {
   const [confirmando, setConfirmando] = useState(false);
@@ -31,15 +84,7 @@ const EnvioAutomatico = ({ config, cantidad, onGuardar }) => {
         </fieldset>
       ))}
 
-      <div>
-        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: COLORES.aceroOscuro, marginBottom: 4 }}>Así le llega a cada uno</div>
-        <div style={{ background: '#e7f7df', borderRadius: 12, padding: '8px 12px', maxWidth: 420, fontSize: '0.88rem' }}>
-          {textoMensaje('Comisaría 44', config.repartos[0].dia)}
-        </div>
-        <div style={{ fontSize: '0.76rem', color: COLORES.muted, marginTop: 4 }}>
-          El texto lo aprueba WhatsApp antes de poder usarlo, por eso no se edita acá.
-        </div>
-      </div>
+      <Mensaje config={config} onGuardar={onGuardar} />
 
       {config.activo ? (
         <BotonGhost onClick={() => onGuardar({ activo: false })} style={{ alignSelf: 'flex-start' }}>Apagar el envío automático</BotonGhost>

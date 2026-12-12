@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { atenderMensaje } from '../src/atencionWhatsApp.js';
 import { responder } from '../src/cerebro.js';
 import {
-  configVigente, enviosQueTocan, estadoRespuesta, fechaEnvio, proximaFecha, textoMensaje,
+  configVigente, enviosQueTocan, errorDeMensaje, estadoRespuesta, fechaEnvio, proximaFecha, textoMensaje,
 } from '../src/compartido/clientesFijos.js';
 import { normalizarNombre } from '../src/compartido/nombres.js';
 import { enviarPendientes } from '../src/envioFijos.js';
@@ -121,4 +121,15 @@ test('la plantilla se manda con sus dos variables', async () => {
   });
   assert.equal(cuerpo.type, 'template');
   assert.deepEqual(cuerpo.template.components[0].parameters.map((p) => p.text), ['Ana', 'martes']);
+});
+
+test('el mensaje editado se valida y lo que sale es la plantilla aprobada', async () => {
+  assert.equal(errorDeMensaje('Hola {nombre}, el {dia} paso.'), '');
+  for (const mal of ['', '{nombre}, hola.', 'Hola {nombre}', 'Hola {precio} che.', 'Hola {nombre} y {nombre} che.']) {
+    assert.notEqual(errorDeMensaje(mal), '', mal);
+  }
+  const m = envios({ config: { activo: true, mensaje: 'borrador', plantilla: 'reparto_fijo_2', mensajeAprobado: 'El {dia} paso, {nombre}. Chau.' } });
+  await m.correr();
+  assert.equal(m.enviados[0].nombre, 'reparto_fijo_2');
+  assert.deepEqual(m.enviados[0].variables, ['martes', 'Comisaría']);
 });
