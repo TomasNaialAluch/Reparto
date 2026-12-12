@@ -3,7 +3,7 @@
 // Son reglas fijas: la IA no decide pesos ni mínimos. Los pesos salen de pesos.js.
 import { interpretarRespuesta } from './compartido/interpretarRespuesta.js';
 import { normalizarNombre } from './compartido/nombres.js';
-import { pesoDePieza } from './pesos.js';
+import { pesoDePieza, porPaquete } from './pesos.js';
 
 /** Productos de gancho. `medio`: se puede pedir medio gancho; `pesaMedio`: cómo se lo explica al cliente. */
 const FAMILIAS = {
@@ -33,8 +33,18 @@ const TIPO = /\b(mezcla|atadas?|bombon(?:es)?|roscas?)\b/;
 const tipoDe = (palabra) => (palabra ? palabra.replace(/^bombones$/, 'bombon').replace(/^(atada|rosca)s$/, '$1') : null);
 const fmt = (n) => String(n).replace('.', ',');
 
-/** "medio gancho" y "un gancho" escritos con letras → con número, que es lo que entiende el lector de pedidos. */
+// Muletillas de quien se corrige ("perdón, 2 carré"): se sacan solo si atrás viene una cantidad.
+const CORRECCION = /^\s*(?:(?:uy|ay|no|perd[oó]n(?:ame)?|disculp[aá](?:me)?|me equivoqu[eé]|quise decir|quiero decir|en realidad|mejor|era|eran)(?![a-záéíóúñ])[\s,.:;!]*)+(?=\d|(?:un|una|dos|tres|cuatro|cinco|seis|medio|quiero|mandame|dame)\b)/i;
+
+/**
+ * Deja el texto como lo entiende el lector de pedidos: sin la muletilla de corrección y con "medio gancho" y
+ * "un gancho" en número.
+ */
 export const prepararTexto = (texto) => String(texto ?? '')
+  .replace(CORRECCION, '')
+  // "2 paquetes de viena": la viena ya se cuenta por paquete.
+  .replace(/\bpaquetes?\s+(?:de\s+)?(?=(?:salchichas?\s+(?:de\s+)?)?viena)/gi, '')
+  .replace(/\bun (?=(?:salchichas?\s+(?:de\s+)?)?viena)/gi, '1 ')
   .replace(/\b(?:un )?gancho y medio\b/gi, '1,5 gancho')
   .replace(/\bmedio gancho\b/gi, '0,5 gancho')
   .replace(/\bun gancho\b/gi, '1 gancho');
@@ -112,6 +122,28 @@ export const revisarPedido = (renglones, catalogo = []) => {
   return salida;
 };
 
+// Criterio para separar minorista de mayorista. Por mayor se vende por pieza: quien pide todo en kilos y
+// junta menos que esto está comprando para la casa.
+export const TOPE_MINORISTA_KG = 5;
+
+const KILOS_EN_LETRAS = { un: 1, uno: 1, dos: 2, tres: 3, cuatro: 4 };
+const CANTIDAD = /(\d+(?:[.,]\d+)?)\s*(kgs?\b|kilos?\b|kilogramos?\b|k\b)?/g;
+
+/**
+ * true si el mensaje es claramente un pedido por menor: todas las cantidades están en kilos y juntan
+ * menos que el tope. Se mira el texto, así vale también para cortes que no están en el catálogo.
+ * Un número sin "kg" (piezas, ganchos) alcanza para no tratarlo como minorista.
+ */
+export const esPedidoMinorista = (texto) => {
+  const t = String(texto ?? '').toLowerCase()
+    .replace(/\b(un|uno|dos|tres|cuatro) (?=kilo|kg)/g, (_, palabra) => `${KILOS_EN_LETRAS[palabra]} `);
+  // Una pregunta ("¿cuánto sale 1 kg?") no es un pedido.
+  if (/\?|\b(cuanto|cuánto|precio)\b/.test(t)) return false;
+  const cantidades = [...t.matchAll(CANTIDAD)];
+  return cantidades.length > 0 && cantidades.every((c) => c[2])
+    && cantidades.reduce((total, c) => total + Number(c[1].replace(',', '.')), 0) < TOPE_MINORISTA_KG;
+};
+
 /** "morcilla" o "quiero chorizo bombón", sin cantidad: devuelve el renglón para preguntar lo que falta. */
 export const pedidoSinCantidad = (texto) => {
   const t = limpiar(texto).replace(/^(?:(?:quiero|quisiera|dame|mandame|necesito|agregame|y) )+/, '');
@@ -141,6 +173,9 @@ export const preguntaDe = (duda) => {
       : `por gancho entero (unos ${fmt(peso)} kg)`;
     const sujeto = pidioKilos ? 'Se vende' : `${nombre} se vende`;
     return `${pidioKilos}${sujeto} ${formas}. ¿Cuántos ganchos querés?`;
+  }
+  if (porPaquete(nombre)) {
+    return `${pidioKilos}Se vende por paquete, de unos ${fmt(peso)} kg.\n¿Cuántos paquetes de ${nombre} querés?`;
   }
   return `${pidioKilos}Vendemos por pieza, y cada pieza de ${nombre} pesa unos ${fmt(peso)} kg o más.\n¿Cuántas piezas querés? También podés pedir en kilos, desde ${fmt(peso)} kg.`;
 };

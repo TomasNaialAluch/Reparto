@@ -15,7 +15,7 @@ const FabGoalButton = React.forwardRef(
     className="fab-goal-trigger"
     style={{
       position: 'fixed',
-      right: FAB_GOAL.right,
+      left: FAB_GOAL.left,
       bottom: FAB_GOAL.bottom,
       zIndex: FAB_Z_INDEX.goal,
       width: FAB_GOAL.width,

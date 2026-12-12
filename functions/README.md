@@ -9,7 +9,7 @@ El chat de Home AI (`Chat IA`) habla con dos funciones callable:
 | `chatAsistente` | Recibe la conversación, llama a Gemini con herramientas y devuelve texto + acciones (abrir pantalla, cambio propuesto). |
 | `confirmarAccion` | Aplica o cancela un cambio que la IA propuso y el usuario confirmó. |
 
-La clave de Gemini vive solo en el servidor (secret `GEMINI_API_KEY`); el navegador nunca la ve.
+No hay clave de Gemini: el servidor usa la identidad del proyecto.
 
 ## Cómo funciona la seguridad
 
@@ -18,17 +18,13 @@ La clave de Gemini vive solo en el servidor (secret `GEMINI_API_KEY`); el navega
 - La IA **no escribe nunca directo**: `proponer_cambio` guarda un pendiente en `asistente_acciones` y recién `confirmarAccion` lo aplica, solo si lo confirma el mismo usuario que lo originó y una sola vez.
 - Solo se puede crear/actualizar en `ESCRIBIBLES` (`agenda`, `pedidos`, `contactos`, `pesadas`). **No se puede borrar.** Para habilitar o quitar colecciones, editá esa lista.
 
-## Puesta en marcha (una sola vez)
+## Puesta en marcha
 
-1. **Plan Blaze.** Las Cloud Functions requieren el plan Blaze del proyecto `mireparto-14d64` (Firebase Console → Uso y facturación). Tiene nivel gratuito, pero hay que cargar una tarjeta.
-2. **Clave de Gemini** (de https://aistudio.google.com/apikey):
-   ```bash
-   firebase functions:secrets:set GEMINI_API_KEY
-   ```
-3. **Desplegar** (desde la raíz del repo):
-   ```bash
-   firebase deploy --only functions
-   ```
+1. En `functions/.env`: `ASISTENTE_CORREOS=uno@gmail.com,otro@gmail.com`. Vacía = no entra nadie.
+2. Publicar: `firebase deploy --only functions:chatAsistente,functions:confirmarAccion,functions:consumoAsistente`.
+
+Usa Gemini por Vertex AI con la identidad del proyecto: no hay clave. Por ahora es de solo lectura
+(`soloLectura: true` en `src/asistente.js`), con tope de 100 consultas por día.
 
 ## Probar la lógica sin desplegar
 
@@ -41,7 +37,7 @@ Las pruebas usan una base y un modelo falsos: no gastan la API ni tocan datos re
 
 ## Notas
 
-- Modelo: `gemini-2.5-flash` (constante `MODELO` en `index.js`).
+- Motores y precios: `src/motores.js`. El gasto del mes queda en `asistente_consumo/AAAA-MM`.
 - Región: `us-central1` (la que usa por defecto el cliente). El bot de Pedidos usa `southamerica-east1`.
 - Las consultas de la IA envían a Gemini los datos que lee (clientes, saldos, etc.) para poder responder.
 - Las reglas de Firestore actuales permiten leer y escribir a cualquier usuario con sesión; eso incluye `asistente_acciones`. Un usuario con acceso a la consola del navegador podría alterar esa colección, aunque las funciones validan dueño, estado y colección antes de aplicar nada.

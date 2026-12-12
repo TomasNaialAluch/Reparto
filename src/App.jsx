@@ -7,6 +7,7 @@ import Navbar from './components/Navbar';
 import NavbarAI from './components/NavbarAI';
 import Login from './components/Login';
 import { FabGeneral } from './components/fab';
+import FabAsistente from './components/asistente/FabAsistente';
 import { FloatingNavbar } from './components/floatingNavbar';
 
 // Pages
@@ -205,6 +206,7 @@ const AppContent = () => {
         </Routes>
         <FloatingNavbar />
         <FabSalvoInicio />
+        <FabAsistente />
         </div>
       </Router>
     </PagosProveedoresProvider>

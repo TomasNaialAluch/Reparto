@@ -1,0 +1,78 @@
+.barra-motor {
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid #d6dde2;
+  background: #fff;
+  color: #1d3442;
+  font-size: 14px;
+}
+
+.barra-motor__opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #e7ecf0;
+}
+
+.barra-motor__opciones button {
+  min-height: 44px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #35525f;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.barra-motor__opciones button[aria-checked='true'] {
+  background: #35525f;
+  color: #fff;
+}
+
+.barra-motor__detalle {
+  margin: 6px 2px;
+  color: #5b6b75;
+}
+
+.barra-motor__gasto {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: none;
+  background: transparent;
+  color: #1d3442;
+  text-align: left;
+  cursor: pointer;
+}
+
+.barra-motor__tabla {
+  overflow-x: auto;
+}
+
+.barra-motor__tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.barra-motor__tabla th,
+.barra-motor__tabla td {
+  padding: 4px 3px;
+  border-bottom: 1px solid #e7ecf0;
+  text-align: right;
+}
+
+.barra-motor__tabla th:first-child,
+.barra-motor__tabla td:first-child {
+  text-align: left;
+}
+
+.barra-motor__tabla p {
+  margin: 6px 0 0;
+  color: #5b6b75;
+  font-size: 12px;
+}

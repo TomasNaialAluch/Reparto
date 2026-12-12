@@ -1,7 +1,7 @@
 // Firebase Configuration for React
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-import { getFunctions } from 'firebase/functions';
+import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 // Firebase Configuration
@@ -22,6 +22,11 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const functions = getFunctions(app);
+
+// Solo en el servidor de desarrollo y si se pide: usar las funciones que corren en esta compu.
+if (import.meta.env.DEV && import.meta.env.VITE_FUNCIONES_LOCALES) {
+  connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+}
 
 // Configurar el idioma para mensajes de error en español
 auth.languageCode = 'es';

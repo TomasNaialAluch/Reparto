@@ -46,7 +46,7 @@ test('lo dudoso no se adivina', () => {
   }
 });
 
-test('un pedido con unidades que pesa más de 30 kg entra como mayorista', async () => {
+test('un pedido con unidades que pesa más de 50 kg entra como mayorista', async () => {
   const anotado = await hablar('8 carre\n8 bondiola\n4 kg churrasquito');
   const r = await hablar('1', { estado: anotado.estado, pendiente: anotado.pendiente });
   assert.equal(r.estado, 'confirmando');
@@ -54,9 +54,9 @@ test('un pedido con unidades que pesa más de 30 kg entra como mayorista', async
   assert.deepEqual(r.pendiente.renglones, ['8 Carré', '8 Bondiola', '4 kg Churrasquito']);
 });
 
-test('con unidades y sin días asignados, elegir envío con 30 kg o más pasa a una persona', async () => {
+test('con unidades y sin días asignados, elegir envío con 50 kg o más pasa a una persona', async () => {
   const sin = { programacion: undefined };
-  const anotado = await hablar('8 carre', {}, sin);
+  const anotado = await hablar('10 carre', {}, sin);
   const r = await hablar('1', { estado: anotado.estado, pendiente: anotado.pendiente }, sin);
   const envio = await hablar('2', { estado: r.estado, pendiente: r.pendiente }, sin);
   assert.equal(envio.accion.motivo, 'envio');
@@ -74,13 +74,13 @@ test('interpretarCambio reconoce cambios y no confunde un pedido común', () => 
 });
 
 test('cambios antes de confirmar', async () => {
-  let r = await hablar('8 carre\n6 pechitos');
+  let r = await hablar('10 carre\n6 pechitos');
   const seguir = async (t) => { r = await hablar(t, { estado: r.estado, pendiente: r.pendiente }); return r; };
-  assert.deepEqual((await seguir('Que sean 7 carres')).pendiente.renglones, ['7 Carré', '6 Pechito']);
-  assert.deepEqual((await seguir('Y 3 bondiolas')).pendiente.renglones, ['7 Carré', '6 Pechito', '3 Bondiola']);
-  assert.deepEqual((await seguir('Pechito no')).pendiente.renglones, ['7 Carré', '3 Bondiola']);
+  assert.deepEqual((await seguir('Que sean 11 carres')).pendiente.renglones, ['11 Carré', '6 Pechito']);
+  assert.deepEqual((await seguir('Y 3 bondiolas')).pendiente.renglones, ['11 Carré', '6 Pechito', '3 Bondiola']);
+  assert.deepEqual((await seguir('Pechito no')).pendiente.renglones, ['11 Carré', '3 Bondiola']);
   await seguir('1'); // está completo
-  assert.deepEqual((await seguir('1')).accion.renglones, ['7 Carré', '3 Bondiola']);
+  assert.deepEqual((await seguir('1')).accion.renglones, ['11 Carré', '3 Bondiola']);
 });
 
 test('un cambio ambiguo o sin pedido a la vista pasa a una persona', async () => {

@@ -170,15 +170,15 @@ test('retiro fuera de horario avisa y va al día siguiente', async () => {
   assert.equal(r.pendiente.fecha, '2026-11-18');
 });
 
-test('envío sin días asignados con 30 kg o más: pasa a una persona con el pedido', async () => {
-  const r = await elegir('2', 30);
+test('envío sin días asignados con 50 kg o más: pasa a una persona con el pedido', async () => {
+  const r = await elegir('2', 50);
   assert.equal(r.estado, 'humano');
   assert.equal(r.respuestas[0], TEXTOS.envioPersona);
-  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'envio', renglones: ['30 Asado'] });
+  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'envio', renglones: ['50 Asado'] });
 });
 
-test('envío sin días asignados con menos de 30 kg: pasa a venta minorista', async () => {
-  const r = await elegir('2', 15);
+test('envío sin días asignados con menos de 50 kg: pasa a venta minorista', async () => {
+  const r = await elegir('2', 45);
   assert.equal(r.estado, 'menu');
   assert.equal(r.accion.tipo, 'minorista');
   assert.match(r.respuestas[0], /rosita-lista\.web\.app/);
@@ -207,7 +207,7 @@ test('fechaDeEnvio: usa los días del cliente, con corte a las 5', () => {
 });
 
 test('con días asignados no pregunta: anota para su próximo día', async () => {
-  const r = await completo('40 kg asado', conDias());
+  const r = await completo('60 kg asado', conDias());
   assert.equal(r.estado, 'confirmando');
   assert.equal(r.pendiente.entrega, 'envio');
   assert.equal(r.pendiente.fecha, '2026-11-19');
@@ -215,16 +215,16 @@ test('con días asignados no pregunta: anota para su próximo día', async () =>
   assert.doesNotMatch(r.respuestas[0], /retirás/);
 });
 
-test('con días asignados y menos de 30 kg: pasa a venta minorista', async () => {
+test('con días asignados y menos de 50 kg: pasa a venta minorista', async () => {
   const r = await completo('15 kg asado', conDias());
   assert.equal(r.estado, 'menu');
   assert.deepEqual(r.accion, { tipo: 'minorista' });
-  assert.match(r.respuestas[0], /desde 30 kg, y tu pedido suma unos 15 kg/);
+  assert.match(r.respuestas[0], /desde 50 kg, y tu pedido suma unos 15 kg/);
   assert.match(r.respuestas[0], /rosita-lista\.web\.app/);
 });
 
-test('con días asignados, 30 kg justos entra como mayorista', async () => {
-  assert.equal((await completo('30 kg asado', conDias())).estado, 'confirmando');
+test('con días asignados, 50 kg justos entra como mayorista', async () => {
+  assert.equal((await completo('50 kg asado', conDias())).estado, 'confirmando');
 });
 
 test('programación apagada: pregunta retiro o envío', async () => {
@@ -232,7 +232,7 @@ test('programación apagada: pregunta retiro o envío', async () => {
 });
 
 test('con la programación pausada mucho tiempo, pasa a una persona', async () => {
-  const r = await completo('40 kg asado', conDias({ pausadoHasta: '2027-03-01' }));
+  const r = await completo('60 kg asado', conDias({ pausadoHasta: '2027-03-01' }));
   assert.equal(r.estado, 'humano');
   assert.equal(r.accion.motivo, 'envio');
 });
@@ -254,7 +254,7 @@ test('si confirma después del corte, se pregunta de nuevo con el día nuevo', a
 });
 
 test('pedido con corte dudoso o sin kilos no se crea solo', async () => {
-  for (const t of ['2 kg picaña', '5 kg lomo, vacío', '3 kg cost']) {
+  for (const t of ['8 kg picaña', '5 kg lomo, vacío', '6 kg cost']) {
     const r = await hablar(t, {}, deps({ llm: undefined }));
     assert.equal(r.accion?.tipo, 'revisar', t);
     assert.equal(r.estado, 'menu');

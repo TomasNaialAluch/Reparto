@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { responder } from '../src/cerebro.js';
 import { normalizarNombre } from '../src/compartido/nombres.js';
+import { conProductos } from '../src/productos.js';
 
 const mk = (nombre, i) => ({ id: `c${i}`, nombre, nombreNormalizado: normalizarNombre(nombre), alias: [] });
 const cortes = ['Carré', 'Pechito', 'Bondiola', 'Jamón', 'Chorizo mezcla', 'Chorizo bombón',
@@ -72,10 +73,10 @@ test('"1 morcilla" no se adivina y no frena el resto', async () => {
 });
 
 test('chorizo: gancho o medio gancho', async () => {
-  const r = await charla(['2 kg de chorizo mezcla']);
+  const r = await charla(['6 kg de carre, 2 kg de chorizo mezcla']);
   assert.match(r.respuestas[0], /No te podemos vender 2 kg/);
   assert.match(r.respuestas[0], /medio gancho \(unos 5 a 6 kg\)/);
-  assert.deepEqual(anotado(await charla(['2 kg de chorizo mezcla', 'medio'])), ['medio gancho Chorizo mezcla']);
+  assert.deepEqual(anotado(await charla(['6 kg de carre, 2 kg de chorizo mezcla', 'medio'])), ['6 kg Carré', 'medio gancho Chorizo mezcla']);
   assert.deepEqual(anotado(await charla(['medio gancho de chorizo mezcla'])), ['medio gancho Chorizo mezcla']);
   assert.deepEqual(anotado(await charla(['un gancho de chorizo bombon'])), ['1 gancho Chorizo bombón']);
   assert.deepEqual(anotado(await charla(['8 kg de chorizo mezcla'])), ['8 kg Chorizo mezcla']);
@@ -113,4 +114,110 @@ test('desde la duda se puede pedir una persona o volver al menú', async () => {
 test('lo que se guarda entre mensajes no tiene undefined', async () => {
   const r = await charla(['6 kg de carre, 1 morcilla']);
   assert.deepEqual(JSON.parse(JSON.stringify(r.pendiente)), r.pendiente);
+});
+
+// ── Minorista o mayorista ──
+test('pocos kilos es una compra por menor: se manda a Rosita sin pedir datos', async () => {
+  for (const texto of ['hola quiero 1 kg de nalga', '2 kg de bondiola', '2 kg de chorizo mezcla', '1 kg de carre y 2 kg de pechito']) {
+    for (const estado of ['menu', 'pedido', 'presupuesto']) {
+      const r = await charla([texto], { estado });
+      assert.equal(r.accion?.tipo, 'minorista', `${estado}: ${texto}`);
+      assert.equal(r.estado, 'menu');
+      assert.match(r.respuestas[0], /rosita-lista\.web\.app/);
+      assert.match(r.respuestas[0], /por pieza/);
+    }
+  }
+});
+
+test('piezas, ganchos o desde 5 kg siguen como mayorista', async () => {
+  for (const texto of ['2 bondiolas', '5 kg de pechito', '1 gancho de chorizo bombon', '6 kg de carre y 3 kg de pechito']) {
+    const r = await charla([texto]);
+    assert.notEqual(r.accion?.tipo, 'minorista', texto);
+  }
+});
+
+test('un pedido por menor se clasifica aunque la página haya quedado esperando a una persona', async () => {
+  const web = await charla(['quiero 2 kg de carre'], { estado: 'humano' });
+  assert.equal(web.accion?.tipo, 'minorista');
+  const whatsapp = await responder({ canal: 'whatsapp', estado: 'humano', texto: 'quiero 2 kg de carre' }, { cortes });
+  assert.deepEqual(whatsapp.respuestas, []);
+});
+
+test('quien se corrige ("perdón, 2 carré") pide 2 piezas', async () => {
+  for (const texto of ['perdon 2 carre', 'Perdón, 2 carré', 'no, mejor 2 carre', 'me equivoqué, quiero 2 carre', 'quise decir 2 carre']) {
+    assert.deepEqual(anotado(await charla(['quiero 2 kg de carre', texto])), ['2 Carré'], texto);
+  }
+});
+
+test('preguntar el precio de un corte se contesta con el precio, sin pedir datos', async () => {
+  const precios = [{ corte: 'Manta', precioKg: 7700 }, { corte: 'Carre', precioKg: 7600 }];
+  const preguntar = (texto, estado = 'menu') => responder({ canal: 'web', estado, texto, ahora: MARTES_9 }, { cortes, precios, llm: null });
+  for (const texto of ['el precio del carre cuanto es', 'cuánto sale el carré?', 'carre precio', 'hola, a cuanto está el carre']) {
+    for (const estado of ['menu', 'pedido', 'presupuesto', 'humano']) {
+      const r = await preguntar(texto, estado);
+      assert.match(r.respuestas[0], /Carre: \$\s?7\.600/, `${estado}: ${texto}`);
+      assert.equal(r.accion, null);
+    }
+  }
+  assert.match((await preguntar('pecho manta precio')).respuestas[0], /Manta: \$\s?7\.700/);
+  const sinCargar = await preguntar('el precio del pechito cuanto es');
+  assert.match(sinCargar.respuestas[0], /No tengo cargado el precio de Pechito/);
+  assert.equal(sinCargar.accion, null);
+  assert.equal((await preguntar('el precio del carre', 'confirmando')).estado, 'confirmando');
+});
+
+test('pecho, pechito y manta son el mismo corte', async () => {
+  const catalogo = conProductos([mk('Manta', 99)]);
+  assert.ok(!catalogo.some((c) => c.nombre === 'Pechito'));
+  const precios = [{ corte: 'Manta', precioKg: 7700 }];
+  const decir = (texto) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9 }, { cortes: catalogo, precios, llm: null });
+  for (const nombre of ['pecho', 'pechos', 'pechito', 'pechitos', 'manta', 'mantas', 'pecho manta', 'pechito de cerdo']) {
+    assert.deepEqual(anotado(await decir(`2 ${nombre}`)), ['2 Manta'], nombre);
+    assert.match((await decir(`cuanto sale el ${nombre}`)).respuestas[0], /Manta: \$\s?7\.700/, nombre);
+  }
+  assert.equal((await decir('quiero 2 kg de pechito')).accion.tipo, 'minorista');
+});
+
+test('los demás nombres repetidos del catálogo quedan en un solo corte', async () => {
+  const nombres = ['Molleja', 'Mollejas', 'Riñon', 'Riñones', 'Chinchu', 'Chinchulin', 'Salchicha', 'Salchichas',
+    'Churrasquito', 'Churrasquito 1°', 'Ahumada', 'Puro', 'Chorizo Puro Cerdo', 'Veina'];
+  const catalogo = conProductos(nombres.map(mk));
+  const grupos = {
+    Molleja: ['molleja', 'mollejas'], Riñon: ['riñon', 'riñones'], Chinchulin: ['chinchu', 'chinchulines'],
+    Salchicha: ['salchicha', 'salchichas', 'salchicha fresca'], Churrasquito: ['churrasquito'],
+    Ahumada: ['ahumada', 'panceta ahumada'], 'Chorizo Puro Cerdo': ['puro', 'puro cerdo', 'chorizo puro cerdo'],
+    'Salchicha Viena': ['viena', 'veina', 'salchicha viena', 'salchichas de viena'],
+  };
+  const precios = Object.keys(grupos).map((corte) => ({ corte, precioKg: 1000 }));
+  const decir = (texto) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9 }, { cortes: catalogo, precios, llm: null });
+  for (const [principal, otros] of Object.entries(grupos)) {
+    assert.equal(catalogo.filter((x) => x.nombre === principal).length, 1, principal);
+    for (const nombre of otros) {
+      const r = await decir(`cuanto sale ${nombre}`);
+      assert.ok(r.respuestas[0].includes(`• ${principal}:`), `${nombre}: ${r.respuestas[0]}`);
+      assert.equal(r.respuestas[0].split('•').length, 2, nombre);
+    }
+  }
+  for (const repetido of ['Mollejas', 'Riñones', 'Chinchu', 'Salchichas', 'Churrasquito 1°', 'Puro', 'Veina', 'Puro cerdo', 'Panceta ahumada', 'Salchicha fresca']) {
+    assert.ok(!catalogo.some((x) => x.nombre === repetido), repetido);
+  }
+});
+
+test('la salchicha viena no se confunde con la fresca', async () => {
+  const catalogo = conProductos(['Salchicha', 'Veina'].map(mk));
+  const pedir = (texto) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9 }, { cortes: catalogo, llm: null });
+  assert.deepEqual(anotado(await pedir('6 kg de salchicha viena')), ['6 kg Salchicha Viena']);
+  assert.deepEqual(anotado(await pedir('6 kg de salchicha')), ['6 kg Salchicha']);
+});
+
+test('la salchicha viena se vende por paquete de unos 4 kg', async () => {
+  const catalogo = conProductos(['Salchicha', 'Veina'].map(mk));
+  const pedir = (texto) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9 }, { cortes: catalogo, llm: null });
+  for (const texto of ['2 salchicha viena', '2 paquetes de salchicha viena', '2 paquetes de viena']) {
+    const r = await pedir(texto);
+    assert.deepEqual(anotado(r), ['2 paquetes Salchicha Viena'], texto);
+    assert.equal(r.pendiente.kg, 8);
+  }
+  assert.deepEqual(anotado(await pedir('un paquete de viena')), ['1 paquete Salchicha Viena']);
+  assert.match((await pedir('6 kg de carre, 3 kg de viena')).respuestas[0], /por paquete, de unos 4 kg/);
 });

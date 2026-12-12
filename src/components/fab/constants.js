@@ -7,13 +7,13 @@ export const FAB_TRIGGER_SIZE = 52;
 // Ver src/components/floatingNavbar/FloatingNavbar.css.
 export const FAB_FLOOR_OFFSET = 90;
 
-export const FAB_INITIAL_OFFSET = { right: 24, bottom: 160 };
+export const FAB_INITIAL_OFFSET = { left: 24, bottom: 160 };
 
-/** Arco fijo arriba a la derecha de la FloatingNavbar */
+/** Arco fijo arriba a la izquierda de la FloatingNavbar (la derecha es del asistente) */
 export const FAB_GOAL = {
   width: 56,
   height: 42,
-  right: 14,
+  left: 14,
   bottom: FAB_FLOOR_OFFSET,
 };
 
