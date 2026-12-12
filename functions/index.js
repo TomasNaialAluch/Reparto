@@ -3,5 +3,5 @@
 export { chatWeb } from './src/chatWeb.js';
 // WhatsApp: descomentar cuando estén cargados sus tres secretos (ver src/webhookWhatsApp.js).
 // Mientras falten, exportarlo frena cualquier publicación de funciones.
-// export { webhookWhatsApp } from './src/webhookWhatsApp.js';
+export { webhookWhatsApp } from './src/webhookWhatsApp.js';
 export { chatAsistente, confirmarAccion } from './src/asistente.js';

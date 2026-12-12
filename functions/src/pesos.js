@@ -8,15 +8,16 @@ const PESOS = [
   [/jamon/, 10],
   [/matambrito/, 2],
   [/paleta/, 5],
-  [/pechito/, 5],
+  [/pechito|manta/, 5],
   [/puro cerdo/, 10],
   [/ribs/, 0.7],
   [/solomillo/, 0.6],
   [/chorizo.*bombon/, 6],
   [/chorizo/, 10],
+  [/viena/, 4], // se vende por paquete (dicho por el frigorífico)
   [/salchicha/, 2.5],
   [/morcilla/, 5],
-  [/panceta/, 1],
+  [/panceta|ahumada/, 1],
   [/huesito/, 1],
   [/patita|manito/, 0.5],
   [/\bochi\b/, 7],
@@ -27,6 +28,9 @@ export const pesoDePieza = (nombre) => {
   const n = String(nombre ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   return PESOS.find(([patron]) => patron.test(n))?.[1] ?? null;
 };
+
+/** Productos cuya pieza es un paquete. */
+export const porPaquete = (nombre) => /viena/i.test(String(nombre ?? ''));
 
 /** Peso aproximado de todo el pedido, o null si hay algo que no se puede calcular (cajas, productos sin dato). */
 export const pesoEstimado = (items) => {

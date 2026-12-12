@@ -63,7 +63,7 @@ El menú va como lista desplegable de WhatsApp (hasta 10 opciones), con el texto
 
 ## 5. Flujo de pedido
 
-1. El cliente escribe, por ejemplo, "8 carré, 6 pechitos, 5 kg churrasquito". Carré, pechito, bondiola y ribs van por unidad; churrasquito, manitos, patitas, cuerito, recorte y papada por kilo; de cualquier otro corte sin aclarar no se adivina (va a revisión). El mínimo de 30 kg solo se controla si todo el pedido está en kilos. Antes de confirmar se aceptan cambios ("que sean 7 bondiolas", "y 3 ribs", "pechito no"); si son dudosos pasan a una persona.
+1. El cliente escribe, por ejemplo, "8 carré, 6 pechitos, 5 kg churrasquito". Carré, pechito, bondiola y ribs van por unidad; churrasquito, manitos, patitas, cuerito, recorte y papada por kilo; de cualquier otro corte sin aclarar no se adivina (va a revisión). El mínimo de 50 kg para envíos solo se controla si todo el pedido está en kilos. Antes de confirmar se aceptan cambios ("que sean 7 bondiolas", "y 3 ribs", "pechito no"); si son dudosos pasan a una persona.
 2. `interpretarRespuesta` devuelve renglones con seguridad (`segura` | `revisar` | `incompleta`).
 3. **Todos seguros:** el bot repite lo que entendió ("Anoté: 10 kg Asado, 5 kg Vacío. ¿Está bien? 1 Sí · 2 Corregir"). Con "1" se crea el pedido en `pedidos` (`origen: 'whatsapp'`, `estado: 'pendiente'`) y aparece en Hoy con el ícono de chat.
 4. **Alguno dudoso o sin kilos:** no se crea el pedido. Queda como mensaje `nuevo` en la bandeja **Respuestas** con la propuesta, y el bot dice "Lo reviso con una persona y te confirmo".
@@ -136,7 +136,7 @@ Cada fase termina con algo que se puede probar, y se commitea sola.
 1. **¿A qué día va un pedido hecho por WhatsApp?** Propuesta: si llega hasta las 12 hs, va a **hoy**; si llega después, va al **próximo día de reparto** (lunes a sábado, saltando el domingo).
    **Reemplazada el 26/11/2026:** a un número sin días asignados el bot pregunta "¿Lo retirás o te lo enviamos?". Retiro: la regla de arriba, sin mínimo. Envío: pasa a una persona.
    Si el número es de un cliente con días de envío asignados (Pedidos > Programación), no pregunta: anota el envío para su próximo día (el mismo día solo antes de las 5).
-   Venta por mayor: desde 30 kg y por pieza. Un envío de menos de 30 kg pasa al área de venta minorista.
+   Venta por mayor: por pieza. Envío a un local: desde 50 kg; con menos pasa a venta minorista. Todo pedido se clasifica primero: si es todo en kilos y suma menos de 5 kg es minorista y va a Rosita.
 2. **¿El bot contesta las 24 horas?** Propuesta: sí, pero fuera de 4 a 12 hs agrega "Ahora estamos cerrados; tu pedido queda para el próximo día".
 3. **Cliente que escribe y no está en la ficha de clientes.** Propuesta: se atiende igual el menú, pero un pedido no se crea solo: queda en Respuestas "sin identificar" para asignarle el cliente a mano.
 4. **¿Cuántas horas calla el bot después de pasar a una persona?** Propuesta: 12 horas, con el botón "Devolver al bot".

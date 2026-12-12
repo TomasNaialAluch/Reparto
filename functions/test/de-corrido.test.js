@@ -17,13 +17,13 @@ test('entiende el pedido con o sin comas y con frases de arranque', async () => 
   ]) {
     const r = await hablar(texto.replace(' hacer', ''));
     assert.equal(r.estado, 'completar', `${texto}: ${r.respuestas[0]}`);
-    assert.deepEqual(r.pendiente.renglones, ['2 Pechito', '2 Carre'], texto);
+    assert.deepEqual(r.pendiente.renglones, ['2 Manta', '2 Carre'], texto);
   }
 });
 
 test('kilos pegados, un solo producto y detalles', async () => {
   assert.deepEqual((await hablar('necesito 10kg paleta 25 kg jamon')).pendiente.renglones, ['10 kg Paleta', '25 kg Jamon']);
-  assert.deepEqual((await hablar('necesito 2 pechos')).pendiente.renglones, ['2 Pechito']);
+  assert.deepEqual((await hablar('necesito 2 pechos')).pendiente.renglones, ['2 Manta']);
   assert.deepEqual((await hablar('quiero 3 bondiolas chicas 2 carre')).pendiente.renglones, ['3 Bondiola (chicas)', '2 Carre']);
 });
 

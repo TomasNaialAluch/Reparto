@@ -8,15 +8,15 @@ import {
 import { DIAS, diaSemana, enviosDe, proximosEnvios, sumarDias } from './compartido/whatsapp.js';
 import { listaDePrecios, textoPorGrupos } from './listaPrecios.js';
 import {
-  interpretarAclaracion, pedidoSinCantidad, preguntaDe, prepararTexto, revisarPedido,
+  esPedidoMinorista, interpretarAclaracion, pedidoSinCantidad, preguntaDe, prepararTexto, revisarPedido,
 } from './mayorista.js';
-import { menosDeUnaPieza, pesoEstimado } from './pesos.js';
+import { menosDeUnaPieza, pesoEstimado, porPaquete } from './pesos.js';
 
 export const ZONA = 'America/Argentina/Buenos_Aires';
 const APERTURA = 4 * 60; // 4:00
 const CIERRE = 12 * 60; // 12:00
 const CORTE_ENVIO = 5 * 60; // el pedido para envío entra hasta las 5:00 del día de reparto
-const MINIMO_MAYORISTA_KG = 30; // venta por mayor: desde 30 kg y por pieza
+const MINIMO_ENVIO_KG = 50; // envío a un local: desde 50 kg (por mayor se vende por pieza)
 const PEDIDOS_MINORISTAS = 'https://rosita-lista.web.app/';
 
 export const TEXTOS = {
@@ -32,6 +32,7 @@ export const TEXTOS = {
   repetirEntrega: 'Respondé 1 para retirarlo en el local o 2 para envío. Para hablar con una persona, 7.',
   envioPersona: 'Para el envío, una persona se va a poner en contacto con vos.',
   minorista: 'Para compras por menor, hacé tu pedido acá: https://rosita-lista.web.app/',
+  esMinorista: 'Esa cantidad es una compra por menor. Hacé tu pedido en Rosita, nuestra carnicería: https://rosita-lista.web.app/\n\nSi es para tu negocio: por mayor vendemos los cortes por pieza. Escribime cuántas piezas necesitás.',
   pedirPresupuesto: 'Dale, armamos tu presupuesto. Contame en un mensaje:\n- Qué cortes necesitás\n- Cuántos kilos, más o menos, y cada cuánto\n- Por qué zona queda tu local',
   presupuestoAnotado: 'Listo, anotamos tu pedido de presupuesto. Una persona te va a contactar para pasártelo.',
   resolverPedido: '¿Está completo o lo querés descartar?\n1. Está completo\n2. Descartarlo',
@@ -132,11 +133,14 @@ const leerCambio = (texto, deps) => interpretarCambio(prepararTexto(texto), deps
 const lineaPedido = (r) => {
   if (r.unidad === 'gancho' && r.cantidad === 0.5) return `medio gancho ${r.corte || r.texto}${r.detalle ? ` (${r.detalle})` : ''}`;
   const unidad = r.unidad === 'kg' ? 'kg ' : NOMBRE_UNIDAD[r.unidad] ? `${NOMBRE_UNIDAD[r.unidad][r.cantidad === 1 ? 0 : 1]} ` : '';
+  if (r.unidad === 'u' && porPaquete(r.corte || r.texto)) {
+    return `${fmtKg(r.cantidad)} ${r.cantidad === 1 ? 'paquete' : 'paquetes'} ${r.corte || r.texto}${r.detalle ? ` (${r.detalle})` : ''}`;
+  }
   return `${fmtKg(r.cantidad)} ${unidad}${r.corte || r.texto}${r.detalle ? ` (${r.detalle})` : ''}`;
 };
 
 /** El mínimo mayorista de los envíos solo se controla si se puede calcular el peso de todo el pedido. */
-const noLlegaAlMinimo = (kg) => typeof kg === 'number' && kg < MINIMO_MAYORISTA_KG;
+const noLlegaAlMinimo = (kg) => typeof kg === 'number' && kg < MINIMO_ENVIO_KG;
 
 const respuesta = (respuestas, estado, extra = {}) => ({ respuestas, estado, pendiente: null, accion: null, ...extra });
 
@@ -149,7 +153,7 @@ const mandarAMinorista = (texto = TEXTOS.minorista) => respuesta([texto], 'menu'
 
 /** Menos del mínimo mayorista. */
 const pasarAMinorista = (kg) => mandarAMinorista(
-  `Los envíos por mayor son desde ${MINIMO_MAYORISTA_KG} kg, y tu pedido suma unos ${fmtKg(kg)} kg.\nPara envíos por menor, hacé tu pedido acá: ${PEDIDOS_MINORISTAS}`
+  `Los envíos por mayor son desde ${MINIMO_ENVIO_KG} kg, y tu pedido suma unos ${fmtKg(kg)} kg.\nPara envíos por menor, hacé tu pedido acá: ${PEDIDOS_MINORISTAS}`
 );
 
 /** Para retirar en el local el mínimo es una pieza entera. */
@@ -355,7 +359,8 @@ const datosDelNegocio = (deps, reloj) => [
   textoPromociones(promocionesVigentes(deps.promociones || [], reloj.fecha)),
   `Cortes que se reconocen en un pedido: ${(deps.cortes || []).map((c) => c.nombre).join(', ') || 'sin cargar'}.`,
   `Retiro en el local: el mínimo es una pieza entera.`,
-  `Envíos por mayor: desde ${MINIMO_MAYORISTA_KG} kg; los coordina una persona.`,
+  `Envíos por mayor a un local: desde ${MINIMO_ENVIO_KG} kg; los coordina una persona.`,
+  `Por mayor los cortes se venden por pieza.`,
   `Compras por menor con envío: se hacen en ${PEDIDOS_MINORISTAS}`,
 ].join('\n\n');
 
@@ -413,23 +418,45 @@ const resolverPedido = async (interpretado, texto, deps, reloj, entrada) => {
 };
 
 const sinTildes = (t) => normal(t).replace(/ de cerdo\b/g, '').trim();
-const PREGUNTA_PRECIO = /^(?:precio|cuanto (?:sale|esta|cuesta))(?: del| de la| de| el| la)? (.+)$/;
+const PREGUNTA_PRECIO = /\b(precios?|cuanto (?:sale|salen|esta|estan|cuesta|cuestan|vale|valen|es|son)|a cuanto)\b/;
+// Palabras que acompañan la pregunta; lo que queda es el corte por el que preguntan.
+const RELLENO_PRECIO = new Set(('a al che cuanto cuesta cuestan cual de decis decime del dia el en es esta estan hay hola hoy '
+  + 'kg kilo kilos la las lo los me pasas pasame por precio precios que queria quiero saber sale salen son su tenes tienen '
+  + 'un una vale valen x y buenas buen buenos dias tardes gracias favor porfa').split(' '));
+const sinPlural = (t) => t.replace(/s\b/g, '');
 
-/** "precio de bondiola": contesta los precios cargados de ese corte, o null si no hay ninguno que coincida. */
-const precioDeCorte = (t, deps) => {
-  const pedido = PREGUNTA_PRECIO.exec(sinTildes(t))?.[1];
-  if (!pedido) return null;
-  const buscados = pedido.split('/').map((b) => b.trim()).filter(Boolean);
-  const hallados = (deps.precios || []).filter((p) => {
-    if (p.disponible === false || !(Number(p.precioKg) > 0) || !p.corte) return false;
-    const corte = sinTildes(p.corte);
-    return buscados.some((b) => corte === b || corte.startsWith(`${b} `) || b.startsWith(`${corte} `));
-  });
-  if (hallados.length === 0) return null;
-  return respuesta(
-    [`${textoPrecios(hallados, deps.actualizado || '')}\n\nSi querés pedir, escribime la cantidad y el corte.`],
-    'pedido'
-  );
+/**
+ * "precio de bondiola", "el pechito cuánto es", "pecho manta precio": contesta los precios cargados de ese
+ * corte, o avisa que no está cargado. null si no pregunta por un corte.
+ */
+const precioDeCorte = (texto, deps) => {
+  const t = sinTildes(texto);
+  if (!PREGUNTA_PRECIO.test(t) || numerosDe(t).length > 1) return null;
+  const pedido = t.split(/[\s/]+/).filter((p) => p && !RELLENO_PRECIO.has(p) && !/^\d/.test(p)).join(' ');
+  if (!pedido || pedido.split(' ').length > 4) return null;
+  const cargados = (deps.precios || [])
+    .filter((p) => p.disponible !== false && Number(p.precioKg) > 0 && p.corte)
+    .map((p) => ({ precio: p, nombre: sinPlural(sinTildes(p.corte)) }));
+  // Si lo nombró de otra forma ("pechito"), se busca el precio con el nombre del catálogo ("Manta").
+  const conocido = (deps.cortes || []).find((c) => [c.nombre, ...(c.alias || [])].some((n) => sinPlural(sinTildes(n)) === sinPlural(pedido)));
+  const buscado = sinPlural(conocido ? sinTildes(conocido.nombre) : pedido);
+  // La lista puede tener cargado cualquiera de sus nombres.
+  const nombres = [buscado, ...(conocido?.alias || []).map((a) => sinPlural(sinTildes(a)))];
+  let hallados = cargados.filter(({ nombre }) => nombres.includes(nombre));
+  if (hallados.length === 0) hallados = cargados.filter(({ nombre }) => nombre.startsWith(`${buscado} `) || buscado.startsWith(`${nombre} `));
+  // Dos nombres del mismo corte al mismo precio se muestran una sola vez.
+  if (conocido) hallados = hallados.filter((h, i) => hallados.findIndex((o) => Number(o.precio.precioKg) === Number(h.precio.precioKg)) === i);
+  // "pecho manta" es la "Manta" de la lista.
+  if (hallados.length === 0) hallados = cargados.filter(({ nombre }) => ` ${buscado} `.includes(` ${nombre} `));
+  if (hallados.length > 0) {
+    return respuesta(
+      [`${textoPrecios(hallados.map((h) => h.precio), deps.actualizado || '')}\n\nSi querés pedir, escribime la cantidad y el corte.`],
+      'pedido'
+    );
+  }
+  return conocido && cargados.length > 0
+    ? respuesta([`No tengo cargado el precio de ${conocido.nombre}. Si querés que te lo confirme una persona, escribí "persona".`], 'menu')
+    : null;
 };
 
 /** Texto suelto: lo intenta resolver la IA; si no puede, pasa a una persona. */
@@ -465,6 +492,23 @@ export const responder = async (entrada, deps = {}) => {
   if (!texto) return mostrarMenu();
   if (esBaja(texto)) return respuesta([TEXTOS.baja], 'menu', { accion: { tipo: 'baja' } });
 
+  // Una pregunta de precio se contesta esté donde esté la conversación, sin perder lo que había a medias.
+  // En WhatsApp no interrumpe a la persona que está atendiendo.
+  if (estado !== 'humano' || entrada.canal === 'web') {
+    const precio = precioDeCorte(texto, deps);
+    if (precio) {
+      return ['completar', 'entrega', 'confirmando'].includes(estado)
+        ? { ...precio, estado, pendiente: entrada.pendiente || null }
+        : precio;
+    }
+  }
+
+  // En la página, un pedido por menor se contesta aunque antes haya pedido una persona. En WhatsApp no:
+  // ahí la persona está atendiendo en el mismo chat.
+  if (estado === 'humano' && entrada.canal === 'web' && esPedidoMinorista(texto)) {
+    return mandarAMinorista(TEXTOS.esMinorista);
+  }
+
   // Con una persona atendiendo, el bot se calla en WhatsApp. En el chat de la página se puede volver.
   if (estado === 'humano') {
     if (entrada.canal === 'web') {
@@ -478,6 +522,10 @@ export const responder = async (entrada, deps = {}) => {
   if (estado === 'resolver') return resolverPendiente(t, entrada.pendiente);
 
   if (POR_MENOR.test(t)) return mandarAMinorista();
+  // Primer paso de todo pedido nuevo, antes de la IA y de pedir datos: ¿es por menor o por mayor?
+  if (['menu', 'pedido', 'filtro', 'presupuesto'].includes(estado) && esPedidoMinorista(texto)) {
+    return mandarAMinorista(TEXTOS.esMinorista);
+  }
 
   if (estado === 'presupuesto') {
     if (menuPedido) return mostrarMenu();
@@ -489,11 +537,6 @@ export const responder = async (entrada, deps = {}) => {
   // Con cantidades ya contó lo que necesita; si no, se le pregunta.
   if (['menu', 'pedido', 'filtro'].includes(estado) && PRESUPUESTO.test(t)) {
     return /\d/.test(t) ? anotarPresupuesto(texto, deps) : ejecutarOpcion('presupuesto', deps, reloj, entrada);
-  }
-
-  if (['menu', 'pedido', 'filtro'].includes(estado)) {
-    const precio = precioDeCorte(texto, deps);
-    if (precio) return precio;
   }
 
   if (estado === 'filtro') {
