@@ -32,6 +32,6 @@
 .avisos-panel { background: rgba(255,255,255,0.96); border: 1px solid #d3d9de; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
 .avisos-panel-nuevo { border: 2px solid #FFD166; }
 
-.avisos-alerta { position: fixed; top: 80px; right: 12px; z-index: 1090; width: min(340px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 6px; background: #fff; border: 2px solid #FFD166; border-radius: 14px; padding: 12px; box-shadow: 0 14px 34px rgba(0,0,0,0.22); }
-.avisos-alerta .avisos-titulo { margin-bottom: 2px; }
+.avisos-alerta { position: fixed; top: 76px; right: 12px; z-index: 1090; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; background: #fff; border: 2px solid #FFD166; border-radius: 12px; padding: 4px 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.16); }
+.avisos-alerta-ir { display: flex; flex-direction: column; min-width: 0; min-height: 44px; justify-content: center; border: none; background: none; padding: 0; text-align: left; font-size: 0.8rem; color: #333; }
 .avisos-cerrar { margin-left: auto; border: none; background: none; color: #6c757d; font-size: 0.72rem; font-weight: 700; min-height: 40px; cursor: pointer; }

@@ -1,7 +1,6 @@
-// El cartel que aparece en cualquier página cuando entra algo. No se va solo.
+// La tira que aparece cuando entra algo. No se va sola, pero ocupa poco.
 import { useLocation } from 'react-router-dom';
 import { useAvisos } from '../../contexts/avisosContext';
-import FilaAviso from './FilaAviso';
 import { useIrAPedidos } from './useIrAPedidos';
 import './avisos.css';
 
@@ -13,16 +12,14 @@ const AlertaAviso = () => {
   // En el inicio ya está el panel con lo mismo
   if (visibles.length === 0 || pathname === '/') return null;
 
+  const uno = visibles.length === 1;
   return (
     <div role="alert" className="avisos-alerta">
-      <div className="avisos-titulo">
-        <span>{visibles.length === 1 ? 'Entró un mensaje nuevo' : `Entraron ${visibles.length} mensajes nuevos`}</span>
-        <button type="button" className="avisos-cerrar" onClick={cerrarAlertas}>Cerrar</button>
-      </div>
-      {visibles.slice(0, 1).map((a) => <FilaAviso key={a.id} aviso={a} onAbrir={() => irAPedidos([a.id])} />)}
-      {visibles.length > 1 && (
-        <button type="button" className="avisos-ver-todos" onClick={() => irAPedidos([])}>Ver todas ›</button>
-      )}
+      <button type="button" className="avisos-alerta-ir" onClick={() => irAPedidos(uno ? [visibles[0].id] : [])}>
+        <strong>{uno ? 'Entró un mensaje nuevo' : `Entraron ${visibles.length} mensajes nuevos`}</strong>
+        <span>{visibles[0].nombre}{uno ? '' : ' y más'} · Ver ›</span>
+      </button>
+      <button type="button" className="avisos-cerrar" onClick={cerrarAlertas}>Cerrar</button>
     </div>
   );
 };
