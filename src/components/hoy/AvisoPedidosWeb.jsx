@@ -42,7 +42,7 @@ const AvisoPedidosWeb = ({ hoy, fecha, onIr }) => {
             fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', textAlign: 'left',
           }}
         >
-          {d.cantidad === 1 ? '1 pedido web' : `${d.cantidad} pedidos web`}
+          {d.cantidad === 1 ? '1 pedido del bot' : `${d.cantidad} pedidos del bot`}
           {' para '}
           {d.fecha === hoy ? 'hoy' : `el ${fechaLarga(d.fecha).toLowerCase()}`}
           <span aria-hidden="true">›</span>

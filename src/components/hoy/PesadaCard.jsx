@@ -24,7 +24,7 @@ const estilos = {
   }),
   header: {
     display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-    cursor: 'pointer', userSelect: 'none',
+    cursor: 'pointer', userSelect: 'none', flexWrap: 'wrap',
   },
   pill: {
     fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999,
@@ -55,7 +55,7 @@ const describir = (rec, texto) => {
   if (rec.match === 'dudoso') {
     return { nombre: `«${texto}»`, ok: false, nota: `¿${rec.candidatos.join(' / ')}?` };
   }
-  return { nombre: `«${texto}»`, ok: false, nota: 'sin reconocer, se valida al ingresar' };
+  return { nombre: `«${texto}»`, ok: false, nota: 'sin reconocer, se revisa al ingresar' };
 };
 
 const PesadaCard = ({
@@ -259,8 +259,8 @@ const PesadaCard = ({
         <span style={{ display: 'inline-flex', transform: activa ? 'rotate(180deg)' : 'none', transition: 'transform .2s', color: '#6c757d' }}>
           <IconChevronDown size={14} />
         </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ flex: '1 1 150px', minWidth: 0 }}>
+          <div style={{ fontWeight: 700, color: '#333', overflowWrap: 'anywhere' }}>
             {pesada.proveedor}
           </div>
           {pesada.remito?.numero ? (
@@ -274,7 +274,7 @@ const PesadaCard = ({
           </div>
         </div>
         {pendientes.length > 0 && !ingresada && (
-          <span style={estilos.pillAviso}>⚠ {pendientes.length}</span>
+          <span style={estilos.pillAviso}>⚠ {pendientes.length} sin reconocer</span>
         )}
         <span style={estilos.pill}>{pesada.estado || 'abierta'}</span>
       </div>
@@ -422,7 +422,7 @@ const PesadaCard = ({
 
             {pendientes.length > 0 && !ingresada && (
               <div style={{ marginTop: 10, fontSize: '0.82rem', color: '#92400e', background: '#fffbeb', borderRadius: 8, padding: '6px 10px' }}>
-                {pendientes.length} {pendientes.length === 1 ? 'corte sin validar' : 'cortes sin validar'}.
+                {pendientes.length} {pendientes.length === 1 ? 'corte sin reconocer' : 'cortes sin reconocer'}.
                 Se revisan al ingresar a Mercadería, o tocá un ⚠ para resolverlo ahora.
               </div>
             )}
@@ -570,7 +570,7 @@ const PesadaCard = ({
                 ) : (
                   <>
                     <span style={{ color: '#6c757d', fontSize: '0.8rem' }}>
-                      {pendientes.length > 0 ? 'Vas a revisar los cortes sin validar al ingresar.' : 'Todo reconocido.'}
+                      {pendientes.length > 0 ? 'Vas a revisar los cortes sin reconocer al ingresar.' : 'Todo reconocido.'}
                     </span>
                     <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <button type="button" style={{ ...estilos.chip, background: '#fff', color: '#9a3412' }} onClick={() => onDescartar(pesada)}>

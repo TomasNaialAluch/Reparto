@@ -8,7 +8,7 @@ export const TIPOS_WEB = {
   presupuesto: { texto: 'Solicitud de presupuesto', fondo: '#dbeafe', color: '#1e40af', acento: '#2563eb' },
   pedido: { texto: 'Pedido', fondo: '#dcfce7', color: '#166534', acento: '#16a34a' },
   atender: { texto: 'Para atender', fondo: '#fef3c7', color: '#92400e', acento: '#d97706' },
-  descartado: { texto: 'Pedido descartado', fondo: '#fee2e2', color: '#b91c1c', acento: '#dc2626' },
+  descartado: { texto: 'Lo canceló', fondo: '#fee2e2', color: '#b91c1c', acento: '#dc2626' },
 };
 
 /** { tipo, motivo, renglones, telefono, nombre } de un pedido del chat. */

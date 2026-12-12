@@ -31,14 +31,14 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
     const texto = `cobrar a ${d.nombre}`;
     const yaEsta = agenda.tareas.some((t) => !t.hecha && normalizarNombre(t.texto) === normalizarNombre(texto));
     if (yaEsta) {
-      setAviso(`«${texto}» ya está en la agenda`);
+      setAviso(`${d.nombre} ya está en Para cobrar`);
     } else {
       try {
         await agenda.agregarTarea({ texto });
-        setAviso(`Agregado a la agenda: ${texto}`);
+        setAviso(`${d.nombre} sumado a Para cobrar`);
       } catch (err) {
         console.error(err);
-        setAviso('No se pudo agregar a la agenda');
+        setAviso('No se pudo anotar el cobro');
       }
     }
     setTimeout(() => setAviso(''), 3000);
@@ -47,7 +47,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
   return (
     <section className="hoy-zona">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontWeight: 700, color: '#3a5060', flex: 1 }}>Deudores</div>
+        <div style={{ fontWeight: 700, color: '#3a5060', flex: 1 }}>Deben</div>
         {deudores.length > 0 && (
           <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#b91c1c' }}>{formatCurrency(total)}</span>
         )}
@@ -72,7 +72,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
       ) : deudores.length === 0 ? (
         <div style={{ color: '#9ca3af', fontSize: '0.88rem' }}>Nadie debe nada.</div>
       ) : (
-        <div style={{ maxHeight: 340, overflowY: 'auto' }}>
+        <div style={{ maxHeight: 560, overflowY: 'auto' }}>
           {visibles.map((d) => (
             <div key={d.clave} style={{ borderBottom: '1px solid var(--color-primary-soft)', padding: '5px 0' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -96,12 +96,12 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
                 <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#b91c1c', whiteSpace: 'nowrap' }}>{formatCurrency(d.total)}</span>
                 <button
                   type="button"
-                  title="Agregar «cobrar a …» a la agenda"
-                  aria-label={`Agregar cobrar a ${d.nombre} a la agenda`}
+                  title="Sumar a «Para cobrar» de hoy"
+                  aria-label={`Anotar cobro a ${d.nombre}`}
                   onClick={() => cobrarA(d)}
                   style={{ border: '1px solid var(--color-primary-border)', background: 'var(--color-primary-soft)', borderRadius: 999, fontSize: '0.7rem', fontWeight: 700, padding: '1px 8px', color: '#3a5060' }}
                 >
-                  cobrar
+                  anotar cobro
                 </button>
               </div>
               {abierto === d.clave && (

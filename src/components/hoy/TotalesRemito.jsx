@@ -117,7 +117,7 @@ const TotalesRemito = ({ totales, remito, remitoPorCorte, soloLectura, onGuardar
         <thead>
           <tr style={{ color: '#6c757d', fontSize: '0.72rem', textTransform: 'uppercase' }}>
             <th style={{ fontWeight: 600 }}>Corte</th>
-            <th style={{ fontWeight: 600, textAlign: 'right' }}>Pes.</th>
+            <th style={{ fontWeight: 600, textAlign: 'right' }}>Veces</th>
             <th style={{ fontWeight: 600, textAlign: 'right' }}>Kg</th>
             {verRemito && <th style={{ fontWeight: 600, textAlign: 'right' }}>Remito</th>}
             {verRemito && <th style={{ fontWeight: 600, textAlign: 'right' }}>Dif.</th>}

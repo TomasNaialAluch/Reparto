@@ -1,6 +1,7 @@
 // Piezas de interfaz compartidas de Pedidos, con la estética NEWLOOK (ver README-NEWLOOK.md):
 // flat, bordes #d3d9de, acento izquierdo para estado, pills semitransparentes, texto muted #6c757d.
 import { estadoVisual } from '../../utils/pedidosEstados';
+import { haceCuanto } from '../../utils/avisos';
 import { COLORES } from './colores';
 
 /** Label chico en mayúsculas (patrón "eyebrow" del NEWLOOK). */
@@ -80,8 +81,8 @@ export const BotonPrimario = ({ children, onClick, disabled, style }) => (
 );
 
 /** Estado de conexión: punto con halo + título y detalle, con borde izquierdo del mismo color. */
-export const IndicadorConexion = ({ conectado, detalle, onClick }) => {
-  const acento = conectado ? '#28a745' : '#adb5bd';
+export const IndicadorConexion = ({ ultimo, onClick }) => {
+  const acento = ultimo ? '#28a745' : '#adb5bd';
   return (
     <div
       role={onClick ? 'button' : undefined}
@@ -94,13 +95,13 @@ export const IndicadorConexion = ({ conectado, detalle, onClick }) => {
         cursor: onClick ? 'pointer' : 'default',
       }}
     >
-      <Punto color={acento} halo={conectado ? 'rgba(40,167,69,0.15)' : null} />
+      <Punto color={acento} halo={ultimo ? 'rgba(40,167,69,0.15)' : null} />
       <div>
         <div style={{ fontSize: '0.78rem', fontWeight: 600, color: COLORES.texto }}>
-          {conectado ? 'WhatsApp conectado' : 'WhatsApp sin conectar'}
+          Bot de WhatsApp y web
         </div>
         <div style={{ fontSize: '0.68rem', color: COLORES.muted }}>
-          {detalle || (conectado ? 'Enviando y recibiendo' : 'Ver qué falta')}
+          {ultimo ? `Último mensaje ${haceCuanto(ultimo)}` : 'Sin mensajes todavía'}
         </div>
       </div>
     </div>

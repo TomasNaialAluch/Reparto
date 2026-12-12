@@ -1,4 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import CuentasDelDia from '../components/hoy/CuentasDelDia';
+import Plegable from '../components/hoy/Plegable';
+import { esDeCuentas } from '../utils/cuentasDia';
 import { getLocalDateString } from '../utils/date';
 import {
   diaParaMercaderia, estaResuelto, fechaLarga, generarIdPesada, pendientesDe, sumarDias, totalesPesada,
@@ -36,15 +40,6 @@ const chip = (activo = false) => ({
   cursor: 'pointer', transition: 'background .15s, transform .15s',
 });
 
-// Zona reservada para un bloque de la página que todavía no se construyó.
-// Deja a la vista el lugar que ocupa cada cosa (ver README-PAGINA-HOY.md, sección 8).
-const ZonaReservada = ({ titulo, detalle }) => (
-  <section className="hoy-zona hoy-zona--reservada">
-    <div className="hoy-zona__titulo">{titulo}</div>
-    <div className="hoy-zona__detalle">{detalle}</div>
-  </section>
-);
-
 const Hoy = () => {
   const hoy = getLocalDateString();
   const [fecha, setFecha] = useState(hoy);
@@ -54,6 +49,11 @@ const Hoy = () => {
   const [remito, setRemito] = useState('');
   const [errorForm, setErrorForm] = useState('');
   const [aEliminar, setAEliminar] = useState(null);
+
+  // Acceso directo "Nueva pesada" del inicio: /hoy?ir=pesada
+  const [parametros] = useSearchParams();
+  const irAPesada = parametros.get('ir') === 'pesada';
+  useEffect(() => { if (irAPesada) setMostrarForm(true); }, [irAPesada]);
 
   const [ingreso, setIngreso] = useState(null); // { pesadaId, pendientes, autoResueltos }
 
@@ -239,6 +239,7 @@ const Hoy = () => {
   };
 
   const esHoy = fecha === hoy;
+  const pendientesAgenda = agenda.tareas.filter((t) => !t.hecha && !esDeCuentas(t)).length;
 
   return (
     <div className="hoy-pagina">
@@ -247,7 +248,7 @@ const Hoy = () => {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.12em' }}>
-            {esHoy ? 'Hoy' : 'Día'}
+            Hoja del día
           </div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, color: '#333' }}>
             {capitalizar(fechaLarga(fecha))}
@@ -276,8 +277,23 @@ const Hoy = () => {
 
       <div className="hoy-grid">
       <div className="hoy-main">
-      <AgendaBloque agenda={agenda} esHoy={fecha === hoy} hoy={hoy} />
+      <PedidosBloque datos={pedidos} clientes={clientes} buscarExacto={buscarExacto} />
+      <CuentasDelDia agenda={agenda} esHoy={esHoy} buscarExacto={buscarExacto} />
+      </div>
 
+      <aside className="hoy-side">
+        <DeudoresBloque buscarExacto={buscarExacto} agenda={agendaHoy} />
+      </aside>
+      </div>
+
+      <div className="hoy-abajo">
+      <Plegable
+        key={irAPesada ? 'pesada' : 'normal'}
+        clave="pesadas"
+        titulo="Pesadas"
+        resumen={visibles.length ? `${visibles.length} ${visibles.length === 1 ? 'proveedor' : 'proveedores'}` : 'sin pesadas'}
+        forzarAbierto={irAPesada}
+      >
       {/* Pesadas del día */}
       <section className="hoy-zona hoy-zona--pesadas">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
@@ -410,14 +426,15 @@ const Hoy = () => {
           </div>
         )}
       </section>
+      </Plegable>
 
-      <PedidosBloque datos={pedidos} clientes={clientes} buscarExacto={buscarExacto} />
-      </div>
-
-      <aside className="hoy-side">
-        <DeudoresBloque buscarExacto={buscarExacto} agenda={agendaHoy} />
-        <ZonaReservada titulo="Caja" detalle="Fondo y vueltos del día" />
-      </aside>
+      <Plegable clave="agenda" titulo="Agenda" resumen={pendientesAgenda ? `${pendientesAgenda} ${pendientesAgenda === 1 ? 'pendiente' : 'pendientes'}` : 'nada pendiente'}>
+        <AgendaBloque
+          agenda={{ ...agenda, tareas: agenda.tareas.filter((t) => !esDeCuentas(t)), pendientesAnteriores: agenda.pendientesAnteriores.filter((t) => !esDeCuentas(t)) }}
+          esHoy={esHoy}
+          hoy={hoy}
+        />
+      </Plegable>
       </div>
 
       {ingreso && pesadaIngreso && (

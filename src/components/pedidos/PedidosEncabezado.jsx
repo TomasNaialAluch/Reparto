@@ -25,7 +25,7 @@ const BotonCircular = ({ children, onClick, etiqueta, primario }) => (
   </button>
 );
 
-const PedidosEncabezado = ({ titulo: texto, conectado, onMenu, onNuevo, onIrAConexion }) => (
+const PedidosEncabezado = ({ titulo: texto, ultimo, onMenu, onNuevo, onIrAConexion }) => (
   <>
     <div
       className="pedidos-solo-escritorio"
@@ -35,7 +35,7 @@ const PedidosEncabezado = ({ titulo: texto, conectado, onMenu, onNuevo, onIrACon
         <Eyebrow>Pedidos por WhatsApp</Eyebrow>
         <h1 style={titulo({ fontSize: '1.6rem' })}>{texto}</h1>
       </div>
-      <IndicadorConexion conectado={conectado} onClick={onIrAConexion} />
+      <IndicadorConexion ultimo={ultimo} onClick={onIrAConexion} />
     </div>
 
     <div className="pedidos-solo-celular" style={{ alignItems: 'center', gap: 10, marginBottom: 12 }}>

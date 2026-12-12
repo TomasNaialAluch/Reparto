@@ -24,7 +24,7 @@ const estadoDe = (prog, fecha, mensajes, tieneNumero) => {
 };
 
 const detalleDe = (estado, prog, fecha, mensajes) => {
-  if (estado === 'sinNumero') return 'Cargá un WhatsApp válido para que salga';
+  if (estado === 'sinNumero') return 'Cargá un WhatsApp válido para poder escribirle';
   if (estado === 'contesto') {
     const respuesta = mensajes.find((m) => m.clienteId === prog.clienteId && m.fecha === fecha && m.direccion === 'entrante');
     return `Contestó: "${respuesta?.texto || ''}"`;
@@ -71,13 +71,14 @@ const HoyTocaTab = ({
   return (
     <div className="pedidos-hoy-grid">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-        <Eyebrow style={{ marginBottom: 2 }}>Salen hoy · {cantidad(items.length)}</Eyebrow>
+        <Eyebrow style={{ marginBottom: 2 }}>Para escribir hoy · {cantidad(items.length)}</Eyebrow>
+        <div style={{ fontSize: '0.8rem', color: COLORES.muted }}>Estos mensajes no salen solos: se mandan a mano.</div>
         {items.length === 0 ? (
           <VacioEstado
             icono={<IconCalendar size={28} />}
-            titulo="Hoy no sale ningún mensaje"
-            detalle="Elegí los días y la hora de cada cliente en Programación."
-            accion={<BotonGhost onClick={onIrAProgramacion}>Ir a Programación</BotonGhost>}
+            titulo="Hoy no hay a quién escribirle"
+            detalle="Elegí los días y la hora de cada cliente en Días y horarios."
+            accion={<BotonGhost onClick={onIrAProgramacion}>Ir a Días y horarios</BotonGhost>}
           />
         ) : items.map((item) => (
           <EnvioCard

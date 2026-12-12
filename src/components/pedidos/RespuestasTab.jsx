@@ -1,5 +1,5 @@
 // Respuestas: lo que contestan los clientes. Cada una se revisa y se pasa a pedido de hoy.
-// Hasta conectar WhatsApp, las respuestas se cargan a mano con "Simular respuesta" para probar el recorrido.
+// Las anota el bot cuando un cliente contesta.
 import { useState } from 'react';
 import { parsearRenglones } from '../../utils/whatsapp';
 import { ETIQUETAS, chip, input, tarjeta } from './estilos';
@@ -52,17 +52,8 @@ const RespuestaNueva = ({ mensaje, onPasarAPedido, onDescartar }) => {
   );
 };
 
-const RespuestasTab = ({ clientes, nuevos, resueltos, onSimular, onPasarAPedido, onDescartar }) => {
-  const [clienteId, setClienteId] = useState('');
-  const [texto, setTexto] = useState('');
+const RespuestasTab = ({ nuevos, resueltos, onPasarAPedido, onDescartar }) => {
   const [verResueltos, setVerResueltos] = useState(false);
-
-  const simular = async () => {
-    const cliente = clientes.find((c) => c.id === clienteId);
-    if (!cliente || !texto.trim()) return;
-    await onSimular(cliente, texto);
-    setTexto('');
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -75,28 +66,6 @@ const RespuestasTab = ({ clientes, nuevos, resueltos, onSimular, onPasarAPedido,
           {nuevos.map((m) => (
             <RespuestaNueva key={m.id} mensaje={m} onPasarAPedido={onPasarAPedido} onDescartar={onDescartar} />
           ))}
-        </div>
-      </div>
-
-      <div style={{ ...tarjeta, background: 'var(--color-primary-soft)' }}>
-        <div style={{ fontWeight: 800, color: '#333', marginBottom: 4 }}>Simular una respuesta (para probar)</div>
-        <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 8 }}>
-          Mientras WhatsApp no esté conectado, así se prueba el recorrido completo hasta el pedido en Hoy.
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <select style={input} value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
-            <option value="">Elegí el cliente…</option>
-            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
-          <textarea
-            rows={3} style={{ ...input, resize: 'vertical' }} value={texto}
-            placeholder={'5 kg lomo\n3 kg bondiola'} onChange={(e) => setTexto(e.target.value)}
-          />
-          <div>
-            <button type="button" style={chip(true)} disabled={!clienteId || !texto.trim()} onClick={simular}>
-              Agregar a la bandeja
-            </button>
-          </div>
         </div>
       </div>
 
