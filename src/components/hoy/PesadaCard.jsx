@@ -24,7 +24,7 @@ const estilos = {
   }),
   header: {
     display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-    cursor: 'pointer', userSelect: 'none',
+    cursor: 'pointer', userSelect: 'none', flexWrap: 'wrap',
   },
   pill: {
     fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999,
@@ -259,8 +259,8 @@ const PesadaCard = ({
         <span style={{ display: 'inline-flex', transform: activa ? 'rotate(180deg)' : 'none', transition: 'transform .2s', color: '#6c757d' }}>
           <IconChevronDown size={14} />
         </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ flex: '1 1 150px', minWidth: 0 }}>
+          <div style={{ fontWeight: 700, color: '#333', overflowWrap: 'anywhere' }}>
             {pesada.proveedor}
           </div>
           {pesada.remito?.numero ? (
