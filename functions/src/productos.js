@@ -11,6 +11,7 @@ export const PRODUCTOS = [
 // Cortes que se piden con varios nombres (dicho por el frigorífico): [el que queda, ...los otros].
 const SINONIMOS = [
   ['Manta', 'pecho', 'pechito', 'pecho manta'],
+  ['Jamón', 'pernil', 'perniles', 'pernil de cerdo', 'pernil cerdo', 'jamon de cerdo'],
   ['Molleja', 'mollejas'],
   ['Riñon', 'riñones'],
   ['Chinchulin', 'chinchu', 'chinchulines'],
