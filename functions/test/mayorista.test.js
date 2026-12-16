@@ -189,6 +189,16 @@ test('pernil es el mismo corte que el jamón (el bot sigue mostrando Jamón)', a
   }
 });
 
+test('puro cerdo se vende por gancho, no por pieza', async () => {
+  const catalogo = conProductos([]);
+  const decir = (texto) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9 }, { cortes: catalogo, precios: [], llm: null });
+  for (const texto of ['2 puro cerdo', 'quiero 5 kg de puro cerdo']) {
+    const r = await decir(texto);
+    assert.match(r.respuestas[0], /gancho entero \(unos 10 kg\)\. ¿Cuántos ganchos querés\?/, texto);
+  }
+  assert.deepEqual(anotado(await decir('2 ganchos de puro cerdo')), ['2 ganchos Puro cerdo']);
+});
+
 test('los demás nombres repetidos del catálogo quedan en un solo corte', async () => {
   const nombres = ['Molleja', 'Mollejas', 'Riñon', 'Riñones', 'Chinchu', 'Chinchulin', 'Salchicha', 'Salchichas',
     'Churrasquito', 'Churrasquito 1°', 'Ahumada', 'Puro', 'Chorizo Puro Cerdo', 'Veina'];
