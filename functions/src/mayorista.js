@@ -25,7 +25,7 @@ const FAMILIAS = {
     },
   },
 };
-const SUELTOS = [/^salchichas?( frescas?)?$/, /^ochi$/];
+const SUELTOS = [/^salchichas?( frescas?)?$/, /^ochi$/, /^(chorizo )?puro( cerdo)?$/];
 
 const limpiar = (t) => normalizarNombre(t ?? '').replace(/[¡!¿?.()]/g, ' ').replace(/ de cerdo\b/g, '').replace(/\s+/g, ' ').trim();
 const GENERICO = /^(chorizo|morcilla)s?(?: (?:de )?(mezcla|atadas?|bombon(?:es)?|roscas?))?$/;
