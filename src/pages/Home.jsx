@@ -4,13 +4,13 @@ import { IconSparkles } from '../components/gestionSemanal/icons';
 import { NAV_ITEMS } from '../config/navItems';
 import PanelAvisos from '../components/avisos/PanelAvisos';
 import MisAccesos from '../components/home/MisAccesos';
-import { agruparHome } from '../config/homeSecciones';
+import { agruparHome, idDe } from '../config/homeSecciones';
+import EditorInicio from '../components/home/EditorInicio';
+import { useDisenoHome } from '../components/home/useDisenoHome';
 import '../components/home/home.css';
 
 // Cada opción es una tecla grande, de goma: el ícono arriba y el nombre abajo.
 // Si la opción tiene un submenú, la tecla lo abre en un panel debajo del bloque.
-const idDe = (item) => item.key || item.path;
-
 // Opciones que piden haber entrado con la cuenta: llevan un candado dorado arriba a la derecha.
 const CON_CANDADO = ['/facturacion'];
 
@@ -42,7 +42,11 @@ const Tecla = ({ Icon, label, to, onClick, abierta, controla, candado }) => {
   );
 };
 
-const Seccion = ({ grupo, ultima }) => {
+// Home AI no está en el menú de arriba, pero en el Inicio es un botón más y se puede mover.
+const HOME_AI = { path: '/home-ai', key: 'home-ai', label: 'Home AI', Icon: IconSparkles };
+const CATALOGO = [...NAV_ITEMS, HOME_AI];
+
+const Seccion = ({ grupo }) => {
   const [abierta, setAbierta] = useState(null);
   const conSubmenu = grupo.items.find((it) => idDe(it) === abierta);
   return (
@@ -56,7 +60,6 @@ const Seccion = ({ grupo, ultima }) => {
         ) : (
           <Tecla key={idDe(item)} Icon={item.Icon} label={item.label} to={item.path} candado={CON_CANDADO.includes(item.path)} />
         ))}
-        {ultima && <Tecla Icon={IconSparkles} label="Home AI" to="/home-ai" />}
       </div>
       <div id={`home-sub-${grupo.clave}`} className="home-submenu" hidden={!conSubmenu}>
         {conSubmenu && (
@@ -73,8 +76,11 @@ const Seccion = ({ grupo, ultima }) => {
 
 // Celular: una columna, teclas de a tres. Compu: los avisos quedan a la izquierda y las teclas
 // a la derecha, así se ve todo junto sin recorrer la pantalla.
-const Home = () => {
-  const grupos = agruparHome(NAV_ITEMS);
+// Quien entró con Google puede editar las filas; el diseño se guarda igual para todos.
+export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar, editandoInicial = false }) => {
+  const [editando, setEditando] = useState(editandoInicial);
+  const grupos = agruparHome(CATALOGO, guardado);
+  const cerrarDespues = (fn) => async (...a) => { await fn(...a); setEditando(false); };
   return (
     <div className="home-fondo" style={{
       fontFamily: "'Montserrat', sans-serif",
@@ -104,18 +110,38 @@ const Home = () => {
           <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', marginTop: '6px', fontWeight: 400 }}>
             ¿Qué necesitás hacer hoy?
           </div>
+          {esAdmin && !editando && (
+            <button type="button" className="home-editar" onClick={() => setEditando(true)}>Editar inicio</button>
+          )}
         </div>
 
-        <div className="home-cuerpo">
-          <div className="home-avisos"><PanelAvisos /></div>
-          <div className="home-accesos"><MisAccesos /></div>
-          <div className="home-secciones">
-            {grupos.map((g, i) => <Seccion key={g.clave} grupo={g} ultima={i === grupos.length - 1} />)}
+        {editando ? (
+          <EditorInicio
+            catalogo={CATALOGO}
+            inicial={guardado}
+            alGuardar={cerrarDespues(guardar)}
+            alRestaurar={cerrarDespues(restaurar)}
+            alCancelar={() => setEditando(false)}
+            vistaPrevia={(d) => (
+              <div className="editor-vista-contenido" inert>
+                {agruparHome(CATALOGO, d).map((g) => <Seccion key={g.clave} grupo={g} />)}
+              </div>
+            )}
+          />
+        ) : (
+          <div className="home-cuerpo">
+            <div className="home-avisos"><PanelAvisos /></div>
+            <div className="home-accesos"><MisAccesos /></div>
+            <div className="home-secciones">
+              {grupos.map((g) => <Seccion key={g.clave} grupo={g} />)}
+            </div>
           </div>
-        </div>
+        )}
       </main>
     </div>
   );
 };
+
+const Home = () => <HomeVista {...useDisenoHome()} />;
 
 export default Home;
