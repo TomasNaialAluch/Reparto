@@ -13,12 +13,15 @@
 .fz-tab { padding: 10px 20px; background: #d5dce3; color: #2c3e50; font-weight: 600; font-size: .95rem; border: 1px solid var(--fz-borde); border-bottom: 0; cursor: pointer; }
 .fz-tab[aria-selected="true"] { background: #fff; color: var(--fz-azul); border-top: 3px solid var(--fz-azul); }
 .fz-tab:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: -3px; }
-.fz-cuerpo { background: #fff; margin: 0 20px; padding: 16px; border: 1px solid var(--fz-borde); min-height: 60vh; }
+.fz-layout { display: flex; gap: 16px; align-items: flex-start; margin: 0 20px; }
+.fz-cuerpo { flex: 1; min-width: 0; background: #fff; margin: 0; padding: 16px; border: 1px solid var(--fz-borde); min-height: 60vh; }
 .fz-pie { position: sticky; bottom: 0; background: var(--fz-azul); color: #c5d3e0; padding: 8px 20px; font-size: .85rem; display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
 @media (max-width: 900px) {
   .fz-zona__logo { position: static; transform: none; height: 56px; order: -1; }
   .fz-zona { min-height: 0; }
   .fz-tabs, .fz-cuerpo { margin-left: 0; margin-right: 0; padding-left: 8px; padding-right: 8px; }
+  .fz-layout { margin: 0; }
+  .fz-asistente { display: none; }
 }
 
 /* Tablas y paneles de la zona protegida */
@@ -32,7 +35,9 @@
 .fz-btn--sec:hover:not(:disabled) { background: #e3ecf5; }
 .fz-btn:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 2px; }
 .fz-split { display: flex; gap: 16px; align-items: flex-start; }
-.fz-split__lista { flex: 1; min-width: 0; overflow-x: auto; }
+.fz-split__lista { flex: 1 1 auto; min-width: 0; max-width: 1040px; overflow-x: auto; }
+.fz-ancho { max-width: 1100px; }
+.fz-ancho-split { max-width: 1480px; }
 .fz-split__panel { width: 420px; flex: none; }
 @media (max-width: 1100px) { .fz-split { flex-direction: column; } .fz-split__panel { width: 100%; } }
 .fz-tabla { width: 100%; border-collapse: collapse; }
@@ -55,3 +60,10 @@
 .fz-vacio { padding: 28px; text-align: center; color: var(--fz-suave); }
 .fz-precio { width: 130px; text-align: right; border: 1px solid #7b8794; border-radius: 4px; padding: 6px 8px; font-size: .95rem; }
 .fz-precio:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 1px; }
+
+/* Asistente (chat de IA) reservado a la derecha, colapsable */
+.fz-asistente { flex: none; width: 320px; position: sticky; top: 12px; background: #fff; border: 1px solid var(--fz-borde); border-top: 3px solid var(--fz-dorado); }
+.fz-asistente--cerrado { width: 44px; }
+.fz-asistente__cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: #eef2f6; border-bottom: 1px solid var(--fz-borde); font-weight: 700; color: var(--fz-azul); }
+.fz-asistente__cuerpo { padding: 12px; font-size: .92rem; color: var(--fz-texto); min-height: 240px; display: flex; flex-direction: column; gap: 10px; }
+.fz-asistente__vertical { writing-mode: vertical-rl; padding: 12px 0; width: 100%; background: none; border: 0; font-weight: 700; color: var(--fz-azul); cursor: pointer; }

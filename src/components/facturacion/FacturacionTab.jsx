@@ -99,6 +99,7 @@ export default function FacturacionTab() {
 
   return (
     <div>
+      <div className="fz-ancho">
       <FacturasList
         facturas={pag.facturas}
         loading={pag.loading}
@@ -115,6 +116,7 @@ export default function FacturacionTab() {
         onSelectFactura={(factura) => abrirVentana(factura.id)}
         onAddNew={() => abrirVentana(null)}
       />
+      </div>
 
       {abiertas.map((ventana, i) => {
         const factura = facturaDeVentana(ventana);

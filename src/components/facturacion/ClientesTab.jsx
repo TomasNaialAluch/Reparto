@@ -50,7 +50,7 @@ export default function ClientesTab() {
   const faltan = actual ? faltantesParaFacturar(actual) : [];
 
   return (
-    <div>
+    <div className="fz-ancho-split">
       <div className="fz-barra">
         <input className="fz-input" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente o CUIT"
           value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />

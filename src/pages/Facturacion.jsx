@@ -6,6 +6,7 @@ import FacturacionTab from '../components/facturacion/FacturacionTab';
 import ClientesTab from '../components/facturacion/ClientesTab';
 import ProductosTab from '../components/facturacion/ProductosTab';
 import ActividadTab from '../components/facturacion/ActividadTab';
+import AsistenteLateral from '../components/facturacion/AsistenteLateral';
 import '../components/facturacion/facturacion.css';
 
 export default function Facturacion() {
@@ -25,14 +26,17 @@ export default function Facturacion() {
         ))}
       </div>
 
+      <div className="fz-layout">
       <main className="fz-cuerpo" id="fz-panel" role="tabpanel" aria-labelledby={`fz-tab-${activeTab}`}>
         {/* Todas montadas y solo una visible: así las ventanas abiertas (boletas/facturas) sobreviven al cambiar de solapa. */}
         <div hidden={activeTab !== 'boletas'}><BoletasTab /></div>
         <div hidden={activeTab !== 'facturacion'}><FacturacionTab /></div>
         <div hidden={activeTab !== 'clientes'}><ClientesTab /></div>
-        <div hidden={activeTab !== 'productos'}><ProductosTab /></div>
-        <div hidden={activeTab !== 'actividad'}><ActividadTab /></div>
+        <div hidden={activeTab !== 'productos'} className="fz-ancho"><ProductosTab /></div>
+        <div hidden={activeTab !== 'actividad'} className="fz-ancho"><ActividadTab /></div>
       </main>
+      <AsistenteLateral />
+      </div>
 
       <footer className="fz-pie">
         <span>Toda acción en esta zona queda registrada con usuario, fecha y hora.</span>

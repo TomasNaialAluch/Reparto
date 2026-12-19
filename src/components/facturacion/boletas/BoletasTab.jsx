@@ -119,7 +119,7 @@ export default function BoletasTab() {
   const etiqueta = (v) => (v.vista === 'nueva' && v.boletaId ? 'Cargar kilos' : v.vista === 'nueva' ? 'Nueva boleta de venta' : `Facturar · ${filas.find((b) => b.id === v.boletaIds?.[0])?.clienteNombre || 'boletas'}`);
 
   return (
-    <div>
+    <div className="fz-ancho-split">
       <div className="fz-barra">
         <input className="fz-input" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente"
           value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
