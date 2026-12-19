@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { normalizarNombre } from './nombres';
+import { telefonosDe } from './whatsapp';
 
 const clavesDe = (c) => new Set([c.nombreNormalizado, ...(c.alias || []).map(normalizarNombre)].filter(Boolean));
 
@@ -58,7 +59,14 @@ export const fusionarContactos = async (origen, destino, nombreFinal, contactos 
     activo: true,
     updatedAt: serverTimestamp(),
   };
-  if (!destino.contacto?.telefono && origen.contacto?.telefono) cambiosDestino['contacto.telefono'] = origen.contacto.telefono;
+  // Teléfonos: el destino conserva su principal y suma los del duplicado que no tenga.
+  const numeros = telefonosDe(destino);
+  const faltan = telefonosDe(origen).filter((t) => !numeros.some((n) => n.replace(/\D/g, '') === t.replace(/\D/g, '')));
+  if (faltan.length) {
+    const todos = [...numeros, ...faltan];
+    cambiosDestino['contacto.telefono'] = todos[0];
+    cambiosDestino['contacto.telefonosExtra'] = todos.slice(1);
+  }
   if (!destino.notas && origen.notas) cambiosDestino.notas = origen.notas;
   if (!destino.contacto?.direccion && origen.contacto?.direccion) cambiosDestino['contacto.direccion'] = origen.contacto.direccion;
   // Si el duplicado era cliente fijo y el que se queda no, se queda con eso.

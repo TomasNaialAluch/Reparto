@@ -15,6 +15,17 @@ export const DIAS = [
 
 export const MENSAJE_BASE = 'Hola {nombre}, ¿qué te mando hoy?';
 
+/** Todos los teléfonos de una ficha: el principal primero (`contacto.telefono`) y después los otros. */
+export const telefonosDe = (ficha) => [ficha?.contacto?.telefono, ...(ficha?.contacto?.telefonosExtra || [])]
+  .map((t) => String(t || '').trim())
+  .filter(Boolean);
+
+/** ¿Alguno de los teléfonos de la ficha contiene lo buscado? Ignora espacios y guiones. */
+export const coincideTelefono = (ficha, texto) => {
+  const digitos = String(texto || '').replace(/\D/g, '');
+  return digitos.length >= 3 && telefonosDe(ficha).some((t) => t.replace(/\D/g, '').includes(digitos));
+};
+
 /**
  * Teléfono argentino → formato internacional de móvil (+549...). Devuelve null si no se puede.
  * Acepta "011 15 4567-8901", "11 4567 8901", "+54 9 11 4567 8901", etc.

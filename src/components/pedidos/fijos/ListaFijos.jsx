@@ -1,7 +1,7 @@
 // "Mis clientes fijos": se eligen entre los clientes que ya existen en Proveedores y Clientes.
 // Un cliente es uno solo en todo el programa: acá no se carga una lista aparte, solo se marca cuáles son fijos.
 import { useMemo, useState } from 'react';
-import { normalizarTelefonoAR } from '../../../utils/whatsapp';
+import { coincideTelefono, normalizarTelefonoAR, telefonosDe } from '../../../utils/whatsapp';
 import { normalizarNombre } from '../../../utils/nombres';
 import { nombreDia } from '../../../utils/clientesFijos';
 import { input, ETIQUETAS } from '../estilos';
@@ -24,10 +24,8 @@ const telefonoDe = (c) => c.contacto?.telefono || '';
 
 const coincide = (c, texto) => {
   const q = normalizarNombre(texto);
-  const digitos = texto.replace(/\D/g, '');
-  if (!q && !digitos) return false;
   if (q && [c.nombre, ...(c.alias || [])].some((n) => normalizarNombre(n).includes(q))) return true;
-  return digitos.length >= 3 && telefonoDe(c).replace(/\D/g, '').includes(digitos);
+  return coincideTelefono(c, texto);
 };
 
 /** Pide el WhatsApp de un cliente que todavía no lo tiene y lo guarda en su ficha. */
@@ -41,7 +39,7 @@ const PedirWhatsApp = ({ cliente, todos, onGuardar, onCancelar }) => {
     const numero = normalizarTelefonoAR(valor);
     if (!numero) { setError('Revisá el WhatsApp. Con código de área, por ejemplo 11 4567-8901.'); return; }
     // El bot reconoce al cliente por su número: no puede estar en dos fichas.
-    const otro = todos.find((c) => c.id !== cliente.id && normalizarTelefonoAR(telefonoDe(c)) === numero);
+    const otro = todos.find((c) => c.id !== cliente.id && telefonosDe(c).some((t) => normalizarTelefonoAR(t) === numero));
     if (otro) { setError(`Ese número ya está en la ficha de "${otro.nombre}".`); return; }
     setGuardando(true);
     setError('');

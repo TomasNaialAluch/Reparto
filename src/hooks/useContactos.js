@@ -121,7 +121,12 @@ export const useContactos = () => {
     }
     if (datos.roles) cambios.roles = { proveedor: !!datos.roles.proveedor, cliente: !!datos.roles.cliente };
     if (datos.alias) cambios.alias = datos.alias;
-    if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
+    // `telefonos`: lista completa, el primero es el principal. Un solo dato por número, sin repetir.
+    if (datos.telefonos !== undefined) {
+      const lista = [...new Set(datos.telefonos.map((t) => String(t || '').trim()).filter(Boolean))];
+      cambios['contacto.telefono'] = lista[0] || '';
+      cambios['contacto.telefonosExtra'] = lista.slice(1);
+    } else if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
     if (datos.direccion !== undefined) cambios['contacto.direccion'] = String(datos.direccion || '').trim();
     if (datos.notas !== undefined) cambios.notas = String(datos.notas || '').trim();
     await updateDoc(doc(db, COLECCION, id), cambios);

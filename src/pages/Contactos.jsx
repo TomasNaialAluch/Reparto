@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useContactos } from '../hooks/useContactos';
 import { normalizarNombre } from '../utils/nombres';
+import { coincideTelefono, telefonosDe } from '../utils/whatsapp';
 import { useDatosCuentas } from '../hooks/useDatosCuentas';
 import { calcularCuenta, nombresSinContacto } from '../utils/cuentaContacto';
 import SelectorContactoModal from '../components/SelectorContactoModal';
@@ -100,7 +101,7 @@ const Contactos = () => {
       .filter((c) => !q
         || normalizarNombre(c.nombre).includes(q)
         || (c.alias || []).some((a) => normalizarNombre(a).includes(q))
-        || String(c.contacto?.telefono || '').includes(busqueda.trim()))
+        || coincideTelefono(c, busqueda))
       .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
   }, [contactos, busqueda, filtro]);
 
@@ -300,7 +301,8 @@ const Contactos = () => {
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '4px' }}>
                     <RolPill activo={!!c.roles?.proveedor}>Proveedor</RolPill>
                     <RolPill activo={!!c.roles?.cliente}>Cliente</RolPill>
-                    {c.contacto?.telefono && <span style={{ fontSize: '0.72rem', color: C.muted }}>{c.contacto.telefono}</span>}
+                    {telefonosDe(c).length > 0 && <span style={{ fontSize: '0.72rem', color: C.muted }}>{telefonosDe(c).join(' · ')}</span>}
+                    {c.contacto?.direccion && <span style={{ fontSize: '0.72rem', color: C.muted }}>{c.contacto.direccion}</span>}
                     {(pendientePorContacto[c.id]?.pendiente || 0) > 0 && (
                       <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '2px 9px', borderRadius: '999px', background: 'rgba(220,53,69,0.1)', color: '#8b1c26' }}>
                         Le debo {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(pendientePorContacto[c.id].pendiente)}

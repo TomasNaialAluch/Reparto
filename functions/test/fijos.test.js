@@ -152,3 +152,13 @@ test('el dato `fijo` de la ficha decide quién recibe: en pausa, de baja o sin e
   assert.equal(recibe({ ...fijo, activo: false, baja: true }, '2026-12-22'), false);
   assert.equal(recibe({ ...fijo, saltear: ['2026-12-22'] }, '2026-12-22'), false);
 });
+
+test('el bot reconoce al cliente por cualquiera de sus teléfonos, y no adivina si el número está en dos fichas', async () => {
+  const { clienteDe } = await import('../src/atencionWhatsApp.js');
+  const a = { id: 'a', nombre: 'A', contacto: { telefono: '11 4567-8901', telefonosExtra: ['11 2222-3333'] } };
+  const b = { id: 'b', nombre: 'B', contacto: { telefono: '11 5555-6666' } };
+  assert.equal(clienteDe('+5491122223333', [a, b])?.id, 'a');
+  assert.equal(clienteDe('+5491145678901', [a, b])?.id, 'a');
+  assert.equal(clienteDe('+5491155556666', [a, b])?.id, 'b');
+  assert.equal(clienteDe('+5491122223333', [a, { ...b, contacto: { telefono: '11 2222-3333' } }]), null);
+});

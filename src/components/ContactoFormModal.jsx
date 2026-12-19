@@ -3,7 +3,7 @@
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
 import { useMemo, useState } from 'react';
 import { IconX } from './gestionSemanal/icons';
-import { normalizarTelefonoAR } from '../utils/whatsapp';
+import { normalizarTelefonoAR, telefonosDe } from '../utils/whatsapp';
 
 // Paleta NEWLOOK (ver README-NEWLOOK.md)
 const C = {
@@ -43,7 +43,7 @@ const ContactoFormModal = ({
     nombre: contacto.nombre || '',
     proveedor: !!contacto.roles?.proveedor,
     cliente: !!contacto.roles?.cliente,
-    telefono: contacto.contacto?.telefono || '',
+    telefonos: telefonosDe(contacto).length ? telefonosDe(contacto) : [''], // el primero es el principal
     direccion: contacto.contacto?.direccion || '',
     alias: (contacto.alias || []).join(', '),
     notas: contacto.notas || '',
@@ -51,7 +51,7 @@ const ContactoFormModal = ({
     nombre: nombreInicial,
     proveedor: !!rolesIniciales.proveedor,
     cliente: !!rolesIniciales.cliente,
-    telefono: '',
+    telefonos: [''],
     direccion: '',
     alias: '',
     notas: '',
@@ -68,7 +68,8 @@ const ContactoFormModal = ({
     const nombre = form.nombre.trim();
     if (!nombre) { setErrorForm('El nombre es obligatorio.'); return; }
     if (!form.proveedor && !form.cliente) { setErrorForm('Elegí al menos un rol: proveedor o cliente.'); return; }
-    if (telefonoObligatorio && !normalizarTelefonoAR(form.telefono)) {
+    const telefonos = form.telefonos.map((t) => t.trim()).filter(Boolean);
+    if (telefonoObligatorio && !normalizarTelefonoAR(telefonos[0])) {
       setErrorForm('Falta el WhatsApp, o está mal escrito. Con código de área, por ejemplo 11 4567-8901.');
       return;
     }
@@ -79,7 +80,7 @@ const ContactoFormModal = ({
     try {
       if (contacto) {
         const res = await actualizarContacto(contacto.id, {
-          nombre, roles, telefono: form.telefono, direccion: form.direccion, notas: form.notas, alias,
+          nombre, roles, telefonos, direccion: form.direccion, notas: form.notas, alias,
         });
         if (!res.ok) { setErrorForm(res.motivo); return; }
         onGuardado?.({ id: contacto.id, nombre, creado: false, roles });
@@ -93,7 +94,7 @@ const ContactoFormModal = ({
         }
         const creado = await crearContacto(nombre, roles);
         // Datos extra que crearContacto no recibe: se completan a continuación.
-        await actualizarContacto(creado.id, { telefono: form.telefono, direccion: form.direccion, notas: form.notas, alias });
+        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias });
         onGuardado?.({ id: creado.id, nombre, creado: true, roles });
       }
       onClose();
@@ -180,12 +181,47 @@ const ContactoFormModal = ({
           </div>
 
           <div>
-            <Label>{telefonoObligatorio ? 'WhatsApp (obligatorio)' : 'Teléfono (opcional)'}</Label>
-            <input
-              type="tel" required={telefonoObligatorio} aria-required={telefonoObligatorio} style={inputStyle} value={form.telefono}
-              onChange={(e) => setForm((f) => ({ ...f, telefono: e.target.value }))}
-              placeholder={telefonoObligatorio ? '11 4567-8901' : undefined}
-            />
+            <Label>{telefonoObligatorio ? 'WhatsApp (obligatorio)' : 'Teléfonos (opcional)'}</Label>
+            {form.telefonos.map((t, i) => (
+              <div key={i} style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center' }}>
+                <input
+                  type="tel" required={telefonoObligatorio && i === 0} aria-required={telefonoObligatorio && i === 0}
+                  aria-label={i === 0 ? 'Teléfono principal' : `Teléfono ${i + 1}`}
+                  style={{ ...inputStyle, flex: 1, minHeight: 44 }} value={t}
+                  onChange={(e) => setForm((f) => ({ ...f, telefonos: f.telefonos.map((x, j) => (j === i ? e.target.value : x)) }))}
+                  placeholder={telefonoObligatorio && i === 0 ? '11 4567-8901' : undefined}
+                />
+                {i === 0 ? (
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#3a5060', minWidth: '62px', textAlign: 'center' }}>Principal</span>
+                ) : (
+                  <button
+                    type="button" aria-label={`Hacer principal el teléfono ${i + 1}`}
+                    onClick={() => setForm((f) => ({ ...f, telefonos: [f.telefonos[i], ...f.telefonos.filter((_, j) => j !== i)] }))}
+                    style={{ border: '1px solid #3a5060', background: '#fff', color: '#3a5060', borderRadius: '8px', minHeight: 44, padding: '0 10px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    Hacer principal
+                  </button>
+                )}
+                {form.telefonos.length > 1 && (
+                  <button
+                    type="button" aria-label={`Quitar el teléfono ${i + 1}`}
+                    onClick={() => setForm((f) => ({ ...f, telefonos: f.telefonos.filter((_, j) => j !== i) }))}
+                    style={{ border: 'none', background: '#f3f4f6', borderRadius: '8px', minWidth: 44, minHeight: 44, cursor: 'pointer', color: C.muted }}
+                  >
+                    <IconX size={14} />
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button" onClick={() => setForm((f) => ({ ...f, telefonos: [...f.telefonos, ''] }))}
+              style={{ border: '1px solid #ced4da', background: 'transparent', color: '#3a5060', borderRadius: '8px', minHeight: 44, padding: '0 12px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
+            >
+              + Agregar otro teléfono
+            </button>
+            <div style={{ marginTop: '5px', fontSize: '0.72rem', color: C.faint }}>
+              {telefonoObligatorio ? 'El principal es al que escribe el bot. ' : ''}El bot también reconoce al cliente si escribe desde cualquiera de los números.
+            </div>
           </div>
 
           <div>
