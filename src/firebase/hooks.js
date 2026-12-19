@@ -458,7 +458,7 @@ export const useProductosFacturacion = () => {
       if (!origen) return;
       if (a.accion === 'unir') {
         const nombres = [origen.nombre, ...(origen.alias || [])];
-        lote.update(doc(db, 'cortes', a.destinoId), { alias: arrayUnion(...nombres), updatedAt: serverTimestamp() });
+        lote.update(doc(db, 'cortes', a.destinoId), { alias: arrayUnion(...nombres), ...(a.codigoDestino != null ? { codigoFacturacion: a.codigoDestino } : {}), updatedAt: serverTimestamp() });
         lote.update(doc(db, 'cortes', a.id), { activo: false, fusionadoCon: a.destinoId, updatedAt: serverTimestamp() });
       } else {
         lote.update(doc(db, 'cortes', a.id), { codigoFacturacion: a.codigo, updatedAt: serverTimestamp() });

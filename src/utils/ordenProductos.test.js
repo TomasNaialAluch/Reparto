@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parecido, proponerOrden, numerar } from './ordenProductos.js';
+import { parecido, proponerOrden, numerar, gruposParecidos, accionesUnificar } from './ordenProductos.js';
 
 const P = (id, descripcion, codigo = null) => ({ id, descripcion, codigo });
 
@@ -23,4 +23,12 @@ test('numerar: lo que se une no gasta número', () => {
     { producto: productos[2], candidato: null, accion: 'numerar' },
   ];
   assert.deepEqual(numerar(filas, productos).map((f) => f.codigoNuevo), [4, 5]);
+});
+
+test('grupos parecidos y acciones de unificar (el principal hereda el código si no tiene)', () => {
+  const ps = [P('1', 'Chorizo de Cerdo', 5), P('2', 'Chorizo cerdo'), P('3', 'Nalga')];
+  assert.equal(gruposParecidos(ps).length, 1);
+  const acc = accionesUnificar(ps, ['1', '2'], '2');
+  assert.deepEqual(acc, [{ id: '1', accion: 'unir', destinoId: '2', codigoDestino: 5 }]);
+  assert.deepEqual(accionesUnificar(ps, ['1'], '1'), []);
 });

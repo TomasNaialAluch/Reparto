@@ -8,6 +8,7 @@ import ProductoDetalle from './productos/ProductoDetalle';
 import ProductoForm from './productos/ProductoForm';
 import CargaMasivaProductos from './productos/CargaMasivaProductos';
 import OrdenarProductos from './productos/OrdenarProductos';
+import UnificarProductos from './productos/UnificarProductos';
 import { registrarActividad } from '../../hooks/useActividadFacturacion';
 
 export default function ProductosTab() {
@@ -15,6 +16,7 @@ export default function ProductosTab() {
   const { notifications, removeNotification, showError, showSuccess } = useNotifications();
   const [cargandoVarios, setCargandoVarios] = useState(false);
   const [ordenando, setOrdenando] = useState(false);
+  const [unificando, setUnificando] = useState(false);
   const sinNumero = productos.filter((p) => p.codigo == null).length;
   const [vista, setVista] = useState('lista'); // 'lista' | 'ver' | 'form'
   const [productoId, setProductoId] = useState(null);
@@ -76,8 +78,18 @@ export default function ProductosTab() {
       {vista === 'lista' && (
         <div style={{ marginBottom: 12 }}>
           <button type="button" className="fz-btn fz-btn--sec" onClick={() => setCargandoVarios((v) => !v)} aria-expanded={cargandoVarios}>Cargar varios a la vez</button>
+          <button type="button" className="fz-btn fz-btn--sec" style={{ marginLeft: 8 }} onClick={() => setUnificando((v) => !v)} aria-expanded={unificando}>Unificar repetidos</button>
           {sinNumero > 0 && <button type="button" className="fz-btn" style={{ marginLeft: 8 }} onClick={() => setOrdenando((v) => !v)} aria-expanded={ordenando}>Ordenar los {sinNumero} sin número</button>}
         </div>
+      )}
+      {vista === 'lista' && unificando && (
+        <UnificarProductos productos={productos} onCerrar={() => setUnificando(false)}
+          onAplicar={async (acciones) => {
+            await aplicarOrden(acciones);
+            registrarActividad('productos_cargados', `Productos unificados: ${acciones.length} pasaron a ser alias de otro`).catch(console.error);
+            showSuccess('Productos unificados');
+            setUnificando(false);
+          }} />
       )}
       {vista === 'lista' && ordenando && (
         <OrdenarProductos productos={productos} onCerrar={() => setOrdenando(false)}
