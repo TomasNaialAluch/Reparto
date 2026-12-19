@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "facturacion_facturas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "clienteId", "order": "ASCENDING" },
+        { "fieldPath": "numero", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
