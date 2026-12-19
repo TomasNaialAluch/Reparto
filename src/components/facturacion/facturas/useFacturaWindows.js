@@ -16,8 +16,19 @@ export default function useFacturaWindows() {
   };
 
   // Si la factura ya tiene una ventana abierta, la enfoca/restaura en vez de duplicarla.
-  const abrirVentana = useCallback((facturaId = null) => {
+  // `extra.clave` identifica una ventana de otro tipo (ej. "facturar-boleta:ID"): si ya está abierta
+  // se enfoca en vez de abrir una segunda. Así con varias ventanas abiertas no se factura dos veces lo mismo.
+  const abrirVentana = useCallback((facturaId = null, extra = null) => {
     setVentanas(prev => {
+      if (extra?.clave) {
+        const existente = prev.find(v => v.clave === extra.clave);
+        if (existente) {
+          const z = siguienteZ();
+          return prev.map(v => v.key === existente.key ? { ...v, minimized: false, zIndex: z } : v);
+        }
+        const key = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        return [...prev, { key, facturaId: null, vista: extra.vista, minimized: false, zIndex: siguienteZ(), ...extra }];
+      }
       if (facturaId) {
         const existente = prev.find(v => v.facturaId === facturaId);
         if (existente) {

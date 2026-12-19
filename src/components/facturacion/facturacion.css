@@ -41,7 +41,8 @@
 .fz-tabla tr.fz-sel td { background: #e3ecf5; }
 .fz-tabla tbody tr[tabindex] { cursor: pointer; }
 .fz-tabla tbody tr:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: -3px; }
-.fz-der { text-align: right; }
+.fz-tabla .fz-der, .fz-der { text-align: right; }
+.fz-tabla th[scope="row"] { background: transparent; text-transform: none; letter-spacing: 0; font-size: .95rem; border-bottom: 1px solid #d9e0e6; width: 150px; vertical-align: top; color: var(--fz-suave); }
 .fz-suave { color: var(--fz-suave); }
 .fz-etq { display: inline-block; padding: 2px 9px; border-radius: 4px; font-size: .8rem; font-weight: 700; border: 1px solid; }
 .fz-etq--ok { background: #d6efe0; color: #0b4a24; border-color: #6fb88a; }

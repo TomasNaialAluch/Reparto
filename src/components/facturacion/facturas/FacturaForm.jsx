@@ -61,11 +61,6 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
   }));
 
   const [busquedaCliente, setBusquedaCliente] = useState(factura?.clienteNombre || '');
-  const [codigoCliente, setCodigoCliente] = useState(() => {
-    if (!factura?.clienteId) return '';
-    const cliente = clientes.find(c => c.id === factura.clienteId);
-    return cliente ? String(cliente.codigo) : '';
-  });
   const [dropdownAbierto, setDropdownAbierto] = useState(false);
   const [historialModal, setHistorialModal] = useState(null); // { itemIndex } | null
 
@@ -105,7 +100,6 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
   const aplicarCliente = (cliente) => {
     setFormData(prev => ({ ...prev, clienteId: cliente.id, clienteNombre: cliente.razonSocial }));
     setBusquedaCliente(cliente.razonSocial);
-    setCodigoCliente(String(cliente.codigo));
     onClienteChange?.(cliente.razonSocial);
   };
 
@@ -117,7 +111,6 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
   const escribirCliente = (valor) => {
     setBusquedaCliente(valor);
     setDropdownAbierto(true);
-    setCodigoCliente('');
     setFormData(prev => ({ ...prev, clienteId: null, clienteNombre: valor }));
     onClienteChange?.(valor);
   };
@@ -209,15 +202,6 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
     if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
   };
 
-  // Cód. Cliente + Tab → autocompleta razón social y foco a la Cantidad del primer ítem.
-  const handleCodigoClienteKeyDown = (e) => {
-    if (e.key !== 'Tab' || e.shiftKey) return;
-    e.preventDefault();
-    const cliente = clientes.find(c => String(c.codigo) === codigoCliente.trim());
-    if (cliente) aplicarCliente(cliente);
-    enterEditRow(0, 'cantidad');
-  };
-
   // Código de ítem + Tab → autocompleta descripción y salta directo a Pr.Unit (saltea Descripción).
   const handleCodigoItemKeyDown = (e) => {
     if (e.key !== 'Tab' || e.shiftKey) return;
@@ -278,12 +262,6 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
         }
       >
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          <Field label="Cód. Cliente" flex={0.6}>
-            <input type="text" style={inputStyle} value={codigoCliente}
-              onChange={(e) => setCodigoCliente(e.target.value)}
-              onKeyDown={handleCodigoClienteKeyDown}
-              placeholder="Código" />
-          </Field>
           <div ref={clienteRef} style={{ flex: 2, minWidth: '200px', position: 'relative' }}>
             <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.03em', display: 'block', marginBottom: '5px' }}>
               Razón Social del Cliente
@@ -291,7 +269,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
             <input type="text" style={inputStyle} value={busquedaCliente}
               onChange={(e) => escribirCliente(e.target.value)}
               onFocus={() => setDropdownAbierto(true)}
-              placeholder="Buscar cliente o escribir Consumidor Final" />
+              placeholder="Buscar cliente de la ficha o escribir Consumidor Final" />
             {dropdownAbierto && clientesFiltrados.length > 0 && (
               <div style={{
                 position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '4px',
@@ -304,7 +282,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                     onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(106,136,153,0.08)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                   >
-                    <span style={{ color: '#6A8899', fontWeight: 600 }}>{c.codigo}</span> · {c.razonSocial}
+                    {c.razonSocial}
                   </div>
                 ))}
               </div>

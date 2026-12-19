@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import ZonaProtegida from '../components/facturacion/ZonaProtegida';
-import { TABS } from '../components/facturacion/Toolbar';
+import { TABS } from '../components/facturacion/tabs';
+import BoletasTab from '../components/facturacion/boletas/BoletasTab';
 import FacturacionTab from '../components/facturacion/FacturacionTab';
 import ClientesTab from '../components/facturacion/ClientesTab';
 import ProductosTab from '../components/facturacion/ProductosTab';
 import '../components/facturacion/facturacion.css';
 
 export default function Facturacion() {
-  const [activeTab, setActiveTab] = useState('facturacion');
+  const [activeTab, setActiveTab] = useState('boletas');
 
   return (
     <div className="fz-pagina">
@@ -24,9 +25,11 @@ export default function Facturacion() {
       </div>
 
       <main className="fz-cuerpo" id="fz-panel" role="tabpanel" aria-labelledby={`fz-tab-${activeTab}`}>
-        {activeTab === 'facturacion' && <FacturacionTab />}
-        {activeTab === 'clientes' && <ClientesTab />}
-        {activeTab === 'productos' && <ProductosTab />}
+        {/* Todas montadas y solo una visible: así las ventanas abiertas (boletas/facturas) sobreviven al cambiar de solapa. */}
+        <div hidden={activeTab !== 'boletas'}><BoletasTab /></div>
+        <div hidden={activeTab !== 'facturacion'}><FacturacionTab /></div>
+        <div hidden={activeTab !== 'clientes'}><ClientesTab /></div>
+        <div hidden={activeTab !== 'productos'}><ProductosTab /></div>
       </main>
 
       <footer className="fz-pie">

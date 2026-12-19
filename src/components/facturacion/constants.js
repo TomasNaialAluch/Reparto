@@ -35,19 +35,3 @@ export const FACTURA_VACIA = {
   ivaPct: IVA_DEFAULT,
 };
 
-export const CLIENTE_VACIO = {
-  razonSocial: '',
-  tipoDoc: 'CUIT',
-  nroDoc: '',
-  condicionIVA: 'RESP. INSCRIPTO',
-  domicilio: '',
-  localidad: '',
-  provincia: 'BUENOS AIRES',
-  pais: 'ARGENTINA',
-  codigoPostal: '',
-  telefono: '',
-  contacto: '',
-  email: '',
-  web: '',
-  observaciones: '',
-};

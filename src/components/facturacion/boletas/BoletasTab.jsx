@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useBoletasVenta, BoletaYaFacturadaError } from '../../../hooks/useBoletasVenta';
+import { useRepartos, useFacturasFacturacion, useProductosFacturacion } from '../../../firebase/hooks';
+import { useContactos } from '../../../hooks/useContactos';
+import { useNotifications } from '../../../hooks/useNotifications';
+import NotificationContainer from '../../NotificationContainer';
+import { formatCurrency } from '../../../utils/money';
+import { listaDeBoletas, estaFacturada, motivoNoFacturable } from '../../../utils/boletasVenta';
+import { fiscalDeContacto, formatearCuit } from '../../../utils/datosFiscales';
+import { formatearComprobante } from '../constants';
+import FacturaWindow from '../facturas/FacturaWindow';
+import FacturasTaskbar from '../facturas/FacturasTaskbar';
+import useFacturaWindows from '../facturas/useFacturaWindows';
+import FacturarBoletaForm from './FacturarBoletaForm';
+import NuevaBoletaForm from './NuevaBoletaForm';
+
+const fechaCorta = (f) => {
+  if (!f) return '—';
+  const [y, m, d] = String(f).slice(0, 10).split('-');
+  return d && m ? `${d}/${m}/${y}` : String(f);
+};
+
+// "Boletas de venta": lo que La Trinidad le lleva a un cliente. NO es la boleta de ingreso del proveedor.
+export default function BoletasTab() {
+  const { boletas, loading, crearBoleta, emitirFactura } = useBoletasVenta();
+  const { repartos } = useRepartos();
+  const { facturas } = useFacturasFacturacion();
+  const { productos } = useProductosFacturacion();
+  const contactosApi = useContactos();
+  const { notifications, removeNotification, showError, showSuccess } = useNotifications();
+  const { ventanas, abrirVentana, cerrarVentana, minimizarVentana, restaurarVentana, enfocarVentana } = useFacturaWindows();
+
+  const [filtro, setFiltro] = useState('sin'); // 'sin' | 'facturadas' | 'todas'
+  const [busqueda, setBusqueda] = useState('');
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  const [seleccionId, setSeleccionId] = useState(null);
+
+  const clientes = useMemo(() => contactosApi.activos.filter((c) => c.roles?.cliente), [contactosApi.activos]);
+  const filas = useMemo(() => listaDeBoletas(repartos, boletas).map((b) => {
+    // Une la boleta con la ficha: por id si ya lo tiene, o por nombre (Mi Reparto solo guarda el nombre).
+    const ficha = b.clienteId ? clientes.find((c) => c.id === b.clienteId) : contactosApi.buscarExacto(b.clienteNombre);
+    return { ...b, clienteId: b.clienteId || (ficha?.roles?.cliente ? ficha.id : null) };
+  }), [repartos, boletas, clientes, contactosApi]);
+
+  const cuentas = useMemo(() => ({
+    sin: filas.filter((b) => !estaFacturada(b)).length,
+    fac: filas.filter(estaFacturada).length,
+  }), [filas]);
+
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return filas.filter((b) => (filtro === 'todas' || (filtro === 'sin' ? !estaFacturada(b) : estaFacturada(b)))
+      && (!q || String(b.clienteNombre).toLowerCase().includes(q)));
+  }, [filas, filtro, busqueda]);
+
+  const actual = seleccionId ? filas.find((b) => b.id === seleccionId) : null;
+  const fichaDe = (b) => (b?.clienteId ? clientes.find((c) => c.id === b.clienteId) : null);
+  const minimoNumero = Math.max(0, ...facturas.map((f) => f.numero || 0)) + 1;
+
+  // Tecla "-" minimiza la ventana al frente (mismo atajo que en Facturas), sin robarla de un campo de texto.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '-') return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const activas = ventanas.filter((v) => !v.minimized);
+      if (!activas.length) return;
+      e.preventDefault();
+      minimizarVentana(activas.reduce((a, b) => (b.zIndex > a.zIndex ? b : a)).key);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ventanas, minimizarVentana]);
+
+  const alternarMarca = (id) => setMarcadas((m) => { const n = new Set(m); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  const abrirFacturar = (ids) => {
+    const elegidas = ids.map((id) => filas.find((b) => b.id === id)).filter(Boolean);
+    const motivo = elegidas.map(motivoNoFacturable).find(Boolean);
+    if (motivo) { showError(motivo); return; }
+    abrirVentana(null, { vista: 'facturar', clave: `facturar:${[...ids].sort().join('+')}`, boletaIds: ids });
+  };
+
+  const emitir = async (ventana, boletasVentana, datos) => {
+    try {
+      const { numero } = await emitirFactura({ boletas: boletasVentana, facturaBase: datos, minimoNumero });
+      showSuccess(`Factura ${formatearComprobante(datos.tipo, numero)} emitida`);
+      setMarcadas(new Set());
+      cerrarVentana(ventana.key);
+    } catch (e) {
+      if (e instanceof BoletaYaFacturadaError) throw e; // la ventana muestra el aviso y queda abierta
+      console.error(e);
+      throw new Error('No se pudo emitir la factura. No se guardó nada; probá de nuevo.');
+    }
+  };
+
+  const guardarNueva = async (ventana, datos) => {
+    const id = await crearBoleta(datos);
+    showSuccess('Boleta de venta guardada');
+    cerrarVentana(ventana.key);
+    setSeleccionId(id);
+    setFiltro('sin');
+  };
+
+  const abiertas = ventanas.filter((v) => !v.minimized);
+  const minimizadas = ventanas.filter((v) => v.minimized);
+  const etiqueta = (v) => (v.vista === 'nueva' ? 'Nueva boleta de venta' : `Facturar · ${filas.find((b) => b.id === v.boletaIds?.[0])?.clienteNombre || 'boletas'}`);
+
+  return (
+    <div>
+      <div className="fz-barra">
+        <input className="fz-input" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente"
+          value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        {[['sin', `Sin facturar (${cuentas.sin})`], ['facturadas', `Facturadas (${cuentas.fac})`], ['todas', 'Todas']].map(([k, t]) => (
+          <button key={k} type="button" className={`fz-btn ${filtro === k ? '' : 'fz-btn--sec'}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
+        ))}
+        <span style={{ flex: 1 }} />
+        <button type="button" className="fz-btn fz-btn--sec" onClick={() => abrirVentana(null, { vista: 'nueva', clave: 'nueva-boleta' })}>Nueva boleta de venta</button>
+        <button type="button" className="fz-btn" disabled={marcadas.size === 0} onClick={() => abrirFacturar([...marcadas])}>
+          Facturar las {marcadas.size} seleccionadas…
+        </button>
+      </div>
+
+      <div className="fz-split">
+        <div className="fz-split__lista">
+          {loading ? <div className="fz-vacio">Cargando…</div> : visibles.length === 0 ? (
+            <div className="fz-vacio">{filtro === 'sin' ? 'No hay boletas de venta sin facturar.' : 'No hay boletas para mostrar.'}</div>
+          ) : (
+            <table className="fz-tabla">
+              <caption className="visually-hidden">Boletas de venta</caption>
+              <thead><tr>
+                <th scope="col"><span className="visually-hidden">Elegir</span></th>
+                <th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Detalle</th>
+                <th scope="col" className="fz-der">Total</th><th scope="col">Estado</th><th scope="col"><span className="visually-hidden">Acción</span></th>
+              </tr></thead>
+              <tbody>
+                {visibles.map((b) => {
+                  const fac = estaFacturada(b);
+                  return (
+                    <tr key={b.id} className={b.id === seleccionId ? 'fz-sel' : ''} tabIndex={0} aria-selected={b.id === seleccionId}
+                      onClick={() => setSeleccionId(b.id)}
+                      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSeleccionId(b.id); } }}>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" aria-label={`Elegir boleta de ${b.clienteNombre}`} disabled={fac} checked={marcadas.has(b.id)} onChange={() => alternarMarca(b.id)} />
+                      </td>
+                      <td>{fechaCorta(b.fecha)}</td>
+                      <td><strong>{b.clienteNombre}</strong></td>
+                      <td className="fz-suave">{b.renglones?.length ? b.renglones.map((r) => `${r.producto} ${r.kg} kg`).join(', ') : 'Desde Mi Reparto (solo monto)'}</td>
+                      <td className="fz-der">{formatCurrency(b.total)}</td>
+                      <td>{fac
+                        ? <span className="fz-etq fz-etq--ok">Facturada {b.factura.numero != null ? formatearComprobante(b.factura.tipo, b.factura.numero) : ''}</span>
+                        : <span className="fz-etq fz-etq--falta">Sin facturar</span>}</td>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        {fac
+                          ? <button type="button" className="fz-btn fz-btn--sec" onClick={() => setSeleccionId(b.id)}>Ver factura</button>
+                          : <button type="button" className="fz-btn" onClick={() => abrirFacturar([b.id])}>Facturar…</button>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <aside className="fz-split__panel" aria-label="Detalle de la boleta">
+          {!actual ? <div className="fz-panel fz-vacio">Elegí una boleta para ver el detalle.</div> : (
+            <div className="fz-panel">
+              <span className="fz-etq fz-etq--info">Boleta de venta · no es la boleta de ingreso</span>
+              <h2 style={{ marginTop: 8 }}>{actual.clienteNombre}</h2>
+              <div className="fz-suave">{fechaCorta(actual.fecha)} · {actual.origen === 'reparto' ? 'Desde Mi Reparto' : 'Creada en Facturación'}</div>
+
+              <div className="fz-lbl">Detalle</div>
+              {actual.renglones?.length ? (
+                <table className="fz-tabla"><tbody>
+                  {actual.renglones.map((r, i) => <tr key={i}><td>{r.producto}</td><td>{r.kg} kg × {formatCurrency(r.precioKg)}</td><td className="fz-der">{formatCurrency(r.subtotal)}</td></tr>)}
+                  <tr><td colSpan={2}><strong>Total</strong></td><td className="fz-der"><strong>{formatCurrency(actual.total)}</strong></td></tr>
+                </tbody></table>
+              ) : <div>Total de la boleta: <strong>{formatCurrency(actual.total)}</strong><div className="fz-suave">Mi Reparto guarda solo el monto, sin kilos.</div></div>}
+
+              <div className="fz-lbl">Datos fiscales (de la ficha)</div>
+              {fichaDe(actual) ? (
+                <div>{fiscalDeContacto(fichaDe(actual)).nroDoc ? `${fiscalDeContacto(fichaDe(actual)).tipoDoc} ${formatearCuit(fiscalDeContacto(fichaDe(actual)).nroDoc)}` : 'Sin CUIT'} · {fiscalDeContacto(fichaDe(actual)).condicionIVA}</div>
+              ) : <div className="fz-aviso">No encontré a este cliente en la ficha de Proveedores y Clientes. Cargalo como cliente en <em>Clientes y precios</em> con el mismo nombre.</div>}
+
+              {estaFacturada(actual)
+                ? <div className="fz-aviso" style={{ background: '#e8f5ec', borderLeftColor: '#1b5e3a' }}>Facturada: <strong>{formatearComprobante(actual.factura.tipo, actual.factura.numero)}</strong>. No se puede facturar de nuevo.</div>
+                : <div className="fz-aviso"><strong>Sin factura todavía.</strong> Al tocar Facturar vas a ver un resumen para revisar. Nada se emite hasta que lo confirmes.</div>}
+              {!estaFacturada(actual) && <div style={{ marginTop: 12 }}><button type="button" className="fz-btn" onClick={() => abrirFacturar([actual.id])}>Facturar esta boleta…</button></div>}
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {abiertas.map((v, i) => {
+        const delas = (v.boletaIds || []).map((id) => filas.find((b) => b.id === id)).filter(Boolean);
+        const cliente = fichaDe(delas[0]);
+        return (
+          <FacturaWindow key={v.key} titulo={etiqueta(v)} subtitulo={v.vista === 'nueva' ? 'Boleta de venta' : 'Emitir factura'}
+            zIndex={v.zIndex} offset={i * 18} onFocus={() => enfocarVentana(v.key)} onMinimize={() => minimizarVentana(v.key)} onClose={() => cerrarVentana(v.key)}>
+            {v.vista === 'nueva' && (
+              <NuevaBoletaForm clientes={clientes} productos={productos} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
+            )}
+            {v.vista === 'facturar' && (
+              <FacturarBoletaForm boletas={delas} cliente={cliente} minimoNumero={minimoNumero}
+                onEmitir={(datos) => emitir(v, delas, datos)} onCancelar={() => cerrarVentana(v.key)} />
+            )}
+          </FacturaWindow>
+        );
+      })}
+      <FacturasTaskbar minimizadas={minimizadas} getLabel={etiqueta} onRestaurar={restaurarVentana} onCerrar={cerrarVentana} />
+      <NotificationContainer notifications={notifications} onRemove={removeNotification} />
+    </div>
+  );
+}

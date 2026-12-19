@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { useFacturasFacturacion, useClientesFacturacion, useProductosFacturacion } from '../../firebase/hooks';
+import { useEffect, useMemo } from 'react';
+import { useFacturasFacturacion, useProductosFacturacion } from '../../firebase/hooks';
+import { useContactos } from '../../hooks/useContactos';
 import { useNotifications } from '../../hooks/useNotifications';
 import NotificationContainer from '../NotificationContainer';
 import { formatearComprobante } from './constants';
@@ -15,7 +16,10 @@ export default function FacturacionTab() {
   // Se traen acá arriba (una sola vez) y se pasan por props a cada ventana abierta,
   // en vez de que cada FacturaForm llame a su propio hook — evita un listener de
   // Firestore duplicado por cada ventana simultánea. Ver README-FACTURACION.md.
-  const { clientes } = useClientesFacturacion();
+  // Un solo cliente en todo el programa: la ficha de Proveedores y Clientes. (`razonSocial` se mantiene como nombre
+  // de campo porque así lo guardan las facturas ya emitidas.)
+  const { activos } = useContactos();
+  const clientes = useMemo(() => activos.filter((c) => c.roles?.cliente).map((c) => ({ id: c.id, razonSocial: c.nombre })), [activos]);
   const { productos } = useProductosFacturacion();
   // Un solo contenedor de notificaciones para toda la pestaña (no uno por ventana) —
   // mismo sistema que ya usa el resto de la app (Mi Reparto, Gestión Semanal), en vez de alert() nativo.
