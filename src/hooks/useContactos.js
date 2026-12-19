@@ -2,7 +2,7 @@
 // Un contacto es UNA persona/empresa con roles; no hay "proveedor" y "cliente" por separado.
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  collection, addDoc, updateDoc, doc, onSnapshot, serverTimestamp,
+  collection, addDoc, updateDoc, deleteField, doc, onSnapshot, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { normalizarNombre, sonParecidos } from '../utils/nombres';
@@ -122,12 +122,30 @@ export const useContactos = () => {
     if (datos.roles) cambios.roles = { proveedor: !!datos.roles.proveedor, cliente: !!datos.roles.cliente };
     if (datos.alias) cambios.alias = datos.alias;
     if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
+    if (datos.direccion !== undefined) cambios['contacto.direccion'] = String(datos.direccion || '').trim();
     if (datos.notas !== undefined) cambios.notas = String(datos.notas || '').trim();
     await updateDoc(doc(db, COLECCION, id), cambios);
     return { ok: true };
   }, [buscarExacto]);
 
+  /**
+   * Datos de "cliente fijo" dentro de la ficha (`fijo`). Solo se escribe lo que viene:
+   * { dias, activo, baja, saludo, pausadoHasta, saltear }. Un cliente es uno solo en todo el programa.
+   */
+  const guardarFijo = useCallback(async (id, cambios) => {
+    const datos = { updatedAt: serverTimestamp() };
+    Object.entries(cambios).forEach(([clave, valor]) => { if (valor !== undefined) datos[`fijo.${clave}`] = valor; });
+    await updateDoc(doc(db, COLECCION, id), datos);
+  }, []);
+
+  /** Lo saca de la lista de fijos. La ficha del cliente queda como está. */
+  const quitarFijo = useCallback(
+    (id) => updateDoc(doc(db, COLECCION, id), { fijo: deleteField(), updatedAt: serverTimestamp() }),
+    []
+  );
+
   return {
+    guardarFijo, quitarFijo,
     contactos, activos, proveedores, loading, error,
     buscarExacto, buscarParecidos, crearContacto, agregarRol,
     archivarContacto, reactivarContacto, actualizarContacto,

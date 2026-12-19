@@ -6,7 +6,6 @@ import { getLocalDateString } from '../utils/date';
 import { aAviso } from '../utils/avisos';
 import { useContactos } from '../hooks/useContactos';
 import { usePedidos } from '../hooks/usePedidos';
-import { usePedidosProgramacion } from '../hooks/usePedidosProgramacion';
 import { usePedidosMensajes } from '../hooks/usePedidosMensajes';
 import { usePedidosWeb } from '../hooks/usePedidosWeb';
 import EntrantesTab from '../components/pedidos/EntrantesTab';
@@ -45,14 +44,15 @@ const Pedidos = () => {
   const [direccion, setDireccion] = useState(1);
   const indiceAnterior = useRef(inicial);
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const [creando, setCreando] = useState(false);
+  // Formulario de la ficha (el mismo de "Nuevo" en Proveedores y Clientes): { contacto, nombreInicial, paraFijos }
+  const [ficha, setFicha] = useState(null);
 
   const {
-    activos, actualizarContacto, buscarExacto, buscarParecidos, crearContacto, loading: cargandoContactos,
+    activos, actualizarContacto, buscarExacto, buscarParecidos, crearContacto, guardarFijo, quitarFijo,
+    loading: cargandoContactos,
   } = useContactos();
   const clientes = useMemo(() => activos.filter((c) => c.roles?.cliente), [activos]);
 
-  const programacion = usePedidosProgramacion();
   const mensajes = usePedidosMensajes();
   const pedidosHoy = usePedidos(hoy);
   const web = usePedidosWeb();
@@ -79,21 +79,22 @@ const Pedidos = () => {
     }
   }, [navegacion, destino]);
 
-  // Entra al grupo para los dos repartos. Si ya existe como contacto, se reutiliza y se le pone el número.
-  const agregarAFijos = async (nombre, telefono, saludo) => {
-    const { id, nombre: guardado } = await crearContacto(nombre, ROLES_NUEVO);
+  // Un cliente fijo es una ficha de Proveedores y Clientes con `fijo`: no se crea ni se guarda otra cosa.
+  const agregarAFijos = (id) => guardarFijo(id, { dias: [2, 5], activo: true, baja: false });
+
+  const guardarTelefono = async (id, telefono) => {
     const listo = await actualizarContacto(id, { telefono });
     if (!listo.ok) throw new Error(listo.motivo);
-    await programacion.guardar(id, { cliente: guardado, dias: [2, 5], activo: true, baja: false, saludo });
   };
 
-  const alCrearContacto = ({ roles }) => {
-    if (roles.cliente) cambiarPestana('fijos');
+  const alGuardarFicha = ({ id, roles, creado }) => {
+    if (ficha?.paraFijos && creado && roles.cliente) agregarAFijos(id).catch((e) => console.error(e));
+    if (!ficha?.paraFijos && roles.cliente) cambiarPestana('fijos');
   };
 
   const abrirAlta = () => {
     setMenuAbierto(false);
-    setCreando(true);
+    setFicha({ contacto: null, nombreInicial: '', paraFijos: false });
   };
 
   const pasarAPedido = async (mensaje, renglones) => {
@@ -108,8 +109,8 @@ const Pedidos = () => {
     await mensajes.marcarProcesado(mensaje.id, pedidoId);
   };
 
-  const cargando = cargandoContactos || programacion.loading || mensajes.loading;
-  const error = programacion.error || mensajes.error;
+  const cargando = cargandoContactos || mensajes.loading;
+  const error = mensajes.error;
   const titulo = PESTANAS.find((p) => p.clave === pestana).titulo;
 
   return (
@@ -143,10 +144,14 @@ const Pedidos = () => {
 
         {!cargando && pestana === 'fijos' && (
           <FijosTab
-            contactos={clientes}
-            programacion={programacion}
+            clientes={clientes}
+            todos={activos}
             onAgregar={agregarAFijos}
-            onGuardarTelefono={(id, telefono) => actualizarContacto(id, { telefono })}
+            onGuardarTelefono={guardarTelefono}
+            onCrear={(nombreInicial) => setFicha({ contacto: null, nombreInicial, paraFijos: true })}
+            onCambiar={guardarFijo}
+            onEditarFicha={(id) => setFicha({ contacto: activos.find((c) => c.id === id) || null, nombreInicial: '', paraFijos: true })}
+            onQuitar={quitarFijo}
           />
         )}
 
@@ -178,15 +183,19 @@ const Pedidos = () => {
         onIrAConexion={() => cambiarPestana('conexion')}
       />
 
-      {creando && (
+      {ficha && (
         <ContactoFormModal
+          contacto={ficha.contacto}
+          nombreInicial={ficha.nombreInicial}
           rolesIniciales={ROLES_NUEVO}
+          telefonoObligatorio={ficha.paraFijos}
+          titulo={ficha.paraFijos ? 'Cliente fijo nuevo' : null}
           buscarExacto={buscarExacto}
           buscarParecidos={buscarParecidos}
           crearContacto={crearContacto}
           actualizarContacto={actualizarContacto}
-          onClose={() => setCreando(false)}
-          onGuardado={alCrearContacto}
+          onClose={() => setFicha(null)}
+          onGuardado={alGuardarFicha}
         />
       )}
     </div>

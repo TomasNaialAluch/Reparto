@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { atenderMensaje } from '../src/atencionWhatsApp.js';
 import { responder } from '../src/cerebro.js';
 import {
-  configVigente, enviosQueTocan, errorDeMensaje, estadoRespuesta, fechaEnvio, proximaFecha, textoMensaje,
+  configVigente, enviosQueTocan, errorDeMensaje, estadoRespuesta, fechaEnvio, proximaFecha, recibe, textoMensaje,
 } from '../src/compartido/clientesFijos.js';
 import { normalizarNombre } from '../src/compartido/nombres.js';
 import { enviarPendientes } from '../src/envioFijos.js';
@@ -138,4 +138,17 @@ test('el saludo usa el nombre elegido para el saludo', async () => {
   const m = envios({ miembros: [{ ...miembro, saludo: 'Jorge' }] });
   await m.correr();
   assert.deepEqual(m.enviados[0].variables, ['Jorge']);
+});
+
+test('un cliente al que todavía no se le escribió se distingue del que no contestó', () => {
+  assert.equal(estadoRespuesta(undefined, undefined), 'sinEnvio');
+  assert.equal(estadoRespuesta(undefined, { estado: 'enviado' }), 'sin');
+});
+
+test('el dato `fijo` de la ficha decide quién recibe: en pausa, de baja o sin ese día, no', () => {
+  const fijo = { dias: [2], activo: true };
+  assert.equal(recibe(fijo, '2026-12-22'), true); // martes
+  assert.equal(recibe(fijo, '2026-12-23'), false); // miércoles
+  assert.equal(recibe({ ...fijo, activo: false, baja: true }, '2026-12-22'), false);
+  assert.equal(recibe({ ...fijo, saltear: ['2026-12-22'] }, '2026-12-22'), false);
 });

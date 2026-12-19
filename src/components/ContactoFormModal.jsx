@@ -3,14 +3,15 @@
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
 import { useMemo, useState } from 'react';
 import { IconX } from './gestionSemanal/icons';
+import { normalizarTelefonoAR } from '../utils/whatsapp';
 
 // Paleta NEWLOOK (ver README-NEWLOOK.md)
 const C = {
   primary: '#6A8899',
   primarySoft: 'rgba(106,136,153,0.1)',
   text: '#212529',
-  muted: '#6c757d',
-  faint: '#9ca3af',
+  muted: '#5f666d',
+  faint: '#6b7280',
   borderSoft: '#dde2e6',
 };
 
@@ -35,12 +36,15 @@ const ContactoFormModal = ({
   actualizarContacto,
   onClose,
   onGuardado,
+  telefonoObligatorio = false, // los clientes fijos reciben el mensaje por WhatsApp: sin número no hay nada que mandar
+  titulo = null,
 }) => {
   const [form, setForm] = useState(() => (contacto ? {
     nombre: contacto.nombre || '',
     proveedor: !!contacto.roles?.proveedor,
     cliente: !!contacto.roles?.cliente,
     telefono: contacto.contacto?.telefono || '',
+    direccion: contacto.contacto?.direccion || '',
     alias: (contacto.alias || []).join(', '),
     notas: contacto.notas || '',
   } : {
@@ -48,6 +52,7 @@ const ContactoFormModal = ({
     proveedor: !!rolesIniciales.proveedor,
     cliente: !!rolesIniciales.cliente,
     telefono: '',
+    direccion: '',
     alias: '',
     notas: '',
   }));
@@ -63,6 +68,10 @@ const ContactoFormModal = ({
     const nombre = form.nombre.trim();
     if (!nombre) { setErrorForm('El nombre es obligatorio.'); return; }
     if (!form.proveedor && !form.cliente) { setErrorForm('Elegí al menos un rol: proveedor o cliente.'); return; }
+    if (telefonoObligatorio && !normalizarTelefonoAR(form.telefono)) {
+      setErrorForm('Falta el WhatsApp, o está mal escrito. Con código de área, por ejemplo 11 4567-8901.');
+      return;
+    }
 
     const alias = form.alias.split(',').map((a) => a.trim()).filter(Boolean);
     const roles = { proveedor: form.proveedor, cliente: form.cliente };
@@ -70,7 +79,7 @@ const ContactoFormModal = ({
     try {
       if (contacto) {
         const res = await actualizarContacto(contacto.id, {
-          nombre, roles, telefono: form.telefono, notas: form.notas, alias,
+          nombre, roles, telefono: form.telefono, direccion: form.direccion, notas: form.notas, alias,
         });
         if (!res.ok) { setErrorForm(res.motivo); return; }
         onGuardado?.({ id: contacto.id, nombre, creado: false, roles });
@@ -84,7 +93,7 @@ const ContactoFormModal = ({
         }
         const creado = await crearContacto(nombre, roles);
         // Datos extra que crearContacto no recibe: se completan a continuación.
-        await actualizarContacto(creado.id, { telefono: form.telefono, notas: form.notas, alias });
+        await actualizarContacto(creado.id, { telefono: form.telefono, direccion: form.direccion, notas: form.notas, alias });
         onGuardado?.({ id: creado.id, nombre, creado: true, roles });
       }
       onClose();
@@ -110,7 +119,7 @@ const ContactoFormModal = ({
               {contacto ? 'Editar' : 'Nuevo'}
             </div>
             <div style={{ fontWeight: 700, fontSize: '1rem', color: C.text }}>
-              {contacto ? (form.nombre || 'Contacto') : 'Proveedor o cliente'}
+              {contacto ? (form.nombre || 'Contacto') : (titulo || 'Proveedor o cliente')}
             </div>
           </div>
           <button
@@ -124,9 +133,9 @@ const ContactoFormModal = ({
 
         <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
-            <Label>Nombre</Label>
+            <Label>Nombre (obligatorio)</Label>
             <input
-              type="text" autoFocus style={inputStyle} value={form.nombre}
+              type="text" autoFocus required aria-required="true" style={inputStyle} value={form.nombre}
               onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
               onKeyDown={(e) => e.key === 'Enter' && guardar()}
               placeholder="Ej: Tito"
@@ -171,10 +180,20 @@ const ContactoFormModal = ({
           </div>
 
           <div>
-            <Label>Teléfono (opcional)</Label>
+            <Label>{telefonoObligatorio ? 'WhatsApp (obligatorio)' : 'Teléfono (opcional)'}</Label>
             <input
-              type="text" style={inputStyle} value={form.telefono}
+              type="tel" required={telefonoObligatorio} aria-required={telefonoObligatorio} style={inputStyle} value={form.telefono}
               onChange={(e) => setForm((f) => ({ ...f, telefono: e.target.value }))}
+              placeholder={telefonoObligatorio ? '11 4567-8901' : undefined}
+            />
+          </div>
+
+          <div>
+            <Label>Dirección (opcional)</Label>
+            <input
+              type="text" style={inputStyle} value={form.direccion}
+              onChange={(e) => setForm((f) => ({ ...f, direccion: e.target.value }))}
+              placeholder="Calle y número, zona"
             />
           </div>
 
@@ -213,7 +232,7 @@ const ContactoFormModal = ({
             type="button" onClick={guardar} disabled={guardando || !form.nombre.trim()}
             style={{
               flex: 2, border: 'none', borderRadius: '10px', padding: '10px', fontWeight: 700,
-              background: guardando || !form.nombre.trim() ? '#e9ecef' : C.primary,
+              background: guardando || !form.nombre.trim() ? '#e9ecef' : '#3a5060',
               color: guardando || !form.nombre.trim() ? C.faint : '#fff',
               cursor: guardando || !form.nombre.trim() ? 'not-allowed' : 'pointer',
             }}

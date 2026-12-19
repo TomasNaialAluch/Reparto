@@ -123,7 +123,7 @@ Requisitos previos de la Fase 8 (los hacen ustedes): plan **Blaze** de Firebase,
 
 Un solo grupo de clientes que recibe la plantilla `reparto_fijo` antes de cada reparto (martes y viernes), y un tablero con lo que contestó cada uno. Reemplaza a las pestañas "Mensajes de hoy" y "Días y horarios".
 
-- La lista es `pedidos_programacion` (`dias` = días de **reparto**). Los días y horas de envío están en `pedidos_config/clientes_fijos`. Arranca apagado.
+- La lista sale de las fichas de Proveedores y Clientes: cada cliente fijo tiene un campo `fijo` en `contactos/{id}` (`dias` = días de **reparto**, `activo`, `saludo`, `baja`). Un cliente es uno solo en todo el programa; `pedidos_programacion` ya no se usa. Los días y horas de envío están en `pedidos_config/clientes_fijos`. Arranca apagado.
 - `functions/src/enviarFijos.js` corre cada 5 minutos. Cada envío se reserva en `pedidos_fijos_envios/{fecha}_{cliente}` para que no se repita.
 - Las respuestas quedan en `pedidos_fijos_respuestas/{fecha}_{cliente}`. Los pedidos entran a la Hoja del día como "del bot, por confirmar".
 

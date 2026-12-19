@@ -60,6 +60,9 @@ export const fusionarContactos = async (origen, destino, nombreFinal, contactos 
   };
   if (!destino.contacto?.telefono && origen.contacto?.telefono) cambiosDestino['contacto.telefono'] = origen.contacto.telefono;
   if (!destino.notas && origen.notas) cambiosDestino.notas = origen.notas;
+  if (!destino.contacto?.direccion && origen.contacto?.direccion) cambiosDestino['contacto.direccion'] = origen.contacto.direccion;
+  // Si el duplicado era cliente fijo y el que se queda no, se queda con eso.
+  if (!destino.fijo && origen.fijo) cambiosDestino.fijo = origen.fijo;
   await updateDoc(doc(db, 'contactos', destino.id), cambiosDestino);
 
   const resultado = { ok: true, entradas: 0, pesadas: 0, saldos: 0, vinculaciones: 0 };

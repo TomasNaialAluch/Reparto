@@ -23,7 +23,8 @@ export const enviarClientesFijos = onSchedule(
     const cuenta = await enviarPendientes({
       config: () => dato('clientes_fijos'),
       numeroId: async () => (await dato('whatsapp'))?.numeroId,
-      miembros: async () => (await db.collection('pedidos_programacion').get()).docs.map((d) => ({ id: d.id, ...d.data() })),
+      // Los clientes fijos son las fichas que tienen `fijo`; los archivados no llegan acá.
+      miembros: async () => (await contactos()).filter((c) => c.fijo).map((c) => ({ id: c.id, ...c.fijo })),
       contactos,
       reservar: async (id, datos) => {
         try {
