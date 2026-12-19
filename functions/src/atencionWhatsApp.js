@@ -1,8 +1,10 @@
 // Qué se hace con cada mensaje de WhatsApp: decide el cerebro (el mismo del chat de la página) y acá se
 // resuelve qué se guarda y qué se contesta. La base y el envío entran por `deps`, así se prueba entero.
-import { ahoraAR, fechaDeEnvio, responder, tieneDiasDeEnvio } from './cerebro.js';
+import { ahoraAR, fechaDeEnvio, responder, TEXTOS, tieneDiasDeEnvio } from './cerebro.js';
 import { saludoDe } from './compartido/clientesFijos.js';
 import { esSinPedido } from './compartido/interpretarRespuesta.js';
+import { esTitular, filasMenu, textoMenuDe } from './clientes.js';
+import { NOMBRE_NEGOCIO, textoMenu } from './compartido/pedidosBot.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
 import { pedidoParaHoy } from './registroWeb.js';
 
@@ -59,7 +61,8 @@ const conNombre = (texto, nombre) => (nombre ? texto.replace(/^Hola! Somos/, `Ho
 /**
  * mensaje: { id, de, nombre, numeroId, texto, media }
  * deps: { yaProcesado(id), excedeLimite(de), leerConversacion(de), contactos(), datosCliente(id),
- *         catalogo(), llm, guardar(cambios) → false si ya estaba, enviar({ numeroId, para, texto }), ahora }
+ *         catalogo(), llm, guardar(cambios) → false si ya estaba, enviar({ numeroId, para, texto }), ahora,
+ *         enviarLista?({ numeroId, para, cuerpo, filas }), guardarComprobante?({ archivo, clienteId, mensajeId }) }
  * Devuelve 'repetido' | 'limite' | 'atendido'.
  */
 export const atenderMensaje = async (mensaje, deps) => {
@@ -70,15 +73,43 @@ export const atenderMensaje = async (mensaje, deps) => {
   const previa = estadoVigente(await deps.leerConversacion(mensaje.de), ahora);
   const cliente = clienteDe(mensaje.de, await deps.contactos());
   const datos = cliente ? await deps.datosCliente(cliente.id) : {};
-  const salida = await responder(
+  const titular = !!cliente && esTitular(cliente, mensaje.de);
+  let salida = await responder(
     {
       canal: 'whatsapp', estado: previa.estado, pendiente: previa.pendiente, texto: mensaje.texto,
-      media: mensaje.media, ahora, identificado: !!cliente,
+      media: mensaje.media, archivo: mensaje.archivo || null, ahora, identificado: !!cliente, titular,
     },
-    { ...(await deps.catalogo()), programacion: datos.programacion, ultimoPedido: datos.ultimoPedido, llm: deps.llm }
+    {
+      ...(await deps.catalogo()),
+      programacion: datos.programacion, ultimoPedido: datos.ultimoPedido, ultimosPedidos: datos.ultimosPedidos, llm: deps.llm,
+    }
   );
 
-  salida.respuestas = salida.respuestas.map((r) => conNombre(r, cliente && saludoDe(datos.programacion, cliente.nombre)));
+  // Un pago informado: primero se guarda el comprobante. Si no se puede, no se anota nada y se le avisa.
+  let pago = null;
+  if (salida.accion?.tipo === 'pago') {
+    try {
+      const comprobante = await deps.guardarComprobante({ archivo: mensaje.archivo, clienteId: cliente.id, mensajeId: mensaje.id });
+      pago = {
+        monto: salida.accion.monto,
+        comprobante,
+        clienteId: cliente.id,
+        cliente: cliente.nombre,
+        telefono: `+${mensaje.de}`,
+        fecha: ahoraAR(ahora).fecha,
+      };
+    } catch {
+      salida = { respuestas: [TEXTOS.pagoFalloArchivo], estado: 'pago_comprobante', pendiente: previa.pendiente || null, accion: null };
+    }
+  }
+
+  // El menú se manda como lista desplegable; el texto queda de respaldo y en el historial.
+  const nombre = cliente && saludoDe(datos.programacion, cliente.nombre);
+  const filas = filasMenu({ identificado: !!cliente, titular });
+  const envios = salida.respuestas.map((r) => (r === textoMenu()
+    ? { texto: conNombre(textoMenuDe(filas), nombre), lista: { cuerpo: conNombre(`Hola! Somos ${NOMBRE_NEGOCIO}. ¿Qué querés hacer?`, nombre), filas } }
+    : { texto: conNombre(r, nombre) }));
+  salida.respuestas = envios.map((e) => e.texto);
 
   const escrito = mensaje.texto || (mensaje.media === 'audio' ? '[audio]' : '[archivo]');
   // Con una persona atendiendo, el bot calla y el mensaje queda en Respuestas para que lo vean.
@@ -107,8 +138,9 @@ export const atenderMensaje = async (mensaje, deps) => {
     bandeja: paraPersona
       ? { clienteId: cliente?.id || null, cliente: cliente?.nombre || mensaje.nombre || `+${mensaje.de}`, texto: escrito, fecha: ahoraAR(ahora).fecha }
       : null,
+    pago,
     baja: salida.accion?.tipo === 'baja' && cliente ? cliente.id : null,
-    respuestaFijos: salida.accion?.tipo === 'baja'
+    respuestaFijos: salida.accion?.tipo === 'baja' || String(previa.estado || '').startsWith('pago') || String(salida.estado).startsWith('pago')
       ? null
       : aRespuestaFijos({ salida, mensaje, escrito, cliente, programacion: datos.programacion, reloj: ahoraAR(ahora) }),
     numeroId: mensaje.numeroId,
@@ -116,7 +148,15 @@ export const atenderMensaje = async (mensaje, deps) => {
   if (nuevo === false) return 'repetido';
 
   // Ya está guardado: si falla un envío no se reintenta todo, para no anotar dos veces.
-  for (const texto of salida.respuestas) {
+  for (const { texto, lista } of envios) {
+    if (lista && deps.enviarLista) {
+      try {
+        await deps.enviarLista({ numeroId: mensaje.numeroId, para: mensaje.de, ...lista });
+        continue;
+      } catch {
+        // Si la lista falla, el mismo menú sale como texto.
+      }
+    }
     await deps.enviar({ numeroId: mensaje.numeroId, para: mensaje.de, texto });
   }
   return 'atendido';

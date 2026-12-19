@@ -1,5 +1,7 @@
 // La base de datos para el webhook de WhatsApp.
 import { FieldValue } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
+import { ultimosPedidosDe } from './clientes.js';
 import { ultimoPedidoDe } from './compartido/pedidosBot.js';
 import { db } from './datos.js';
 
@@ -37,6 +39,7 @@ export const datosCliente = async (clienteId) => {
   return {
     programacion: ficha.data()?.fijo ? { id: clienteId, ...ficha.data().fijo } : undefined,
     ultimoPedido: ultimoPedidoDe(pedidos.docs.map((d) => d.data()), clienteId),
+    ultimosPedidos: ultimosPedidosDe(pedidos.docs.map((d) => d.data()), clienteId),
   };
 };
 
@@ -48,7 +51,7 @@ const pedidoAbierto = async ({ clienteId, fecha }) => (await db.collection('pedi
  * Guarda todo junto, incluida la marca de "ya recibido": si Meta repite el aviso, no se anota dos veces.
  * Devuelve false si el mensaje ya estaba.
  */
-export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bandeja, baja, parcial, respuestaFijos, numeroId }) => {
+export const guardar = async ({ mensajeId, telefono, conversacion, pedido, pago, bandeja, baja, parcial, respuestaFijos, numeroId }) => {
   const abierto = pedido?.sumar ? await pedidoAbierto(pedido) : null;
   // Una charla suelta solo entra al tablero si a ese cliente ya se le escribió por ese reparto.
   const idFijos = respuestaFijos && `${respuestaFijos.fechaReparto}_${respuestaFijos.clienteId}`;
@@ -82,6 +85,19 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bande
       });
     }
   }
+  if (pago) {
+    // Un pago informado entra "por confirmar": un administrador lo compara con el banco. No toca ningún saldo.
+    // El id sale del mensaje: si Meta repite el aviso, no se duplica.
+    const previos = (await db.collection('pagos_recibidos').where('clienteId', '==', pago.clienteId).get()).docs.map((d) => d.data());
+    lote.set(db.collection('pagos_recibidos').doc(Buffer.from(mensajeId).toString('base64url')), {
+      ...pago,
+      estado: 'por_confirmar',
+      origen: 'whatsapp',
+      posibleDuplicado: previos.some((p) => p.monto === pago.monto && p.fecha === pago.fecha && p.estado !== 'rechazado'),
+      creada: new Date().toISOString(),
+      createdAt: ahora,
+    });
+  }
   if (bandeja) {
     lote.set(db.collection('pedidos_mensajes').doc(), {
       ...bandeja, direccion: 'entrante', estado: 'nuevo', origen: 'whatsapp', pedidoId: null,
@@ -112,4 +128,20 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bande
     if (error?.code === YA_EXISTE) return false;
     throw error;
   }
+};
+
+const EXTENSIONES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+
+/**
+ * Baja el comprobante de Meta y lo guarda en Storage (carpeta comprobantes/, solo lo leen los administradores
+ * logueados: ver storage.rules). Devuelve lo que se anota en el pago. `bajar` baja el archivo de Meta.
+ */
+export const guardarComprobante = async ({ archivo, clienteId, mensajeId, bajar }) => {
+  const { datos, mime } = await bajar(archivo.id);
+  const tipo = String(mime || archivo.mime).split(';')[0].toLowerCase();
+  const extension = EXTENSIONES[tipo];
+  if (!extension) throw new Error('Tipo de comprobante no permitido');
+  const ruta = `comprobantes/${clienteId}/${Buffer.from(mensajeId).toString('base64url')}.${extension}`;
+  await getStorage().bucket().file(ruta).save(datos, { contentType: tipo, resumable: false });
+  return { ruta, mime: tipo, bytes: datos.length };
 };

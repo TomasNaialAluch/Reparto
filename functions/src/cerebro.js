@@ -6,6 +6,9 @@ import {
   opcionDeMenu, promocionesVigentes, textoEstadoPedido, textoHorarios, textoMenu, textoPrecios, textoPromociones,
 } from './compartido/pedidosBot.js';
 import { DIAS, diaSemana, enviosDe, proximosEnvios, sumarDias } from './compartido/whatsapp.js';
+import {
+  comprobanteValido, formatoMonto, leerMonto, textoUltimosPedidos,
+} from './clientes.js';
 import { listaDePrecios, textoPorGrupos } from './listaPrecios.js';
 import {
   esPedidoMinorista, interpretarAclaracion, pedidoSinCantidad, preguntaDe, prepararTexto, revisarPedido,
@@ -42,6 +45,17 @@ export const TEXTOS = {
   baja: 'Listo, no te mandamos más mensajes automáticos. Si querés volver a recibirlos, escribinos.',
   sinIdentificar: 'Para consultar un pedido necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 7 y una persona te ayuda.',
   menuAbajo: 'Si querés ver las opciones, escribí "menú".',
+  preciosPersona: 'Tus precios te los confirma una persona. Ya avisamos, te escriben a la brevedad.',
+  pagoSinIdentificar: 'Para informar un pago necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 7 y una persona te ayuda.',
+  pagoNoTitular: 'Los pagos se informan desde el teléfono principal de la cuenta. Si necesitás ayuda, elegí la opción 7.',
+  pedirMonto: '¿Cuánto transferiste? Escribí solo el monto, por ejemplo: 150000. Para cancelar, escribí "menú".',
+  montoInvalido: 'No entendí el monto. Escribilo solo con números, por ejemplo: 150000. Para cancelar, escribí "menú".',
+  pagoCancelado: 'Listo, no anoté ningún pago.',
+  pagoErrorMonto: 'No pude entender el monto, así que no anoté ningún pago. Si querés intentar de nuevo, elegí "Informar un pago".',
+  sinComprobante: 'Para anotar el pago necesito el comprobante: mandame la foto o el PDF de la transferencia. Para cancelar, escribí "menú".',
+  comprobanteInvalido: 'Ese archivo no me sirve. Mandame el comprobante como foto (JPG o PNG) o como PDF. Para cancelar, escribí "menú".',
+  pagoFalloArchivo: 'No pude guardar el comprobante. Probá mandarlo de nuevo; si sigue fallando, escribí "menú" y elegí la opción 7.',
+  pagoCansado: 'No recibí el comprobante, así que no anoté ningún pago. Cuando lo tengas, elegí "Informar un pago".',
   contame: 'Contame en qué te puedo ayudar y trato de resolverlo ahora. Si preferís hablar con una persona, escribí "persona".',
 };
 
@@ -100,6 +114,8 @@ const normal = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[�
 const SALUDO = /^(hola|holis|buen(os|as)?( dias?| tardes?| noches?)?|menu|inicio|ayuda|opciones|volver)( que tal| como (estas|andas|andan|va)| buen(os|as)?( dias?| tardes?| noches?)?)*$/;
 // Las palabras clave del menú solo valen en mensajes cortos; una pregunta larga va a las preguntas frecuentes.
 const MAX_PALABRAS_CLAVE = 5;
+// Avisos de pago: "informar un pago", "ya transferí", "mando el comprobante".
+const PAGO = /\b(informar (un )?pago|(te |les )?(transferi|transferimos|pague|pagamos|deposite)|comprobante|transferencia)\b/;
 const SI = /^(1|(ya )?(estoy|estamos) completos?|si|sip|ok|dale|listo|correcto|confirmo|esta bien|joya)$/;
 const NO = /^(2|no|nop|corregir|cambiar|mal)$/;
 const SOLO_NUMERO = /^\s*(opcion\s*)?\d\s*[.)]?\s*$/i;
@@ -295,6 +311,9 @@ const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
     case 'horarios':
       return respuesta([textoHorarios(deps.config || {})], 'menu');
     case 'precios': {
+      // A un cliente identificado no se le da la lista general: sus precios los confirma una persona
+      // hasta que Facturación tenga los precios de cada ficha.
+      if (entrada.identificado && entrada.canal === 'whatsapp') return pasarAPersona(undefined, TEXTOS.preciosPersona, 'precios');
       const lista = listaDePrecios(deps.precios || [], deps.cortes || []);
       if (lista.length === 0) return respuesta([textoPrecios([])], 'menu');
       // `lista` la usa el chat de la página para mostrarla con buscador y filtros.
@@ -306,7 +325,10 @@ const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
       return respuesta([textoPromociones(promocionesVigentes(deps.promociones || [], reloj.fecha))], 'menu');
     case 'estado':
       if (!entrada.identificado) return respuesta([TEXTOS.sinIdentificar], 'menu');
+      if (deps.ultimosPedidos) return respuesta([textoUltimosPedidos(deps.ultimosPedidos)], 'menu');
       return respuesta([textoEstadoPedido(deps.ultimoPedido || null)], 'menu');
+    case 'pago':
+      return iniciarPago(entrada);
     case 'humano':
       return typeof deps.llm === 'function' ? respuesta([TEXTOS.contame], 'filtro') : pasarAPersona();
     default:
@@ -314,9 +336,63 @@ const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
   }
 };
 
-const pasarAPersona = (texto) => respuesta(
-  [TEXTOS.humano], 'humano', { accion: { tipo: 'humano', motivo: 'pidio', ...(texto ? { texto } : {}) } }
+const pasarAPersona = (texto, aviso = TEXTOS.humano, motivo = 'pidio') => respuesta(
+  [aviso], 'humano', { accion: { tipo: 'humano', motivo, ...(texto ? { texto } : {}) } }
 );
+
+// ── Pagos por transferencia: monto, comprobante y a "por confirmar". Nunca toca el saldo. ──
+
+/** Primer paso: solo el teléfono principal de un cliente identificado puede informar un pago. */
+const iniciarPago = (entrada) => {
+  if (!entrada.identificado) return respuesta([TEXTOS.pagoSinIdentificar], 'menu');
+  if (!entrada.titular) return respuesta([TEXTOS.pagoNoTitular], 'menu');
+  return respuesta([TEXTOS.pedirMonto], 'pago_monto', { pendiente: { intentos: 0 } });
+};
+
+const CANCELAR_PAGO = /^(menu|cancelar|cancelo|volver|inicio|no|nada)$/;
+const MAX_INTENTOS_PAGO = 3;
+
+/** Los dos pasos del pago. `pago_monto` pide el importe; `pago_comprobante` espera la foto o el PDF. */
+const pasoPago = (entrada, t, texto) => {
+  const { estado } = entrada;
+  const pendiente = entrada.pendiente || {};
+  // Si algo cambió (otro teléfono, ficha sin identificar), se corta acá.
+  if (!entrada.identificado || !entrada.titular) return mostrarMenu();
+  if (!entrada.media && CANCELAR_PAGO.test(t)) return mostrarMenu(TEXTOS.pagoCancelado);
+
+  if (estado === 'pago_monto') {
+    const intentos = (pendiente.intentos || 0) + 1;
+    const monto = entrada.media ? NaN : leerMonto(texto);
+    if (!Number.isNaN(monto)) {
+      return respuesta(
+        [`Anotado: ${formatoMonto(monto)}.\nAhora mandame la foto o el PDF del comprobante de la transferencia. Para cancelar, escribí "menú".`],
+        'pago_comprobante',
+        { pendiente: { monto, intentos: 0 } }
+      );
+    }
+    return intentos >= MAX_INTENTOS_PAGO
+      ? mostrarMenu(TEXTOS.pagoErrorMonto)
+      : respuesta([TEXTOS.montoInvalido], 'pago_monto', { pendiente: { intentos } });
+  }
+
+  // pago_comprobante
+  const monto = Number(pendiente.monto);
+  if (!(monto > 0)) return mostrarMenu();
+  if (entrada.media === 'imagen') {
+    if (!comprobanteValido(entrada.archivo)) {
+      return respuesta([TEXTOS.comprobanteInvalido], 'pago_comprobante', { pendiente });
+    }
+    return respuesta(
+      [`Recibimos tu comprobante por ${formatoMonto(monto)}. Queda por confirmar: lo revisamos y te avisamos. ¡Gracias!`],
+      'menu',
+      { accion: { tipo: 'pago', monto } }
+    );
+  }
+  const intentos = (pendiente.intentos || 0) + 1;
+  return intentos >= MAX_INTENTOS_PAGO
+    ? mostrarMenu(TEXTOS.pagoCansado)
+    : respuesta([TEXTOS.sinComprobante], 'pago_comprobante', { pendiente: { ...pendiente, intentos } });
+};
 
 /**
  * El presupuesto lo arma una persona. Los cortes que se reconocen van uno por renglón; si algo no se
@@ -488,6 +564,8 @@ export const responder = async (entrada, deps = {}) => {
   const t = normal(texto);
   const menuPedido = SALUDO.test(t);
 
+  if (estado === 'pago_monto' || estado === 'pago_comprobante') return pasoPago(entrada, t, texto);
+
   if (entrada.media === 'audio' || entrada.media === 'imagen') {
     // Con una persona atendiendo en WhatsApp, tampoco se contestan audios ni fotos.
     if (estado === 'humano' && entrada.canal !== 'web') return respuesta([], 'humano');
@@ -495,6 +573,12 @@ export const responder = async (entrada, deps = {}) => {
   }
   if (!texto) return mostrarMenu();
   if (esBaja(texto)) return respuesta([TEXTOS.baja], 'menu', { accion: { tipo: 'baja' } });
+
+  // "te transferí", "quiero informar un pago": solo con el menú o una frase corta y clara.
+  if (entrada.identificado && ['menu', 'pedido', 'filtro'].includes(estado) && PAGO.test(t)
+    && t.split(' ').length <= MAX_PALABRAS_CLAVE + 2) {
+    return iniciarPago(entrada);
+  }
 
   // Una pregunta de precio se contesta esté donde esté la conversación, sin perder lo que había a medias.
   // En WhatsApp no interrumpe a la persona que está atendiendo.
@@ -652,6 +736,9 @@ export const responder = async (entrada, deps = {}) => {
   // estado 'menu'
   if (menuPedido) return mostrarMenu();
   if (SOLO_NUMERO.test(texto)) {
+    if (texto.match(/\d/)[0] === '8') {
+      return entrada.identificado ? iniciarPago(entrada) : mostrarMenu('Esa opción no existe.');
+    }
     const opcion = opcionDeMenu(texto);
     return opcion ? ejecutarOpcion(opcion, deps, reloj, entrada) : mostrarMenu('Esa opción no existe.');
   }

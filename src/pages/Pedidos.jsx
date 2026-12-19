@@ -8,9 +8,11 @@ import { useContactos } from '../hooks/useContactos';
 import { usePedidos } from '../hooks/usePedidos';
 import { usePedidosMensajes } from '../hooks/usePedidosMensajes';
 import { usePedidosWeb } from '../hooks/usePedidosWeb';
+import { usePagosRecibidos } from '../hooks/usePagosRecibidos';
 import EntrantesTab from '../components/pedidos/EntrantesTab';
 import FijosTab from '../components/pedidos/fijos/FijosTab';
 import RespuestasTab from '../components/pedidos/RespuestasTab';
+import PagosTab from '../components/pedidos/PagosTab';
 import ConexionTab from '../components/pedidos/ConexionTab';
 import CatalogoTab from '../components/pedidos/catalogo/CatalogoTab';
 import PedidosEncabezado from '../components/pedidos/PedidosEncabezado';
@@ -19,7 +21,7 @@ import PedidosMenuLateral from '../components/pedidos/PedidosMenuLateral';
 import { IndicadorConexion } from '../components/pedidos/ui';
 import ContactoFormModal from '../components/ContactoFormModal';
 import {
-  IconCalendar, IconChat, IconClipboard, IconSettings, IconBox,
+  IconCalendar, IconChat, IconClipboard, IconSettings, IconBox, IconBank,
 } from '../components/gestionSemanal/icons';
 import './Pedidos.css';
 
@@ -30,6 +32,7 @@ const PESTANAS = [
   { clave: 'entrantes', titulo: 'Entrantes', Icono: IconBox },
   { clave: 'fijos', titulo: 'Clientes fijos', Icono: IconCalendar },
   { clave: 'respuestas', titulo: 'Respuestas', Icono: IconChat },
+  { clave: 'pagos', titulo: 'Pagos recibidos', Icono: IconBank },
   { clave: 'catalogo', titulo: 'Lo que contesta el bot', Icono: IconClipboard },
   { clave: 'conexion', titulo: 'Estado del bot', Icono: IconSettings },
 ];
@@ -56,10 +59,11 @@ const Pedidos = () => {
   const mensajes = usePedidosMensajes();
   const pedidosHoy = usePedidos(hoy);
   const web = usePedidosWeb();
+  const pagos = usePagosRecibidos();
 
   // Cuándo escribió el bot por última vez (en cualquier pedido suyo)
   const ultimoDelBot = Math.max(0, ...[...web.pendientes, ...web.resueltos].map((p) => aAviso(p).momento));
-  const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.entrantesNuevos.length };
+  const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.entrantesNuevos.length, pagos: pagos.porConfirmar.length };
 
   const cambiarPestana = (clave) => {
     const nuevo = PESTANAS.findIndex((p) => p.clave === clave);
@@ -163,6 +167,8 @@ const Pedidos = () => {
             onDescartar={mensajes.descartar}
           />
         )}
+
+        {pestana === 'pagos' && <PagosTab datos={pagos} />}
 
         {pestana === 'catalogo' && <CatalogoTab />}
 
