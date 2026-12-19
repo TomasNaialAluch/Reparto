@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { telefonosDe } from '../utils/whatsapp';
+import { telefonosConNombre, textoTelefono } from '../utils/whatsapp';
 import { calcularCuenta, calcularVentasYSaldos, buscarReferencias } from '../utils/cuentaContacto';
 import BoletaTicketModal from './BoletaTicketModal';
 import { IconX, IconEdit } from './gestionSemanal/icons';
@@ -102,7 +102,7 @@ const FichaContactoModal = ({
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '6px' }}>
               {contacto.roles?.proveedor && <span style={{ fontSize: '0.65rem', fontWeight: 600, padding: '2px 9px', borderRadius: '999px', background: C.primarySoft, color: '#3a5060' }}>Proveedor</span>}
               {contacto.roles?.cliente && <span style={{ fontSize: '0.65rem', fontWeight: 600, padding: '2px 9px', borderRadius: '999px', background: C.primarySoft, color: '#3a5060' }}>Cliente</span>}
-              {telefonosDe(contacto).map((t, i) => <span key={t} style={{ fontSize: '0.74rem', color: C.muted }}>{t}{i === 0 && telefonosDe(contacto).length > 1 ? ' (principal)' : ''}</span>)}
+              {telefonosConNombre(contacto).map((t, i, todos) => <span key={t.numero} style={{ fontSize: '0.74rem', color: C.muted }}>{textoTelefono(t)}{i === 0 && todos.length > 1 ? ' · principal' : ''}</span>)}
               {contacto.contacto?.direccion && <span style={{ fontSize: '0.74rem', color: C.muted }}>{contacto.contacto.direccion}</span>}
               {(contacto.alias || []).length > 0 && <span style={{ fontSize: '0.72rem', color: C.faint }}>También: {contacto.alias.join(', ')}</span>}
             </div>

@@ -20,10 +20,24 @@ export const telefonosDe = (ficha) => [ficha?.contacto?.telefono, ...(ficha?.con
   .map((t) => String(t || '').trim())
   .filter(Boolean);
 
-/** ¿Alguno de los teléfonos de la ficha contiene lo buscado? Ignora espacios y guiones. */
+/** Clave de un número para guardarle un nombre: solo los dígitos. */
+export const claveTelefono = (t) => String(t || '').replace(/\D/g, '');
+
+/** [{ numero, nombre }]: el principal primero. `nombre` es la identificación opcional ("Jorge", "Oficina"). */
+export const telefonosConNombre = (ficha) => telefonosDe(ficha)
+  .map((numero) => ({ numero, nombre: String(ficha?.contacto?.nombresTelefonos?.[claveTelefono(numero)] || '').trim() }));
+
+/** "11 4567-8901 (Jorge)" */
+export const textoTelefono = ({ numero, nombre }) => (nombre ? `${numero} (${nombre})` : numero);
+
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** ¿Algún teléfono de la ficha, o su nombre de identificación, coincide con lo buscado? */
 export const coincideTelefono = (ficha, texto) => {
-  const digitos = String(texto || '').replace(/\D/g, '');
-  return digitos.length >= 3 && telefonosDe(ficha).some((t) => t.replace(/\D/g, '').includes(digitos));
+  const digitos = claveTelefono(texto);
+  const q = sinTildes(texto);
+  return telefonosConNombre(ficha).some((t) => (digitos.length >= 3 && claveTelefono(t.numero).includes(digitos))
+    || (q.length >= 2 && sinTildes(t.nombre).includes(q)));
 };
 
 /**

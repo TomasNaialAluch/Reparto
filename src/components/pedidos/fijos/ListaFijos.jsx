@@ -1,7 +1,7 @@
 // "Mis clientes fijos": se eligen entre los clientes que ya existen en Proveedores y Clientes.
 // Un cliente es uno solo en todo el programa: acá no se carga una lista aparte, solo se marca cuáles son fijos.
 import { useMemo, useState } from 'react';
-import { coincideTelefono, normalizarTelefonoAR, telefonosDe } from '../../../utils/whatsapp';
+import { coincideTelefono, normalizarTelefonoAR, telefonosConNombre, telefonosDe } from '../../../utils/whatsapp';
 import { normalizarNombre } from '../../../utils/nombres';
 import { nombreDia } from '../../../utils/clientesFijos';
 import { input, ETIQUETAS } from '../estilos';
@@ -122,7 +122,7 @@ const Agregar = ({ clientes, miembros, todos, onAgregar, onGuardarTelefono, onCr
                   <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                     <div style={{ fontWeight: 700, color: COLORES.texto }}>{c.nombre}</div>
                     <div style={{ fontSize: '0.82rem', color: tiene ? TEXTO_CHICO : ERROR }}>
-                      {tiene ? telefonoDe(c) : 'No tiene WhatsApp cargado'}
+                      {tiene ? telefonosConNombre(c).map((t) => (t.nombre ? `${t.numero} (${t.nombre})` : t.numero)).join(' · ') : 'No tiene WhatsApp cargado'}
                     </div>
                   </div>
                   {idsFijos.has(c.id) ? (
@@ -195,7 +195,7 @@ const Fila = ({ miembro, onCambiar, onEditarFicha, onQuitar }) => {
             {pausado && <span style={{ ...ETIQUETAS.neutra, marginLeft: 8 }}>{miembro.baja ? 'pidió no recibir' : 'en pausa'}</span>}
           </div>
           <div style={{ fontSize: '0.82rem', color: numero ? TEXTO_CHICO : ERROR }}>
-            {numero ? miembro.telefono : 'Falta un WhatsApp válido: completalo en “Editar ficha”'}
+            {numero ? `${miembro.telefono}${miembro.nombreTelefono ? ` (${miembro.nombreTelefono})` : ''}` : 'Falta un WhatsApp válido: completalo en “Editar ficha”'}
             {miembro.saludo && ` · lo saluda como ${miembro.saludo}`}
           </div>
         </div>

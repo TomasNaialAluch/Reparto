@@ -162,3 +162,14 @@ test('el bot reconoce al cliente por cualquiera de sus teléfonos, y no adivina 
   assert.equal(clienteDe('+5491155556666', [a, b])?.id, 'b');
   assert.equal(clienteDe('+5491122223333', [a, { ...b, contacto: { telefono: '11 2222-3333' } }]), null);
 });
+
+test('cada teléfono puede llevar un nombre de identificación y se encuentra por él', async () => {
+  const { coincideTelefono, telefonosConNombre, textoTelefono } = await import('../src/compartido/whatsapp.js');
+  const ficha = { contacto: { telefono: '11 4567-8901', telefonosExtra: ['11 2222-3333'], nombresTelefonos: { 112222333: 'x', 1122223333: 'Oficina Jorge' } } };
+  const lista = telefonosConNombre(ficha);
+  assert.deepEqual(lista.map(textoTelefono), ['11 4567-8901', '11 2222-3333 (Oficina Jorge)']);
+  assert.equal(coincideTelefono(ficha, 'oficina'), true);
+  assert.equal(coincideTelefono(ficha, 'jórge'), true);
+  assert.equal(coincideTelefono(ficha, '2222'), true);
+  assert.equal(coincideTelefono(ficha, 'esposa'), false);
+});

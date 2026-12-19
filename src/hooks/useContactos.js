@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { normalizarNombre, sonParecidos } from '../utils/nombres';
+import { claveTelefono } from '../utils/whatsapp';
 
 const COLECCION = 'contactos';
 
@@ -123,9 +124,17 @@ export const useContactos = () => {
     if (datos.alias) cambios.alias = datos.alias;
     // `telefonos`: lista completa, el primero es el principal. Un solo dato por número, sin repetir.
     if (datos.telefonos !== undefined) {
-      const lista = [...new Set(datos.telefonos.map((t) => String(t || '').trim()).filter(Boolean))];
-      cambios['contacto.telefono'] = lista[0] || '';
-      cambios['contacto.telefonosExtra'] = lista.slice(1);
+      // Cada uno puede venir como texto o como { numero, nombre }; el nombre es una identificación opcional.
+      const vistos = new Set();
+      const lista = datos.telefonos
+        .map((t) => (typeof t === 'string' ? { numero: t, nombre: '' } : t))
+        .map((t) => ({ numero: String(t.numero || '').trim(), nombre: String(t.nombre || '').trim() }))
+        .filter((t) => t.numero && !vistos.has(claveTelefono(t.numero)) && vistos.add(claveTelefono(t.numero)));
+      cambios['contacto.telefono'] = lista[0]?.numero || '';
+      cambios['contacto.telefonosExtra'] = lista.slice(1).map((t) => t.numero);
+      cambios['contacto.nombresTelefonos'] = Object.fromEntries(
+        lista.filter((t) => t.nombre).map((t) => [claveTelefono(t.numero), t.nombre])
+      );
     } else if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
     if (datos.direccion !== undefined) cambios['contacto.direccion'] = String(datos.direccion || '').trim();
     if (datos.notas !== undefined) cambios.notas = String(datos.notas || '').trim();

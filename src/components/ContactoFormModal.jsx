@@ -3,7 +3,7 @@
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
 import { useMemo, useState } from 'react';
 import { IconX } from './gestionSemanal/icons';
-import { normalizarTelefonoAR, telefonosDe } from '../utils/whatsapp';
+import { normalizarTelefonoAR, telefonosConNombre } from '../utils/whatsapp';
 
 // Paleta NEWLOOK (ver README-NEWLOOK.md)
 const C = {
@@ -43,7 +43,7 @@ const ContactoFormModal = ({
     nombre: contacto.nombre || '',
     proveedor: !!contacto.roles?.proveedor,
     cliente: !!contacto.roles?.cliente,
-    telefonos: telefonosDe(contacto).length ? telefonosDe(contacto) : [''], // el primero es el principal
+    telefonos: telefonosConNombre(contacto).length ? telefonosConNombre(contacto) : [{ numero: '', nombre: '' }], // el primero es el principal
     direccion: contacto.contacto?.direccion || '',
     alias: (contacto.alias || []).join(', '),
     notas: contacto.notas || '',
@@ -51,7 +51,7 @@ const ContactoFormModal = ({
     nombre: nombreInicial,
     proveedor: !!rolesIniciales.proveedor,
     cliente: !!rolesIniciales.cliente,
-    telefonos: [''],
+    telefonos: [{ numero: '', nombre: '' }],
     direccion: '',
     alias: '',
     notas: '',
@@ -68,8 +68,8 @@ const ContactoFormModal = ({
     const nombre = form.nombre.trim();
     if (!nombre) { setErrorForm('El nombre es obligatorio.'); return; }
     if (!form.proveedor && !form.cliente) { setErrorForm('Elegí al menos un rol: proveedor o cliente.'); return; }
-    const telefonos = form.telefonos.map((t) => t.trim()).filter(Boolean);
-    if (telefonoObligatorio && !normalizarTelefonoAR(telefonos[0])) {
+    const telefonos = form.telefonos.filter((t) => t.numero.trim());
+    if (telefonoObligatorio && !normalizarTelefonoAR(telefonos[0]?.numero)) {
       setErrorForm('Falta el WhatsApp, o está mal escrito. Con código de área, por ejemplo 11 4567-8901.');
       return;
     }
@@ -183,13 +183,19 @@ const ContactoFormModal = ({
           <div>
             <Label>{telefonoObligatorio ? 'WhatsApp (obligatorio)' : 'Teléfonos (opcional)'}</Label>
             {form.telefonos.map((t, i) => (
-              <div key={i} style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center' }}>
+              <div key={i} style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <input
                   type="tel" required={telefonoObligatorio && i === 0} aria-required={telefonoObligatorio && i === 0}
                   aria-label={i === 0 ? 'Teléfono principal' : `Teléfono ${i + 1}`}
-                  style={{ ...inputStyle, flex: 1, minHeight: 44 }} value={t}
-                  onChange={(e) => setForm((f) => ({ ...f, telefonos: f.telefonos.map((x, j) => (j === i ? e.target.value : x)) }))}
+                  style={{ ...inputStyle, flex: '1 1 140px', minHeight: 44 }} value={t.numero}
+                  onChange={(e) => setForm((f) => ({ ...f, telefonos: f.telefonos.map((x, j) => (j === i ? { ...x, numero: e.target.value } : x)) }))}
                   placeholder={telefonoObligatorio && i === 0 ? '11 4567-8901' : undefined}
+                />
+                <input
+                  type="text" aria-label={`Nombre del teléfono ${i + 1} (opcional)`}
+                  style={{ ...inputStyle, flex: '1 1 110px', minHeight: 44 }} value={t.nombre}
+                  onChange={(e) => setForm((f) => ({ ...f, telefonos: f.telefonos.map((x, j) => (j === i ? { ...x, nombre: e.target.value } : x)) }))}
+                  placeholder="Nombre (Ej: Jorge)"
                 />
                 {i === 0 ? (
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#3a5060', minWidth: '62px', textAlign: 'center' }}>Principal</span>
@@ -214,13 +220,13 @@ const ContactoFormModal = ({
               </div>
             ))}
             <button
-              type="button" onClick={() => setForm((f) => ({ ...f, telefonos: [...f.telefonos, ''] }))}
+              type="button" onClick={() => setForm((f) => ({ ...f, telefonos: [...f.telefonos, { numero: '', nombre: '' }] }))}
               style={{ border: '1px solid #ced4da', background: 'transparent', color: '#3a5060', borderRadius: '8px', minHeight: 44, padding: '0 12px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
             >
               + Agregar otro teléfono
             </button>
             <div style={{ marginTop: '5px', fontSize: '0.72rem', color: C.faint }}>
-              {telefonoObligatorio ? 'El principal es al que escribe el bot. ' : ''}El bot también reconoce al cliente si escribe desde cualquiera de los números.
+              {telefonoObligatorio ? 'El principal es al que escribe el bot. ' : ''}El nombre ayuda a saber de quién es cada número. El bot también reconoce al cliente si escribe desde cualquiera de los números.
             </div>
           </div>
 
