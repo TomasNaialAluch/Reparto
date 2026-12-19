@@ -25,16 +25,19 @@ const Candado = () => (
 const Tecla = ({ Icon, label, to, onClick, abierta, controla, candado }) => {
   const contenido = (
     <>
-      <span className="home-tecla-icono" aria-hidden="true"><Icon size={34} /></span>
+      <span className="home-tecla-boton">
+        <span className="home-tecla-icono" aria-hidden="true"><Icon size={52} /></span>
+        {candado && <Candado />}
+        {onClick && <span className="home-tecla-mas" aria-hidden="true">{abierta ? '−' : '+'}</span>}
+      </span>
       <span className="home-tecla-nombre">{label}</span>
     </>
   );
   return to ? (
-    <Link to={to} className="home-tecla">{contenido}{candado && <Candado />}</Link>
+    <Link to={to} className="home-tecla">{contenido}</Link>
   ) : (
     <button type="button" className="home-tecla" onClick={onClick} aria-expanded={abierta} aria-controls={controla}>
       {contenido}
-      <span className="home-tecla-mas" aria-hidden="true">{abierta ? '−' : '+'}</span>
     </button>
   );
 };
