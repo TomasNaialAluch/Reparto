@@ -7,12 +7,15 @@ import ProductosList from './productos/ProductosList';
 import ProductoDetalle from './productos/ProductoDetalle';
 import ProductoForm from './productos/ProductoForm';
 import CargaMasivaProductos from './productos/CargaMasivaProductos';
+import OrdenarProductos from './productos/OrdenarProductos';
 import { registrarActividad } from '../../hooks/useActividadFacturacion';
 
 export default function ProductosTab() {
-  const { productos, loading, addProducto, addProductos, updateProducto } = useProductosFacturacion();
+  const { productos, loading, addProducto, addProductos, updateProducto, aplicarOrden } = useProductosFacturacion();
   const { notifications, removeNotification, showError, showSuccess } = useNotifications();
   const [cargandoVarios, setCargandoVarios] = useState(false);
+  const [ordenando, setOrdenando] = useState(false);
+  const sinNumero = productos.filter((p) => p.codigo == null).length;
   const [vista, setVista] = useState('lista'); // 'lista' | 'ver' | 'form'
   const [productoId, setProductoId] = useState(null);
 
@@ -73,7 +76,18 @@ export default function ProductosTab() {
       {vista === 'lista' && (
         <div style={{ marginBottom: 12 }}>
           <button type="button" className="fz-btn fz-btn--sec" onClick={() => setCargandoVarios((v) => !v)} aria-expanded={cargandoVarios}>Cargar varios a la vez</button>
+          {sinNumero > 0 && <button type="button" className="fz-btn" style={{ marginLeft: 8 }} onClick={() => setOrdenando((v) => !v)} aria-expanded={ordenando}>Ordenar los {sinNumero} sin número</button>}
         </div>
+      )}
+      {vista === 'lista' && ordenando && (
+        <OrdenarProductos productos={productos} onCerrar={() => setOrdenando(false)}
+          onAplicar={async (acciones) => {
+            await aplicarOrden(acciones);
+            const unidos = acciones.filter((a) => a.accion === 'unir').length;
+            registrarActividad('productos_cargados', `Orden de productos: ${unidos} unidos, ${acciones.length - unidos} numerados`).catch(console.error);
+            showSuccess('Productos ordenados');
+            setOrdenando(false);
+          }} />
       )}
       {vista === 'lista' && cargandoVarios && (
         <CargaMasivaProductos existentes={productos} onCerrar={() => setCargandoVarios(false)}

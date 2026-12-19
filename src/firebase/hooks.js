@@ -13,6 +13,8 @@ import {
   where, 
   orderBy, 
   serverTimestamp,
+  writeBatch,
+  arrayUnion,
   onSnapshot 
 } from 'firebase/firestore';
 import { db } from './config';
@@ -447,8 +449,26 @@ export const useProductosFacturacion = () => {
     return ids;
   };
 
+  // Ordenar el catálogo: cada acción { id, accion: 'unir'|'numerar', destinoId, codigo }.
+  // Unir = el producto queda archivado (no se borra) y su nombre pasa a ser alias del que se conserva.
+  const aplicarOrden = async (acciones) => {
+    const lote = writeBatch(db);
+    acciones.forEach((a) => {
+      const origen = cortes.find((c) => c.id === a.id);
+      if (!origen) return;
+      if (a.accion === 'unir') {
+        const nombres = [origen.nombre, ...(origen.alias || [])];
+        lote.update(doc(db, 'cortes', a.destinoId), { alias: arrayUnion(...nombres), updatedAt: serverTimestamp() });
+        lote.update(doc(db, 'cortes', a.id), { activo: false, fusionadoCon: a.destinoId, updatedAt: serverTimestamp() });
+      } else {
+        lote.update(doc(db, 'cortes', a.id), { codigoFacturacion: a.codigo, updatedAt: serverTimestamp() });
+      }
+    });
+    await lote.commit();
+  };
+
   return {
-    productos, loading, error: null, siguienteCodigo, addProducto, addProductos,
+    productos, loading, error: null, siguienteCodigo, addProducto, addProductos, aplicarOrden,
     updateProducto, deleteProducto: archivarCorte,
   };
 };
