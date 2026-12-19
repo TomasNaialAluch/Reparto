@@ -7,7 +7,7 @@ const SEMILLA = {
     { id: 'k3', nombre: 'Lo de Marta', nombreNormalizado: 'lo de marta', roles: { cliente: true }, activo: true, fiscal: { condicionIVA: 'CONSUMIDOR FINAL' }, precios: {} },
     { id: 'k4', nombre: 'Tito', nombreNormalizado: 'tito', roles: { proveedor: true }, activo: true },
   ],
-  facturacion_productos: [{ id: 'p1', codigo: 1, descripcion: 'Nalga' }, { id: 'p2', codigo: 2, descripcion: 'Peceto' }, { id: 'p3', codigo: 3, descripcion: 'Bola de lomo' }],
+  cortes: [{ id: 'p1', nombre: 'Nalga', nombreNormalizado: 'nalga', codigoFacturacion: 1, activo: true, base: true, orden: 1, alias: ['nalga entera'] }, { id: 'p2', nombre: 'Peceto', nombreNormalizado: 'peceto', codigoFacturacion: 2, activo: true, base: true, orden: 2 }, { id: 'p3', nombre: 'Bola de lomo', nombreNormalizado: 'bola de lomo', activo: true, base: true, orden: 3 }],
   facturacion_facturas: [{ id: 'f1', numero: 126, tipo: 'Factura C', clienteNombre: 'Carnicería Don Julio', fecha: '2026-12-16T12:00:00Z', subtotal: 132300, total: 132300, ivaPct: 0, items: [{ cantidad: '9', descripcion: 'Peceto', precioUnit: 14700, prTotal: 132300 }], boletaIds: [] }],
   boletas_venta: [], facturacion_actividad: [],
   repartos: [

@@ -21,3 +21,12 @@ test('vistaPrevia: marca nuevos, existentes (sin tildes ni mayúsculas) y repeti
   assert.equal(p[1].codigo, 2);
   assert.deepEqual(aCrear(p), ['Nalga', 'Vacío']);
 });
+
+test('un producto que ya existe por alias no se duplica y se marca si no tiene código', async () => {
+  const { vistaPrevia, aVincular, aCrear } = await import('./cargaProductos.js');
+  const existentes = [{ descripcion: 'Asado tira', alias: ['asado tira especial'], codigo: null }];
+  const previa = vistaPrevia(['Asado tira especial', 'Nalga'], existentes);
+  assert.equal(previa[0].estado, 'existe');
+  assert.deepEqual(aVincular(previa), ['Asado tira especial']);
+  assert.deepEqual(aCrear(previa), ['Nalga']);
+});

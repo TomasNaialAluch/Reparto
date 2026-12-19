@@ -18,6 +18,8 @@ import {
 import { db } from './config';
 import { getLocalDateString } from '../utils/date';
 import { generarIdEntrada } from '../utils/boletas';
+import { useCortes } from '../hooks/useCortes';
+import { normalizarNombre } from '../utils/nombres';
 
 // Hook para operaciones CRUD genéricas
 export const useFirestore = (collectionName) => {
@@ -388,40 +390,66 @@ export const useClientesFacturacion = () => {
 
 // Hook específico para productos de Facturación
 export const useProductosFacturacion = () => {
-  const { documents, loading, error } = useFirestoreRealtime('facturacion_productos');
-  const { addDocument, updateDocument, deleteDocument } = useFirestore('facturacion_productos');
+  // Un solo producto para todo el programa: Facturación usa el catálogo de cortes
+  // (el mismo de Pedidos, Hoy y Mercadería). Acá solo se le suma el código de facturación.
+  const { cortes, loading, crearCorte, renombrarCorte, cambiarCategoria, archivarCorte } = useCortes();
+  const buscarExacto = (texto) => {
+    const clave = normalizarNombre(texto);
+    return cortes.find((c) => c.nombreNormalizado === clave
+      || (c.alias || []).some((a) => normalizarNombre(a) === clave)) || null;
+  };
 
-  const productos = [...documents].sort((a, b) => (a.codigo || 0) - (b.codigo || 0));
+  const productos = cortes
+    .filter((c) => c.activo !== false)
+    .map((c) => ({
+      id: c.id, descripcion: c.nombre, codigo: c.codigoFacturacion ?? null,
+      categoria: c.categoria || '', alias: c.alias || [],
+    }))
+    .sort((a, b) => (a.codigo ?? 1e9) - (b.codigo ?? 1e9) || a.descripcion.localeCompare(b.descripcion, 'es'));
 
   const siguienteCodigo = () => {
-    if (productos.length === 0) return 1;
-    return Math.max(...productos.map(p => p.codigo || 0)) + 1;
+    const usados = cortes.map((c) => Number(c.codigoFacturacion) || 0);
+    return (usados.length ? Math.max(...usados) : 0) + 1;
   };
+
+  const ponerCodigo = (id, codigo) => updateDoc(doc(db, 'cortes', id), { codigoFacturacion: codigo, updatedAt: serverTimestamp() });
 
   const addProducto = async (data) => {
-    const codigo = siguienteCodigo();
-    return await addDocument({ ...data, codigo });
+    const { id } = await crearCorte(data.descripcion, data.categoria || '');
+    const actual = cortes.find((c) => c.id === id);
+    if (!actual || actual.codigoFacturacion == null) await ponerCodigo(id, siguienteCodigo());
+    return id;
   };
 
-  // Carga en bloque: los códigos se reservan una sola vez y se asignan en orden (sin repetir).
+  const updateProducto = async (id, data) => {
+    if (data.descripcion) {
+      const r = await renombrarCorte(id, data.descripcion);
+      if (!r.ok) throw new Error(r.motivo);
+    }
+    if (data.categoria !== undefined) await cambiarCategoria(id, data.categoria);
+  };
+
+  // Carga en bloque: si el corte ya existe (por nombre o alias) solo se le pone el código; si no, se crea.
   const addProductos = async (descripciones) => {
-    const base = siguienteCodigo();
+    let codigo = siguienteCodigo();
     const ids = [];
-    for (let i = 0; i < descripciones.length; i += 1) {
-      ids.push(await addDocument({ descripcion: descripciones[i], codigo: base + i }));
+    for (const descripcion of descripciones) {
+      const existente = buscarExacto(descripcion);
+      if (existente) {
+        if (existente.codigoFacturacion == null) { await ponerCodigo(existente.id, codigo); codigo += 1; }
+        ids.push(existente.id);
+      } else {
+        const { id } = await crearCorte(descripcion);
+        await ponerCodigo(id, codigo); codigo += 1;
+        ids.push(id);
+      }
     }
     return ids;
   };
 
   return {
-    productos,
-    loading,
-    error,
-    siguienteCodigo,
-    addProducto,
-    addProductos,
-    updateProducto: updateDocument,
-    deleteProducto: deleteDocument
+    productos, loading, error: null, siguienteCodigo, addProducto, addProductos,
+    updateProducto, deleteProducto: archivarCorte,
   };
 };
 

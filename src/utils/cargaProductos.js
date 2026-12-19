@@ -17,15 +17,23 @@ export const leerLista = (texto) => String(texto ?? '')
  *  'nuevo' → se va a crear · 'existe' → ya está cargado · 'repetido' → aparece dos veces en la lista pegada.
  */
 export const vistaPrevia = (descripciones, existentes = []) => {
-  const claveExistentes = new Map(existentes.map((p) => [normalizarNombre(p.descripcion), p]));
+  const claveExistentes = new Map();
+  existentes.forEach((p) => {
+    claveExistentes.set(normalizarNombre(p.descripcion), p);
+    (p.alias || []).forEach((a) => claveExistentes.set(normalizarNombre(a), p));
+  });
   const vistas = new Set();
   return descripciones.map((descripcion) => {
     const clave = normalizarNombre(descripcion);
-    if (claveExistentes.has(clave)) return { descripcion, estado: 'existe', codigo: claveExistentes.get(clave).codigo };
+    const ex = claveExistentes.get(clave);
+    if (ex) return { descripcion, estado: 'existe', codigo: ex.codigo, sinCodigo: ex.codigo == null };
     if (vistas.has(clave)) return { descripcion, estado: 'repetido' };
     vistas.add(clave);
     return { descripcion, estado: 'nuevo' };
   });
 };
+
+/** Los que ya existen en el catálogo pero todavía no tienen código de facturación. */
+export const aVincular = (previa) => previa.filter((r) => r.estado === 'existe' && r.sinCodigo).map((r) => r.descripcion);
 
 export const aCrear = (previa) => previa.filter((r) => r.estado === 'nuevo').map((r) => r.descripcion);
