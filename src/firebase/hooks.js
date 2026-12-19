@@ -403,12 +403,23 @@ export const useProductosFacturacion = () => {
     return await addDocument({ ...data, codigo });
   };
 
+  // Carga en bloque: los códigos se reservan una sola vez y se asignan en orden (sin repetir).
+  const addProductos = async (descripciones) => {
+    const base = siguienteCodigo();
+    const ids = [];
+    for (let i = 0; i < descripciones.length; i += 1) {
+      ids.push(await addDocument({ descripcion: descripciones[i], codigo: base + i }));
+    }
+    return ids;
+  };
+
   return {
     productos,
     loading,
     error,
     siguienteCodigo,
     addProducto,
+    addProductos,
     updateProducto: updateDocument,
     deleteProducto: deleteDocument
   };

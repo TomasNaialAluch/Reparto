@@ -5,6 +5,7 @@ export const ACCIONES = {
   boleta_creada: 'Boleta de venta creada',
   factura_emitida: 'Factura emitida',
   factura_anulada: 'Factura anulada (nota de crédito)',
+  productos_cargados: 'Productos cargados',
 };
 
 export const estaAnulada = (factura) => !!factura?.anulada;

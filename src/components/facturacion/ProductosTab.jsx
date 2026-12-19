@@ -6,10 +6,13 @@ import Breadcrumb from './Breadcrumb';
 import ProductosList from './productos/ProductosList';
 import ProductoDetalle from './productos/ProductoDetalle';
 import ProductoForm from './productos/ProductoForm';
+import CargaMasivaProductos from './productos/CargaMasivaProductos';
+import { registrarActividad } from '../../hooks/useActividadFacturacion';
 
 export default function ProductosTab() {
-  const { productos, loading, addProducto, updateProducto } = useProductosFacturacion();
-  const { notifications, removeNotification, showError } = useNotifications();
+  const { productos, loading, addProducto, addProductos, updateProducto } = useProductosFacturacion();
+  const { notifications, removeNotification, showError, showSuccess } = useNotifications();
+  const [cargandoVarios, setCargandoVarios] = useState(false);
   const [vista, setVista] = useState('lista'); // 'lista' | 'ver' | 'form'
   const [productoId, setProductoId] = useState(null);
 
@@ -66,6 +69,21 @@ export default function ProductosTab() {
   return (
     <div>
       <Breadcrumb items={breadcrumbItems} onNavigate={handleBreadcrumbNav} />
+
+      {vista === 'lista' && (
+        <div style={{ marginBottom: 12 }}>
+          <button type="button" className="fz-btn fz-btn--sec" onClick={() => setCargandoVarios((v) => !v)} aria-expanded={cargandoVarios}>Cargar varios a la vez</button>
+        </div>
+      )}
+      {vista === 'lista' && cargandoVarios && (
+        <CargaMasivaProductos existentes={productos} onCerrar={() => setCargandoVarios(false)}
+          onGuardar={async (lista) => {
+            await addProductos(lista);
+            registrarActividad('productos_cargados', `${lista.length} productos cargados en bloque`).catch(console.error);
+            showSuccess(`${lista.length} productos guardados`);
+            setCargandoVarios(false);
+          }} />
+      )}
 
       {vista === 'lista' && (
         <ProductosList
