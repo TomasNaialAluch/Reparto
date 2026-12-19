@@ -2,10 +2,11 @@
 // Un contacto es UNA persona/empresa con roles; no hay "proveedor" y "cliente" por separado.
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  collection, addDoc, updateDoc, doc, onSnapshot, serverTimestamp,
+  collection, addDoc, updateDoc, deleteField, doc, onSnapshot, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { normalizarNombre, sonParecidos } from '../utils/nombres';
+import { claveTelefono } from '../utils/whatsapp';
 
 const COLECCION = 'contactos';
 
@@ -121,13 +122,44 @@ export const useContactos = () => {
     }
     if (datos.roles) cambios.roles = { proveedor: !!datos.roles.proveedor, cliente: !!datos.roles.cliente };
     if (datos.alias) cambios.alias = datos.alias;
-    if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
+    // `telefonos`: lista completa, el primero es el principal. Un solo dato por número, sin repetir.
+    if (datos.telefonos !== undefined) {
+      // Cada uno puede venir como texto o como { numero, nombre }; el nombre es una identificación opcional.
+      const vistos = new Set();
+      const lista = datos.telefonos
+        .map((t) => (typeof t === 'string' ? { numero: t, nombre: '' } : t))
+        .map((t) => ({ numero: String(t.numero || '').trim(), nombre: String(t.nombre || '').trim() }))
+        .filter((t) => t.numero && !vistos.has(claveTelefono(t.numero)) && vistos.add(claveTelefono(t.numero)));
+      cambios['contacto.telefono'] = lista[0]?.numero || '';
+      cambios['contacto.telefonosExtra'] = lista.slice(1).map((t) => t.numero);
+      cambios['contacto.nombresTelefonos'] = Object.fromEntries(
+        lista.filter((t) => t.nombre).map((t) => [claveTelefono(t.numero), t.nombre])
+      );
+    } else if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
+    if (datos.direccion !== undefined) cambios['contacto.direccion'] = String(datos.direccion || '').trim();
     if (datos.notas !== undefined) cambios.notas = String(datos.notas || '').trim();
     await updateDoc(doc(db, COLECCION, id), cambios);
     return { ok: true };
   }, [buscarExacto]);
 
+  /**
+   * Datos de "cliente fijo" dentro de la ficha (`fijo`). Solo se escribe lo que viene:
+   * { dias, activo, baja, saludo, pausadoHasta, saltear }. Un cliente es uno solo en todo el programa.
+   */
+  const guardarFijo = useCallback(async (id, cambios) => {
+    const datos = { updatedAt: serverTimestamp() };
+    Object.entries(cambios).forEach(([clave, valor]) => { if (valor !== undefined) datos[`fijo.${clave}`] = valor; });
+    await updateDoc(doc(db, COLECCION, id), datos);
+  }, []);
+
+  /** Lo saca de la lista de fijos. La ficha del cliente queda como está. */
+  const quitarFijo = useCallback(
+    (id) => updateDoc(doc(db, COLECCION, id), { fijo: deleteField(), updatedAt: serverTimestamp() }),
+    []
+  );
+
   return {
+    guardarFijo, quitarFijo,
     contactos, activos, proveedores, loading, error,
     buscarExacto, buscarParecidos, crearContacto, agregarRol,
     archivarContacto, reactivarContacto, actualizarContacto,

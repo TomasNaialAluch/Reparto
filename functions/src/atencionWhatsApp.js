@@ -17,7 +17,8 @@ const MAX_HISTORIAL = 20;
 export const clienteDe = (telefono, contactos = []) => {
   const buscado = normalizarTelefonoAR(telefono);
   if (!buscado) return null;
-  const hallados = contactos.filter((c) => normalizarTelefonoAR(c.contacto?.telefono) === buscado);
+  const hallados = contactos.filter((c) => normalizarTelefonoAR(c.contacto?.telefono) === buscado
+    || (c.contacto?.telefonosExtra || []).some((t) => normalizarTelefonoAR(t) === buscado));
   return hallados.length === 1 ? hallados[0] : null;
 };
 

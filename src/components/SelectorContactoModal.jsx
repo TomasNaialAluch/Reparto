@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useContactos } from '../hooks/useContactos';
 import { normalizarNombre } from '../utils/nombres';
+import { coincideTelefono } from '../utils/whatsapp';
 import { IconSearch, IconX, IconPlus } from './gestionSemanal/icons';
 
 // Paleta NEWLOOK (ver README-NEWLOOK.md)
@@ -51,7 +52,7 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
     const filtrados = activos.filter((c) => !q
       || normalizarNombre(c.nombre).includes(q)
       || (c.alias || []).some((a) => normalizarNombre(a).includes(q))
-      || String(c.contacto?.telefono || '').includes(busqueda.trim()));
+      || coincideTelefono(c, busqueda));
     // Los que tienen el rol buscado primero; después alfabético (activos ya viene ordenado).
     return [...filtrados].sort((a, b) => {
       const pa = rolPreferido && a.roles?.[rolPreferido] ? 0 : 1;

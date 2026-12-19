@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { atenderMensaje } from '../src/atencionWhatsApp.js';
 import { responder } from '../src/cerebro.js';
 import {
-  configVigente, enviosQueTocan, errorDeMensaje, estadoRespuesta, fechaEnvio, proximaFecha, textoMensaje,
+  configVigente, enviosQueTocan, errorDeMensaje, estadoRespuesta, fechaEnvio, proximaFecha, recibe, textoMensaje,
 } from '../src/compartido/clientesFijos.js';
 import { normalizarNombre } from '../src/compartido/nombres.js';
 import { enviarPendientes } from '../src/envioFijos.js';
@@ -138,4 +138,38 @@ test('el saludo usa el nombre elegido para el saludo', async () => {
   const m = envios({ miembros: [{ ...miembro, saludo: 'Jorge' }] });
   await m.correr();
   assert.deepEqual(m.enviados[0].variables, ['Jorge']);
+});
+
+test('un cliente al que todavía no se le escribió se distingue del que no contestó', () => {
+  assert.equal(estadoRespuesta(undefined, undefined), 'sinEnvio');
+  assert.equal(estadoRespuesta(undefined, { estado: 'enviado' }), 'sin');
+});
+
+test('el dato `fijo` de la ficha decide quién recibe: en pausa, de baja o sin ese día, no', () => {
+  const fijo = { dias: [2], activo: true };
+  assert.equal(recibe(fijo, '2026-12-22'), true); // martes
+  assert.equal(recibe(fijo, '2026-12-23'), false); // miércoles
+  assert.equal(recibe({ ...fijo, activo: false, baja: true }, '2026-12-22'), false);
+  assert.equal(recibe({ ...fijo, saltear: ['2026-12-22'] }, '2026-12-22'), false);
+});
+
+test('el bot reconoce al cliente por cualquiera de sus teléfonos, y no adivina si el número está en dos fichas', async () => {
+  const { clienteDe } = await import('../src/atencionWhatsApp.js');
+  const a = { id: 'a', nombre: 'A', contacto: { telefono: '11 4567-8901', telefonosExtra: ['11 2222-3333'] } };
+  const b = { id: 'b', nombre: 'B', contacto: { telefono: '11 5555-6666' } };
+  assert.equal(clienteDe('+5491122223333', [a, b])?.id, 'a');
+  assert.equal(clienteDe('+5491145678901', [a, b])?.id, 'a');
+  assert.equal(clienteDe('+5491155556666', [a, b])?.id, 'b');
+  assert.equal(clienteDe('+5491122223333', [a, { ...b, contacto: { telefono: '11 2222-3333' } }]), null);
+});
+
+test('cada teléfono puede llevar un nombre de identificación y se encuentra por él', async () => {
+  const { coincideTelefono, telefonosConNombre, textoTelefono } = await import('../src/compartido/whatsapp.js');
+  const ficha = { contacto: { telefono: '11 4567-8901', telefonosExtra: ['11 2222-3333'], nombresTelefonos: { 112222333: 'x', 1122223333: 'Oficina Jorge' } } };
+  const lista = telefonosConNombre(ficha);
+  assert.deepEqual(lista.map(textoTelefono), ['11 4567-8901', '11 2222-3333 (Oficina Jorge)']);
+  assert.equal(coincideTelefono(ficha, 'oficina'), true);
+  assert.equal(coincideTelefono(ficha, 'jórge'), true);
+  assert.equal(coincideTelefono(ficha, '2222'), true);
+  assert.equal(coincideTelefono(ficha, 'esposa'), false);
 });

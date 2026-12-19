@@ -29,12 +29,13 @@ export const contactos = async () => (await db.collection('contactos').get()).do
   .filter((c) => c.activo !== false && c.roles?.cliente);
 
 export const datosCliente = async (clienteId) => {
-  const [programacion, pedidos] = await Promise.all([
-    db.collection('pedidos_programacion').doc(clienteId).get(),
+  // Los datos de "cliente fijo" viven dentro de la ficha del cliente (`contactos/{id}.fijo`).
+  const [ficha, pedidos] = await Promise.all([
+    db.collection('contactos').doc(clienteId).get(),
     db.collection('pedidos').where('clienteId', '==', clienteId).get(),
   ]);
   return {
-    programacion: programacion.exists ? { id: clienteId, ...programacion.data() } : undefined,
+    programacion: ficha.data()?.fijo ? { id: clienteId, ...ficha.data().fijo } : undefined,
     ultimoPedido: ultimoPedidoDe(pedidos.docs.map((d) => d.data()), clienteId),
   };
 };
@@ -88,7 +89,8 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bande
     });
   }
   if (baja) {
-    lote.set(db.collection('pedidos_programacion').doc(baja), { clienteId: baja, activo: false, baja: true, updatedAt: ahora }, { merge: true });
+    // Pidió no recibir más: queda marcado en su ficha y no se le vuelve a escribir.
+    lote.set(db.collection('contactos').doc(baja), { fijo: { activo: false, baja: true }, updatedAt: ahora }, { merge: true });
   }
 
   if (anotarFijos) {

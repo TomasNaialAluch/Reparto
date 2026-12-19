@@ -1,8 +1,9 @@
 // COPIA AUTOMÁTICA de src/utils (no editar acá: se corre `npm run sync` en functions/).
 // Clientes fijos: un solo grupo que recibe, antes de cada reparto, el mensaje del bot para pedir.
 // Lo usan la página (Pedidos > Clientes fijos) y las funciones (envío y respuestas).
-// La lista vive en `pedidos_programacion` (un documento por cliente, `dias` = días de REPARTO)
-// y los días y horas de envío en `pedidos_config/clientes_fijos`.
+// La lista vive en la ficha de cada cliente (`contactos/{id}.fijo`: activo, dias = días de REPARTO,
+// saludo, baja, saltear, pausadoHasta): un cliente es uno solo en todo el programa.
+// Los días y horas de envío están en `pedidos_config/clientes_fijos`.
 import { DIAS, diaSemana, fechaSalteada, sumarDias } from './whatsapp.js';
 
 // {nombre} es el "nombre para el saludo" de la lista (si no tiene, el del contacto); {dia}, "martes" o "viernes".
@@ -95,5 +96,5 @@ export const estadoRespuesta = (respuesta, enviado) => {
   if (respuesta?.completo) return 'completo';
   if (respuesta?.textos?.length) return 'revisar';
   if (enviado?.estado === 'fallido') return 'fallido';
-  return 'sin';
+  return enviado ? 'sin' : 'sinEnvio';
 };

@@ -3,14 +3,15 @@
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
 import { useMemo, useState } from 'react';
 import { IconX } from './gestionSemanal/icons';
+import { normalizarTelefonoAR, telefonosConNombre } from '../utils/whatsapp';
 
 // Paleta NEWLOOK (ver README-NEWLOOK.md)
 const C = {
   primary: '#6A8899',
   primarySoft: 'rgba(106,136,153,0.1)',
   text: '#212529',
-  muted: '#6c757d',
-  faint: '#9ca3af',
+  muted: '#5f666d',
+  faint: '#6b7280',
   borderSoft: '#dde2e6',
 };
 
@@ -35,19 +36,23 @@ const ContactoFormModal = ({
   actualizarContacto,
   onClose,
   onGuardado,
+  telefonoObligatorio = false, // los clientes fijos reciben el mensaje por WhatsApp: sin número no hay nada que mandar
+  titulo = null,
 }) => {
   const [form, setForm] = useState(() => (contacto ? {
     nombre: contacto.nombre || '',
     proveedor: !!contacto.roles?.proveedor,
     cliente: !!contacto.roles?.cliente,
-    telefono: contacto.contacto?.telefono || '',
+    telefonos: telefonosConNombre(contacto).length ? telefonosConNombre(contacto) : [{ numero: '', nombre: '' }], // el primero es el principal
+    direccion: contacto.contacto?.direccion || '',
     alias: (contacto.alias || []).join(', '),
     notas: contacto.notas || '',
   } : {
     nombre: nombreInicial,
     proveedor: !!rolesIniciales.proveedor,
     cliente: !!rolesIniciales.cliente,
-    telefono: '',
+    telefonos: [{ numero: '', nombre: '' }],
+    direccion: '',
     alias: '',
     notas: '',
   }));
@@ -63,6 +68,11 @@ const ContactoFormModal = ({
     const nombre = form.nombre.trim();
     if (!nombre) { setErrorForm('El nombre es obligatorio.'); return; }
     if (!form.proveedor && !form.cliente) { setErrorForm('Elegí al menos un rol: proveedor o cliente.'); return; }
+    const telefonos = form.telefonos.filter((t) => t.numero.trim());
+    if (telefonoObligatorio && !normalizarTelefonoAR(telefonos[0]?.numero)) {
+      setErrorForm('Falta el WhatsApp, o está mal escrito. Con código de área, por ejemplo 11 4567-8901.');
+      return;
+    }
 
     const alias = form.alias.split(',').map((a) => a.trim()).filter(Boolean);
     const roles = { proveedor: form.proveedor, cliente: form.cliente };
@@ -70,7 +80,7 @@ const ContactoFormModal = ({
     try {
       if (contacto) {
         const res = await actualizarContacto(contacto.id, {
-          nombre, roles, telefono: form.telefono, notas: form.notas, alias,
+          nombre, roles, telefonos, direccion: form.direccion, notas: form.notas, alias,
         });
         if (!res.ok) { setErrorForm(res.motivo); return; }
         onGuardado?.({ id: contacto.id, nombre, creado: false, roles });
@@ -84,7 +94,7 @@ const ContactoFormModal = ({
         }
         const creado = await crearContacto(nombre, roles);
         // Datos extra que crearContacto no recibe: se completan a continuación.
-        await actualizarContacto(creado.id, { telefono: form.telefono, notas: form.notas, alias });
+        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias });
         onGuardado?.({ id: creado.id, nombre, creado: true, roles });
       }
       onClose();
@@ -110,7 +120,7 @@ const ContactoFormModal = ({
               {contacto ? 'Editar' : 'Nuevo'}
             </div>
             <div style={{ fontWeight: 700, fontSize: '1rem', color: C.text }}>
-              {contacto ? (form.nombre || 'Contacto') : 'Proveedor o cliente'}
+              {contacto ? (form.nombre || 'Contacto') : (titulo || 'Proveedor o cliente')}
             </div>
           </div>
           <button
@@ -124,9 +134,9 @@ const ContactoFormModal = ({
 
         <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
-            <Label>Nombre</Label>
+            <Label>Nombre (obligatorio)</Label>
             <input
-              type="text" autoFocus style={inputStyle} value={form.nombre}
+              type="text" autoFocus required aria-required="true" style={inputStyle} value={form.nombre}
               onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
               onKeyDown={(e) => e.key === 'Enter' && guardar()}
               placeholder="Ej: Tito"
@@ -171,10 +181,61 @@ const ContactoFormModal = ({
           </div>
 
           <div>
-            <Label>Teléfono (opcional)</Label>
+            <Label>{telefonoObligatorio ? 'WhatsApp (obligatorio)' : 'Teléfonos (opcional)'}</Label>
+            {form.telefonos.map((t, i) => (
+              <div key={i} style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  type="tel" required={telefonoObligatorio && i === 0} aria-required={telefonoObligatorio && i === 0}
+                  aria-label={i === 0 ? 'Teléfono principal' : `Teléfono ${i + 1}`}
+                  style={{ ...inputStyle, flex: '1 1 140px', minHeight: 44 }} value={t.numero}
+                  onChange={(e) => setForm((f) => ({ ...f, telefonos: f.telefonos.map((x, j) => (j === i ? { ...x, numero: e.target.value } : x)) }))}
+                  placeholder={telefonoObligatorio && i === 0 ? '11 4567-8901' : undefined}
+                />
+                <input
+                  type="text" aria-label={`Nombre del teléfono ${i + 1} (opcional)`}
+                  style={{ ...inputStyle, flex: '1 1 110px', minHeight: 44 }} value={t.nombre}
+                  onChange={(e) => setForm((f) => ({ ...f, telefonos: f.telefonos.map((x, j) => (j === i ? { ...x, nombre: e.target.value } : x)) }))}
+                  placeholder="Nombre (Ej: Jorge)"
+                />
+                {i === 0 ? (
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#3a5060', minWidth: '62px', textAlign: 'center' }}>Principal</span>
+                ) : (
+                  <button
+                    type="button" aria-label={`Hacer principal el teléfono ${i + 1}`}
+                    onClick={() => setForm((f) => ({ ...f, telefonos: [f.telefonos[i], ...f.telefonos.filter((_, j) => j !== i)] }))}
+                    style={{ border: '1px solid #3a5060', background: '#fff', color: '#3a5060', borderRadius: '8px', minHeight: 44, padding: '0 10px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    Hacer principal
+                  </button>
+                )}
+                {form.telefonos.length > 1 && (
+                  <button
+                    type="button" aria-label={`Quitar el teléfono ${i + 1}`}
+                    onClick={() => setForm((f) => ({ ...f, telefonos: f.telefonos.filter((_, j) => j !== i) }))}
+                    style={{ border: 'none', background: '#f3f4f6', borderRadius: '8px', minWidth: 44, minHeight: 44, cursor: 'pointer', color: C.muted }}
+                  >
+                    <IconX size={14} />
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button" onClick={() => setForm((f) => ({ ...f, telefonos: [...f.telefonos, { numero: '', nombre: '' }] }))}
+              style={{ border: '1px solid #ced4da', background: 'transparent', color: '#3a5060', borderRadius: '8px', minHeight: 44, padding: '0 12px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
+            >
+              + Agregar otro teléfono
+            </button>
+            <div style={{ marginTop: '5px', fontSize: '0.72rem', color: C.faint }}>
+              {telefonoObligatorio ? 'El principal es al que escribe el bot. ' : ''}El nombre ayuda a saber de quién es cada número. El bot también reconoce al cliente si escribe desde cualquiera de los números.
+            </div>
+          </div>
+
+          <div>
+            <Label>Dirección (opcional)</Label>
             <input
-              type="text" style={inputStyle} value={form.telefono}
-              onChange={(e) => setForm((f) => ({ ...f, telefono: e.target.value }))}
+              type="text" style={inputStyle} value={form.direccion}
+              onChange={(e) => setForm((f) => ({ ...f, direccion: e.target.value }))}
+              placeholder="Calle y número, zona"
             />
           </div>
 
@@ -213,7 +274,7 @@ const ContactoFormModal = ({
             type="button" onClick={guardar} disabled={guardando || !form.nombre.trim()}
             style={{
               flex: 2, border: 'none', borderRadius: '10px', padding: '10px', fontWeight: 700,
-              background: guardando || !form.nombre.trim() ? '#e9ecef' : C.primary,
+              background: guardando || !form.nombre.trim() ? '#e9ecef' : '#3a5060',
               color: guardando || !form.nombre.trim() ? C.faint : '#fff',
               cursor: guardando || !form.nombre.trim() ? 'not-allowed' : 'pointer',
             }}

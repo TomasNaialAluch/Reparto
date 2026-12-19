@@ -15,6 +15,31 @@ export const DIAS = [
 
 export const MENSAJE_BASE = 'Hola {nombre}, ¿qué te mando hoy?';
 
+/** Todos los teléfonos de una ficha: el principal primero (`contacto.telefono`) y después los otros. */
+export const telefonosDe = (ficha) => [ficha?.contacto?.telefono, ...(ficha?.contacto?.telefonosExtra || [])]
+  .map((t) => String(t || '').trim())
+  .filter(Boolean);
+
+/** Clave de un número para guardarle un nombre: solo los dígitos. */
+export const claveTelefono = (t) => String(t || '').replace(/\D/g, '');
+
+/** [{ numero, nombre }]: el principal primero. `nombre` es la identificación opcional ("Jorge", "Oficina"). */
+export const telefonosConNombre = (ficha) => telefonosDe(ficha)
+  .map((numero) => ({ numero, nombre: String(ficha?.contacto?.nombresTelefonos?.[claveTelefono(numero)] || '').trim() }));
+
+/** "11 4567-8901 (Jorge)" */
+export const textoTelefono = ({ numero, nombre }) => (nombre ? `${numero} (${nombre})` : numero);
+
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** ¿Algún teléfono de la ficha, o su nombre de identificación, coincide con lo buscado? */
+export const coincideTelefono = (ficha, texto) => {
+  const digitos = claveTelefono(texto);
+  const q = sinTildes(texto);
+  return telefonosConNombre(ficha).some((t) => (digitos.length >= 3 && claveTelefono(t.numero).includes(digitos))
+    || (q.length >= 2 && sinTildes(t.nombre).includes(q)));
+};
+
 /**
  * Teléfono argentino → formato internacional de móvil (+549...). Devuelve null si no se puede.
  * Acepta "011 15 4567-8901", "11 4567 8901", "+54 9 11 4567 8901", etc.
