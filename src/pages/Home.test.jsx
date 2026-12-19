@@ -30,3 +30,12 @@ describe('Home', () => {
     expect(html.match(/Home AI/g)).toHaveLength(1);
   });
 });
+
+describe('Home candado', () => {
+  it('marca solo Facturación con el candado', () => {
+    const html = renderToStaticMarkup(<MemoryRouter><Home /></MemoryRouter>);
+    expect(html.match(/Hay que iniciar sesión/g)).toHaveLength(1);
+    const tecla = html.slice(html.indexOf('href="/facturacion"'));
+    expect(tecla.indexOf('Hay que iniciar sesión')).toBeLessThan(tecla.indexOf('</a>'));
+  });
+});

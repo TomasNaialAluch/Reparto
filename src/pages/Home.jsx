@@ -11,7 +11,18 @@ import '../components/home/home.css';
 // Si la opción tiene un submenú, la tecla lo abre en un panel debajo del bloque.
 const idDe = (item) => item.key || item.path;
 
-const Tecla = ({ Icon, label, to, onClick, abierta, controla }) => {
+// Opciones que piden haber entrado con la cuenta: llevan un candado dorado arriba a la derecha.
+const CON_CANDADO = ['/facturacion'];
+
+const Candado = () => (
+  <span className="home-tecla-candado" role="img" aria-label="Hay que iniciar sesión">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z" />
+    </svg>
+  </span>
+);
+
+const Tecla = ({ Icon, label, to, onClick, abierta, controla, candado }) => {
   const contenido = (
     <>
       <span className="home-tecla-icono" aria-hidden="true"><Icon size={34} /></span>
@@ -19,7 +30,7 @@ const Tecla = ({ Icon, label, to, onClick, abierta, controla }) => {
     </>
   );
   return to ? (
-    <Link to={to} className="home-tecla">{contenido}</Link>
+    <Link to={to} className="home-tecla">{contenido}{candado && <Candado />}</Link>
   ) : (
     <button type="button" className="home-tecla" onClick={onClick} aria-expanded={abierta} aria-controls={controla}>
       {contenido}
@@ -40,7 +51,7 @@ const Seccion = ({ grupo, ultima }) => {
             abierta={abierta === idDe(item)} controla={`home-sub-${grupo.clave}`}
             onClick={() => setAbierta(abierta === idDe(item) ? null : idDe(item))} />
         ) : (
-          <Tecla key={idDe(item)} Icon={item.Icon} label={item.label} to={item.path} />
+          <Tecla key={idDe(item)} Icon={item.Icon} label={item.label} to={item.path} candado={CON_CANDADO.includes(item.path)} />
         ))}
         {ultima && <Tecla Icon={IconSparkles} label="Home AI" to="/home-ai" />}
       </div>

@@ -24,6 +24,8 @@ a.home-tecla:hover, .home-tecla:hover { color: #fff; transform: translateY(-2px)
 .home-tecla-nombre { font-size: 0.78rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .home-tecla-mas { position: absolute; top: 8px; right: 12px; font-size: 1rem; font-weight: 800; opacity: 0.8; }
 
+.home-tecla-candado { position: absolute; top: 8px; right: 10px; display: inline-flex; color: #FFD166; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5)); }
+
 .home-submenu { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
 .home-submenu[hidden] { display: none; }
 .home-submenu-titulo { width: 100%; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.75); }
