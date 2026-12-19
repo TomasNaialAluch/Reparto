@@ -64,10 +64,11 @@ describe('Home editable', () => {
     expect(html).not.toContain('Mi Reparto</span>');
   });
 
-  it('el editor muestra filas, botones ocultos, vista previa y las acciones', () => {
+  it('el editor muestra el Inicio con filas y botones agarrables, la bandeja de ocultos y las acciones', () => {
     const html = pagina({ esAdmin: true, editandoInicial: true });
-    ['Editar inicio', 'Guardar', 'Cancelar', 'Volver a lo original', 'Agregar fila', 'Botones ocultos', 'Así queda'].forEach((t) => expect(html).toContain(t));
-    expect(html).toContain('Nombre de la fila');
+    ['Editar inicio', 'Guardar', 'Cancelar', 'Volver a lo original', 'Agregar fila', 'Botones ocultos', 'Mover la fila Para hoy', 'Ocultar Facturación'].forEach((t) => expect(html).toContain(t));
+    expect(html).toContain('aria-label="Nombre de la fila"');
+    expect(html).toContain('Hay que iniciar sesión');
   });
 
   it('mantiene el candado de Facturación', () => {
