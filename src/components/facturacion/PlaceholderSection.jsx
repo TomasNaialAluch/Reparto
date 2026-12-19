@@ -4,17 +4,17 @@ export default function PlaceholderSection({ Icon, title, desc }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '45vh', textAlign: 'center' }}>
       <div style={{
-        width: '72px', height: '72px', borderRadius: '18px',
-        background: 'rgba(106,136,153,0.12)', color: '#6A8899',
+        width: '72px', height: '72px', borderRadius: '4px',
+        background: 'rgba(15,35,54,0.12)', color: '#0f2336',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         marginBottom: '18px',
       }}>
         <Icon size={34} />
       </div>
-      <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#212529', marginBottom: '6px' }}>
+      <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#14212b', marginBottom: '6px' }}>
         {title}
       </div>
-      <div style={{ fontSize: '0.88rem', color: '#6c757d', maxWidth: '380px' }}>
+      <div style={{ fontSize: '0.88rem', color: '#3e4c59', maxWidth: '380px' }}>
         {desc}
       </div>
     </div>

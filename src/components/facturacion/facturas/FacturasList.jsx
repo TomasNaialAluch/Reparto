@@ -7,14 +7,14 @@ import PrintDocument from '../../PrintDocument';
 const PAGE_SIZE = 8;
 
 const th = {
-  textAlign: 'left', padding: '8px 12px', fontSize: '0.66rem', fontWeight: 600,
-  color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em',
-  borderBottom: '1px solid #d3d9de', whiteSpace: 'nowrap',
+  textAlign: 'left', padding: '8px 12px', fontSize: '0.8rem', fontWeight: 600,
+  color: '#3e4c59', textTransform: 'uppercase', letterSpacing: '0.05em',
+  background: '#eef2f6', borderBottom: '2px solid #0f2336', whiteSpace: 'nowrap',
 };
 
 const td = {
-  padding: '9px 12px', fontSize: '0.82rem', color: '#212529',
-  borderBottom: '1px solid #e1e5e9', whiteSpace: 'nowrap',
+  padding: '9px 12px', fontSize: '0.9rem', color: '#14212b',
+  borderBottom: '1px solid #d9e0e6', whiteSpace: 'nowrap',
 };
 
 export default function FacturasList({ facturas, loading, onSelectFactura, onAddNew }) {
@@ -73,7 +73,7 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
       {/* Búsqueda + nueva factura + imprimir seleccionadas */}
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: 1, minWidth: '200px' }}>
-          <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#adb5bd', display: 'flex' }}>
+          <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#52606d', display: 'flex' }}>
             <IconSearch size={14} />
           </span>
           <input
@@ -82,11 +82,11 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar por cliente o comprobante..."
             style={{
-              width: '100%', padding: '8px 12px 8px 32px', borderRadius: '8px',
-              border: '1px solid #ccd3d9', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box',
+              width: '100%', padding: '8px 12px 8px 32px', borderRadius: '4px',
+              border: '1px solid #7b8794', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
             }}
-            onFocus={(e) => { e.target.style.borderColor = '#6A8899'; e.target.style.boxShadow = '0 0 0 0.2rem rgba(106,136,153,0.15)'; }}
-            onBlur={(e) => { e.target.style.borderColor = '#ccd3d9'; e.target.style.boxShadow = 'none'; }}
+            onFocus={(e) => { e.target.style.borderColor = '#0f2336'; e.target.style.boxShadow = '0 0 0 0.2rem rgba(15,35,54,0.15)'; }}
+            onBlur={(e) => { e.target.style.borderColor = '#7b8794'; e.target.style.boxShadow = 'none'; }}
           />
         </div>
         <button
@@ -94,9 +94,9 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
           disabled={seleccionadas.size === 0}
           className="d-inline-flex align-items-center gap-2"
           style={{
-            border: '1px solid #ccd3d9', borderRadius: '8px', padding: '8px 14px',
-            background: 'transparent', color: seleccionadas.size === 0 ? '#adb5bd' : '#3a5060',
-            fontWeight: 600, fontSize: '0.8rem', whiteSpace: 'nowrap',
+            border: '1px solid #7b8794', borderRadius: '4px', padding: '8px 14px',
+            background: 'transparent', color: seleccionadas.size === 0 ? '#52606d' : '#1b3a56',
+            fontWeight: 600, fontSize: '0.9rem', whiteSpace: 'nowrap',
             cursor: seleccionadas.size === 0 ? 'not-allowed' : 'pointer', transition: 'all 0.15s',
           }}
         >
@@ -106,22 +106,22 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
           onClick={onAddNew}
           className="d-inline-flex align-items-center gap-2"
           style={{
-            border: 'none', borderRadius: '8px', padding: '8px 16px',
-            background: '#6A8899', color: 'white', fontWeight: 600, fontSize: '0.82rem',
+            border: 'none', borderRadius: '4px', padding: '8px 16px',
+            background: '#0f2336', color: 'white', fontWeight: 600, fontSize: '0.9rem',
             cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background 0.15s',
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = '#506878'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = '#6A8899'; }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = '#1b3a56'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = '#0f2336'; }}
         >
           <IconPlus size={14} /> Nueva Factura
         </button>
       </div>
 
       {/* Tabla */}
-      <div style={{ border: '1px solid #d3d9de', borderRadius: '10px', overflow: 'hidden' }}>
+      <div style={{ border: '1px solid #c3ccd5', borderRadius: '4px', overflow: 'hidden' }}>
         <div style={{ maxHeight: '480px', overflow: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead style={{ position: 'sticky', top: 0, background: '#f8f9fa', zIndex: 1 }}>
+            <thead style={{ position: 'sticky', top: 0, background: '#f5f7fa', zIndex: 1 }}>
               <tr>
                 <th style={{ ...th, width: '32px' }}>
                   <input type="checkbox" checked={todasFiltradasSeleccionadas} onChange={toggleSeleccionarTodas}
@@ -146,11 +146,11 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#9ca3af', padding: '24px' }}>Cargando facturas…</td></tr>
+                <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '24px' }}>Cargando facturas…</td></tr>
               )}
               {!loading && filtradas.length === 0 && (
                 <tr>
-                  <td colSpan={5} style={{ ...td, textAlign: 'center', color: '#9ca3af', padding: '32px', borderBottom: 'none' }}>
+                  <td colSpan={5} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '32px', borderBottom: 'none' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                       <IconReceipt size={26} />
                       {busqueda ? 'No se encontraron facturas.' : 'Todavía no hay facturas cargadas.'}
@@ -161,15 +161,15 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
               {!loading && paginadas.map(factura => (
                 <tr
                   key={factura.id}
-                  style={{ cursor: 'pointer', transition: 'background 0.12s', background: seleccionadas.has(factura.id) ? 'rgba(106,136,153,0.06)' : 'transparent' }}
-                  onMouseEnter={(e) => { if (!seleccionadas.has(factura.id)) e.currentTarget.style.background = 'rgba(106,136,153,0.04)'; }}
+                  style={{ cursor: 'pointer', transition: 'background 0.12s', background: seleccionadas.has(factura.id) ? 'rgba(15,35,54,0.06)' : 'transparent' }}
+                  onMouseEnter={(e) => { if (!seleccionadas.has(factura.id)) e.currentTarget.style.background = 'rgba(15,35,54,0.04)'; }}
                   onMouseLeave={(e) => { if (!seleccionadas.has(factura.id)) e.currentTarget.style.background = 'transparent'; }}
                 >
                   <td style={td} onClick={(e) => { e.stopPropagation(); toggleSeleccion(factura.id); }}>
                     <input type="checkbox" checked={seleccionadas.has(factura.id)} onChange={() => toggleSeleccion(factura.id)} />
                   </td>
                   <td style={td} onClick={() => onSelectFactura(factura)}>{new Date(factura.fecha).toLocaleDateString('es-AR')}</td>
-                  <td style={{ ...td, color: '#6A8899', fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{formatearComprobante(factura.tipo, factura.numero)}</td>
+                  <td style={{ ...td, color: '#0f2336', fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{formatearComprobante(factura.tipo, factura.numero)}</td>
                   <td style={{ ...td, fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{factura.clienteNombre}</td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{formatCurrency(factura.total)}</td>
                 </tr>
@@ -181,7 +181,7 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
 
       {/* Paginación */}
       {filtradas.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px', fontSize: '0.75rem', color: '#6c757d' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px', fontSize: '0.8rem', color: '#3e4c59' }}>
           <span>
             {filtradas.length} factura{filtradas.length !== 1 ? 's' : ''} · página {paginaSegura} de {totalPaginas}
             {seleccionadas.size > 0 && ` · ${seleccionadas.size} seleccionada${seleccionadas.size !== 1 ? 's' : ''}`}
@@ -191,9 +191,9 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
               onClick={() => setPagina(p => Math.max(1, p - 1))}
               disabled={paginaSegura === 1}
               style={{
-                border: '1px solid #ccd3d9', borderRadius: '7px', padding: '5px 12px',
-                background: 'transparent', color: paginaSegura === 1 ? '#adb5bd' : '#3a5060',
-                fontSize: '0.75rem', fontWeight: 600, cursor: paginaSegura === 1 ? 'not-allowed' : 'pointer',
+                border: '1px solid #7b8794', borderRadius: '4px', padding: '5px 12px',
+                background: 'transparent', color: paginaSegura === 1 ? '#52606d' : '#1b3a56',
+                fontSize: '0.8rem', fontWeight: 600, cursor: paginaSegura === 1 ? 'not-allowed' : 'pointer',
               }}
             >
               ‹ Anterior
@@ -202,9 +202,9 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
               onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))}
               disabled={paginaSegura === totalPaginas}
               style={{
-                border: '1px solid #ccd3d9', borderRadius: '7px', padding: '5px 12px',
-                background: 'transparent', color: paginaSegura === totalPaginas ? '#adb5bd' : '#3a5060',
-                fontSize: '0.75rem', fontWeight: 600, cursor: paginaSegura === totalPaginas ? 'not-allowed' : 'pointer',
+                border: '1px solid #7b8794', borderRadius: '4px', padding: '5px 12px',
+                background: 'transparent', color: paginaSegura === totalPaginas ? '#52606d' : '#1b3a56',
+                fontSize: '0.8rem', fontWeight: 600, cursor: paginaSegura === totalPaginas ? 'not-allowed' : 'pointer',
               }}
             >
               Siguiente ›

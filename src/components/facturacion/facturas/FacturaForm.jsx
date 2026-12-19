@@ -9,7 +9,7 @@ import { obtenerHistorialPrecio } from './historialPreciosDemo';
 
 const Field = ({ label, children, flex = 1 }) => (
   <div style={{ flex, minWidth: '140px' }}>
-    <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.03em', display: 'block', marginBottom: '5px' }}>
+    <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#3e4c59', textTransform: 'uppercase', letterSpacing: '0.03em', display: 'block', marginBottom: '5px' }}>
       {label}
     </label>
     {children}
@@ -17,30 +17,30 @@ const Field = ({ label, children, flex = 1 }) => (
 );
 
 const inputStyle = {
-  width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #ccd3d9',
-  fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box',
+  width: '100%', padding: '8px 10px', borderRadius: '4px', border: '1px solid #7b8794',
+  fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
 };
 
 const AddBtn = ({ onClick, label }) => (
   <button type="button" onClick={onClick}
-    style={{ border: '1px dashed #dee2e6', borderRadius: '8px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer' }}>
+    style={{ border: '1px dashed #9aa5b1', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#3e4c59', fontSize: '0.8rem', cursor: 'pointer' }}>
     + {label}
   </button>
 );
 
 // Estilos compactos de la tabla de ítems (Opción D — README-FACTURACION-ITEMS-UX.md).
 const th = {
-  textAlign: 'left', padding: '7px 8px', fontSize: '0.63rem', fontWeight: 600,
-  color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.04em',
-  borderBottom: '1px solid #d3d9de', whiteSpace: 'nowrap',
+  textAlign: 'left', padding: '7px 8px', fontSize: '0.8rem', fontWeight: 600,
+  color: '#3e4c59', textTransform: 'uppercase', letterSpacing: '0.04em',
+  background: '#eef2f6', borderBottom: '2px solid #0f2336', whiteSpace: 'nowrap',
 };
 const td = {
-  padding: '6px 8px', fontSize: '0.8rem', color: '#212529',
+  padding: '6px 8px', fontSize: '0.9rem', color: '#14212b',
   borderBottom: '1px solid #eef1f3', verticalAlign: 'middle',
 };
 const cellInput = {
-  width: '100%', border: '1px solid #ccd3d9', borderRadius: '6px', padding: '5px 7px',
-  fontSize: '0.8rem', outline: 'none', boxSizing: 'border-box',
+  width: '100%', border: '1px solid #7b8794', borderRadius: '4px', padding: '5px 7px',
+  fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
 };
 
 const emptyItem = () => ({ codigo: '', descripcion: '', cantidad: '', precioUnit: '' });
@@ -249,21 +249,21 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
     onSave({ ...formData, items, subtotal: subtotalFinal, total: totalFinal });
   };
 
-  const dashIfEmpty = (v) => (String(v ?? '').trim() ? v : <span style={{ color: '#c8ced3' }}>—</span>);
+  const dashIfEmpty = (v) => (String(v ?? '').trim() ? v : <span style={{ color: '#7b8794' }}>—</span>);
 
   return (
     <div>
       <FormSection
         label="Comprobante"
         right={
-          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#6c757d', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#3e4c59', whiteSpace: 'nowrap' }}>
             {new Date(formData.fecha).toLocaleDateString('es-AR')}
           </span>
         }
       >
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
           <div ref={clienteRef} style={{ flex: 2, minWidth: '200px', position: 'relative' }}>
-            <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.03em', display: 'block', marginBottom: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#3e4c59', textTransform: 'uppercase', letterSpacing: '0.03em', display: 'block', marginBottom: '5px' }}>
               Razón Social del Cliente
             </label>
             <input type="text" style={inputStyle} value={busquedaCliente}
@@ -273,13 +273,13 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
             {dropdownAbierto && clientesFiltrados.length > 0 && (
               <div style={{
                 position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '4px',
-                background: 'white', border: '1px solid #d3d9de', borderRadius: '8px',
+                background: 'white', border: '1px solid #c3ccd5', borderRadius: '4px',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 5, maxHeight: '180px', overflowY: 'auto',
               }}>
                 {clientesFiltrados.map(c => (
                   <div key={c.id} onClick={() => seleccionarCliente(c)}
-                    style={{ padding: '8px 12px', fontSize: '0.82rem', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(106,136,153,0.08)'; }}
+                    style={{ padding: '8px 12px', fontSize: '0.9rem', cursor: 'pointer', borderBottom: '1px solid #eef2f6' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(15,35,54,0.08)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                   >
                     {c.razonSocial}
@@ -297,10 +297,10 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
       </FormSection>
 
       <FormSection label="Ítems">
-        <div style={{ border: '1px solid #d3d9de', borderRadius: '10px', overflow: 'hidden', marginBottom: '10px' }}>
+        <div style={{ border: '1px solid #c3ccd5', borderRadius: '4px', overflow: 'hidden', marginBottom: '10px' }}>
           <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-              <thead style={{ position: 'sticky', top: 0, background: '#f8f9fa', zIndex: 1 }}>
+              <thead style={{ position: 'sticky', top: 0, background: '#f5f7fa', zIndex: 1 }}>
                 <tr>
                   <th style={{ ...th, width: '62px', textAlign: 'right' }}>Cant.</th>
                   <th style={{ ...th, width: '82px' }}>Código</th>
@@ -312,7 +312,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
               </thead>
               <tbody>
                 {formData.items.length === 0 && (
-                  <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#9ca3af', padding: '18px' }}>Sin ítems. Usá "Agregar ítem".</td></tr>
+                  <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '18px' }}>Sin ítems. Usá "Agregar ítem".</td></tr>
                 )}
                 {formData.items.map((item, i) => {
                   const isEditing = i === editingIndex;
@@ -321,7 +321,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                   if (isEditing) {
                     const rowRefs = (itemRefs.current[i] ??= {});
                     return (
-                      <tr key={i} ref={editingRowRef} onKeyDown={handleRowKeyDown} style={{ background: 'rgba(106,136,153,0.07)' }}>
+                      <tr key={i} ref={editingRowRef} onKeyDown={handleRowKeyDown} style={{ background: 'rgba(15,35,54,0.07)' }}>
                         <td style={{ ...td, textAlign: 'right' }}>
                           <input ref={(el) => { rowRefs.cantidad = el; }}
                             type="text" inputMode="decimal" placeholder="0" value={item.cantidad}
@@ -356,7 +356,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => openHistorial(i)}
                               title="Historial de precios de este producto para este cliente (tecla +)"
                               className="d-inline-flex align-items-center justify-content-center"
-                              style={{ flex: '0 0 auto', border: '1px solid #dee2e6', borderRadius: '6px', width: '26px', height: '28px', background: 'white', color: '#6A8899', cursor: 'pointer' }}>
+                              style={{ flex: '0 0 auto', border: '1px solid #9aa5b1', borderRadius: '4px', width: '26px', height: '28px', background: 'white', color: '#0f2336', cursor: 'pointer' }}>
                               <IconHistory size={12} />
                             </button>
                           </div>
@@ -366,7 +366,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => removeItem(i)}
                             title="Eliminar ítem"
                             className="d-inline-flex align-items-center justify-content-center"
-                            style={{ border: 'none', background: 'transparent', color: '#dc3545', cursor: 'pointer', padding: 0 }}>
+                            style={{ border: 'none', background: 'transparent', color: '#b42318', cursor: 'pointer', padding: 0 }}>
                             <IconX size={14} />
                           </button>
                         </td>
@@ -377,21 +377,21 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                   return (
                     <tr key={i}
                       style={{ cursor: 'pointer', transition: 'background 0.1s' }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(106,136,153,0.05)'; }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(15,35,54,0.05)'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                     >
                       <td style={{ ...td, textAlign: 'right' }} onClick={() => enterEditRow(i, 'cantidad')}>{dashIfEmpty(item.cantidad)}</td>
                       <td style={td} onClick={() => enterEditRow(i, 'codigo')}>{dashIfEmpty(item.codigo)}</td>
                       <td style={{ ...td, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => enterEditRow(i, 'descripcion')}>{dashIfEmpty(item.descripcion)}</td>
                       <td style={{ ...td, textAlign: 'right' }} onClick={() => enterEditRow(i, 'precioUnit')}>
-                        {String(item.precioUnit ?? '').trim() ? formatCurrency(parseFloat(item.precioUnit) || 0) : <span style={{ color: '#c8ced3' }}>—</span>}
+                        {String(item.precioUnit ?? '').trim() ? formatCurrency(parseFloat(item.precioUnit) || 0) : <span style={{ color: '#7b8794' }}>—</span>}
                       </td>
                       <td style={{ ...td, textAlign: 'right', fontWeight: 600 }} onClick={() => enterEditRow(i, 'cantidad')}>{formatCurrency(prTotal)}</td>
                       <td style={{ ...td, textAlign: 'center' }}>
                         <button type="button" onClick={(e) => { e.stopPropagation(); removeItem(i); }}
                           title="Eliminar ítem"
                           className="d-inline-flex align-items-center justify-content-center"
-                          style={{ border: 'none', background: 'transparent', color: '#dc3545', cursor: 'pointer', padding: 0 }}>
+                          style={{ border: 'none', background: 'transparent', color: '#b42318', cursor: 'pointer', padding: 0 }}>
                           <IconX size={14} />
                         </button>
                       </td>
@@ -413,13 +413,13 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
           </Field>
           <div style={{ flex: 1 }} />
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '0.75rem', color: '#6c757d' }}>
+            <div style={{ fontSize: '0.8rem', color: '#3e4c59' }}>
               Subtotal: {formatCurrency(subtotal)}
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#6c757d' }}>
+            <div style={{ fontSize: '0.8rem', color: '#3e4c59' }}>
               IVA ({formData.ivaPct || 0}%): {formatCurrency(total - subtotal)}
             </div>
-            <div style={{ fontWeight: 700, fontSize: '1.1rem', color: '#212529' }}>
+            <div style={{ fontWeight: 700, fontSize: '1.1rem', color: '#14212b' }}>
               Total: {formatCurrency(total)}
             </div>
           </div>
@@ -429,11 +429,11 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
       {/* Footer */}
       <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
         <button onClick={onCancel}
-          style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
+          style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #9aa5b1', background: 'transparent', color: '#3e4c59', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
           Cancelar
         </button>
         <button onClick={handleGuardar}
-          style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer' }}>
+          style={{ flex: 2, padding: '10px', borderRadius: '4px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer' }}>
           {esNueva ? 'Crear Factura' : 'Guardar Cambios'}
         </button>
       </div>

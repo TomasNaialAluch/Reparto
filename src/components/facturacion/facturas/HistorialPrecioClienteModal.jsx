@@ -4,13 +4,13 @@ import { formatCurrency } from '../../../utils/money';
 import { IconX, IconHistory, IconCheck } from '../../gestionSemanal/icons';
 
 const th = {
-  textAlign: 'left', padding: '6px 8px', fontSize: '0.64rem', fontWeight: 600,
-  color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.04em',
-  borderBottom: '1px solid #d3d9de', whiteSpace: 'nowrap',
+  textAlign: 'left', padding: '6px 8px', fontSize: '0.8rem', fontWeight: 600,
+  color: '#3e4c59', textTransform: 'uppercase', letterSpacing: '0.04em',
+  background: '#eef2f6', borderBottom: '2px solid #0f2336', whiteSpace: 'nowrap',
 };
 
 const td = {
-  padding: '7px 8px', fontSize: '0.78rem', color: '#212529',
+  padding: '7px 8px', fontSize: '0.9rem', color: '#14212b',
   whiteSpace: 'nowrap',
 };
 
@@ -49,35 +49,35 @@ export default function HistorialPrecioClienteModal({ clienteNombre, productoLab
 
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: 'min(400px, 92vw)', background: 'white', borderRadius: '12px',
-        boxShadow: '0 20px 44px rgba(0,0,0,0.26)', border: '1px solid #d3d9de',
+        width: 'min(400px, 92vw)', background: 'white', borderRadius: '4px',
+        boxShadow: '0 20px 44px rgba(0,0,0,0.26)', border: '1px solid #c3ccd5',
         zIndex: 1071, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
-        <div style={{ padding: '12px 14px', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div style={{ padding: '12px 14px', borderBottom: '1px solid #eef2f6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '0.62rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#3e4c59', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Historial de precio · {clienteNombre || 'Cliente'}
             </div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#212529', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#14212b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {productoLabel || 'Producto'}
             </div>
           </div>
           <button onClick={onClose}
             className="d-inline-flex align-items-center justify-content-center"
-            style={{ border: 'none', background: '#f3f4f6', borderRadius: '50%', width: '24px', height: '24px', cursor: 'pointer', color: '#6c757d', flexShrink: 0 }}>
+            style={{ border: 'none', background: '#eef2f6', borderRadius: '50%', width: '24px', height: '24px', cursor: 'pointer', color: '#3e4c59', flexShrink: 0 }}>
             <IconX size={13} />
           </button>
         </div>
 
         <div style={{ maxHeight: '280px', overflowY: 'auto', overflowX: 'auto' }}>
           {historial.length === 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', padding: '24px', color: '#9ca3af', textAlign: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', padding: '24px', color: '#3e4c59', textAlign: 'center' }}>
               <IconHistory size={20} />
-              <span style={{ fontSize: '0.78rem' }}>Elegí un cliente y un producto para ver precios anteriores.</span>
+              <span style={{ fontSize: '0.9rem' }}>Elegí un cliente y un producto para ver precios anteriores.</span>
             </div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead style={{ position: 'sticky', top: 0, background: '#f8f9fa' }}>
+              <thead style={{ position: 'sticky', top: 0, background: '#f5f7fa' }}>
                 <tr>
                   <th style={th}>Fecha</th>
                   <th style={{ ...th, textAlign: 'right' }}>Cant.</th>
@@ -93,8 +93,8 @@ export default function HistorialPrecioClienteModal({ clienteNombre, productoLab
                     onDoubleClick={() => onSeleccionar(h.precioUnit)}
                     style={{
                       cursor: 'pointer',
-                      background: seleccionado === i ? '#6A8899' : 'transparent',
-                      color: seleccionado === i ? 'white' : '#212529',
+                      background: seleccionado === i ? '#0f2336' : 'transparent',
+                      color: seleccionado === i ? 'white' : '#14212b',
                     }}
                   >
                     <td style={td}>{new Date(h.fecha).toLocaleDateString('es-AR')}</td>
@@ -108,8 +108,8 @@ export default function HistorialPrecioClienteModal({ clienteNombre, productoLab
           )}
         </div>
 
-        <div style={{ padding: '10px 14px', borderTop: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-          <span style={{ fontSize: '0.66rem', color: '#9ca3af' }}>
+        <div style={{ padding: '10px 14px', borderTop: '1px solid #eef2f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+          <span style={{ fontSize: '0.8rem', color: '#3e4c59' }}>
             ↑↓ para moverte · Esc para cerrar
           </span>
           <button
@@ -117,10 +117,10 @@ export default function HistorialPrecioClienteModal({ clienteNombre, productoLab
             disabled={historial.length === 0}
             className="d-inline-flex align-items-center gap-2"
             style={{
-              border: 'none', borderRadius: '8px', padding: '7px 14px',
-              background: historial.length === 0 ? '#e9ecef' : '#6A8899',
-              color: historial.length === 0 ? '#9ca3af' : 'white',
-              fontWeight: 700, fontSize: '0.78rem',
+              border: 'none', borderRadius: '4px', padding: '7px 14px',
+              background: historial.length === 0 ? '#e3e8ee' : '#0f2336',
+              color: historial.length === 0 ? '#3e4c59' : 'white',
+              fontWeight: 700, fontSize: '0.9rem',
               cursor: historial.length === 0 ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap',
             }}
           >

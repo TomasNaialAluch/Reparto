@@ -53,9 +53,9 @@ export default function FacturaWindow({ titulo, subtitulo, zIndex, offset = 0, o
         position: 'fixed',
         ...posStyle,
         width: 'min(640px, 94vw)', maxHeight: '86vh',
-        background: 'white', borderRadius: '14px',
+        background: 'white', borderRadius: '4px',
         boxShadow: '0 20px 50px rgba(0,0,0,0.28)',
-        border: '1px solid #d3d9de',
+        border: '1px solid #9aa5b1', borderTop: '6px solid #b7892b',
         zIndex,
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}
@@ -64,28 +64,28 @@ export default function FacturaWindow({ titulo, subtitulo, zIndex, offset = 0, o
       <div
         onMouseDown={startDrag}
         style={{
-          padding: '10px 14px', background: '#f3f4f6', borderBottom: '1px solid #e1e5e9',
+          padding: '10px 14px', background: '#0f2336', color: '#fff', borderBottom: '1px solid #0f2336',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0,
           cursor: dragging ? 'grabbing' : 'grab', userSelect: 'none',
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '0.62rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#c5d3e0', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             {subtitulo}
           </div>
-          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#212529', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div style={{ fontSize: '0.9rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#fff' }}>
             {titulo}
           </div>
         </div>
         <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
           <button onClick={onMinimize} title="Minimizar"
             className="d-inline-flex align-items-center justify-content-center"
-            style={{ width: '26px', height: '26px', border: 'none', borderRadius: '6px', background: 'rgba(0,0,0,0.06)', color: '#6c757d', cursor: 'pointer' }}>
+            style={{ width: '32px', height: '32px', border: 'none', borderRadius: '4px', background: 'rgba(255,255,255,0.16)', color: '#fff', cursor: 'pointer' }}>
             <IconMinimize size={11} />
           </button>
           <button onClick={onClose} title="Cerrar"
             className="d-inline-flex align-items-center justify-content-center"
-            style={{ width: '26px', height: '26px', border: 'none', borderRadius: '6px', background: 'rgba(220,53,69,0.1)', color: '#dc3545', cursor: 'pointer' }}>
+            style={{ width: '32px', height: '32px', border: 'none', borderRadius: '4px', background: 'rgba(255,255,255,0.16)', color: '#fff', cursor: 'pointer' }}>
             <IconX size={13} />
           </button>
         </div>

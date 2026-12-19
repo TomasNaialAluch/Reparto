@@ -39,7 +39,9 @@ const ContactoFormModal = ({
   onGuardado,
   telefonoObligatorio = false, // los clientes fijos reciben el mensaje por WhatsApp: sin número no hay nada que mandar
   titulo = null,
+  variante = null, // 'facturacion': mismo formulario con el estilo sobrio de la zona de Facturación
 }) => {
+  const seguro = variante === 'facturacion';
   const [form, setForm] = useState(() => (contacto ? {
     nombre: contacto.nombre || '',
     proveedor: !!contacto.roles?.proveedor,
@@ -119,15 +121,15 @@ const ContactoFormModal = ({
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(2px)', zIndex: 1050 }} />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: 'min(520px, 95vw)', maxHeight: '90vh', background: '#fff', borderRadius: '16px',
+        width: 'min(520px, 95vw)', maxHeight: '90vh', background: '#fff', borderRadius: seguro ? '4px' : '16px', ...(seguro ? { borderTop: '6px solid #b7892b' } : {}),
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
-        <div style={{ padding: '18px 22px 14px', borderBottom: `1px solid ${C.borderSoft}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ padding: '18px 22px 14px', borderBottom: `1px solid ${C.borderSoft}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...(seguro ? { background: '#0f2336', borderBottom: '1px solid #0f2336' } : {}) }}>
           <div>
-            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: C.faint, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: seguro ? '#c5d3e0' : C.faint, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
               {contacto ? 'Editar' : 'Nuevo'}
             </div>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: C.text }}>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: seguro ? '#fff' : C.text }}>
               {contacto ? (form.nombre || 'Contacto') : (titulo || 'Proveedor o cliente')}
             </div>
           </div>
@@ -326,8 +328,8 @@ const ContactoFormModal = ({
           <button
             type="button" onClick={guardar} disabled={guardando || !form.nombre.trim()}
             style={{
-              flex: 2, border: 'none', borderRadius: '10px', padding: '10px', fontWeight: 700,
-              background: guardando || !form.nombre.trim() ? '#e9ecef' : '#3a5060',
+              flex: 2, border: 'none', borderRadius: seguro ? '4px' : '10px', padding: '10px', fontWeight: 700,
+              background: guardando || !form.nombre.trim() ? '#e9ecef' : (seguro ? '#0f2336' : '#3a5060'),
               color: guardando || !form.nombre.trim() ? C.faint : '#fff',
               cursor: guardando || !form.nombre.trim() ? 'not-allowed' : 'pointer',
             }}

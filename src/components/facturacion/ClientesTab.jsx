@@ -155,6 +155,7 @@ export default function ClientesTab() {
           contacto={modal.contacto}
           rolesIniciales={{ proveedor: false, cliente: true }}
           titulo="Nuevo cliente"
+          variante="facturacion"
           buscarExacto={contactosApi.buscarExacto}
           buscarParecidos={contactosApi.buscarParecidos}
           crearContacto={contactosApi.crearContacto}
