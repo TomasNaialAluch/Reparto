@@ -44,9 +44,10 @@ describe('Home candado', () => {
 const pagina = (props) => renderToStaticMarkup(<MemoryRouter><HomeVista {...props} /></MemoryRouter>);
 
 describe('Home editable', () => {
-  it('solo quien administra ve el botón Editar inicio', () => {
-    expect(pagina({ esAdmin: false })).not.toContain('Editar inicio');
+  it('el botón Editar inicio se ve siempre; sin cuenta de administración avisa cómo entrar', () => {
+    expect(pagina({ esAdmin: false })).toContain('Editar inicio');
     expect(pagina({ esAdmin: true })).toContain('Editar inicio');
+    expect(pagina({ esAdmin: false })).not.toContain('Ahora estás como invitado');
   });
 
   it('muestra el diseño guardado: títulos nuevos, botones ocultos y filas vacías fuera', () => {

@@ -49,6 +49,7 @@ const Seccion = ({ grupo }) => {
 // Quien entró con Google puede editar las filas; el diseño se guarda igual para todos.
 export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar, editandoInicial = false }) => {
   const [editando, setEditando] = useState(editandoInicial);
+  const [aviso, setAviso] = useState(false);
   const grupos = agruparHome(CATALOGO, guardado);
   const cerrarDespues = (fn) => async (...a) => { await fn(...a); setEditando(false); };
   return (
@@ -80,8 +81,17 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
           <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', marginTop: '6px', fontWeight: 400 }}>
             ¿Qué necesitás hacer hoy?
           </div>
-          {esAdmin && !editando && (
-            <button type="button" className="home-editar" onClick={() => setEditando(true)}>Editar inicio</button>
+          {!editando && (
+            <>
+              <button type="button" className="home-editar" onClick={() => (esAdmin ? setEditando(true) : setAviso(true))}>
+                <span aria-hidden="true">✎ </span>Editar inicio
+              </button>
+              {aviso && !esAdmin && (
+                <p role="alert" className="home-editar-aviso">
+                  Para editar el inicio tenés que entrar con tu cuenta de Google (la de quien administra). Ahora estás como invitado.
+                </p>
+              )}
+            </>
           )}
         </div>
 
