@@ -1,0 +1,70 @@
+// Firebase de MENTIRA para probar Facturación en tu compu sin tocar la base real.
+// Todo vive en la memoria del navegador: al recargar la página vuelve a los datos de ejemplo.
+const SEMILLA = {
+  contactos: [
+    { id: 'k1', nombre: 'Carnicería Don Julio', nombreNormalizado: 'carniceria don julio', roles: { cliente: true }, activo: true, contacto: { direccion: 'Av. Rivadavia 4521, Caballito' }, fiscal: { tipoDoc: 'CUIT', nroDoc: '20-12345678-6', condicionIVA: 'MONOTRIBUTO', domicilioFiscal: '' }, precios: { p1: { precioKg: 10500, producto: 'Nalga' }, p2: { precioKg: 12900, producto: 'Peceto' } } },
+    { id: 'k2', nombre: 'Restaurante El Parral', nombreNormalizado: 'restaurante el parral', roles: { cliente: true }, activo: true, fiscal: { tipoDoc: 'CUIT', nroDoc: '', condicionIVA: 'RESP. INSCRIPTO' }, precios: { p3: { precioKg: 9800, producto: 'Bola de lomo' } } },
+    { id: 'k3', nombre: 'Lo de Marta', nombreNormalizado: 'lo de marta', roles: { cliente: true }, activo: true, fiscal: { condicionIVA: 'CONSUMIDOR FINAL' }, precios: {} },
+    { id: 'k4', nombre: 'Tito', nombreNormalizado: 'tito', roles: { proveedor: true }, activo: true },
+  ],
+  facturacion_productos: [{ id: 'p1', codigo: 1, descripcion: 'Nalga' }, { id: 'p2', codigo: 2, descripcion: 'Peceto' }, { id: 'p3', codigo: 3, descripcion: 'Bola de lomo' }],
+  facturacion_facturas: [{ id: 'f1', numero: 126, tipo: 'Factura C', clienteNombre: 'Carnicería Don Julio', fecha: '2026-12-16T12:00:00Z', subtotal: 132300, total: 132300, ivaPct: 0, items: [{ cantidad: '9', descripcion: 'Peceto', precioUnit: 14700, prTotal: 132300 }], boletaIds: [] }],
+  boletas_venta: [], facturacion_actividad: [],
+  repartos: [
+    { id: 'r1', date: '2026-12-19', clientes: [{ id: 'a', clientName: 'Carnicería Don Julio', billAmount: 148500 }, { id: 'b', clientName: 'Lo de Marta', billAmount: 101200 }] },
+    { id: 'r2', date: '2026-12-17', clientes: [{ id: 'c', clientName: 'Restaurante El Parral', billAmount: 94800 }] },
+  ],
+};
+
+const datos = {}; const oyentes = {}; let autoId = 1;
+Object.entries(SEMILLA).forEach(([c, filas]) => { datos[c] = new Map(filas.map(({ id, ...r }) => [id, structuredClone(r)])); });
+const BORRAR = { __borrar: true };
+const filasDe = (c) => [...(datos[c] ||= new Map())].map(([id, d]) => ({ id, data: () => structuredClone(d) }));
+const avisar = (c) => (oyentes[c] || []).forEach((cb) => cb({ docs: filasDe(c), forEach(f) { this.docs.forEach(f); } }));
+const ponerRuta = (obj, ruta, valor) => {
+  const partes = ruta.split('.'); let o = obj;
+  partes.slice(0, -1).forEach((p) => { if (typeof o[p] !== 'object' || o[p] === null) o[p] = {}; o = o[p]; });
+  if (valor === BORRAR) delete o[partes.at(-1)]; else o[partes.at(-1)] = valor;
+};
+const limpiar = (v) => (v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiar(x)])) : v);
+
+export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({});
+export const collection = (_db, nombre) => ({ __col: nombre });
+export const doc = (a, nombre, id) => (a && a.__col ? { __col: a.__col, id: `d${Date.now()}${autoId++}` } : { __col: nombre, id: id || `d${Date.now()}${autoId++}` });
+export const query = (c) => c; export const orderBy = () => ({}); export const where = () => ({}); export const limit = () => ({});
+export const serverTimestamp = () => new Date().toISOString(); export const deleteField = () => BORRAR;
+export const Timestamp = { now: () => new Date(), fromDate: (d) => d };
+export const increment = (n) => n; export const arrayUnion = (...a) => a; export const arrayRemove = (...a) => a;
+
+export const onSnapshot = (ref, cb) => {
+  (oyentes[ref.__col] ||= new Set()).add(cb);
+  setTimeout(() => cb({ docs: filasDe(ref.__col), forEach(f) { this.docs.forEach(f); } }), 0);
+  return () => oyentes[ref.__col].delete(cb);
+};
+export const getDocs = async (ref) => ({ docs: filasDe(ref.__col), forEach(f) { this.docs.forEach(f); } });
+export const getDoc = async (ref) => { const d = (datos[ref.__col] ||= new Map()).get(ref.id); return { id: ref.id, exists: () => !!d, data: () => structuredClone(d) }; };
+export const addDoc = async (ref, d) => { const id = `d${Date.now()}${autoId++}`; (datos[ref.__col] ||= new Map()).set(id, limpiar(d)); avisar(ref.__col); return { id }; };
+export const setDoc = async (ref, d, op) => { const m = (datos[ref.__col] ||= new Map()); m.set(ref.id, op?.merge ? { ...(m.get(ref.id) || {}), ...limpiar(d) } : limpiar(d)); avisar(ref.__col); };
+export const updateDoc = async (ref, cambios) => { const m = datos[ref.__col]; const d = m?.get(ref.id); if (!d) throw new Error('No existe'); Object.entries(cambios).forEach(([k, v]) => ponerRuta(d, k, limpiar(v))); avisar(ref.__col); };
+export const deleteDoc = async (ref) => { datos[ref.__col]?.delete(ref.id); avisar(ref.__col); };
+export const writeBatch = () => { const ops = []; return { set: (r, d, o) => ops.push(() => setDoc(r, d, o)), update: (r, d) => ops.push(() => updateDoc(r, d)), delete: (r) => ops.push(() => deleteDoc(r)), commit: async () => { for (const f of ops) await f(); } }; };
+export const runTransaction = async (_db, fn) => {
+  const escrituras = [];
+  const tx = {
+    get: async (r) => getDoc(r),
+    set: (r, d, o) => escrituras.push(() => setDoc(r, d, o)),
+    update: (r, d) => escrituras.push(() => updateDoc(r, d)),
+    delete: (r) => escrituras.push(() => deleteDoc(r)),
+  };
+  const res = await fn(tx);
+  for (const f of escrituras) await f();
+  return res;
+};
+
+// "Auth", "app" y "functions" de mentira
+export const initializeApp = () => ({});
+export const getAuth = () => ({ currentUser: { displayName: 'Tomás (demo)', email: 'demo@local' }, settings: {}, languageCode: 'es' });
+export const signInAnonymously = async () => ({}); export class GoogleAuthProvider {} export const signInWithPopup = async () => ({});
+export const onAuthStateChanged = () => () => {}; export const signOut = async () => {};
+export const getFunctions = () => ({}); export const connectFunctionsEmulator = () => {}; export const httpsCallable = () => async () => ({ data: {} });
+export const getStorage = () => ({}); export const ref = () => ({}); export const uploadBytes = async () => ({}); export const getDownloadURL = async () => '';
