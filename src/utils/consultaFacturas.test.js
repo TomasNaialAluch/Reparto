@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { especificacion, TAMANO_PAGINA, mesActual } from './consultaFacturas.js';
 
