@@ -4,4 +4,5 @@ export const TABS = [
   { key: 'facturacion', label: 'Facturas emitidas' },
   { key: 'clientes',    label: 'Clientes y precios' },
   { key: 'productos',   label: 'Productos' },
+  { key: 'actividad',   label: 'Registro de actividad' },
 ];

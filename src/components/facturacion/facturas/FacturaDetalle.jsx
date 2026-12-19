@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatCurrency, roundUpToThousand } from '../../../utils/money';
 import { formatearComprobante } from '../constants';
-import { IconReceipt, IconEdit, IconPrinter, IconRefresh } from '../../gestionSemanal/icons';
+import { IconReceipt, IconPrinter, IconRefresh } from '../../gestionSemanal/icons';
 import FacturaPrintDocument from './FacturaPrintDocument';
 
 const th = {
@@ -15,7 +15,7 @@ const td = {
   borderBottom: '1px solid #d9e0e6', whiteSpace: 'nowrap',
 };
 
-export default function FacturaDetalle({ factura, onEdit }) {
+export default function FacturaDetalle({ factura, onAnular }) {
   const [showPrint, setShowPrint] = useState(false);
   const [redondear, setRedondear] = useState(false);
 
@@ -41,20 +41,22 @@ export default function FacturaDetalle({ factura, onEdit }) {
           >
             <IconPrinter size={13} />
           </button>
-          <button onClick={onEdit}
-            className="d-inline-flex align-items-center gap-2"
-            style={{
-              border: 'none', borderRadius: '4px', padding: '7px 14px',
-              background: '#0f2336', color: 'white', fontWeight: 600, fontSize: '0.9rem',
-              cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background 0.15s',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = '#1b3a56'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = '#0f2336'; }}
-          >
-            <IconEdit size={12} /> Editar
-          </button>
+          {!factura.anulada && onAnular && (
+            <button onClick={onAnular}
+              className="d-inline-flex align-items-center gap-2"
+              style={{ border: '1px solid #b42318', borderRadius: '4px', padding: '7px 14px', background: '#fff', color: '#b42318', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              Anular factura…
+            </button>
+          )}
         </div>
       </div>
+
+      {factura.anulada && (
+        <div role="status" style={{ background: '#fdecea', borderLeft: '4px solid #b42318', padding: '10px 12px', marginBottom: '14px', color: '#7a1b13', fontSize: '0.9rem' }}>
+          <strong>FACTURA ANULADA</strong> el {new Date(factura.anulada.fecha).toLocaleDateString('es-AR')} por {factura.anulada.usuario}.
+          Nota de crédito N° {String(factura.anulada.numero).padStart(8, '0')}. Motivo: {factura.anulada.motivo}
+        </div>
+      )}
 
       <div style={{ border: '1px solid #c3ccd5', borderRadius: '4px', overflow: 'hidden', marginBottom: '14px' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>

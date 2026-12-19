@@ -4,8 +4,12 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   collection, doc, onSnapshot, addDoc, runTransaction, serverTimestamp,
 } from 'firebase/firestore';
-import { db } from '../firebase/config';
+import { db, auth } from '../firebase/config';
 import { estaFacturada } from '../utils/boletasVenta';
+import { entradaActividad, motivoNoAnulable, errorMotivo, boletasALiberar } from '../utils/anulacion';
+
+const usuarioActual = () => auth.currentUser?.displayName || auth.currentUser?.email || 'sin identificar';
+const ACTIVIDAD = 'facturacion_actividad';
 
 const COLECCION = 'boletas_venta';
 
@@ -34,6 +38,7 @@ export const useBoletasVenta = () => {
   /** Crea una boleta nueva hecha en Facturación. */
   const crearBoleta = useCallback(async (datos) => {
     const ref = await addDoc(collection(db, COLECCION), { ...datos, factura: null, createdAt: serverTimestamp() });
+    await addDoc(collection(db, ACTIVIDAD), entradaActividad({ accion: 'boleta_creada', usuario: usuarioActual(), detalle: `${datos.clienteNombre} · $ ${datos.total}`, refId: ref.id }));
     return ref.id;
   }, []);
 
@@ -62,6 +67,7 @@ export const useBoletasVenta = () => {
       const factura = { ...facturaBase, numero, boletaIds: filas.map((f) => f.id), origen: 'boleta', createdAt: serverTimestamp() };
       tx.set(facturaRef, factura);
       tx.set(contadorRef, { ultimo: numero }, { merge: true });
+      tx.set(doc(collection(db, ACTIVIDAD)), entradaActividad({ accion: 'factura_emitida', usuario: usuarioActual(), detalle: `${facturaBase.tipo} ${String(numero).padStart(8, '0')} · ${facturaBase.clienteNombre} · $ ${facturaBase.total}`, refId: facturaRef.id }));
 
       const marca = { id: facturaRef.id, numero, tipo: facturaBase.tipo, fecha: facturaBase.fecha };
       filas.forEach((f, i) => {
@@ -76,5 +82,41 @@ export const useBoletasVenta = () => {
     });
   }, []);
 
-  return { boletas, loading, error, crearBoleta, emitirFactura };
+  /**
+   * Anula una factura con nota de crédito, en una sola transacción: la marca como anulada (no se borra),
+   * toma el próximo número de nota de crédito, libera sus boletas y deja constancia en el registro.
+   */
+  const anularFactura = useCallback(async ({ factura, motivo }) => {
+    const problema = motivoNoAnulable(factura) || errorMotivo(motivo);
+    if (problema) throw new Error(problema);
+    return runTransaction(db, async (tx) => {
+      const facturaRef = doc(db, 'facturacion_facturas', factura.id);
+      const fSnap = await tx.get(facturaRef);
+      if (!fSnap.exists()) throw new Error('La factura no existe.');
+      if (fSnap.data().anulada) throw new Error('Esta factura ya fue anulada.');
+      const refs = (fSnap.data().boletaIds || []).map((id) => doc(db, COLECCION, id));
+      const bSnaps = await Promise.all(refs.map((r) => tx.get(r)));
+      const ncRef = doc(db, 'facturacion_config', 'contador_nc');
+      const ncSnap = await tx.get(ncRef);
+
+      const numero = (Number(ncSnap.data()?.ultimo) || 0) + 1;
+      const usuario = usuarioActual();
+      const anulada = { numero, motivo: String(motivo).trim(), usuario, fecha: new Date().toISOString() };
+      tx.update(facturaRef, { anulada });
+      tx.set(doc(collection(db, 'facturacion_notas_credito')), {
+        numero, facturaId: factura.id, facturaNumero: factura.numero, tipo: factura.tipo, total: factura.total,
+        clienteNombre: factura.clienteNombre, motivo: anulada.motivo, usuario, fecha: anulada.fecha,
+      });
+      tx.set(ncRef, { ultimo: numero }, { merge: true });
+      const libres = boletasALiberar(bSnaps.filter((s) => s.exists()).map((s) => ({ id: s.id, ...s.data() })), factura.id);
+      libres.forEach((b) => tx.update(doc(db, COLECCION, b.id), { factura: null, facturaAnterior: b.factura, updatedAt: serverTimestamp() }));
+      tx.set(doc(collection(db, ACTIVIDAD)), entradaActividad({
+        accion: 'factura_anulada', usuario, refId: factura.id,
+        detalle: `${factura.tipo} ${String(factura.numero).padStart(8, '0')} · ${factura.clienteNombre} · NC ${numero} · ${anulada.motivo}`,
+      }));
+      return { numero };
+    });
+  }, []);
+
+  return { boletas, loading, error, crearBoleta, emitirFactura, anularFactura };
 };

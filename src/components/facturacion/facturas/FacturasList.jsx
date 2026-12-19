@@ -141,16 +141,17 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
                 </th>
                 <th style={th}>Comprobante</th>
                 <th style={th}>Cliente</th>
+                <th style={th}>Estado</th>
                 <th style={{ ...th, textAlign: 'right' }}>Total $</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '24px' }}>Cargando facturas…</td></tr>
+                <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '24px' }}>Cargando facturas…</td></tr>
               )}
               {!loading && filtradas.length === 0 && (
                 <tr>
-                  <td colSpan={5} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '32px', borderBottom: 'none' }}>
+                  <td colSpan={6} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '32px', borderBottom: 'none' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                       <IconReceipt size={26} />
                       {busqueda ? 'No se encontraron facturas.' : 'Todavía no hay facturas cargadas.'}
@@ -171,7 +172,12 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
                   <td style={td} onClick={() => onSelectFactura(factura)}>{new Date(factura.fecha).toLocaleDateString('es-AR')}</td>
                   <td style={{ ...td, color: '#0f2336', fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{formatearComprobante(factura.tipo, factura.numero)}</td>
                   <td style={{ ...td, fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{factura.clienteNombre}</td>
-                  <td style={{ ...td, textAlign: 'right', fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{formatCurrency(factura.total)}</td>
+                  <td style={td} onClick={() => onSelectFactura(factura)}>
+                    {factura.anulada
+                      ? <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700, background: '#fdecea', color: '#7a1b13', border: '1px solid #e0928a' }}>ANULADA</span>
+                      : <span style={{ color: '#3e4c59' }}>Emitida</span>}
+                  </td>
+                  <td style={{ ...td, textAlign: 'right', fontWeight: 600, textDecoration: factura.anulada ? 'line-through' : 'none' }} onClick={() => onSelectFactura(factura)}>{formatCurrency(factura.total)}</td>
                 </tr>
               ))}
             </tbody>

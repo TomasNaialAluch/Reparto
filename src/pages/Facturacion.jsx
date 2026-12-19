@@ -5,6 +5,7 @@ import BoletasTab from '../components/facturacion/boletas/BoletasTab';
 import FacturacionTab from '../components/facturacion/FacturacionTab';
 import ClientesTab from '../components/facturacion/ClientesTab';
 import ProductosTab from '../components/facturacion/ProductosTab';
+import ActividadTab from '../components/facturacion/ActividadTab';
 import '../components/facturacion/facturacion.css';
 
 export default function Facturacion() {
@@ -30,6 +31,7 @@ export default function Facturacion() {
         <div hidden={activeTab !== 'facturacion'}><FacturacionTab /></div>
         <div hidden={activeTab !== 'clientes'}><ClientesTab /></div>
         <div hidden={activeTab !== 'productos'}><ProductosTab /></div>
+        <div hidden={activeTab !== 'actividad'}><ActividadTab /></div>
       </main>
 
       <footer className="fz-pie">
