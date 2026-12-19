@@ -41,8 +41,10 @@ export const datosCliente = async (clienteId) => {
 };
 
 /** El pedido pendiente del bot para ese cliente y día: se le suman los renglones. A lo anotado a mano no. */
-const pedidoAbierto = async ({ clienteId, fecha }) => (await db.collection('pedidos').where('clienteId', '==', clienteId).get())
-  .docs.find((d) => d.data().fecha === fecha && d.data().estado === 'pendiente' && !d.data().etiqueta && d.data().origen !== 'manual');
+const pedidoAbierto = async ({ clienteId, fecha, telefono }) => (await db.collection('pedidos').where('clienteId', '==', clienteId).get())
+  .docs.find((d) => d.data().fecha === fecha && d.data().estado === 'pendiente' && !d.data().etiqueta && d.data().origen !== 'manual'
+    // Si el cliente tiene dos números y escriben los dos, cada pedido es aparte: así se ve si está duplicado.
+    && (!d.data().telefono || !telefono || d.data().telefono === telefono));
 
 /**
  * Guarda todo junto, incluida la marca de "ya recibido": si Meta repite el aviso, no se anota dos veces.
@@ -70,6 +72,7 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, bande
         fecha: pedido.fecha,
         cliente: pedido.cliente,
         clienteId: pedido.clienteId,
+        ...(pedido.telefono ? { telefono: pedido.telefono } : {}),
         renglones,
         estado: 'pendiente',
         origen: 'whatsapp',

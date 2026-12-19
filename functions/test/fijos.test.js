@@ -15,14 +15,14 @@ const comisaria = { id: 'c1', nombre: 'Comisaría', contacto: { telefono: '11 55
 const miembro = { id: 'c1', clienteId: 'c1', dias: [2, 5], activo: true };
 const cortes = ['Carré'].map((nombre) => ({ id: 'k', nombre, nombreNormalizado: normalizarNombre(nombre), alias: [] }));
 
-const envios = ({ config = prendido, miembros = [miembro], ahora = LUNES_MEDIODIA, falla = false } = {}) => {
+const envios = ({ config = prendido, miembros = [miembro], ahora = LUNES_MEDIODIA, falla = false, ficha = comisaria } = {}) => {
   const m = { enviados: [], reservas: new Set(), resultados: [] };
   m.correr = () => enviarPendientes({
     ahora,
     config: async () => config,
     numeroId: async () => '123',
     miembros: async () => miembros,
-    contactos: async () => [comisaria],
+    contactos: async () => [ficha],
     reservar: async (id) => (m.reservas.has(id) ? false : !!m.reservas.add(id)),
     enviar: async (e) => { if (falla) throw new Error('no'); m.enviados.push(e); },
     resultado: async (id, estado) => { m.resultados.push([id, estado]); },
@@ -172,4 +172,38 @@ test('cada teléfono puede llevar un nombre de identificación y se encuentra po
   assert.equal(coincideTelefono(ficha, 'jórge'), true);
   assert.equal(coincideTelefono(ficha, '2222'), true);
   assert.equal(coincideTelefono(ficha, 'esposa'), false);
+});
+
+test('con "todos sus números" sale un mensaje por número, una sola vez cada uno; sin marcar, solo el principal', async () => {
+  const ficha = { ...comisaria, contacto: { telefono: '11 5555-0000', telefonosExtra: ['11 4444-1111', '11 5555-0000'], nombresTelefonos: { 1144441111: 'Jorge' } } };
+  const solo = envios({ ficha });
+  await solo.correr();
+  assert.deepEqual(solo.enviados.map((e) => e.para), ['5491155550000']);
+
+  const todos = envios({ ficha, miembros: [{ ...miembro, todosLosNumeros: true }] });
+  assert.deepEqual(await todos.correr(), { enviados: 2, fallidos: 0 });
+  assert.deepEqual(await todos.correr(), { enviados: 0, fallidos: 0 });
+  assert.deepEqual(todos.enviados.map((e) => e.para), ['5491155550000', '5491144441111']);
+  assert.deepEqual(todos.enviados.map((e) => e.variables[0]), ['Comisaría', 'Jorge']);
+  assert.deepEqual(todos.resultados.map((r) => r[0]), ['2026-11-17_c1', '2026-11-17_c1_5491144441111']);
+});
+
+test('un pedido que entra por el segundo número queda en la misma ficha y anota de qué número vino', async () => {
+  const ficha = { ...comisaria, contacto: { telefono: '11 5555-0000', telefonosExtra: ['11 4444-1111'], nombresTelefonos: { 1144441111: 'Jorge' } } };
+  const guardados = [];
+  const deps = {
+    ahora: LUNES_MEDIODIA, llm: null,
+    yaProcesado: async () => false, excedeLimite: async () => false, leerConversacion: async () => ({}),
+    contactos: async () => [ficha], datosCliente: async () => ({ programacion: miembro }),
+    catalogo: async () => ({ cortes, precios: [], promociones: [], faq: [], config: {} }),
+    guardar: async (c) => { guardados.push(c); return true; }, enviar: async () => {},
+  };
+  await atenderMensaje({ id: 'p1', de: '5491144441111', numeroId: '123', texto: '60 carré', media: null }, deps);
+  await atenderMensaje({ id: 'p2', de: '5491144441111', numeroId: '123', texto: 'sí', media: null }, deps);
+  await atenderMensaje({ id: 'p3', de: '5491144441111', numeroId: '123', texto: 'sí', media: null }, deps);
+  const pedido = guardados.map((g) => g.pedido).find(Boolean);
+  assert.ok(pedido, 'debería haber un pedido');
+  assert.equal(pedido.clienteId, 'c1');
+  assert.equal(pedido.telefono, '5491144441111');
+  assert.match(pedido.notas, /Jorge/);
 });
