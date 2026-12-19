@@ -7,9 +7,9 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 const renglonVacio = () => ({ productoId: '', kg: '', precioKg: '' });
 
 /** Boleta de venta creada en Facturación: cliente de la ficha, kilos por producto y precio por kg de su ficha. */
-export default function NuevaBoletaForm({ clientes, productos, onGuardar, onCancelar }) {
-  const [clienteId, setClienteId] = useState('');
-  const [fecha, setFecha] = useState(hoy());
+export default function NuevaBoletaForm({ clientes, productos, inicial = null, onGuardar, onCancelar }) {
+  const [clienteId, setClienteId] = useState(inicial?.clienteId || '');
+  const [fecha, setFecha] = useState(inicial?.fecha ? String(inicial.fecha).slice(0, 10) : hoy());
   const [renglones, setRenglones] = useState([renglonVacio()]);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -48,6 +48,7 @@ export default function NuevaBoletaForm({ clientes, productos, onGuardar, onCanc
 
   return (
     <div className="fz-pagina">
+      {inicial?.aviso && <div className="fz-aviso" style={{ marginTop: 0 }}>{inicial.aviso}</div>}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ flex: '2 1 240px' }}>
           <label htmlFor="nb-cliente" className="fz-lbl" style={{ display: 'block', marginTop: 0 }}>Cliente (de la ficha)</label>

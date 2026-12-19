@@ -82,3 +82,10 @@ test('itemsParaFactura: detalle en kg o un renglón por el monto', () => {
   assert.deepEqual([items[0].descripcion, items[0].cantidad, items[0].precioUnit], ['Nalga', '8', '10500']);
   assert.equal(items[2].precioUnit, '33900');
 });
+
+test('repartos viejos: clave `clients` y filas sin id también aparecen, con id estable', async () => {
+  const { filasDeReparto } = await import('./boletasVenta.js');
+  const filas = filasDeReparto([{ id: 'r9', date: '2026-01-02', clients: [{ clientName: 'Viejo', billAmount: 500 }] }], []);
+  assert.equal(filas.length, 1);
+  assert.equal(filas[0].id, 'reparto_r9_pos0');
+});

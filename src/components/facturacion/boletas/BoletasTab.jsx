@@ -23,7 +23,7 @@ const fechaCorta = (f) => {
 
 // "Boletas de venta": lo que La Trinidad le lleva a un cliente. NO es la boleta de ingreso del proveedor.
 export default function BoletasTab() {
-  const { boletas, loading, crearBoleta, emitirFactura, hayMasFacturadas, verMasFacturadas } = useBoletasVenta();
+  const { boletas, loading, crearBoleta, cargarKilos, emitirFactura, hayMasFacturadas, verMasFacturadas } = useBoletasVenta();
   const { repartos } = useRepartosRecientes();
   const { productos } = useProductosFacturacion();
   const contactosApi = useContactos();
@@ -94,6 +94,14 @@ export default function BoletasTab() {
   };
 
   const guardarNueva = async (ventana, datos) => {
+    if (ventana.boletaId) {
+      const base = filas.find((b) => b.id === ventana.boletaId);
+      await cargarKilos(ventana.boletaId, { ...datos, origen: 'reparto', repartoId: base?.repartoId, itemRepartoId: base?.itemRepartoId });
+      showSuccess('Kilos cargados en la boleta');
+      cerrarVentana(ventana.key);
+      setSeleccionId(ventana.boletaId);
+      return;
+    }
     const id = await crearBoleta(datos);
     showSuccess('Boleta de venta guardada');
     cerrarVentana(ventana.key);
@@ -101,9 +109,14 @@ export default function BoletasTab() {
     setFiltro('sin');
   };
 
+  const inicialKilos = (id) => {
+    const b = filas.find((x) => x.id === id);
+    return b ? { clienteId: fichaDe(b)?.id || '', fecha: b.fecha, aviso: `Boleta de Mi Reparto por ${formatCurrency(b.total)}. Al cargar los kilos, el total pasa a ser kilos × precio por kg y reemplaza ese monto.` } : null;
+  };
+
   const abiertas = ventanas.filter((v) => !v.minimized);
   const minimizadas = ventanas.filter((v) => v.minimized);
-  const etiqueta = (v) => (v.vista === 'nueva' ? 'Nueva boleta de venta' : `Facturar · ${filas.find((b) => b.id === v.boletaIds?.[0])?.clienteNombre || 'boletas'}`);
+  const etiqueta = (v) => (v.vista === 'nueva' && v.boletaId ? 'Cargar kilos' : v.vista === 'nueva' ? 'Nueva boleta de venta' : `Facturar · ${filas.find((b) => b.id === v.boletaIds?.[0])?.clienteNombre || 'boletas'}`);
 
   return (
     <div>
@@ -179,7 +192,15 @@ export default function BoletasTab() {
                   {actual.renglones.map((r, i) => <tr key={i}><td>{r.producto}</td><td>{r.kg} kg × {formatCurrency(r.precioKg)}</td><td className="fz-der">{formatCurrency(r.subtotal)}</td></tr>)}
                   <tr><td colSpan={2}><strong>Total</strong></td><td className="fz-der"><strong>{formatCurrency(actual.total)}</strong></td></tr>
                 </tbody></table>
-              ) : <div>Total de la boleta: <strong>{formatCurrency(actual.total)}</strong><div className="fz-suave">Mi Reparto guarda solo el monto, sin kilos.</div></div>}
+              ) : (
+                <div>
+                  Total de la boleta: <strong>{formatCurrency(actual.total)}</strong>
+                  <div className="fz-aviso">Esta boleta no tiene kilos cargados: Mi Reparto guarda solo el monto. Se puede facturar así, en un único renglón por el monto, o cargar primero los kilos de cada producto.</div>
+                  {!estaFacturada(actual) && (fichaDe(actual)
+                    ? <button type="button" className="fz-btn fz-btn--sec" onClick={() => abrirVentana(null, { vista: 'nueva', clave: `kilos:${actual.id}`, boletaId: actual.id })}>Cargar los kilos…</button>
+                    : <div className="fz-suave">Para cargar kilos, el cliente tiene que estar en la ficha.</div>)}
+                </div>
+              )}
 
               <div className="fz-lbl">Datos fiscales (de la ficha)</div>
               {fichaDe(actual) ? (
@@ -202,7 +223,7 @@ export default function BoletasTab() {
           <FacturaWindow key={v.key} titulo={etiqueta(v)} subtitulo={v.vista === 'nueva' ? 'Boleta de venta' : 'Emitir factura'}
             zIndex={v.zIndex} offset={i * 18} onFocus={() => enfocarVentana(v.key)} onMinimize={() => minimizarVentana(v.key)} onClose={() => cerrarVentana(v.key)}>
             {v.vista === 'nueva' && (
-              <NuevaBoletaForm clientes={clientes} productos={productos} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
+              <NuevaBoletaForm clientes={clientes} productos={productos} inicial={v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
             )}
             {v.vista === 'facturar' && (
               <FacturarBoletaForm boletas={delas} cliente={cliente}

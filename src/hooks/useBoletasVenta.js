@@ -70,6 +70,17 @@ export const useBoletasVenta = () => {
   const boletas = [...new Map([...facturadas, ...recientes, ...sinFacturar].map((b) => [b.id, b])).values()];
   const verMasFacturadas = useCallback(() => setLimiteFacturadas((n) => n + LOTE_FACTURADAS), []);
 
+  /** Le carga los kilos a una boleta que vino de Mi Reparto (solo monto). Usa el mismo id: no crea otra boleta. */
+  const cargarKilos = useCallback(async (id, datos) => {
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, COLECCION, id);
+      const snap = await tx.get(ref);
+      if (snap.exists() && estaFacturada(snap.data())) throw new BoletaYaFacturadaError({ id, ...snap.data() });
+      tx.set(ref, { ...datos, factura: null, updatedAt: serverTimestamp(), ...(snap.exists() ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+      tx.set(doc(collection(db, ACTIVIDAD)), entradaActividad({ accion: 'boleta_creada', usuario: usuarioActual(), detalle: `Kilos cargados · ${datos.clienteNombre} · $ ${datos.total}`, refId: id }));
+    });
+  }, []);
+
   /** Crea una boleta nueva hecha en Facturación. */
   const crearBoleta = useCallback(async (datos) => {
     const ref = await addDoc(collection(db, COLECCION), { ...datos, factura: null, createdAt: serverTimestamp() });
@@ -168,5 +179,5 @@ export const useBoletasVenta = () => {
     });
   }, []);
 
-  return { boletas, loading, error, hayMasFacturadas, verMasFacturadas, crearBoleta, emitirFactura, emitirFacturaManual, anularFactura };
+  return { boletas, loading, error, hayMasFacturadas, verMasFacturadas, crearBoleta, cargarKilos, emitirFactura, emitirFacturaManual, anularFactura };
 };

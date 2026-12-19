@@ -20,12 +20,14 @@ export const filasDeReparto = (repartos = [], boletas = []) => {
   const existentes = new Set(boletas.map((b) => b.id));
   const filas = [];
   repartos.forEach((r) => {
-    (r.clientes || []).forEach((c) => {
-      const id = idBoletaReparto(r.id, c.id);
+    // Repartos viejos pueden guardar `clients` y filas sin id: se usa la posición para que igual tengan boleta estable.
+    (r.clientes || r.clients || []).forEach((c, i) => {
+      const itemId = c.id ?? `pos${i}`;
+      const id = idBoletaReparto(r.id, itemId);
       if (existentes.has(id)) return;
       const monto = Number(c.billAmount) || 0;
       filas.push({
-        id, origen: 'reparto', repartoId: r.id, itemRepartoId: c.id,
+        id, origen: 'reparto', repartoId: r.id, itemRepartoId: itemId,
         fecha: r.date, clienteNombre: c.clientName || '', clienteId: null,
         renglones: [], total: monto, factura: null, soloMonto: true,
       });
