@@ -36,3 +36,26 @@
 .avisos-alerta-ir { display: flex; flex-direction: column; min-width: 0; min-height: 44px; justify-content: center; border: none; background: none; padding: 0; text-align: left; font-size: 0.8rem; color: #333; }
 .avisos-cerrar { margin-left: auto; border: none; background: none; color: #6c757d; font-size: 0.72rem; font-weight: 700; min-height: 40px; cursor: pointer; }
 @media (min-width: 992px) { .avisos-alerta { top: 6px; right: 68px; max-width: 320px; } }
+
+/* Estilo serio: azul marino, detalles dorados y esquinas rectas. */
+.avisos-fila, .avisos-pill, .avisos-nuevo, .avisos-control, .avisos-contador, .avisos-desplegable, .avisos-alerta { border-radius: 2px; }
+.avisos-fila { border-color: #c5cdd5; border-left-width: 5px; }
+.avisos-nombre { font-size: 0.95rem; color: #101c2b; }
+.avisos-detalle { color: #3f4b57; font-size: 0.82rem; }
+.avisos-hace { color: #3f4b57; font-weight: 600; }
+.avisos-pill { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.avisos-nuevo { background: #8f1d1d; letter-spacing: 0.08em; }
+
+.avisos-panel { background: #14243a; border: 1px solid #0b1626; border-top: 3px solid #C9A24A; border-radius: 2px; padding: 14px; box-shadow: 0 10px 24px rgba(0,0,0,0.35); }
+.avisos-panel-nuevo { border: 1px solid #0b1626; border-top: 3px solid #E3B84F; }
+.avisos-panel .avisos-titulo { color: #E3C877; font-size: 0.78rem; letter-spacing: 0.1em; }
+.avisos-panel .avisos-nuevo { background: #C9A24A; color: #14243a; }
+.avisos-panel .avisos-vacio { color: #d6dde5; font-size: 0.88rem; }
+.avisos-panel .avisos-ver-todos { color: #E3C877; font-size: 0.86rem; text-decoration: underline; text-underline-offset: 3px; }
+.avisos-panel .avisos-controles { border-top: 1px solid rgba(201,162,74,0.45); }
+.avisos-panel .avisos-control { color: #fff; border: 1px solid #C9A24A; background: transparent; font-size: 0.82rem; }
+.avisos-panel .avisos-control:hover { background: rgba(201,162,74,0.18); }
+.avisos-panel .avisos-control-falta { background: #C9A24A; border-color: #C9A24A; color: #14243a; font-weight: 800; }
+.avisos-panel .avisos-control-falta:hover { background: #E3B84F; }
+.avisos-panel .avisos-nota { color: #d6dde5; font-size: 0.82rem; }
+.avisos-panel .avisos-fila:focus-visible, .avisos-panel button:focus-visible { outline: 3px solid #E3B84F; outline-offset: 2px; }
