@@ -8,6 +8,9 @@ export const SECCIONES_HOME = [
   { clave: 'mas', titulo: 'Más', opciones: ['/contactos', 'herramientas', 'gestion'] },
 ];
 
+// Opciones que piden haber entrado con la cuenta: llevan un candado dorado arriba a la derecha.
+export const CON_CANDADO = ['/facturacion'];
+
 export const ID_HOME_AI = 'home-ai';
 
 export const idDe = (item) => item.key || item.path;
@@ -113,3 +116,29 @@ export const moverBloque = (d, clave, paso) => {
   [bloques[i], bloques[j]] = [bloques[j], bloques[i]];
   return { ...d, bloques };
 };
+
+/**
+ * Pone una opción en un bloque (o en 'ocultos') en el lugar indicado; si no se indica, al final.
+ * Es lo que usa el editor al arrastrar.
+ */
+export const moverTecla = (d, id, destino, indice = Infinity) => {
+  const l = sinId(d, id);
+  if (destino === 'ocultos') {
+    const ocultos = [...l.ocultos];
+    ocultos.splice(Math.min(indice, ocultos.length), 0, id);
+    return { ...l, ocultos };
+  }
+  if (!l.bloques.some((b) => b.clave === destino)) return d;
+  return {
+    ...l,
+    bloques: l.bloques.map((b) => {
+      if (b.clave !== destino) return b;
+      const ids = [...b.ids];
+      ids.splice(Math.min(indice, ids.length), 0, id);
+      return { ...b, ids };
+    }),
+  };
+};
+
+/** En qué bloque (o 'ocultos') está una opción. */
+export const dondeEsta = (d, id) => (d.ocultos.includes(id) ? 'ocultos' : d.bloques.find((b) => b.ids.includes(id))?.clave);

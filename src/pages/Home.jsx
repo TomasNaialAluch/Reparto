@@ -4,44 +4,14 @@ import { IconSparkles } from '../components/gestionSemanal/icons';
 import { NAV_ITEMS } from '../config/navItems';
 import PanelAvisos from '../components/avisos/PanelAvisos';
 import MisAccesos from '../components/home/MisAccesos';
-import { agruparHome, idDe } from '../config/homeSecciones';
+import { agruparHome, idDe, CON_CANDADO } from '../config/homeSecciones';
+import Tecla from '../components/home/Tecla';
 import EditorInicio from '../components/home/EditorInicio';
 import { useDisenoHome } from '../components/home/useDisenoHome';
 import '../components/home/home.css';
 
 // Cada opción es una tecla grande, de goma: el ícono arriba y el nombre abajo.
 // Si la opción tiene un submenú, la tecla lo abre en un panel debajo del bloque.
-// Opciones que piden haber entrado con la cuenta: llevan un candado dorado arriba a la derecha.
-const CON_CANDADO = ['/facturacion'];
-
-const Candado = () => (
-  <span className="home-tecla-candado" role="img" aria-label="Hay que iniciar sesión">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z" />
-    </svg>
-  </span>
-);
-
-const Tecla = ({ Icon, label, to, onClick, abierta, controla, candado }) => {
-  const contenido = (
-    <>
-      <span className="home-tecla-boton">
-        <span className="home-tecla-icono" aria-hidden="true"><Icon size={52} /></span>
-        {candado && <Candado />}
-        {onClick && <span className="home-tecla-mas" aria-hidden="true">{abierta ? '−' : '+'}</span>}
-      </span>
-      <span className="home-tecla-nombre">{label}</span>
-    </>
-  );
-  return to ? (
-    <Link to={to} className="home-tecla">{contenido}</Link>
-  ) : (
-    <button type="button" className="home-tecla" onClick={onClick} aria-expanded={abierta} aria-controls={controla}>
-      {contenido}
-    </button>
-  );
-};
-
 // Home AI no está en el menú de arriba, pero en el Inicio es un botón más y se puede mover.
 const HOME_AI = { path: '/home-ai', key: 'home-ai', label: 'Home AI', Icon: IconSparkles };
 const CATALOGO = [...NAV_ITEMS, HOME_AI];
@@ -122,11 +92,6 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
             alGuardar={cerrarDespues(guardar)}
             alRestaurar={cerrarDespues(restaurar)}
             alCancelar={() => setEditando(false)}
-            vistaPrevia={(d) => (
-              <div className="editor-vista-contenido" inert>
-                {agruparHome(CATALOGO, d).map((g) => <Seccion key={g.clave} grupo={g} />)}
-              </div>
-            )}
           />
         ) : (
           <div className="home-cuerpo">

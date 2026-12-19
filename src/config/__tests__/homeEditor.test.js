@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   disenoOriginal, normalizar, agruparHome, moverAlBloque, moverEnBloque, ocultar,
-  renombrarBloque, agregarBloque, borrarBloque, moverBloque, ID_HOME_AI, idDe,
+  renombrarBloque, agregarBloque, borrarBloque, moverBloque, ID_HOME_AI, idDe, moverTecla, dondeEsta,
 } from '../homeSecciones';
 import { NAV_ITEMS } from '../navItems';
 
@@ -67,5 +67,18 @@ describe('diseño del Inicio', () => {
     const grupos = agruparHome(CATALOGO, d);
     expect(grupos.map((g) => g.clave)).not.toContain('v');
     expect(grupos[0].items.map(idDe)).toEqual(['/pedidos', '/reparto']);
+  });
+
+  it('moverTecla pone el botón en el lugar pedido, en otra fila o en ocultos', () => {
+    let d = moverTecla(disenoOriginal(), '/hoy', 'plata', 1);
+    expect(d.bloques.find((b) => b.clave === 'plata').ids.slice(0, 2)).toEqual(['/saldo-proveedores', '/hoy']);
+    expect(dondeEsta(d, '/hoy')).toBe('plata');
+    d = moverTecla(d, '/hoy', 'ocultos');
+    expect(d.ocultos).toEqual(['/hoy']);
+    expect(dondeEsta(d, '/hoy')).toBe('ocultos');
+    d = moverTecla(d, '/hoy', 'dia', 0);
+    expect(d.bloques[0].ids[0]).toBe('/hoy');
+    expect(todos(d).sort()).toEqual(todos(disenoOriginal()).sort());
+    expect(moverTecla(d, '/hoy', 'noexiste')).toBe(d);
   });
 });

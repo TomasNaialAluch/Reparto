@@ -1,32 +1,39 @@
-/* Editor del Inicio: mismo estilo serio de los avisos (azul marino, dorado, esquinas rectas). */
+/* Editor del Inicio: se ve como el Inicio, pero con todo agarrable. Estilo serio: marino, dorado, esquinas rectas. */
 .editor-inicio { color: #fff; display: flex; flex-direction: column; gap: 14px; text-align: left; }
 .editor-barra { background: #14243a; border: 1px solid #0b1626; border-top: 3px solid #C9A24A; border-radius: 2px; padding: 14px; }
 .editor-barra h2 { margin: 0 0 4px; font-size: 1.1rem; color: #E3C877; }
-.editor-barra p { margin: 0 0 10px; font-size: 0.88rem; color: #d6dde5; }
+.editor-barra p { margin: 0 0 10px; font-size: 0.9rem; color: #e6ebf0; }
 .editor-barra-botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.editor-barra button, .editor-fila button, .editor-agregar, .editor-fila select { min-height: 44px; padding: 0 14px; border-radius: 2px; font-size: 0.85rem; font-weight: 700; border: 1px solid #C9A24A; background: transparent; color: #fff; cursor: pointer; }
-.editor-fila select { background: #fff; color: #14243a; }
-.editor-barra button:hover:not(:disabled), .editor-fila button:hover:not(:disabled), .editor-agregar:hover { background: rgba(201,162,74,0.2); }
-.editor-barra button:disabled, .editor-fila button:disabled { opacity: 0.4; cursor: default; }
-.editor-barra button:focus-visible, .editor-fila button:focus-visible, .editor-agregar:focus-visible, .editor-inicio input:focus-visible, .editor-fila select:focus-visible { outline: 3px solid #E3B84F; outline-offset: 2px; }
+.editor-barra button, .editor-fila-cabecera button, .editor-bandeja button { min-height: 44px; padding: 0 14px; border-radius: 2px; font-size: 0.85rem; font-weight: 700; border: 1px solid #C9A24A; background: transparent; color: #fff; cursor: pointer; }
+.editor-barra button:hover:not(:disabled), .editor-fila-cabecera button:hover { background: rgba(201,162,74,0.2); }
+.editor-barra button:disabled { opacity: 0.4; cursor: default; }
 .editor-barra .editor-primario { background: #C9A24A; color: #14243a; }
 .editor-barra .editor-primario:hover:not(:disabled) { background: #E3B84F; }
-.editor-inicio .editor-peligro { border-color: #e8a0a0; color: #ffd9d9; }
-.editor-confirmar { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; color: #fff; }
+.editor-inicio .editor-peligro, .editor-fila-cabecera .editor-borrar { border-color: #e8a0a0; color: #ffd9d9; }
+.editor-confirmar { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; }
 .editor-error { color: #ffb4b4 !important; font-weight: 700; }
+.editor-inicio button:focus-visible, .editor-inicio input:focus-visible, .editor-tecla:focus-visible { outline: 3px solid #E3B84F; outline-offset: 2px; }
 
-.editor-fila { background: #fff; color: #101c2b; border: 1px solid #c5cdd5; border-left: 5px solid #C9A24A; border-radius: 2px; padding: 12px; }
-.editor-fila h3 { margin: 0 0 8px; font-size: 0.95rem; }
-.editor-fila-cabecera { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
-.editor-fila-cabecera label { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 180px; font-size: 0.74rem; font-weight: 700; color: #3f4b57; }
-.editor-fila-cabecera input { min-height: 44px; padding: 0 10px; border: 1px solid #8793a0; border-radius: 2px; font-size: 1rem; color: #101c2b; }
-.editor-fila button, .editor-fila select { color: #14243a; border-color: #8793a0; }
-.editor-fila .editor-peligro { color: #8f1d1d; border-color: #8f1d1d; }
-.editor-vacia { margin: 4px 0; font-size: 0.85rem; color: #3f4b57; }
-.editor-botones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.editor-botones li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; background: #f3f5f7; border-radius: 2px; }
-.editor-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
-.editor-agregar { align-self: flex-start; background: #14243a !important; }
-.editor-vista { background: rgba(15,24,32,0.55); border: 1px dashed rgba(201,162,74,0.7); border-radius: 2px; padding: 12px; }
-.editor-vista h3 { margin: 0 0 4px; font-size: 0.9rem; color: #E3C877; }
-.editor-vista-contenido { pointer-events: none; }
+.editor-filas { display: flex; flex-direction: column; gap: 14px; }
+.editor-fila-viva, .editor-bandeja { background: rgba(15,24,32,0.62); border: 1px solid rgba(201,162,74,0.55); border-left: 5px solid #C9A24A; border-radius: 2px; padding: 12px; }
+.editor-bandeja { border-style: dashed; border-left-style: dashed; border-color: rgba(255,255,255,0.45); }
+.editor-bandeja h3 { margin: 0 0 4px; font-size: 0.95rem; color: #E3C877; }
+.editor-bandeja p { margin: 0 0 10px; font-size: 0.85rem; color: #e6ebf0; }
+.editor-sobre { background: rgba(201,162,74,0.22); border-color: #E3B84F; box-shadow: 0 0 0 2px #E3B84F; }
+.editor-fila-agarrada { opacity: 0.55; z-index: 5; }
+.editor-fila-cabecera { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.editor-fila-cabecera input { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid #8793a0; border-radius: 2px; background: #fff; font-size: 1rem; font-weight: 700; color: #101c2b; }
+.editor-manija { cursor: grab; touch-action: none; font-size: 1.3rem !important; padding: 0 12px !important; }
+.editor-teclas { min-height: 150px; align-items: start; }
+.editor-vacia { grid-column: 1 / -1; align-self: center; font-size: 0.9rem; color: #e6ebf0; border: 2px dashed rgba(255,255,255,0.45); border-radius: 2px; padding: 22px 12px; text-align: center; }
+
+.editor-tecla { position: relative; cursor: grab; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.editor-tecla:active { cursor: grabbing; }
+/* El hueco donde va a caer: la tecla agarrada queda como un lugar punteado dorado. */
+.editor-tecla-agarrada { opacity: 0.4; outline: 3px dashed #E3B84F; outline-offset: 2px; }
+.editor-tecla-flotante { cursor: grabbing; transform: scale(1.06) rotate(-2deg); filter: drop-shadow(0 14px 18px rgba(0,0,0,0.55)); }
+.editor-tecla .home-tecla-nombre { pointer-events: none; }
+.editor-fila-flotante { padding: 14px 18px; background: #14243a; border: 2px solid #E3B84F; color: #E3C877; font-weight: 800; border-radius: 2px; }
+.editor-quitar { position: absolute; top: -8px; left: -8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #C9A24A; background: #14243a; color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; z-index: 2; }
+.editor-quitar:hover { background: #8f1d1d; }
+@media (pointer: coarse) { .editor-quitar { width: 40px; height: 40px; top: -10px; left: -10px; } }
