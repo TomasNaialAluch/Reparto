@@ -7,8 +7,9 @@ import { MemoryRouter } from 'react-router-dom';
 vi.mock('../components/avisos/PanelAvisos', () => ({ default: () => <div>avisos</div> }));
 vi.mock('../components/home/MisAccesos', () => ({ default: () => <div>accesos</div> }));
 vi.mock('../components/home/home.css', () => ({}));
+vi.mock('../components/home/useDisenoHome', () => ({ useDisenoHome: () => ({ guardado: null, esAdmin: false }) }));
 
-import Home from './Home';
+import Home, { HomeVista } from './Home';
 
 describe('Home', () => {
   const html = renderToStaticMarkup(<MemoryRouter><Home /></MemoryRouter>);
@@ -37,5 +38,39 @@ describe('Home candado', () => {
     expect(html.match(/Hay que iniciar sesión/g)).toHaveLength(1);
     const tecla = html.slice(html.indexOf('href="/facturacion"'));
     expect(tecla.indexOf('Hay que iniciar sesión')).toBeLessThan(tecla.indexOf('</a>'));
+  });
+});
+
+const pagina = (props) => renderToStaticMarkup(<MemoryRouter><HomeVista {...props} /></MemoryRouter>);
+
+describe('Home editable', () => {
+  it('solo quien administra ve el botón Editar inicio', () => {
+    expect(pagina({ esAdmin: false })).not.toContain('Editar inicio');
+    expect(pagina({ esAdmin: true })).toContain('Editar inicio');
+  });
+
+  it('muestra el diseño guardado: títulos nuevos, botones ocultos y filas vacías fuera', () => {
+    const guardado = {
+      bloques: [
+        { clave: 'a', titulo: 'Lo que más usan', ids: ['/pedidos', '/hoy', '/saldo-proveedores', '/contactos', '/transferencias', 'gestion-semanal', '/facturacion', 'herramientas', 'gestion', 'home-ai'] },
+        { clave: 'b', titulo: 'Fila vacía', ids: [] },
+      ],
+      ocultos: ['/reparto'],
+    };
+    const html = pagina({ guardado });
+    expect(html).toContain('Lo que más usan');
+    expect(html).not.toContain('Fila vacía');
+    expect(html.indexOf('Pedidos')).toBeLessThan(html.indexOf('Hoja del día'));
+    expect(html).not.toContain('Mi Reparto</span>');
+  });
+
+  it('el editor muestra filas, botones ocultos, vista previa y las acciones', () => {
+    const html = pagina({ esAdmin: true, editandoInicial: true });
+    ['Editar inicio', 'Guardar', 'Cancelar', 'Volver a lo original', 'Agregar fila', 'Botones ocultos', 'Así queda'].forEach((t) => expect(html).toContain(t));
+    expect(html).toContain('Nombre de la fila');
+  });
+
+  it('mantiene el candado de Facturación', () => {
+    expect(pagina({}).match(/Hay que iniciar sesión/g)).toHaveLength(1);
   });
 });

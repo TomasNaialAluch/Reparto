@@ -59,3 +59,7 @@
   .home-teclas { grid-template-columns: repeat(auto-fill, 132px); }
   .home-accesos .accesos-grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.home-editar { margin-top: 14px; min-height: 44px; padding: 0 18px; border-radius: 2px; border: 1px solid #C9A24A; background: rgba(20,36,58,0.85); color: #E3C877; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+.home-editar:hover { background: #14243a; }
+.home-editar:focus-visible { outline: 3px solid #E3B84F; outline-offset: 2px; }
