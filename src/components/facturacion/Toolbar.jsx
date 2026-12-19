@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { IconReceipt, IconUsers, IconBox } from '../gestionSemanal/icons';
 
 export const TABS = [
-  { key: 'facturacion', label: 'Facturación', Icon: IconReceipt },
-  { key: 'clientes',    label: 'Clientes',    Icon: IconUsers },
+  { key: 'facturacion', label: 'Facturas emitidas', Icon: IconReceipt },
+  { key: 'clientes',    label: 'Clientes y precios', Icon: IconUsers },
   { key: 'productos',   label: 'Productos',   Icon: IconBox },
 ];
 

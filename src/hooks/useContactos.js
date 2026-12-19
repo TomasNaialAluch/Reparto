@@ -138,6 +138,17 @@ export const useContactos = () => {
     } else if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
     if (datos.direccion !== undefined) cambios['contacto.direccion'] = String(datos.direccion || '').trim();
     if (datos.notas !== undefined) cambios.notas = String(datos.notas || '').trim();
+    // Datos para facturar (opcionales): viven dentro de la ficha, no en otra lista de clientes.
+    if (datos.fiscal !== undefined) {
+      const f = datos.fiscal || {};
+      cambios.fiscal = {
+        tipoDoc: String(f.tipoDoc || 'CUIT'),
+        nroDoc: String(f.nroDoc || '').trim(),
+        condicionIVA: String(f.condicionIVA || 'CONSUMIDOR FINAL'),
+        domicilioFiscal: String(f.domicilioFiscal || '').trim(),
+        email: String(f.email || '').trim(),
+      };
+    }
     await updateDoc(doc(db, COLECCION, id), cambios);
     return { ok: true };
   }, [buscarExacto]);
@@ -152,6 +163,23 @@ export const useContactos = () => {
     await updateDoc(doc(db, COLECCION, id), datos);
   }, []);
 
+  /**
+   * Precio por kg de este cliente para un producto (`precios.{productoId}`). precioKg vacío o 0 lo quita.
+   * Se guarda cuándo cambió para poder armar el historial de precios real.
+   */
+  const guardarPrecioKg = useCallback(async (id, productoId, precioKg, producto = '') => {
+    const n = Number(precioKg);
+    const campo = `precios.${productoId}`;
+    if (!Number.isFinite(n) || n <= 0) {
+      await updateDoc(doc(db, COLECCION, id), { [campo]: deleteField(), updatedAt: serverTimestamp() });
+      return;
+    }
+    await updateDoc(doc(db, COLECCION, id), {
+      [campo]: { precioKg: n, producto: String(producto || ''), actualizado: new Date().toISOString() },
+      updatedAt: serverTimestamp(),
+    });
+  }, []);
+
   /** Lo saca de la lista de fijos. La ficha del cliente queda como está. */
   const quitarFijo = useCallback(
     (id) => updateDoc(doc(db, COLECCION, id), { fijo: deleteField(), updatedAt: serverTimestamp() }),
@@ -159,7 +187,7 @@ export const useContactos = () => {
   );
 
   return {
-    guardarFijo, quitarFijo,
+    guardarFijo, quitarFijo, guardarPrecioKg,
     contactos, activos, proveedores, loading, error,
     buscarExacto, buscarParecidos, crearContacto, agregarRol,
     archivarContacto, reactivarContacto, actualizarContacto,

@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react';
 import { IconX } from './gestionSemanal/icons';
 import { normalizarTelefonoAR, telefonosConNombre } from '../utils/whatsapp';
+import { TIPOS_DOC, CONDICIONES_IVA, AYUDA_IVA, fiscalDeContacto, errorFiscal, formatearCuit } from '../utils/datosFiscales';
 
 // Paleta NEWLOOK (ver README-NEWLOOK.md)
 const C = {
@@ -47,6 +48,7 @@ const ContactoFormModal = ({
     direccion: contacto.contacto?.direccion || '',
     alias: (contacto.alias || []).join(', '),
     notas: contacto.notas || '',
+    fiscal: fiscalDeContacto(contacto),
   } : {
     nombre: nombreInicial,
     proveedor: !!rolesIniciales.proveedor,
@@ -55,6 +57,7 @@ const ContactoFormModal = ({
     direccion: '',
     alias: '',
     notas: '',
+    fiscal: fiscalDeContacto(null),
   }));
   const [errorForm, setErrorForm] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -74,6 +77,10 @@ const ContactoFormModal = ({
       return;
     }
 
+    const problemaFiscal = form.cliente ? errorFiscal(form.fiscal) : '';
+    if (problemaFiscal) { setErrorForm(problemaFiscal); return; }
+    const fiscal = { ...form.fiscal, nroDoc: form.fiscal.tipoDoc === 'DNI' ? form.fiscal.nroDoc : formatearCuit(form.fiscal.nroDoc) };
+
     const alias = form.alias.split(',').map((a) => a.trim()).filter(Boolean);
     const roles = { proveedor: form.proveedor, cliente: form.cliente };
     setGuardando(true);
@@ -81,6 +88,7 @@ const ContactoFormModal = ({
       if (contacto) {
         const res = await actualizarContacto(contacto.id, {
           nombre, roles, telefonos, direccion: form.direccion, notas: form.notas, alias,
+          ...(form.cliente ? { fiscal } : {}),
         });
         if (!res.ok) { setErrorForm(res.motivo); return; }
         onGuardado?.({ id: contacto.id, nombre, creado: false, roles });
@@ -94,7 +102,7 @@ const ContactoFormModal = ({
         }
         const creado = await crearContacto(nombre, roles);
         // Datos extra que crearContacto no recibe: se completan a continuación.
-        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias });
+        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias, ...(form.cliente ? { fiscal } : {}) });
         onGuardado?.({ id: creado.id, nombre, creado: true, roles });
       }
       onClose();
@@ -238,6 +246,51 @@ const ContactoFormModal = ({
               placeholder="Calle y número, zona"
             />
           </div>
+
+          {form.cliente && (
+            <fieldset style={{ border: `1px solid ${C.borderSoft}`, borderRadius: '10px', padding: '12px', margin: 0 }}>
+              <legend style={{ fontSize: '0.8rem', fontWeight: 700, color: C.text, padding: '0 6px', width: 'auto', marginBottom: 0 }}>
+                Datos para facturar (opcional)
+              </legend>
+              <div style={{ fontSize: '0.78rem', color: C.muted, marginBottom: '10px' }}>
+                Solo hacen falta si le vas a hacer factura. Se completan una vez y se usan siempre.
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ flex: '0 0 110px' }}>
+                  <label htmlFor="fz-tipodoc"><Label>Documento</Label></label>
+                  <select id="fz-tipodoc" style={inputStyle} value={form.fiscal.tipoDoc}
+                    onChange={(e) => setForm((f) => ({ ...f, fiscal: { ...f.fiscal, tipoDoc: e.target.value } }))}>
+                    {TIPOS_DOC.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div style={{ flex: '1 1 170px' }}>
+                  <label htmlFor="fz-nrodoc"><Label>Número</Label></label>
+                  <input id="fz-nrodoc" type="text" inputMode="numeric" style={inputStyle} value={form.fiscal.nroDoc}
+                    onChange={(e) => setForm((f) => ({ ...f, fiscal: { ...f.fiscal, nroDoc: e.target.value } }))}
+                    placeholder="Ej: 30-71234567-8" />
+                </div>
+              </div>
+              <div style={{ marginTop: '8px' }}>
+                <label htmlFor="fz-iva"><Label>¿Cómo paga IVA?</Label></label>
+                <select id="fz-iva" style={inputStyle} value={form.fiscal.condicionIVA}
+                  onChange={(e) => setForm((f) => ({ ...f, fiscal: { ...f.fiscal, condicionIVA: e.target.value } }))}>
+                  {CONDICIONES_IVA.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <div style={{ marginTop: '4px', fontSize: '0.78rem', color: C.muted }}>{AYUDA_IVA[form.fiscal.condicionIVA]}</div>
+              </div>
+              <div style={{ marginTop: '8px' }}>
+                <label htmlFor="fz-domfiscal"><Label>Domicilio fiscal</Label></label>
+                <input id="fz-domfiscal" type="text" style={inputStyle} value={form.fiscal.domicilioFiscal}
+                  onChange={(e) => setForm((f) => ({ ...f, fiscal: { ...f.fiscal, domicilioFiscal: e.target.value } }))}
+                  placeholder="Si es el mismo que la dirección, dejalo vacío" />
+              </div>
+              <div style={{ marginTop: '8px' }}>
+                <label htmlFor="fz-email"><Label>Email para enviar la factura</Label></label>
+                <input id="fz-email" type="email" style={inputStyle} value={form.fiscal.email}
+                  onChange={(e) => setForm((f) => ({ ...f, fiscal: { ...f.fiscal, email: e.target.value } }))} />
+              </div>
+            </fieldset>
+          )}
 
           <div>
             <Label>Otros nombres (opcional)</Label>
