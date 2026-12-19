@@ -207,6 +207,22 @@ const Fila = ({ miembro, onCambiar, onEditarFicha, onQuitar }) => {
           ))}
         </div>
       </div>
+      {miembro.cantidadNumeros > 1 && (
+        <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minHeight: 44, marginTop: 6, fontSize: '0.88rem', color: COLORES.texto }}>
+          <input
+            type="checkbox" checked={miembro.todosLosNumeros === true} style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0 }}
+            onChange={(e) => onCambiar(miembro.id, { todosLosNumeros: e.target.checked })}
+          />
+          <span>
+            Escribir a todos sus números ({miembro.cantidadNumeros})
+            <span style={{ display: 'block', fontSize: '0.8rem', color: TEXTO_CHICO }}>
+              {miembro.todosLosNumeros === true
+                ? 'Le llega un mensaje a cada número, y cada mensaje se paga. Los pedidos de cualquiera de sus números entran a este mismo cliente.'
+                : 'Hoy el mensaje sale solo al número principal.'}
+            </span>
+          </span>
+        </label>
+      )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
         <BotonGhost onClick={() => onEditarFicha(miembro.id)} style={GRANDE}>Editar ficha</BotonGhost>
         <BotonGhost onClick={() => setSaludando((v) => !v)} style={GRANDE}>Cambiar saludo</BotonGhost>

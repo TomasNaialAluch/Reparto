@@ -3,7 +3,7 @@
 import { ahoraAR, fechaDeEnvio, responder, tieneDiasDeEnvio } from './cerebro.js';
 import { saludoDe } from './compartido/clientesFijos.js';
 import { esSinPedido } from './compartido/interpretarRespuesta.js';
-import { normalizarTelefonoAR } from './compartido/whatsapp.js';
+import { normalizarTelefonoAR, telefonosConNombre } from './compartido/whatsapp.js';
 import { pedidoParaHoy } from './registroWeb.js';
 
 // ── Descansos del bot en WhatsApp: para cambiarlos, tocar estos números y publicar de nuevo. ──
@@ -39,7 +39,10 @@ const aPedido = ({ salida, mensaje, cliente, reloj }) => {
   if (!cliente && salida.accion.tipo === 'crearPedido') {
     pedido.renglones = ['⚠ Pedido de un número sin identificar', ...pedido.renglones];
   }
-  return { ...pedido, clienteId: cliente?.id || null, sumar: !!cliente && salida.accion.tipo === 'crearPedido' };
+  // Si el cliente tiene el número con un nombre ("Jorge"), queda anotado: se ve de cuál de sus números escribió.
+  const numero = telefonosConNombre(cliente).find((t) => normalizarTelefonoAR(t.numero) === `+${mensaje.de}`);
+  if (numero?.nombre && pedido.notas) pedido.notas = `${pedido.notas} · ${numero.nombre}`;
+  return { ...pedido, telefono: mensaje.de, clienteId: cliente?.id || null, sumar: !!cliente && salida.accion.tipo === 'crearPedido' };
 };
 
 /** Lo que un cliente fijo contestó, para el tablero de su próximo reparto. null si no está en la lista. */

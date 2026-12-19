@@ -87,7 +87,7 @@ const FijosTab = ({
   // Un cliente fijo es una ficha de Proveedores y Clientes que tiene `fijo`: nombre y teléfono salen de la ficha.
   const miembros = useMemo(() => clientes
     .filter((c) => c.fijo)
-    .map((c) => ({ ...c.fijo, id: c.id, dias: c.fijo.dias || [], nombre: c.nombre, telefono: c.contacto?.telefono || '', nombreTelefono: telefonosConNombre(c)[0]?.nombre || '' }))
+    .map((c) => ({ ...c.fijo, id: c.id, dias: c.fijo.dias || [], nombre: c.nombre, telefono: c.contacto?.telefono || '', nombreTelefono: telefonosConNombre(c)[0]?.nombre || '', cantidadNumeros: telefonosConNombre(c).length }))
     .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')), [clientes]);
 
   const filas = miembros

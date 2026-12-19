@@ -24,9 +24,14 @@ export const useClientesFijos = (fechaReparto) => {
   ), [fallo]);
 
   useEffect(() => {
+    // Un cliente con varios números tiene un envío por número: si a alguno le llegó, cuenta como enviado.
     const porCliente = (coleccion, guardar) => onSnapshot(
       query(collection(db, coleccion), where('fechaReparto', '==', fechaReparto)),
-      (snap) => guardar(Object.fromEntries(snap.docs.map((d) => [d.data().clienteId, d.data()]))),
+      (snap) => guardar(snap.docs.reduce((acc, d) => {
+        const dato = d.data();
+        if (!acc[dato.clienteId] || (dato.estado === 'enviado' && acc[dato.clienteId].estado !== 'enviado')) acc[dato.clienteId] = dato;
+        return acc;
+      }, {})),
       fallo
     );
     const cortarEnvios = porCliente('pedidos_fijos_envios', setEnviados);
