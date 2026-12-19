@@ -3,7 +3,7 @@ import { textoAccion } from '../../utils/anulacion';
 
 /** Registro de actividad: quién hizo qué y cuándo en Facturación. Solo lectura. */
 export default function ActividadTab() {
-  const { entradas, loading } = useActividadFacturacion();
+  const { entradas, loading, hayMas, verMas } = useActividadFacturacion();
   return (
     <div>
       <p className="fz-suave" style={{ marginTop: 0 }}>Cada boleta creada, factura emitida y anulación queda acá con la persona, el día y la hora. No se puede editar ni borrar.</p>
@@ -25,6 +25,7 @@ export default function ActividadTab() {
           </tbody>
         </table>
       )}
+      {hayMas && <div style={{ textAlign: 'center', marginTop: 10 }}><button type="button" className="fz-btn fz-btn--sec" onClick={verMas}>Ver 50 más antiguas</button></div>}
     </div>
   );
 }

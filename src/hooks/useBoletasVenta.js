@@ -2,9 +2,10 @@
 // Ver utils/boletasVenta.js para las reglas. Acá solo se habla con Firestore.
 import { useEffect, useState, useCallback } from 'react';
 import {
-  collection, doc, onSnapshot, addDoc, runTransaction, serverTimestamp,
+  collection, doc, onSnapshot, addDoc, runTransaction, serverTimestamp, query, where, orderBy, limit, getDocs,
 } from 'firebase/firestore';
 import { db, auth } from '../firebase/config';
+import { DIAS_REPARTOS } from './useRepartosRecientes';
 import { estaFacturada } from '../utils/boletasVenta';
 import { entradaActividad, motivoNoAnulable, errorMotivo, boletasALiberar } from '../utils/anulacion';
 
@@ -12,6 +13,14 @@ const usuarioActual = () => auth.currentUser?.displayName || auth.currentUser?.e
 const ACTIVIDAD = 'facturacion_actividad';
 
 const COLECCION = 'boletas_venta';
+const LOTE_FACTURADAS = 50;
+const MAX_SIN_FACTURAR = 300;
+
+/** Último número emitido, consultado a la base (una sola factura, la de mayor número). */
+export const ultimoNumeroEmitido = async () => {
+  const snap = await getDocs(query(collection(db, 'facturacion_facturas'), orderBy('numero', 'desc'), limit(1)));
+  return snap.empty ? 0 : Number(snap.docs[0].data().numero) || 0;
+};
 
 /** Error con el que se avisa que alguien (otra ventana, otra persona) ya facturó la boleta. */
 export class BoletaYaFacturadaError extends Error {
@@ -22,18 +31,44 @@ export class BoletaYaFacturadaError extends Error {
 }
 
 export const useBoletasVenta = () => {
-  const [boletas, setBoletas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Solo se traen las SIN facturar (son pocas: salen de la lista al facturarse) y, aparte, las últimas facturadas.
+  // Nunca la colección entera.
+  const [limiteFacturadas, setLimiteFacturadas] = useState(LOTE_FACTURADAS);
+  const [sinFacturar, setSinFacturar] = useState([]);
+  const [facturadas, setFacturadas] = useState([]);
+  const [hayMasFacturadas, setHayMasFacturadas] = useState(false);
+
+  useEffect(() => onSnapshot(
+    query(collection(db, COLECCION), where('factura', '==', null), limit(MAX_SIN_FACTURAR)),
+    (snap) => { setSinFacturar(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false); setError(null); },
+    (err) => { console.error('Error al cargar boletas de venta:', err); setError(err.message); setLoading(false); }
+  ), []);
+
+  useEffect(() => onSnapshot(
+    query(collection(db, COLECCION), orderBy('factura.fecha', 'desc'), limit(limiteFacturadas + 1)),
+    (snap) => {
+      setHayMasFacturadas(snap.docs.length > limiteFacturadas);
+      setFacturadas(snap.docs.slice(0, limiteFacturadas).map((d) => ({ id: d.id, ...d.data() })));
+    },
+    (err) => console.error('Error al cargar boletas facturadas:', err)
+  ), [limiteFacturadas]);
+
+  // Todas las boletas de la misma ventana de días que los repartos que se ofrecen: así una fila de Mi Reparto
+  // nunca aparece "sin facturar" si su boleta ya fue facturada.
+  const [recientes, setRecientes] = useState([]);
   useEffect(() => {
-    const unsub = onSnapshot(
-      collection(db, COLECCION),
-      (snap) => { setBoletas(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false); setError(null); },
-      (err) => { console.error('Error al cargar boletas de venta:', err); setError(err.message); setLoading(false); }
-    );
-    return unsub;
+    const d = new Date(); d.setDate(d.getDate() - DIAS_REPARTOS);
+    const desde = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return onSnapshot(query(collection(db, COLECCION), where('fecha', '>=', desde)),
+      (snap) => setRecientes(snap.docs.map((x) => ({ id: x.id, ...x.data() }))),
+      (err) => console.error('Error al cargar boletas recientes:', err));
   }, []);
+
+  const boletas = [...new Map([...facturadas, ...recientes, ...sinFacturar].map((b) => [b.id, b])).values()];
+  const verMasFacturadas = useCallback(() => setLimiteFacturadas((n) => n + LOTE_FACTURADAS), []);
 
   /** Crea una boleta nueva hecha en Facturación. */
   const crearBoleta = useCallback(async (datos) => {
@@ -50,7 +85,8 @@ export const useBoletasVenta = () => {
    *  4) crea la factura y marca cada boleta con { id, numero, tipo }.
    * `facturaBase` trae todo menos `numero`; `minimoNumero` es el siguiente según la lista que se ve.
    */
-  const emitirFactura = useCallback(async ({ boletas: filas, facturaBase, minimoNumero = 1 }) => {
+  const emitirFactura = useCallback(async ({ boletas: filas, facturaBase }) => {
+    const minimoNumero = (await ultimoNumeroEmitido()) + 1;
     return runTransaction(db, async (tx) => {
       const refs = filas.map((f) => doc(db, COLECCION, f.id));
       const snaps = await Promise.all(refs.map((r) => tx.get(r)));
@@ -118,5 +154,19 @@ export const useBoletasVenta = () => {
     });
   }, []);
 
-  return { boletas, loading, error, crearBoleta, emitirFactura, anularFactura };
+  /** Factura cargada a mano (sin boleta): mismo contador y misma transacción, así nunca se repite un número. */
+  const emitirFacturaManual = useCallback(async (facturaBase) => {
+    const minimoNumero = (await ultimoNumeroEmitido()) + 1;
+    return runTransaction(db, async (tx) => {
+      const contadorRef = doc(db, 'facturacion_config', 'contador');
+      const contadorSnap = await tx.get(contadorRef);
+      const numero = Math.max(Number(contadorSnap.data()?.ultimo) || 0, minimoNumero - 1) + 1;
+      const facturaRef = doc(collection(db, 'facturacion_facturas'));
+      tx.set(facturaRef, { ...facturaBase, numero, origen: 'manual', createdAt: serverTimestamp() });
+      tx.set(contadorRef, { ultimo: numero }, { merge: true });
+      return { id: facturaRef.id, numero };
+    });
+  }, []);
+
+  return { boletas, loading, error, hayMasFacturadas, verMasFacturadas, crearBoleta, emitirFactura, emitirFacturaManual, anularFactura };
 };

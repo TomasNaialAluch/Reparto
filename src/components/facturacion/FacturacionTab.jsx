@@ -1,5 +1,7 @@
-import { useEffect, useMemo } from 'react';
-import { useFacturasFacturacion, useProductosFacturacion } from '../../firebase/hooks';
+import { useEffect, useMemo, useState } from 'react';
+import { useProductosFacturacion } from '../../firebase/hooks';
+import { useFacturasPaginadas, useFacturasAbiertas } from '../../hooks/useFacturasPaginadas';
+import { mesActual } from '../../utils/consultaFacturas';
 import { useContactos } from '../../hooks/useContactos';
 import { useNotifications } from '../../hooks/useNotifications';
 import NotificationContainer from '../NotificationContainer';
@@ -15,7 +17,9 @@ import FacturasTaskbar from './facturas/FacturasTaskbar';
 import useFacturaWindows from './facturas/useFacturaWindows';
 
 export default function FacturacionTab() {
-  const { facturas, loading, addFactura } = useFacturasFacturacion();
+  // Las facturas se piden de a 50 y por mes (por defecto el actual); nunca todas juntas.
+  const [filtro, setFiltro] = useState(() => ({ modo: 'mes', mes: mesActual(), numero: '', clienteId: '', desde: '', hasta: '' }));
+  const pag = useFacturasPaginadas(filtro);
   // Se traen acá arriba (una sola vez) y se pasan por props a cada ventana abierta,
   // en vez de que cada FacturaForm llame a su propio hook — evita un listener de
   // Firestore duplicado por cada ventana simultánea. Ver README-FACTURACION.md.
@@ -27,12 +31,13 @@ export default function FacturacionTab() {
   // Un solo contenedor de notificaciones para toda la pestaña (no uno por ventana) —
   // mismo sistema que ya usa el resto de la app (Mi Reparto, Gestión Semanal), en vez de alert() nativo.
   const { notifications, removeNotification, showError, showSuccess } = useNotifications();
-  const { anularFactura } = useBoletasVenta();
+  const { anularFactura, emitirFacturaManual } = useBoletasVenta();
   const {
     ventanas, abrirVentana, cerrarVentana, minimizarVentana, restaurarVentana, enfocarVentana, actualizarVentana,
   } = useFacturaWindows();
 
-  const facturaDeVentana = (ventana) => ventana.facturaId ? facturas.find(f => f.id === ventana.facturaId) : null;
+  const abiertasPorId = useFacturasAbiertas(ventanas.map((v) => v.facturaId));
+  const facturaDeVentana = (ventana) => (ventana.facturaId ? abiertasPorId[ventana.facturaId] || null : null);
 
   // Título = nombre del cliente, así minimizada se sabe de un vistazo cuál es cuál.
   // Mientras se está creando/editando usa el borrador en vivo (ventana.clienteNombreBorrador);
@@ -51,13 +56,15 @@ export default function FacturacionTab() {
 
   // Las facturas emitidas no se editan: acá solo se crean. Para corregir una se anula y se emite otra.
   const handleGuardar = async (ventana, data) => {
-    const nuevoId = await addFactura(data);
+    const { id: nuevoId } = await emitirFacturaManual(data);
+    pag.recargar();
     registrarActividad('factura_emitida', `${data.tipo} · ${data.clienteNombre} · $ ${data.total} (carga manual)`, nuevoId).catch(console.error);
     actualizarVentana(ventana.key, { facturaId: nuevoId, vista: 'ver' });
   };
 
   const handleAnular = async (ventana, factura, motivo) => {
     const { numero } = await anularFactura({ factura, motivo });
+    pag.recargar();
     showSuccess(`Factura anulada. Nota de crédito N° ${String(numero).padStart(8, '0')}`);
     actualizarVentana(ventana.key, { vista: 'ver' });
   };
@@ -93,8 +100,18 @@ export default function FacturacionTab() {
   return (
     <div>
       <FacturasList
-        facturas={facturas}
-        loading={loading}
+        facturas={pag.facturas}
+        loading={pag.loading}
+        error={pag.error}
+        aviso={pag.aviso}
+        pagina={pag.pagina}
+        haySiguiente={pag.haySiguiente}
+        total={pag.total}
+        filtro={filtro}
+        onFiltro={setFiltro}
+        clientes={clientes}
+        onSiguiente={pag.siguiente}
+        onAnterior={pag.anterior}
         onSelectFactura={(factura) => abrirVentana(factura.id)}
         onAddNew={() => abrirVentana(null)}
       />

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useBoletasVenta, BoletaYaFacturadaError } from '../../../hooks/useBoletasVenta';
-import { useRepartos, useFacturasFacturacion, useProductosFacturacion } from '../../../firebase/hooks';
+import { useRepartosRecientes } from '../../../hooks/useRepartosRecientes';
+import { useProductosFacturacion } from '../../../firebase/hooks';
 import { useContactos } from '../../../hooks/useContactos';
 import { useNotifications } from '../../../hooks/useNotifications';
 import NotificationContainer from '../../NotificationContainer';
@@ -22,9 +23,8 @@ const fechaCorta = (f) => {
 
 // "Boletas de venta": lo que La Trinidad le lleva a un cliente. NO es la boleta de ingreso del proveedor.
 export default function BoletasTab() {
-  const { boletas, loading, crearBoleta, emitirFactura } = useBoletasVenta();
-  const { repartos } = useRepartos();
-  const { facturas } = useFacturasFacturacion();
+  const { boletas, loading, crearBoleta, emitirFactura, hayMasFacturadas, verMasFacturadas } = useBoletasVenta();
+  const { repartos } = useRepartosRecientes();
   const { productos } = useProductosFacturacion();
   const contactosApi = useContactos();
   const { notifications, removeNotification, showError, showSuccess } = useNotifications();
@@ -55,7 +55,6 @@ export default function BoletasTab() {
 
   const actual = seleccionId ? filas.find((b) => b.id === seleccionId) : null;
   const fichaDe = (b) => (b?.clienteId ? clientes.find((c) => c.id === b.clienteId) : null);
-  const minimoNumero = Math.max(0, ...facturas.map((f) => f.numero || 0)) + 1;
 
   // Tecla "-" minimiza la ventana al frente (mismo atajo que en Facturas), sin robarla de un campo de texto.
   useEffect(() => {
@@ -83,7 +82,7 @@ export default function BoletasTab() {
 
   const emitir = async (ventana, boletasVentana, datos) => {
     try {
-      const { numero } = await emitirFactura({ boletas: boletasVentana, facturaBase: datos, minimoNumero });
+      const { numero } = await emitirFactura({ boletas: boletasVentana, facturaBase: datos });
       showSuccess(`Factura ${formatearComprobante(datos.tipo, numero)} emitida`);
       setMarcadas(new Set());
       cerrarVentana(ventana.key);
@@ -111,7 +110,7 @@ export default function BoletasTab() {
       <div className="fz-barra">
         <input className="fz-input" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente"
           value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-        {[['sin', `Sin facturar (${cuentas.sin})`], ['facturadas', `Facturadas (${cuentas.fac})`], ['todas', 'Todas']].map(([k, t]) => (
+        {[['sin', `Sin facturar (${cuentas.sin})`], ['facturadas', `Facturadas`], ['todas', 'Todas']].map(([k, t]) => (
           <button key={k} type="button" className={`fz-btn ${filtro === k ? '' : 'fz-btn--sec'}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
         ))}
         <span style={{ flex: 1 }} />
@@ -121,11 +120,13 @@ export default function BoletasTab() {
         </button>
       </div>
 
+      <p className="fz-suave" style={{ margin: '0 0 8px' }}>Se muestran las boletas sin facturar y las de los últimos 45 días. Para buscar facturas más viejas usá "Facturas emitidas".</p>
       <div className="fz-split">
         <div className="fz-split__lista">
           {loading ? <div className="fz-vacio">Cargando…</div> : visibles.length === 0 ? (
             <div className="fz-vacio">{filtro === 'sin' ? 'No hay boletas de venta sin facturar.' : 'No hay boletas para mostrar.'}</div>
           ) : (
+            <>
             <table className="fz-tabla">
               <caption className="visually-hidden">Boletas de venta</caption>
               <thead><tr>
@@ -160,6 +161,8 @@ export default function BoletasTab() {
                 })}
               </tbody>
             </table>
+            {hayMasFacturadas && filtro !== 'sin' && <div style={{ textAlign: 'center', marginTop: 10 }}><button type="button" className="fz-btn fz-btn--sec" onClick={verMasFacturadas}>Ver 50 facturadas más</button></div>}
+            </>
           )}
         </div>
 
@@ -202,7 +205,7 @@ export default function BoletasTab() {
               <NuevaBoletaForm clientes={clientes} productos={productos} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
             )}
             {v.vista === 'facturar' && (
-              <FacturarBoletaForm boletas={delas} cliente={cliente} minimoNumero={minimoNumero}
+              <FacturarBoletaForm boletas={delas} cliente={cliente}
                 onEmitir={(datos) => emitir(v, delas, datos)} onCancelar={() => cerrarVentana(v.key)} />
             )}
           </FacturaWindow>

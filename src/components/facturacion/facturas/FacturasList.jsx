@@ -1,10 +1,9 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState } from 'react';
+import { MODOS } from '../../../utils/consultaFacturas';
 import { formatCurrency } from '../../../utils/money';
 import { formatearComprobante } from '../constants';
-import { IconSearch, IconPlus, IconReceipt, IconChevronDown, IconPrinter } from '../../gestionSemanal/icons';
+import { IconPlus, IconReceipt, IconPrinter } from '../../gestionSemanal/icons';
 import PrintDocument from '../../PrintDocument';
-
-const PAGE_SIZE = 8;
 
 const th = {
   textAlign: 'left', padding: '8px 12px', fontSize: '0.8rem', fontWeight: 600,
@@ -17,77 +16,55 @@ const td = {
   borderBottom: '1px solid #d9e0e6', whiteSpace: 'nowrap',
 };
 
-export default function FacturasList({ facturas, loading, onSelectFactura, onAddNew }) {
-  const [busqueda, setBusqueda] = useState('');
-  const [ordenFecha, setOrdenFecha] = useState('desc'); // 'desc' = más recientes primero
-  const [pagina, setPagina] = useState(1);
-  const [seleccionadas, setSeleccionadas] = useState(new Set());
+export default function FacturasList({
+  facturas, loading, error, aviso, pagina, haySiguiente, total, filtro, onFiltro, clientes = [],
+  onSiguiente, onAnterior, onSelectFactura, onAddNew,
+}) {
+  // Lo seleccionado se recuerda por id aunque se cambie de página (para imprimir un resumen).
+  const [seleccionadas, setSeleccionadas] = useState(() => new Map());
   const [showPrint, setShowPrint] = useState(false);
+  const filtradas = facturas;
+  const set = (cambios) => onFiltro({ ...filtro, ...cambios });
 
-  useEffect(() => { setPagina(1); }, [busqueda, ordenFecha]);
-
-  const filtradas = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    const base = q
-      ? facturas.filter(f =>
-          f.clienteNombre?.toLowerCase().includes(q) ||
-          formatearComprobante(f.tipo, f.numero).toLowerCase().includes(q)
-        )
-      : facturas;
-    return [...base].sort((a, b) =>
-      ordenFecha === 'desc' ? b.fecha.localeCompare(a.fecha) : a.fecha.localeCompare(b.fecha)
-    );
-  }, [facturas, busqueda, ordenFecha]);
-
-  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / PAGE_SIZE));
-  const paginaSegura = Math.min(pagina, totalPaginas);
-  const paginadas = filtradas.slice((paginaSegura - 1) * PAGE_SIZE, paginaSegura * PAGE_SIZE);
-
-  const toggleOrden = () => setOrdenFecha(prev => (prev === 'desc' ? 'asc' : 'desc'));
-
-  const toggleSeleccion = (id) => setSeleccionadas(prev => {
-    const next = new Set(prev);
-    next.has(id) ? next.delete(id) : next.add(id);
+  const toggleSeleccion = (f) => setSeleccionadas(prev => {
+    const next = new Map(prev);
+    if (next.has(f.id)) next.delete(f.id); else next.set(f.id, f);
     return next;
   });
 
-  // El checkbox del header opera sobre TODAS las filtradas (no solo la página actual),
-  // así se puede imprimir un resumen de una búsqueda entera con muchos resultados.
   const todasFiltradasSeleccionadas = filtradas.length > 0 && filtradas.every(f => seleccionadas.has(f.id));
   const toggleSeleccionarTodas = () => setSeleccionadas(prev => {
-    if (todasFiltradasSeleccionadas) {
-      const next = new Set(prev);
-      filtradas.forEach(f => next.delete(f.id));
-      return next;
-    }
-    const next = new Set(prev);
-    filtradas.forEach(f => next.add(f.id));
+    const next = new Map(prev);
+    if (todasFiltradasSeleccionadas) filtradas.forEach(f => next.delete(f.id));
+    else filtradas.forEach(f => next.set(f.id, f));
     return next;
   });
 
-  const facturasSeleccionadas = facturas.filter(f => seleccionadas.has(f.id));
-  const totalSeleccionado = facturasSeleccionadas.reduce((sum, f) => sum + f.total, 0);
+  const facturasSeleccionadas = [...seleccionadas.values()];
+  const totalSeleccionado = facturasSeleccionadas.reduce((sum, f) => sum + (f.anulada ? 0 : f.total), 0);
+  const paginaSegura = pagina + 1;
 
   return (
     <div>
       {/* Búsqueda + nueva factura + imprimir seleccionadas */}
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '200px' }}>
-          <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#52606d', display: 'flex' }}>
-            <IconSearch size={14} />
-          </span>
-          <input
-            type="text"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por cliente o comprobante..."
-            style={{
-              width: '100%', padding: '8px 12px 8px 32px', borderRadius: '4px',
-              border: '1px solid #7b8794', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
-            }}
-            onFocus={(e) => { e.target.style.borderColor = '#0f2336'; e.target.style.boxShadow = '0 0 0 0.2rem rgba(15,35,54,0.15)'; }}
-            onBlur={(e) => { e.target.style.borderColor = '#7b8794'; e.target.style.boxShadow = 'none'; }}
-          />
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1, minWidth: 260, flexWrap: 'wrap' }}>
+          <label className="visually-hidden" htmlFor="fz-modo">Ver facturas</label>
+          <select id="fz-modo" className="fz-input" value={filtro.modo} onChange={(e) => set({ modo: e.target.value })}>
+            {Object.entries(MODOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
+          {filtro.modo === 'mes' && <input type="month" aria-label="Mes" className="fz-input" value={filtro.mes} onChange={(e) => set({ mes: e.target.value })} />}
+          {filtro.modo === 'numero' && <input type="text" inputMode="numeric" aria-label="Número de comprobante" placeholder="Ej: 16562252" className="fz-input" value={filtro.numero} onChange={(e) => set({ numero: e.target.value })} />}
+          {filtro.modo === 'cliente' && (
+            <select aria-label="Cliente" className="fz-input" value={filtro.clienteId} onChange={(e) => set({ clienteId: e.target.value })}>
+              <option value="">Elegí un cliente…</option>
+              {clientes.map((c) => <option key={c.id} value={c.id}>{c.razonSocial}</option>)}
+            </select>
+          )}
+          {filtro.modo === 'fechas' && (<>
+            <input type="date" aria-label="Desde" className="fz-input" value={filtro.desde} onChange={(e) => set({ desde: e.target.value })} />
+            <input type="date" aria-label="Hasta" className="fz-input" value={filtro.hasta} onChange={(e) => set({ hasta: e.target.value })} />
+          </>)}
         </div>
         <button
           onClick={() => setShowPrint(true)}
@@ -127,18 +104,7 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
                   <input type="checkbox" checked={todasFiltradasSeleccionadas} onChange={toggleSeleccionarTodas}
                     disabled={filtradas.length === 0} style={{ cursor: filtradas.length === 0 ? 'default' : 'pointer' }} />
                 </th>
-                <th style={th}>
-                  <button onClick={toggleOrden}
-                    className="d-inline-flex align-items-center gap-1"
-                    style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', font: 'inherit', color: 'inherit', textTransform: 'inherit', letterSpacing: 'inherit' }}
-                    title={ordenFecha === 'desc' ? 'Más recientes primero' : 'Más antiguas primero'}
-                  >
-                    Fecha
-                    <span style={{ display: 'flex', transform: ordenFecha === 'asc' ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
-                      <IconChevronDown size={11} />
-                    </span>
-                  </button>
-                </th>
+                <th style={th}>Fecha</th>
                 <th style={th}>Comprobante</th>
                 <th style={th}>Cliente</th>
                 <th style={th}>Estado</th>
@@ -149,25 +115,28 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
               {loading && (
                 <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '24px' }}>Cargando facturas…</td></tr>
               )}
-              {!loading && filtradas.length === 0 && (
+              {!loading && (error || aviso) && (
+                <tr><td colSpan={6} role={error ? 'alert' : undefined} style={{ ...td, textAlign: 'center', color: error ? '#7a1b13' : '#3e4c59', padding: '24px' }}>{error ? 'No se pudieron cargar las facturas. Probá de nuevo.' : aviso}</td></tr>
+              )}
+              {!loading && !error && !aviso && filtradas.length === 0 && (
                 <tr>
                   <td colSpan={6} style={{ ...td, textAlign: 'center', color: '#3e4c59', padding: '32px', borderBottom: 'none' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                       <IconReceipt size={26} />
-                      {busqueda ? 'No se encontraron facturas.' : 'Todavía no hay facturas cargadas.'}
+                      No hay facturas con este filtro.
                     </div>
                   </td>
                 </tr>
               )}
-              {!loading && paginadas.map(factura => (
+              {!loading && filtradas.map(factura => (
                 <tr
                   key={factura.id}
                   style={{ cursor: 'pointer', transition: 'background 0.12s', background: seleccionadas.has(factura.id) ? 'rgba(15,35,54,0.06)' : 'transparent' }}
                   onMouseEnter={(e) => { if (!seleccionadas.has(factura.id)) e.currentTarget.style.background = 'rgba(15,35,54,0.04)'; }}
                   onMouseLeave={(e) => { if (!seleccionadas.has(factura.id)) e.currentTarget.style.background = 'transparent'; }}
                 >
-                  <td style={td} onClick={(e) => { e.stopPropagation(); toggleSeleccion(factura.id); }}>
-                    <input type="checkbox" checked={seleccionadas.has(factura.id)} onChange={() => toggleSeleccion(factura.id)} />
+                  <td style={td} onClick={(e) => { e.stopPropagation(); toggleSeleccion(factura); }}>
+                    <input type="checkbox" checked={seleccionadas.has(factura.id)} onChange={() => toggleSeleccion(factura)} />
                   </td>
                   <td style={td} onClick={() => onSelectFactura(factura)}>{new Date(factura.fecha).toLocaleDateString('es-AR')}</td>
                   <td style={{ ...td, color: '#0f2336', fontWeight: 600 }} onClick={() => onSelectFactura(factura)}>{formatearComprobante(factura.tipo, factura.numero)}</td>
@@ -185,36 +154,16 @@ export default function FacturasList({ facturas, loading, onSelectFactura, onAdd
         </div>
       </div>
 
-      {/* Paginación */}
-      {filtradas.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px', fontSize: '0.8rem', color: '#3e4c59' }}>
+      {/* Paginación: la hace la base, de a 50 */}
+      {(filtradas.length > 0 || pagina > 0) && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px', fontSize: '0.9rem', color: '#3e4c59' }}>
           <span>
-            {filtradas.length} factura{filtradas.length !== 1 ? 's' : ''} · página {paginaSegura} de {totalPaginas}
+            {total != null ? `${total.toLocaleString('es-AR')} factura${total !== 1 ? 's' : ''} · ` : ''}página {paginaSegura}
             {seleccionadas.size > 0 && ` · ${seleccionadas.size} seleccionada${seleccionadas.size !== 1 ? 's' : ''}`}
           </span>
           <div style={{ display: 'flex', gap: '6px' }}>
-            <button
-              onClick={() => setPagina(p => Math.max(1, p - 1))}
-              disabled={paginaSegura === 1}
-              style={{
-                border: '1px solid #7b8794', borderRadius: '4px', padding: '5px 12px',
-                background: 'transparent', color: paginaSegura === 1 ? '#52606d' : '#1b3a56',
-                fontSize: '0.8rem', fontWeight: 600, cursor: paginaSegura === 1 ? 'not-allowed' : 'pointer',
-              }}
-            >
-              ‹ Anterior
-            </button>
-            <button
-              onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))}
-              disabled={paginaSegura === totalPaginas}
-              style={{
-                border: '1px solid #7b8794', borderRadius: '4px', padding: '5px 12px',
-                background: 'transparent', color: paginaSegura === totalPaginas ? '#52606d' : '#1b3a56',
-                fontSize: '0.8rem', fontWeight: 600, cursor: paginaSegura === totalPaginas ? 'not-allowed' : 'pointer',
-              }}
-            >
-              Siguiente ›
-            </button>
+            <button type="button" className="fz-btn fz-btn--sec" onClick={onAnterior} disabled={pagina === 0}>‹ Anterior</button>
+            <button type="button" className="fz-btn fz-btn--sec" onClick={onSiguiente} disabled={!haySiguiente}>Siguiente ›</button>
           </div>
         </div>
       )}

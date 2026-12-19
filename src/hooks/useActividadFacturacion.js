@@ -1,6 +1,6 @@
 // Registro de actividad de Facturación (quién hizo qué y cuándo). Solo se agrega, nunca se edita ni se borra.
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot, addDoc } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, query, orderBy, limit } from 'firebase/firestore';
 import { db, auth } from '../firebase/config';
 import { entradaActividad } from '../utils/anulacion';
 
@@ -8,16 +8,22 @@ import { entradaActividad } from '../utils/anulacion';
 export const registrarActividad = (accion, detalle, refId = null) => addDoc(collection(db, 'facturacion_actividad'),
   entradaActividad({ accion, usuario: auth.currentUser?.displayName || auth.currentUser?.email, detalle, refId }));
 
+const LOTE = 50;
+
+/** Últimas entradas, de a 50 (más nuevas primero). "Ver más" pide otras 50; nunca se baja todo el registro. */
 export const useActividadFacturacion = () => {
   const [entradas, setEntradas] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [limite, setLimite] = useState(LOTE);
+  const [hayMas, setHayMas] = useState(false);
   useEffect(() => onSnapshot(
-    collection(db, 'facturacion_actividad'),
+    query(collection(db, 'facturacion_actividad'), orderBy('fecha', 'desc'), limit(limite + 1)),
     (snap) => {
-      setEntradas(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))));
+      setHayMas(snap.docs.length > limite);
+      setEntradas(snap.docs.slice(0, limite).map((d) => ({ id: d.id, ...d.data() })));
       setLoading(false);
     },
     () => setLoading(false)
-  ), []);
-  return { entradas, loading };
+  ), [limite]);
+  return { entradas, loading, hayMas, verMas: () => setLimite((n) => n + LOTE) };
 };

@@ -20,7 +20,7 @@ const datos = {}; const oyentes = {}; let autoId = 1;
 Object.entries(SEMILLA).forEach(([c, filas]) => { datos[c] = new Map(filas.map(({ id, ...r }) => [id, structuredClone(r)])); });
 const BORRAR = { __borrar: true };
 const filasDe = (c) => [...(datos[c] ||= new Map())].map(([id, d]) => ({ id, data: () => structuredClone(d) }));
-const avisar = (c) => (oyentes[c] || []).forEach((cb) => cb({ docs: filasDe(c), forEach(f) { this.docs.forEach(f); } }));
+const avisar = (c) => (oyentes[c] || []).forEach((cb) => cb());
 const ponerRuta = (obj, ruta, valor) => {
   const partes = ruta.split('.'); let o = obj;
   partes.slice(0, -1).forEach((p) => { if (typeof o[p] !== 'object' || o[p] === null) o[p] = {}; o = o[p]; });
@@ -31,17 +31,36 @@ const limpiar = (v) => (v && typeof v === 'object' && !(v instanceof Date) ? Obj
 export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({});
 export const collection = (_db, nombre) => ({ __col: nombre });
 export const doc = (a, nombre, id) => (a && a.__col ? { __col: a.__col, id: `d${Date.now()}${autoId++}` } : { __col: nombre, id: id || `d${Date.now()}${autoId++}` });
-export const query = (c) => c; export const orderBy = () => ({}); export const where = () => ({}); export const limit = () => ({});
+export const query = (c, ...r) => ({ __col: c.__col, __q: r });
+export const orderBy = (campo, dir = 'asc') => ({ t: 'o', campo, dir }); export const where = (campo, op, valor) => ({ t: 'w', campo, op, valor });
+export const limit = (n) => ({ t: 'l', n }); export const startAfter = (d) => ({ t: 's', d });
+const leer = (o, ruta) => ruta.split('.').reduce((x, p) => (x == null ? undefined : x[p]), o);
+const ejecutar = (ref) => {
+  let filas = filasDe(ref.__col); const q = ref.__q || [];
+  q.filter((c) => c.t === 'w').forEach(({ campo, op, valor }) => { filas = filas.filter((f) => { const v = leer(f.data(), campo); if (v === undefined) return false; return op === '==' ? v === valor : op === '>=' ? v >= valor : op === '<=' ? v <= valor : op === '>' ? v > valor : true; }); });
+  const o = q.find((c) => c.t === 'o');
+  if (o) { filas = filas.filter((f) => leer(f.data(), o.campo) !== undefined).sort((a, b) => { const x = leer(a.data(), o.campo); const y = leer(b.data(), o.campo); return (x > y ? 1 : x < y ? -1 : 0) * (o.dir === 'desc' ? -1 : 1); }); }
+  const s = q.find((c) => c.t === 's'); if (s) filas = filas.slice(filas.findIndex((f) => f.id === s.d.id) + 1);
+  const l = q.find((c) => c.t === 'l'); if (l) filas = filas.slice(0, l.n);
+  return { docs: filas, forEach(f) { this.docs.forEach(f); } };
+};
+export const getCountFromServer = async (ref) => ({ data: () => ({ count: ejecutar({ ...ref, __q: (ref.__q || []).filter((c) => c.t === 'w') }).docs.length }) });
 export const serverTimestamp = () => new Date().toISOString(); export const deleteField = () => BORRAR;
 export const Timestamp = { now: () => new Date(), fromDate: (d) => d };
 export const increment = (n) => n; export const arrayUnion = (...a) => a; export const arrayRemove = (...a) => a;
 
 export const onSnapshot = (ref, cb) => {
-  (oyentes[ref.__col] ||= new Set()).add(cb);
-  setTimeout(() => cb({ docs: filasDe(ref.__col), forEach(f) { this.docs.forEach(f); } }), 0);
-  return () => oyentes[ref.__col].delete(cb);
+  if (ref.id && !ref.__q) { // un solo documento
+    const emitir = () => { const d = (datos[ref.__col] ||= new Map()).get(ref.id); cb({ id: ref.id, exists: () => !!d, data: () => structuredClone(d) }); };
+    const f = () => emitir(); (oyentes[ref.__col] ||= new Set()).add(f); setTimeout(emitir, 0);
+    return () => oyentes[ref.__col].delete(f);
+  }
+  const f = () => cb(ejecutar(ref));
+  (oyentes[ref.__col] ||= new Set()).add(f);
+  setTimeout(f, 0);
+  return () => oyentes[ref.__col].delete(f);
 };
-export const getDocs = async (ref) => ({ docs: filasDe(ref.__col), forEach(f) { this.docs.forEach(f); } });
+export const getDocs = async (ref) => ejecutar(ref);
 export const getDoc = async (ref) => { const d = (datos[ref.__col] ||= new Map()).get(ref.id); return { id: ref.id, exists: () => !!d, data: () => structuredClone(d) }; };
 export const addDoc = async (ref, d) => { const id = `d${Date.now()}${autoId++}`; (datos[ref.__col] ||= new Map()).set(id, limpiar(d)); avisar(ref.__col); return { id }; };
 export const setDoc = async (ref, d, op) => { const m = (datos[ref.__col] ||= new Map()); m.set(ref.id, op?.merge ? { ...(m.get(ref.id) || {}), ...limpiar(d) } : limpiar(d)); avisar(ref.__col); };

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { formatCurrency } from '../../../utils/money';
 import { fiscalDeContacto, faltantesParaFacturar, tipoFacturaSugerido, formatearCuit, AYUDA_IVA } from '../../../utils/datosFiscales';
 import { itemsParaFactura, validarJuntar } from '../../../utils/boletasVenta';
-import { formatearComprobante, TIPOS_FACTURA } from '../constants';
+import { TIPOS_FACTURA } from '../constants';
 
 const IVAS = [0, 10.5, 21];
 const fechaCorta = (f) => { const [y, m, d] = String(f || '').slice(0, 10).split('-'); return d && m ? `${d}/${m}/${y}` : String(f || ''); };
@@ -11,7 +11,7 @@ const fechaCorta = (f) => { const [y, m, d] = String(f || '').slice(0, 10).split
  * Paso 2 de 2: revisar y confirmar antes de emitir. Nada se emite hasta tildar la casilla y confirmar.
  * Recibe boletas (una o varias del mismo cliente) y la ficha del cliente.
  */
-export default function FacturarBoletaForm({ boletas, cliente, minimoNumero, onEmitir, onCancelar }) {
+export default function FacturarBoletaForm({ boletas, cliente, onEmitir, onCancelar }) {
   const fiscal = fiscalDeContacto(cliente);
   const faltan = cliente ? faltantesParaFacturar(cliente) : ['cliente'];
   const problema = validarJuntar(boletas);
@@ -62,7 +62,7 @@ export default function FacturarBoletaForm({ boletas, cliente, minimoNumero, onE
           <tr><th scope="row"><label htmlFor="fz-tipo">Comprobante</label></th><td>
             <select id="fz-tipo" className="fz-input fz-select" style={{ minWidth: 0 }} value={tipo} onChange={(e) => setTipo(e.target.value)}>
               {TIPOS_FACTURA.map((t) => <option key={t}>{t}</option>)}
-            </select> <span className="fz-suave">Sugerido según el IVA del cliente: {tipoFacturaSugerido(fiscal.condicionIVA)}. Número {formatearComprobante(tipo, minimoNumero)} (puede cambiar si otra persona emite antes).</span>
+            </select> <span className="fz-suave">Sugerido según el IVA del cliente: {tipoFacturaSugerido(fiscal.condicionIVA)}. El número se asigna recién al emitir, para que nunca se repita.</span>
           </td></tr>
           <tr><th scope="row">Boletas de venta</th><td>{boletas.map((b) => fechaCorta(b.fecha)).join(', ')}</td></tr>
         </tbody>
