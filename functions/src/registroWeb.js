@@ -11,6 +11,7 @@ const MOTIVOS = {
   sinRespuesta: 'Hizo una pregunta que el bot no sabe',
   cambio: 'Pide un cambio en su pedido',
   presupuesto: 'Pide presupuesto',
+  precios: 'Pide sus precios',
 };
 // Cómo resolvió el pedido que tenía a medias antes de pasar a una persona.
 const RESOLUCION = { completo: 'pedido completo', descartado: 'DESCARTÓ el pedido', sinResolver: 'pedido sin resolver' };

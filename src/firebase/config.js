@@ -2,6 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
+import { getStorage } from 'firebase/storage';
 import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 // Firebase Configuration
@@ -22,6 +23,8 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const functions = getFunctions(app);
+// Comprobantes de pago que mandan los clientes por WhatsApp (solo lectura desde la página: ver storage.rules).
+export const storage = getStorage(app);
 
 // Solo en el servidor de desarrollo y si se pide: usar las funciones que corren en esta compu.
 if (import.meta.env.DEV && import.meta.env.VITE_FUNCIONES_LOCALES) {

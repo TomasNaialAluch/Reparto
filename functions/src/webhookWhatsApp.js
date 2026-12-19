@@ -12,7 +12,7 @@ import { REGION } from './config.js';
 import { cargarCatalogo } from './datos.js';
 import { llm } from './llmBot.js';
 import * as repo from './repoWhatsApp.js';
-import { desafioValido, enviarTexto, firmaValida, leerAviso } from './whatsappMeta.js';
+import { desafioValido, descargarMedia, enviarLista, enviarTexto, firmaValida, leerAviso } from './whatsappMeta.js';
 
 const META_APP_SECRET = defineSecret('META_APP_SECRET');
 const WEBHOOK_VERIFY_TOKEN = defineSecret('WEBHOOK_VERIFY_TOKEN');
@@ -46,6 +46,10 @@ export const webhookWhatsApp = onRequest(
       catalogo: cargarCatalogo,
       llm,
       enviar: (m) => enviarTexto({ ...m, token: WHATSAPP_TOKEN.value().trim() }),
+      enviarLista: (m) => enviarLista({ ...m, token: WHATSAPP_TOKEN.value().trim() }),
+      guardarComprobante: (m) => repo.guardarComprobante({
+        ...m, bajar: (id) => descargarMedia({ token: WHATSAPP_TOKEN.value().trim(), id }),
+      }),
     };
     let fallo = false;
     for (const eco of ecos) {

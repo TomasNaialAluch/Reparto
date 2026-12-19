@@ -36,6 +36,14 @@ const leerMensaje = (m) => {
   }
   if (m.type === 'button') return { texto: m.button?.text || '', media: null };
   if (m.type === 'audio') return { texto: '', media: 'audio' };
+  // Fotos y archivos: se guarda cuál es para poder bajarlo si es un comprobante de pago.
+  if (m.type === 'image' || m.type === 'document') {
+    const a = m[m.type] || {};
+    return {
+      texto: '', media: 'imagen',
+      archivo: a.id ? { id: a.id, mime: a.mime_type || '', nombre: a.filename || '' } : null,
+    };
+  }
   // Reacciones y avisos del sistema no son un mensaje para contestar.
   if (m.type === 'reaction' || m.type === 'system') return null;
   return { texto: '', media: 'imagen' };
@@ -105,4 +113,68 @@ export const enviarPlantilla = async ({ token, numeroId, para, nombre, idioma, v
     const detalle = await r.json().catch(() => ({}));
     throw new Error(`Meta rechazó el envío (${r.status}, código ${detalle?.error?.code ?? 'sin dato'})`);
   }
+};
+
+const MAX_FILA_TITULO = 24;
+const MAX_FILA_DETALLE = 72;
+
+/**
+ * Manda una lista desplegable (máximo 10 opciones). `filas`: [{ id, title, description? }].
+ * Al elegir una opción, Meta avisa con el `id` de esa fila.
+ */
+export const enviarLista = async ({ token, numeroId, para, cuerpo, boton = 'Ver opciones', filas, pedir = fetch }) => {
+  const r = await pedir(`https://graph.facebook.com/${VERSION_GRAPH}/${numeroId}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: para,
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        body: { text: String(cuerpo).slice(0, 1024) },
+        action: {
+          button: String(boton).slice(0, 20),
+          sections: [{
+            title: 'Opciones',
+            rows: filas.slice(0, 10).map((f) => ({
+              id: String(f.id),
+              title: String(f.title).slice(0, MAX_FILA_TITULO),
+              ...(f.description ? { description: String(f.description).slice(0, MAX_FILA_DETALLE) } : {}),
+            })),
+          }],
+        },
+      },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!r.ok) {
+    const detalle = await r.json().catch(() => ({}));
+    throw new Error(`Meta rechazó el envío (${r.status}, código ${detalle?.error?.code ?? 'sin dato'})`);
+  }
+};
+
+export const MAX_ARCHIVO_BYTES = 10 * 1024 * 1024;
+
+/** Baja una foto o archivo que mandó el cliente. Devuelve { datos: Buffer, mime }. No se loguea nada del archivo. */
+export const descargarMedia = async ({ token, id, pedir = fetch, maxBytes = MAX_ARCHIVO_BYTES }) => {
+  const cabecera = { Authorization: `Bearer ${token}` };
+  const r1 = await pedir(`https://graph.facebook.com/${VERSION_GRAPH}/${encodeURIComponent(id)}`, {
+    headers: cabecera, signal: AbortSignal.timeout(10_000),
+  });
+  if (!r1.ok) throw new Error(`Meta no dio el archivo (${r1.status})`);
+  const info = await r1.json();
+  if (!info?.url) throw new Error('Meta no dio la dirección del archivo');
+  // El token solo se manda a servidores de Meta.
+  let destino;
+  try { destino = new URL(info.url); } catch { destino = null; }
+  if (!destino || destino.protocol !== 'https:' || !/(^|\.)(fbsbx\.com|facebook\.com|whatsapp\.net|fbcdn\.net)$/.test(destino.hostname)) {
+    throw new Error('La dirección del archivo no es de Meta');
+  }
+  if (Number(info.file_size) > maxBytes) throw new Error('El archivo es demasiado grande');
+  const r2 = await pedir(info.url, { headers: cabecera, signal: AbortSignal.timeout(20_000) });
+  if (!r2.ok) throw new Error(`No se pudo bajar el archivo (${r2.status})`);
+  const datos = Buffer.from(await r2.arrayBuffer());
+  if (datos.length === 0 || datos.length > maxBytes) throw new Error('El archivo está vacío o es demasiado grande');
+  return { datos, mime: info.mime_type || r2.headers?.get?.('content-type') || '' };
 };

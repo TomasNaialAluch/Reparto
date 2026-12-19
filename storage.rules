@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Comprobantes de pago de clientes: los guarda el bot (con permisos de administrador, que no pasa por
+    // estas reglas) y los ve solo quien inició sesión en la página. Nadie puede escribir desde la página.
+    match /comprobantes/{clienteId}/{archivo} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /{otro=**} {
+      allow read, write: if false;
+    }
+  }
+}
