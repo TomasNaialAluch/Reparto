@@ -7,6 +7,8 @@ import { normalizarNombre } from '../../../utils/nombres';
 import { getLocalDateString } from '../../../utils/date';
 import Buscador from './Buscador';
 import FechaSelector from './FechaSelector';
+import RevisarTextoModal from './RevisarTextoModal';
+import { leerTextoBoleta } from '../../../utils/textoBoleta';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const fechaCorta = (f) => { const [y, m, d] = String(f || '').slice(0, 10).split('-'); return d ? `${d}/${m}/${y}` : ''; };
@@ -63,6 +65,9 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [enfocar, setEnfocar] = useState(null);
+  const [textoLibre, setTextoLibre] = useState('');
+  const [modoTexto, setModoTexto] = useState(false);
+  const [leidas, setLeidas] = useState(null); // renglones leídos del texto, esperando que la persona los acepte
   const kilosRef = useRef({});
 
   const cliente = clientes.find((c) => c.id === clienteId) || (creado?.id === clienteId ? creado : null);
@@ -111,6 +116,27 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
     const precio = cliente ? precioKgDe(cliente, p.id) : null;
     setRenglones((rs) => [...rs, { productoId: p.id, kg: '', precioKg: precio != null ? String(precio) : '', deFicha: precio != null }]);
     setEnfocar(p.id);
+  };
+  // Texto libre → modal para revisar → se suma a la boleta (si el producto ya está, se suman los kilos)
+  const leerTexto = () => { if (textoLibre.trim()) setLeidas(leerTextoBoleta(textoLibre, productos)); };
+  const aceptarLeidas = (nuevas) => {
+    setRenglones((rs) => {
+      let lista = [...rs];
+      nuevas.forEach(({ productoId, kg }) => {
+        const ya = lista.find((r) => r.productoId === productoId);
+        if (ya) {
+          const suma = (leerPrecio(ya.kg) || 0) + kg;
+          lista = lista.map((r) => (r.productoId === productoId ? { ...r, kg: String(Math.round(suma * 100) / 100).replace('.', ',') } : r));
+        } else {
+          const precio = cliente ? precioKgDe(cliente, productoId) : null;
+          lista.push({ productoId, kg: String(kg).replace('.', ','), precioKg: precio != null ? String(precio) : '', deFicha: precio != null });
+        }
+      });
+      return lista;
+    });
+    setLeidas(null);
+    setTextoLibre('');
+    setModoTexto(false);
   };
   const quitar = (productoId) => setRenglones((rs) => rs.filter((r) => r.productoId !== productoId));
   const alternar = (p) => (renglones.some((r) => r.productoId === p.id) ? quitar(p.id) : sumarProducto(p));
@@ -223,6 +249,29 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
             <div className="nb-vacio">Elegí el cliente y acá aparecen sus productos con sus precios.</div>
           ) : (
             <>
+              {modoTexto ? (
+                <div className="nb-texto">
+                  <div className="nb-texto-titulo">
+                    <label htmlFor="nb-texto" className="nb-lbl">Escribí o pegá lo que se llevó</label>
+                    <button type="button" className="nb-link" onClick={() => setModoTexto(false)}>Cerrar</button>
+                  </div>
+                  <div className="nb-texto-fila">
+                    <textarea id="nb-texto" className="nb-texto-area" rows={2} value={textoLibre} autoFocus
+                      placeholder="Ej.: 130 kg de carre, 12 kg de bondiola, pechito 30 kg"
+                      onChange={(e) => setTextoLibre(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); leerTexto(); } }} />
+                    <button type="button" className="fz-btn nb-texto-leer" disabled={!textoLibre.trim()} onClick={leerTexto}>Leer y revisar</button>
+                  </div>
+                  <div className="nb-teclas">Entiende lo mismo que el bot. Antes de agregar, te muestra lo que entendió para que lo aceptes. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> para leer.</div>
+                </div>
+              ) : (
+                <button type="button" className="nb-btn-texto" onClick={() => setModoTexto(true)}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h7" stroke="currentColor" strokeWidth="1.6" /></svg>
+                  Ingresar como texto
+                  <span className="nb-gris">· ej.: 130 kg de carre, 12 kg de bondiola</span>
+                </button>
+              )}
+
               {deSuFicha.length > 0 && (
                 <div className="nb-rapido">
                   <div className="nb-lbl">Lo que tiene en su ficha (con su precio) · tocá para sumar</div>
@@ -320,6 +369,11 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
           <p className="nb-nota">Es un comprobante interno: todavía <b>no es factura</b>. Queda en la lista como <b>Sin facturar</b> hasta que la factures.</p>
         </aside>
       </div>
+
+      {leidas && (
+        <RevisarTextoModal filas={leidas} productos={productos} cliente={cliente} yaEnBoleta={renglones.map((r) => r.productoId)}
+          onAceptar={aceptarLeidas} onCancelar={() => setLeidas(null)} />
+      )}
 
       <div className="nb-pie">
         {(error || falta) && <div className="nb-falta" role={error ? 'alert' : 'status'}>{error || falta}</div>}
