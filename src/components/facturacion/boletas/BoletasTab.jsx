@@ -132,7 +132,7 @@ export default function BoletasTab() {
         ))}
         <span style={{ flex: 1 }} />
         <button type="button" className="fz-btn-nueva" onClick={() => abrirVentana(null, { vista: 'nueva', clave: 'nueva-boleta' })}>
-          <span className="fz-btn-nueva__mas" aria-hidden="true">+</span>
+          <span className="fz-btn-nueva__mas" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" /></svg></span>
           <span className="fz-btn-nueva__txt">Nueva boleta de venta</span>
         </button>
         <button type="button" className="fz-btn" disabled={marcadas.size === 0} onClick={() => abrirFacturar([...marcadas])}>
