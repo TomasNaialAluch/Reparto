@@ -183,3 +183,27 @@
 .fz-btn-nueva__mas { width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center; background: #0f2336; color: #e8c277; font-size: 1.5rem; font-weight: 700; line-height: 1; border-radius: 3px; }
 .fz-btn-nueva__txt { display: flex; flex-direction: column; font-size: 1rem; line-height: 1.15; }
 .fz-btn-nueva__txt small { font-size: .74rem; font-weight: 600; color: #3b2c0b; }
+
+/* Fecha con calendario propio (azul y dorado, esquinas rectas) */
+.nb-fechasel { position: relative; display: inline-block; }
+.nb-fechasel-boton { display: inline-flex; align-items: center; gap: 10px; border: 1px solid #7b8794; background: #fff; color: var(--fz-texto); padding: 9px 14px; font-size: .95rem; cursor: pointer; border-radius: 0; }
+.nb-fechasel-boton:hover { border-color: var(--fz-azul); }
+.nb-fechasel-boton[aria-expanded="true"] { border-color: var(--fz-azul); box-shadow: inset 0 -3px 0 var(--fz-dorado); }
+.nb-fechasel-boton:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 1px; }
+.nb-fechasel-boton svg { color: var(--fz-azul); }
+.nb-fechasel-detalle { color: #5b6b7a; font-size: .86rem; border-left: 1px solid #d5dce3; padding-left: 10px; }
+.nb-cal { --fz-azul: #0f2336; --fz-dorado: #b7892b; --fz-borde: #c3ccd5; --fz-texto: #14212b; position: fixed; z-index: 3000; font-family: inherit; width: 292px; background: #fff; border: 1px solid var(--fz-borde); border-top: 3px solid var(--fz-dorado); box-shadow: 0 14px 30px rgba(0,0,0,.18); }
+.nb-cal-cab { display: flex; align-items: center; justify-content: space-between; background: var(--fz-azul); color: #fff; padding: 6px 6px; font-weight: 700; text-transform: capitalize; }
+.nb-cal-flecha { width: 32px; height: 32px; border: 0; background: rgba(255,255,255,.12); color: #e8c277; font-size: 1.2rem; cursor: pointer; }
+.nb-cal-flecha:hover { background: rgba(255,255,255,.22); }
+.nb-cal-grilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 8px; }
+.nb-cal-dia { font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5b6b7a; text-align: center; padding: 4px 0; }
+.nb-cal-celda { height: 34px; border: 1px solid transparent; background: none; color: var(--fz-texto); font-family: ui-monospace, monospace; font-size: .88rem; cursor: pointer; }
+.nb-cal-celda:hover { background: #f4f1ea; border-color: #d8d1c2; }
+.nb-cal-celda.fuera { color: #a3adb7; }
+.nb-cal-celda.hoy { border-color: var(--fz-dorado); font-weight: 700; }
+.nb-cal-celda.elegido { background: var(--fz-azul); color: #e8c277; border-color: var(--fz-azul); font-weight: 700; }
+.nb-cal-celda:focus-visible, .nb-cal-flecha:focus-visible, .nb-cal-atajo:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 1px; }
+.nb-cal-pie { display: flex; gap: 8px; padding: 0 8px 10px; border-top: 1px solid #eef1f4; padding-top: 8px; }
+.nb-cal-atajo { flex: 1; border: 1px solid var(--fz-azul); background: #fff; color: var(--fz-azul); font-weight: 700; padding: 7px; cursor: pointer; }
+.nb-cal-atajo:hover { background: #e3ecf5; }

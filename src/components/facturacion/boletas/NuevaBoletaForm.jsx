@@ -6,6 +6,7 @@ import { buscarClientes, buscarProductos, contarCoincidencias } from '../../../u
 import { normalizarNombre } from '../../../utils/nombres';
 import { getLocalDateString } from '../../../utils/date';
 import Buscador from './Buscador';
+import FechaSelector from './FechaSelector';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const fechaCorta = (f) => { const [y, m, d] = String(f || '').slice(0, 10).split('-'); return d ? `${d}/${m}/${y}` : ''; };
@@ -214,9 +215,8 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
           <div className="nb-fila-fecha">
             <div>
               <label htmlFor="nb-fecha" className="nb-lbl">Fecha</label>
-              <input id="nb-fecha" type="date" className="nb-fecha" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+              <FechaSelector id="nb-fecha" valor={fecha} onCambiar={setFecha} detalle={cuandoEs(fecha)} />
             </div>
-            <span className="nb-cuando">{cuandoEs(fecha)}</span>
           </div>
 
           {!cliente && renglones.length === 0 ? (
