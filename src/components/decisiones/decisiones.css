@@ -1,0 +1,26 @@
+.dec-fondo { position: fixed; inset: 0; z-index: 3500; background: rgba(15,35,54,.6); display: flex; align-items: center; justify-content: center; padding: 16px; --dec-azul: #0f2336; --dec-dorado: #b7892b; --dec-borde: #c3ccd5; --dec-texto: #14212b; }
+.dec-ventana { width: min(480px, 100%); background: #fff; border-top: 4px solid var(--dec-dorado); box-shadow: 0 30px 70px rgba(0,0,0,.4); color: var(--dec-texto); font-family: inherit; }
+.dec-cab { background: var(--dec-azul); color: #fff; padding: 14px 20px; position: relative; }
+.dec-cab h2 { margin: 4px 0 0; font-size: 1.2rem; color: #fff; }
+.dec-sello { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #e3c27a; }
+.dec-cuenta { position: absolute; right: 20px; top: 14px; font-size: .8rem; color: #cbd5df; }
+.dec-cuerpo { padding: 18px 20px 6px; }
+.dec-explica { margin: 0 0 12px; line-height: 1.45; }
+.dec-filas { margin: 0 0 14px; border: 1px solid var(--dec-borde); }
+.dec-filas > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-bottom: 1px solid #e6ebf0; }
+.dec-filas > div:last-child { border-bottom: 0; }
+.dec-filas dt { color: #3e4c59; margin: 0; }
+.dec-filas dd { margin: 0; font-weight: 600; text-align: right; }
+.dec-campo { display: block; margin-bottom: 6px; }
+.dec-campo > span:first-child { display: block; font-size: .85rem; color: #3e4c59; margin-bottom: 4px; }
+.dec-precio { display: flex; align-items: center; border: 1px solid var(--dec-borde); }
+.dec-precio:focus-within { border-color: var(--dec-dorado); box-shadow: 0 0 0 2px rgba(183,137,43,.25); }
+.dec-precio b { padding: 0 10px; color: var(--dec-azul); }
+.dec-precio input { flex: 1; border: 0; outline: 0; padding: 10px 8px; font-size: 1.15rem; font-variant-numeric: tabular-nums; min-width: 0; }
+.dec-error { margin: 4px 0 0; color: #a1260f; font-size: .85rem; }
+.dec-check { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 6px; font-size: .88rem; }
+.dec-pie { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 14px 20px 18px; }
+.dec-pie button { font: inherit; padding: 9px 14px; cursor: pointer; border: 1px solid var(--dec-borde); background: #fff; color: var(--dec-texto); }
+.dec-pie .dec-ok { background: var(--dec-azul); color: #fff; border-color: var(--dec-azul); font-weight: 600; }
+.dec-pie .dec-ok:hover { background: #1a3a57; }
+@media (max-width: 480px) { .dec-pie button { flex: 1 1 100%; } }

@@ -10,6 +10,8 @@ import FabAsistente from './components/asistente/FabAsistente';
 import { FloatingNavbar } from './components/floatingNavbar';
 
 import { AvisosProvider } from './contexts/AvisosProvider';
+import { DecisionesProvider } from './contexts/DecisionesProvider';
+import VentanaDecision from './components/decisiones/VentanaDecision';
 import AlertaAviso from './components/avisos/AlertaAviso';
 
 // Pages
@@ -91,6 +93,7 @@ const AppContent = () => {
   return (
     <PagosProveedoresProvider>
       <AvisosProvider>
+      <DecisionesProvider>
       <Router>
         <div className="App">
           <Routes>
@@ -215,8 +218,10 @@ const AppContent = () => {
         {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
         {import.meta.env.DEV && <FabAsistente />}
         <AlertaAviso />
+        <VentanaDecision />
         </div>
       </Router>
+      </DecisionesProvider>
       </AvisosProvider>
     </PagosProveedoresProvider>
   );
