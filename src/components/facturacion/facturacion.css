@@ -17,7 +17,7 @@
 .fz-tab:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: -3px; }
 .fz-layout { display: flex; gap: 16px; align-items: flex-start; margin: 0 20px; }
 .fz-cuerpo { flex: 1; min-width: 0; background: #fff; margin: 0; padding: 16px; border: 1px solid var(--fz-borde); min-height: 60vh; }
-.fz-pie { position: sticky; bottom: 0; background: var(--fz-azul); color: #c5d3e0; padding: 8px 20px; font-size: .85rem; display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
+.fz-pie { background: var(--fz-azul); color: #c5d3e0; padding: 8px 20px; font-size: .85rem; display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
 @media (max-width: 900px) {
   .fz-zona__inicio { position: static; transform: none; order: -1; }
   .fz-zona__logo { height: 56px; }
