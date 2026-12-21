@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { leerPrecio, precioKgDe } from '../../../utils/datosFiscales';
+import { leerPrecio, precioKgDe } from '../../../../utils/datosFiscales';
 
 const miles = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 

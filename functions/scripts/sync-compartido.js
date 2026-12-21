@@ -9,7 +9,7 @@ const aqui = dirname(fileURLToPath(import.meta.url));
 const origen = join(aqui, '..', '..', 'src', 'utils');
 const destino = join(aqui, '..', 'src', 'compartido');
 
-export const ARCHIVOS = ['nombres', 'pesadas', 'cortes', 'interpretarRespuesta', 'pedidosBot', 'whatsapp', 'clientesFijos'];
+export const ARCHIVOS = ['nombres', 'pesadas', 'cortes', 'interpretarRespuesta', 'pedidosBot', 'whatsapp', 'clientesFijos', 'datosFiscales', 'textoBoleta', 'armadoBoleta'];
 
 const CABECERA = '// COPIA AUTOMÁTICA de src/utils (no editar acá: se corre `npm run sync` en functions/).\n';
 
