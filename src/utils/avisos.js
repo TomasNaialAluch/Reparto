@@ -23,6 +23,9 @@ export const aAviso = (pedido) => {
 };
 
 /** Sin resolver: primero lo nuevo, y adentro de cada grupo lo más reciente. */
+// Los resueltos se muestran de los últimos días; lo abierto se ve siempre, sea del día que sea.
+export const DIAS_RECIENTES = 30;
+
 export const pendientesDe = (pedidos) => pedidos
   .map(aAviso)
   .filter((a) => a.estado !== 'resuelta')

@@ -1,0 +1,156 @@
+// Pedidos del día: todos los pedidos de una fecha en una tabla, con filtros y búsqueda, y a la derecha
+// los totales por corte para preparar en la planta. Los datos son los mismos de la página Hoy.
+import { useMemo, useState } from 'react';
+import { useCortes } from '../../../hooks/useCortes';
+import { usePedidos } from '../../../hooks/usePedidos';
+import { getLocalDateString } from '../../../utils/date';
+import { textoCantidades, textoParaPlanta, totalesPorCorte } from '../../../utils/totalesPorCorte';
+import { normalizarNombre } from '../../../utils/nombres';
+
+const ESTADOS = {
+  pendiente: { texto: 'Pendiente', clase: 'pend' },
+  armado: { texto: 'Armado', clase: 'arm' },
+  entregado: { texto: 'Entregado', clase: 'ent' },
+};
+const ORIGEN = { whatsapp: 'WhatsApp', web: 'Web', manual: 'A mano' };
+const FILTROS = [['todos', 'Todos'], ['pendiente', 'Pendientes'], ['armado', 'Armados'], ['entregado', 'Entregados']];
+
+const fechaLarga = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+const textoDe = (r) => String(typeof r === 'string' ? r : r?.texto || '');
+const nombreCliente = (c) => String(c || '').split(' · ')[0];
+
+const PedidosDiaTab = () => {
+  const [fecha, setFecha] = useState(getLocalDateString());
+  const [filtro, setFiltro] = useState('todos');
+  const [busqueda, setBusqueda] = useState('');
+  const [corteElegido, setCorteElegido] = useState(null);
+  const [copiado, setCopiado] = useState(false);
+  const { pedidos, loading, error } = usePedidos(fecha);
+  const { activos: cortes } = useCortes();
+
+  const totales = useMemo(() => totalesPorCorte(pedidos, cortes), [pedidos, cortes]);
+  const cuenta = (estado) => pedidos.filter((p) => p.estado === estado).length;
+  const kg = totales.cortes.reduce((s, c) => s + (c.cantidades.kg || 0), 0);
+
+  const visibles = useMemo(() => {
+    const q = normalizarNombre(busqueda);
+    const delCorte = corteElegido ? new Set(totales.cortes.find((c) => c.clave === corteElegido)?.pedidos || []) : null;
+    return pedidos.filter((p) => (filtro === 'todos' || p.estado === filtro)
+      && (!delCorte || delCorte.has(p.id))
+      && (!q || normalizarNombre(`${p.cliente} ${(p.renglones || []).map(textoDe).join(' ')}`).includes(q)));
+  }, [pedidos, filtro, busqueda, corteElegido, totales]);
+
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(textoParaPlanta(fechaLarga(fecha), totales));
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const corteNombre = corteElegido && totales.cortes.find((c) => c.clave === corteElegido)?.corte;
+
+  return (
+    <div className="pedidos-dia">
+      <div className="pedidos-dia-cabecera">
+        <label className="pedidos-fecha">
+          <span>Fecha</span>
+          <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
+        </label>
+        <button type="button" className="pedidos-boton" onClick={copiar} disabled={!totales.cortes.length}>
+          {copiado ? 'Copiado ✓' : 'Copiar totales para la planta'}
+        </button>
+      </div>
+
+      <div className="pedidos-kpis">
+        <div className="pedidos-kpi"><b className="pedidos-mono">{pedidos.length}</b><span>pedidos · {fechaLarga(fecha)}</span></div>
+        <div className="pedidos-kpi"><b className="pedidos-mono">{cuenta('pendiente')}</b><span>pendientes de armar</span></div>
+        <div className="pedidos-kpi"><b className="pedidos-mono">{cuenta('armado')}</b><span>armados, sin entregar</span></div>
+        <div className="pedidos-kpi"><b className="pedidos-mono">{kg ? `${textoCantidades({ kg })}` : '—'}</b><span>kilos pedidos (sin entregar)</span></div>
+      </div>
+
+      {error && <div style={{ color: '#8b1c26' }}>No se pudieron cargar los pedidos: {error}</div>}
+
+      <div className="pedidos-dia-grid">
+        <section className="pedidos-card" aria-label="Pedidos">
+          <div className="pedidos-filtros">
+            {FILTROS.map(([clave, texto]) => (
+              <button key={clave} type="button" className={`pedidos-chip${filtro === clave ? ' on' : ''}`} onClick={() => setFiltro(clave)}>
+                {texto} <span className="pedidos-mono">{clave === 'todos' ? pedidos.length : cuenta(clave)}</span>
+              </button>
+            ))}
+            <input
+              className="pedidos-buscar"
+              type="search"
+              placeholder="Buscar cliente o corte"
+              aria-label="Buscar cliente o corte"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+          </div>
+          {corteNombre && (
+            <div className="pedidos-filtro-corte">
+              Mostrando los pedidos con <strong>{corteNombre}</strong>
+              <button type="button" onClick={() => setCorteElegido(null)}>Quitar filtro</button>
+            </div>
+          )}
+          {loading ? (
+            <div className="pedidos-vacio">Cargando…</div>
+          ) : visibles.length === 0 ? (
+            <div className="pedidos-vacio">{pedidos.length ? 'Ningún pedido coincide con el filtro.' : 'No hay pedidos para esta fecha. Se cargan en Hoja del día o llegan por el bot.'}</div>
+          ) : (
+            <div className="pedidos-tabla-scroll">
+              <table className="pedidos-tabla">
+                <thead><tr><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Estado</th></tr></thead>
+                <tbody>
+                  {visibles.map((p) => (
+                    <tr key={p.id}>
+                      <td><strong>{nombreCliente(p.cliente)}</strong></td>
+                      <td>{(p.renglones || []).map(textoDe).filter((t) => !t.startsWith('⚠')).join(', ') || '—'}
+                        {(p.renglones || []).some((r) => textoDe(r).startsWith('⚠')) && <span className="pedidos-tag aviso" style={{ marginLeft: 6 }}>Revisar</span>}
+                      </td>
+                      <td>{ORIGEN[p.origen] || p.origen || '—'}</td>
+                      <td><span className={`pedidos-tag ${ESTADOS[p.estado]?.clase || 'pend'}`}>{ESTADOS[p.estado]?.texto || p.estado}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="pedidos-pie-tabla">{visibles.length} de {pedidos.length} pedidos</div>
+        </section>
+
+        <aside className="pedidos-card" aria-label="Para preparar">
+          <h2 className="pedidos-h2">Para preparar</h2>
+          <p className="pedidos-sub">Totales por corte de lo que falta entregar. Tocá un corte para ver qué clientes lo llevan.</p>
+          {totales.cortes.length === 0 && <div className="pedidos-vacio">Nada para preparar.</div>}
+          <ul className="pedidos-cortes">
+            {totales.cortes.map((c) => (
+              <li key={c.clave}>
+                <button
+                  type="button"
+                  className={corteElegido === c.clave ? 'on' : ''}
+                  aria-pressed={corteElegido === c.clave}
+                  onClick={() => setCorteElegido(corteElegido === c.clave ? null : c.clave)}
+                >
+                  <span>{c.corte}</span>
+                  <span className="pedidos-mono">{textoCantidades(c.cantidades)} · {c.pedidos.length} {c.pedidos.length === 1 ? 'pedido' : 'pedidos'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {totales.sinReconocer.length > 0 && (
+            <details className="pedidos-sinreconocer">
+              <summary>{totales.sinReconocer.length} renglones sin reconocer: revisalos a mano</summary>
+              <ul>{totales.sinReconocer.map((s, i) => <li key={`${s.pedidoId}_${i}`}>{s.texto}</li>)}</ul>
+            </details>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+};
+
+export default PedidosDiaTab;

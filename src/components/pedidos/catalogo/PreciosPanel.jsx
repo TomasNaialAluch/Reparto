@@ -117,7 +117,10 @@ const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar,
   const visibles = q ? enLista.filter((c) => normalizarNombre(c.nombre).includes(q)) : enLista;
   const conPrecio = enLista.filter((c) => porCorte[c.id]?.precioKg > 0).length;
 
-  if (!cargandoCortes && cortes.length === 0) {
+  // Mientras carga no se muestra "0 de 0" ni "no tenemos la lista de precios": parecería que el bot no tiene precios.
+  if (cargandoCortes) return <div style={{ color: COLORES.muted, padding: 12 }}>Cargando precios…</div>;
+
+  if (cortes.length === 0) {
     return (
       <VacioEstado
         titulo="Todavía no hay cortes"

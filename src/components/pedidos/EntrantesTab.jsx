@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
 import { confirmarPedido } from '../../hooks/usePedidos';
-import { porConfirmar, aAviso } from '../../utils/avisos';
+import { DIAS_RECIENTES, porConfirmar, aAviso } from '../../utils/avisos';
 import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconChat } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
@@ -86,11 +86,19 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
   );
 };
 
+const POR_PAGINA = 30;
+const botonVerMas = {
+  marginTop: 10, border: `1px solid ${COLORES.borde}`, background: '#fff', borderRadius: 4, padding: '8px 14px',
+  fontSize: '0.85rem', fontWeight: 600, color: COLORES.aceroOscuro, cursor: 'pointer',
+};
+
 const grilla = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10, alignItems: 'start' };
 
 const EntrantesTab = ({ datos }) => {
   const { pendientes, resueltos, loading, error, marcarResuelto, eliminar, marcarVisto } = datos;
   const [verResueltos, setVerResueltos] = useState(false);
+  // Los resueltos se dibujan de a POR_PAGINA: con cientos, la página no se traba.
+  const [cuantos, setCuantos] = useState(POR_PAGINA);
 
   if (loading) return <div style={{ color: COLORES.muted, padding: 12 }}>Cargando…</div>;
   if (error) return <div style={{ color: '#8b1c26', padding: 12 }}>No se pudo cargar lo del chat: {error}</div>;
@@ -117,11 +125,16 @@ const EntrantesTab = ({ datos }) => {
           <button
             type="button"
             onClick={() => setVerResueltos((v) => !v)}
-            style={{ border: 'none', background: 'none', color: COLORES.muted, fontSize: '0.8rem', fontWeight: 600, padding: 0, marginBottom: 8 }}
+            style={{ border: 'none', background: 'none', color: COLORES.muted, fontSize: '0.85rem', fontWeight: 600, padding: '6px 0', minHeight: 32, marginBottom: 8 }}
           >
-            {verResueltos ? '▾' : '▸'} Resueltos ({resueltos.length})
+            {verResueltos ? '▾' : '▸'} Resueltos de los últimos {DIAS_RECIENTES} días ({resueltos.length})
           </button>
-          {verResueltos && tarjetas(resueltos)}
+          {verResueltos && tarjetas(resueltos.slice(0, cuantos))}
+          {verResueltos && resueltos.length > cuantos && (
+            <button type="button" style={{ ...botonVerMas }} onClick={() => setCuantos((n) => n + POR_PAGINA)}>
+              Ver {Math.min(POR_PAGINA, resueltos.length - cuantos)} más · quedan {resueltos.length - cuantos}
+            </button>
+          )}
         </div>
       )}
     </div>

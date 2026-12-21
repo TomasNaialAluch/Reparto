@@ -4,9 +4,9 @@
 import { useEffect } from 'react';
 import { IconUserPlus, IconX } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
-import { Eyebrow, IndicadorConexion, Pill, BotonPrimario } from './ui';
+import { Eyebrow, Pill, BotonPrimario } from './ui';
 
-const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, ultimo, onNuevo, onIrAConexion }) => {
+const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, onNuevo }) => {
   useEffect(() => {
     if (!abierto) return undefined;
     const alTeclear = (e) => { if (e.key === 'Escape') onCerrar(); };
@@ -38,13 +38,16 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
         </div>
 
         <nav style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflowY: 'auto' }}>
-          {pestanas.map((pestana) => {
+          {pestanas.map((pestana, i) => {
             const { clave, titulo } = pestana;
+            const encabezado = pestana.grupo && pestana.grupo !== pestanas[i - 1]?.grupo
+              ? (pestana.grupo === 'cerebro' ? 'Cerebro del bot' : 'Operación del día') : null;
             const Icono = pestana.Icono;
             const on = activa === clave;
             return (
+              <div key={clave} style={{ display: 'contents' }}>
+              {encabezado && <Eyebrow style={{ padding: '10px 12px 4px', color: pestana.grupo === 'cerebro' ? '#127a70' : undefined }}>{encabezado}</Eyebrow>}
               <button
-                key={clave}
                 type="button"
                 onClick={() => onElegir(clave)}
                 aria-current={on ? 'page' : undefined}
@@ -59,12 +62,12 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
                 <span style={{ flex: 1 }}>{titulo}</span>
                 {contadores[clave] > 0 && <Pill>{contadores[clave]}</Pill>}
               </button>
+              </div>
             );
           })}
         </nav>
 
         <div style={{ padding: 12, borderTop: '1px solid #f3f4f6', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <IndicadorConexion ultimo={ultimo} onClick={onIrAConexion} />
           <BotonPrimario onClick={onNuevo} style={{ width: '100%', padding: '11px' }}>
             <IconUserPlus size={16} /> Nuevo cliente
           </BotonPrimario>

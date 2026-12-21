@@ -4,10 +4,90 @@
    Ver README-PEDIDOS-WHATSAPP.md, sección 6. */
 
 .pedidos-page {
-  max-width: 1100px;
   margin: 0 auto;
   padding: 16px 14px 24px;
+  --pd-oscuro: #0d1b26;
+  --pd-verde: #25D366;
+  --pd-turquesa: #1fb5a8;
+  --pd-cerebro: #127a70;
+  --pd-borde: #d3d9de;
+  --pd-texto2: #495057;
 }
+
+/* Números, horas y estados: letra de terminal (toque tecnológico) */
+.pedidos-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.pedidos-mono.verde { color: #9fe8bf; }
+
+/* Piezas comunes del rediseño (cuadradas, como Facturación) */
+.pedidos-card { background: #fff; border: 1px solid var(--pd-borde); border-radius: 4px; padding: 14px; min-width: 0; }
+.pedidos-boton {
+  background: var(--pd-oscuro); color: #fff; border: none; border-radius: 4px; padding: 9px 14px;
+  font-size: 0.85rem; font-weight: 600; cursor: pointer; min-height: 38px;
+}
+.pedidos-boton:disabled { opacity: 0.55; cursor: default; }
+.pedidos-chip {
+  border: 1px solid #c9d3da; background: #fff; color: #3a5060; border-radius: 4px; padding: 6px 12px;
+  font-size: 0.85rem; cursor: pointer; min-height: 34px; display: inline-flex; gap: 6px; align-items: center;
+}
+.pedidos-chip.on { background: var(--pd-oscuro); border-color: var(--pd-oscuro); color: #fff; }
+.pedidos-tag { font-size: 0.72rem; font-weight: 700; border-radius: 3px; padding: 2px 8px; white-space: nowrap; }
+.pedidos-tag.pend { background: #fef3c7; color: #6b4200; }
+.pedidos-tag.arm { background: #dbeafe; color: #1e3a8a; }
+.pedidos-tag.ent { background: #dcfce7; color: #14532d; }
+.pedidos-tag.aviso { background: #fee2e2; color: #8b1c26; }
+.pedidos-vacio { color: var(--pd-texto2); padding: 18px 4px; }
+.pedidos-h2 { font-size: 1.05rem; font-weight: 800; margin: 0; }
+.pedidos-sub { font-size: 0.83rem; color: var(--pd-texto2); margin: 2px 0 10px; }
+
+/* Estado de WhatsApp en la barra (y en celular) */
+.pedidos-tchip {
+  display: inline-flex; align-items: center; gap: 7px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
+  padding: 6px 11px; font-size: 0.8rem; color: #fff; background: transparent; white-space: nowrap; min-height: 34px;
+}
+button.pedidos-tchip { cursor: pointer; }
+.pedidos-solo-celular .pedidos-tchip { color: #212529; border-color: var(--pd-borde); background: #fff; }
+
+.pedidos-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0; }
+.pedidos-datos dt { font-size: 0.72rem; font-weight: 600; color: var(--pd-texto2); text-transform: uppercase; letter-spacing: .05em; }
+.pedidos-datos dd { margin: 0; font-size: 0.95rem; }
+
+/* Aviso de zona "Cerebro del bot" */
+.pedidos-aviso-cerebro {
+  background: var(--pd-cerebro); color: #fff; border-radius: 4px; padding: 11px 16px; font-size: 0.9rem; margin-bottom: 14px;
+}
+
+/* Pedidos del día */
+.pedidos-dia { display: flex; flex-direction: column; gap: 14px; }
+.pedidos-dia-cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.pedidos-fecha { display: flex; flex-direction: column; font-size: 0.72rem; font-weight: 600; color: var(--pd-texto2); text-transform: uppercase; letter-spacing: .05em; gap: 3px; }
+.pedidos-fecha input { border: 1px solid #c9d3da; border-radius: 4px; padding: 6px 10px; font-size: 0.9rem; color: #212529; }
+.pedidos-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.pedidos-kpi { background: #fff; border: 1px solid var(--pd-borde); border-top: 3px solid var(--pd-turquesa); border-radius: 4px; padding: 10px 14px; }
+.pedidos-kpi b { display: block; font-size: 1.45rem; color: #212529; }
+.pedidos-kpi span { font-size: 0.8rem; color: var(--pd-texto2); }
+.pedidos-dia-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.pedidos-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.pedidos-buscar { flex: 1; min-width: 180px; border: 1px solid #c9d3da; border-radius: 4px; padding: 7px 10px; font-size: 0.88rem; }
+.pedidos-filtro-corte { background: #eef5fa; border-radius: 4px; padding: 7px 10px; font-size: 0.85rem; margin-bottom: 8px; display: flex; gap: 10px; align-items: center; }
+.pedidos-filtro-corte button { border: none; background: none; color: #1e5a80; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pedidos-tabla-scroll { overflow-x: auto; }
+.pedidos-tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.pedidos-tabla th { text-align: left; font-size: 0.7rem; color: var(--pd-texto2); text-transform: uppercase; letter-spacing: .05em; padding: 8px; background: #f3f6f8; border-bottom: 2px solid var(--pd-oscuro); }
+.pedidos-tabla td { padding: 9px 8px; border-bottom: 1px solid #eef0f2; vertical-align: top; }
+.pedidos-pie-tabla { font-size: 0.8rem; color: var(--pd-texto2); margin-top: 8px; }
+.pedidos-cortes { list-style: none; margin: 0; padding: 0; }
+.pedidos-cortes button {
+  width: 100%; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; text-align: left;
+  padding: 9px 6px; border-bottom: 1px solid #eef0f2; font-size: 0.9rem; cursor: pointer; color: #212529; min-height: 38px;
+}
+.pedidos-cortes button:hover { background: #f5f8fa; }
+.pedidos-cortes button.on { background: #e3f1ef; font-weight: 700; }
+.pedidos-cortes .pedidos-mono { font-size: 0.82rem; color: #3a5060; white-space: nowrap; }
+.pedidos-sinreconocer { margin-top: 10px; font-size: 0.85rem; color: #6b4200; }
+.pedidos-sinreconocer ul { margin: 6px 0 0; padding-left: 18px; color: #212529; }
+
+/* Escritorio: barra oscura y menú lateral (solo ≥ 992 px) */
+.pedidos-barra, .pedidos-lateral { display: none; }
 
 .pedidos-page input:focus,
 .pedidos-page textarea:focus,
@@ -70,21 +150,48 @@
   .pedidos-solo-escritorio { display: flex !important; }
   .pedidos-solo-celular { display: none !important; }
 
-  .pedidos-page { padding: 20px 16px 24px; }
+  /* Pantalla completa: barra arriba, menú a la izquierda y el contenido usa todo el ancho */
+  .pedidos-page { padding: 0; max-width: none; }
 
-  .pedidos-tabrow { display: flex; gap: 4px; }
-
-  .pedidos-bloque {
-    background: #e9ecef;
-    border-radius: 12px;
-    padding: 4px;
+  .pedidos-barra {
+    display: flex; align-items: center; gap: 16px; position: relative; min-height: 78px; padding: 10px 24px;
+    background-color: var(--pd-oscuro); color: #fff;
+    background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
+  .pedidos-barra::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--pd-verde), var(--pd-turquesa)); }
+  .pedidos-barra.cerebro::after { background: linear-gradient(90deg, var(--pd-turquesa), #38bdf8); }
+  .pedidos-barra h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: .02em; margin: 0; color: #fff; }
+  .pedidos-barra p { font-size: 0.8rem; color: #a9bccb; margin: 3px 0 0; }
+  .pedidos-barra-logo { position: absolute; left: 50%; transform: translateX(-50%); height: 56px; }
+  .pedidos-barra-chips { margin-left: auto; display: flex; gap: 10px; }
 
-  .pedidos-panel {
-    background: #fff;
-    border-radius: 0 0 9px 9px;
-    padding: 16px;
+  .pedidos-cuerpo { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: calc(100vh - 150px); }
+  .pedidos-contenido { padding: 20px 24px 24px; min-width: 0; }
+
+  .pedidos-lateral {
+    display: flex; flex-direction: column; gap: 2px; background: #fff; border-right: 1px solid var(--pd-borde); padding: 14px 12px;
   }
+  .pedidos-lat-grupo { font-size: 0.7rem; font-weight: 700; color: var(--pd-texto2); letter-spacing: .07em; text-transform: uppercase; padding: 10px 8px 6px; }
+  .pedidos-lat-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; border-radius: 4px;
+    padding: 9px 10px; font-size: 0.9rem; color: #3a5060; text-align: left; cursor: pointer; min-height: 40px;
+  }
+  .pedidos-lat-item span:nth-child(2) { flex: 1; }
+  .pedidos-lat-item:hover { background: #f1f4f6; }
+  .pedidos-lat-item.on { background: var(--pd-oscuro); color: #fff; font-weight: 600; }
+  .pedidos-lat-pill { background: #ffd166; color: #5a3d00; border-radius: 999px; font-size: 0.7rem; font-weight: 700; padding: 1px 8px; }
+  .pedidos-lat-nuevo { margin: 8px 0 0; border: 1px dashed #c9d3da; background: none; border-radius: 4px; padding: 8px; color: #3a5060; font-size: 0.85rem; cursor: pointer; }
+  .pedidos-lat-cerebro { margin-top: 22px; background: #eefaf8; border: 1px solid #b9e6df; border-radius: 4px; padding: 4px 6px 8px; }
+  .pedidos-lat-cerebro .pedidos-lat-grupo { color: var(--pd-cerebro); }
+  .pedidos-lat-cerebro .pedidos-lat-item { color: #0f5f58; }
+  .pedidos-lat-cerebro .pedidos-lat-item.on { background: var(--pd-cerebro); color: #fff; }
+
+  /* El contenido ya no va en un bloque con pestañas */
+  .pedidos-bloque { background: none; padding: 0; }
+  .pedidos-panel { background: none; padding: 0; }
+
+  .pedidos-dia-grid { grid-template-columns: minmax(0, 1fr) 380px; }
 
   .pedidos-hoy-grid { grid-template-columns: minmax(0, 1fr) 230px; }
   .pedidos-fila { flex-wrap: nowrap; }

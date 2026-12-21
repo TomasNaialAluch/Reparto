@@ -2,15 +2,16 @@
 // cada 2 minutos mientras haya algo que nadie vio. Funciona con Mi Reparto abierto.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Timestamp, collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where,
+  collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { pendientesDe, porAnunciar } from '../utils/avisos';
+import { DIAS_RECIENTES, pendientesDe, porAnunciar } from '../utils/avisos';
 import { ORIGENES_CHAT, TIPOS_WEB } from '../utils/pedidosWeb';
 import { destrabar, sonar } from '../utils/sonidoAvisos';
 import { AvisosContext } from './avisosContext';
 
 const REPETIR_MS = 120000;
+const MAX_SUMADOS = 100;
 
 const notificarSistema = (frescos) => {
   try {
@@ -26,9 +27,12 @@ const notificarSistema = (frescos) => {
 };
 
 export const AvisosProvider = ({ children }) => {
-  // Dos consultas: lo que entró por chat o WhatsApp, y los pedidos anotados a mano a los que
-  // el bot les sumó algo (esos conservan origen "manual").
-  const [porOrigen, setPorOrigen] = useState({ listo: false, docs: [] });
+  // Tres consultas acotadas, para que la página no cargue todos los pedidos de la historia:
+  // - lo que sigue abierto (pendiente o armado), de cualquier día: nunca se pierde un aviso;
+  // - lo que entró en los últimos DIAS_RECIENTES días (de ahí salen los resueltos recientes);
+  // - los pedidos anotados a mano a los que el bot les sumó algo (conservan origen "manual"), los últimos.
+  const [abiertos, setAbiertos] = useState({ listo: false, docs: [] });
+  const [recientes, setRecientes] = useState([]);
   const [sumados, setSumados] = useState([]);
   const [error, setError] = useState(null);
   const [alertas, setAlertas] = useState([]);
@@ -41,17 +45,19 @@ export const AvisosProvider = ({ children }) => {
       setError(err.message);
     };
     const pedidos = collection(db, 'pedidos');
-    const porChat = onSnapshot(
-      query(pedidos, where('origen', 'in', ORIGENES_CHAT)),
-      (s) => { setPorOrigen({ listo: true, docs: leer(s) }); setError(null); },
+    const desde = new Date(Date.now() - DIAS_RECIENTES * 86400000).toISOString();
+    const sinCerrar = onSnapshot(
+      query(pedidos, where('estado', 'in', ['pendiente', 'armado'])),
+      (s) => { setAbiertos({ listo: true, docs: leer(s) }); setError(null); },
       fallo
     );
+    const ultimos = onSnapshot(query(pedidos, where('creada', '>=', desde)), (s) => setRecientes(leer(s)), fallo);
     const conNovedad = onSnapshot(
-      query(pedidos, where('novedadBot', '>', Timestamp.fromMillis(0))),
+      query(pedidos, orderBy('novedadBot', 'desc'), limit(MAX_SUMADOS)),
       (s) => setSumados(leer(s)),
       fallo
     );
-    return () => { porChat(); conNovedad(); };
+    return () => { sinCerrar(); ultimos(); conNovedad(); };
   }, []);
 
   useEffect(() => {
@@ -66,9 +72,11 @@ export const AvisosProvider = ({ children }) => {
     };
   }, []);
 
+  // Solo lo del chat o WhatsApp, o lo anotado a mano a lo que el bot le sumó algo.
   const docs = useMemo(
-    () => [...new Map([...porOrigen.docs, ...sumados].map((d) => [d.id, d])).values()],
-    [porOrigen.docs, sumados]
+    () => [...new Map([...abiertos.docs, ...recientes, ...sumados].map((d) => [d.id, d])).values()]
+      .filter((d) => ORIGENES_CHAT.includes(d.origen) || d.novedadBot),
+    [abiertos.docs, recientes, sumados]
   );
   const avisos = useMemo(() => pendientesDe(docs), [docs]);
   const nuevas = avisos.filter((a) => a.estado === 'nueva').length;
@@ -101,8 +109,8 @@ export const AvisosProvider = ({ children }) => {
   const cerrarAlertas = useCallback(() => setAlertas([]), []);
 
   const valor = useMemo(
-    () => ({ avisos, docs, loading: !porOrigen.listo && !error, error, marcarVisto, alertas, cerrarAlertas }),
-    [avisos, docs, porOrigen.listo, error, marcarVisto, alertas, cerrarAlertas]
+    () => ({ avisos, docs, loading: !abiertos.listo && !error, error, marcarVisto, alertas, cerrarAlertas }),
+    [avisos, docs, abiertos.listo, error, marcarVisto, alertas, cerrarAlertas]
   );
 
   return <AvisosContext.Provider value={valor}>{children}</AvisosContext.Provider>;

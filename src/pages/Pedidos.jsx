@@ -13,28 +13,33 @@ import EntrantesTab from '../components/pedidos/EntrantesTab';
 import FijosTab from '../components/pedidos/fijos/FijosTab';
 import RespuestasTab from '../components/pedidos/RespuestasTab';
 import PagosTab from '../components/pedidos/PagosTab';
-import ConexionTab from '../components/pedidos/ConexionTab';
+import PedidosDiaTab from '../components/pedidos/dia/PedidosDiaTab';
+import PedidosBarra from '../components/pedidos/PedidosBarra';
+import PedidosLateral from '../components/pedidos/PedidosLateral';
+import { ChipWhatsApp, FichaWhatsApp } from '../components/pedidos/EstadoWhatsApp';
+import { useEstadoWhatsApp } from '../hooks/useEstadoWhatsApp';
 import CatalogoTab from '../components/pedidos/catalogo/CatalogoTab';
 import PedidosEncabezado from '../components/pedidos/PedidosEncabezado';
 import PedidosTabs from '../components/pedidos/PedidosTabs';
 import PedidosMenuLateral from '../components/pedidos/PedidosMenuLateral';
-import { IndicadorConexion } from '../components/pedidos/ui';
 import ContactoFormModal from '../components/ContactoFormModal';
 import {
-  IconCalendar, IconChat, IconClipboard, IconSettings, IconBox, IconBank,
+  IconCalendar, IconChat, IconClipboard, IconSettings, IconBox, IconBank, IconReceipt,
 } from '../components/gestionSemanal/icons';
 import './Pedidos.css';
 
 // Desde Pedidos casi siempre se crea un cliente: arranca con "Cliente" prendido y "Proveedor" apagado.
 const ROLES_NUEVO = { proveedor: false, cliente: true };
 
+// Dos zonas: el trabajo del día con clientes y pedidos, y el "cerebro" que define lo que contesta el bot.
 const PESTANAS = [
-  { clave: 'entrantes', titulo: 'Entrantes', Icono: IconBox },
-  { clave: 'fijos', titulo: 'Clientes fijos', Icono: IconCalendar },
-  { clave: 'respuestas', titulo: 'Respuestas', Icono: IconChat },
-  { clave: 'pagos', titulo: 'Pagos recibidos', Icono: IconBank },
-  { clave: 'catalogo', titulo: 'Lo que contesta el bot', Icono: IconClipboard },
-  { clave: 'conexion', titulo: 'Estado del bot', Icono: IconSettings },
+  { clave: 'dia', titulo: 'Pedidos del día', Icono: IconReceipt, grupo: 'operacion' },
+  { clave: 'entrantes', titulo: 'Entrantes del bot', Icono: IconBox, grupo: 'operacion' },
+  { clave: 'respuestas', titulo: 'Respuestas', Icono: IconChat, grupo: 'operacion' },
+  { clave: 'pagos', titulo: 'Pagos recibidos', Icono: IconBank, grupo: 'operacion' },
+  { clave: 'fijos', titulo: 'Clientes fijos', Icono: IconCalendar, grupo: 'operacion' },
+  { clave: 'catalogo', titulo: 'Qué contesta', Icono: IconClipboard, grupo: 'cerebro' },
+  { clave: 'conexion', titulo: 'Conexión con WhatsApp', Icono: IconSettings, grupo: 'cerebro' },
 ];
 
 const Pedidos = () => {
@@ -60,6 +65,7 @@ const Pedidos = () => {
   const pedidosHoy = usePedidos(hoy);
   const web = usePedidosWeb();
   const pagos = usePagosRecibidos();
+  const whatsapp = useEstadoWhatsApp();
 
   // Cuándo escribió el bot por última vez (en cualquier pedido suyo)
   const ultimoDelBot = Math.max(0, ...[...web.pendientes, ...web.resueltos].map((p) => aAviso(p).momento));
@@ -77,7 +83,7 @@ const Pedidos = () => {
   const { key: navegacion, state: destino } = useLocation();
   useEffect(() => {
     if (destino?.pestana === 'entrantes') {
-      indiceAnterior.current = 0;
+      indiceAnterior.current = PESTANAS.findIndex((p) => p.clave === 'entrantes');
       setDireccion(-1);
       setPestana('entrantes');
     }
@@ -115,10 +121,32 @@ const Pedidos = () => {
 
   const cargando = cargandoContactos || mensajes.loading;
   const error = mensajes.error;
-  const titulo = PESTANAS.find((p) => p.clave === pestana).titulo;
+  const actual = PESTANAS.find((p) => p.clave === pestana);
+  const titulo = actual.titulo;
+  const cerebro = actual.grupo === 'cerebro';
 
   return (
-    <div className="pedidos-page">
+    <div className={`pedidos-page${cerebro ? ' es-cerebro' : ''}`}>
+      <PedidosBarra
+        cerebro={cerebro}
+        estado={whatsapp.estado}
+        verificando={whatsapp.verificando}
+        onIrAConexion={() => cambiarPestana('conexion')}
+      />
+      <div className="pedidos-cuerpo">
+      <PedidosLateral
+        pestanas={PESTANAS}
+        activa={pestana}
+        onElegir={cambiarPestana}
+        contadores={contadores}
+        onNuevo={abrirAlta}
+      />
+      <div className="pedidos-contenido">
+      {cerebro && (
+        <div className="pedidos-aviso-cerebro" role="note">
+          <strong>Estás configurando el cerebro del bot.</strong> Lo que cambies acá es lo que el bot les contesta a los clientes, y se aplica enseguida.
+        </div>
+      )}
       <PedidosEncabezado
         titulo={titulo}
         ultimo={ultimoDelBot}
@@ -128,9 +156,7 @@ const Pedidos = () => {
       />
 
       <div className="pedidos-solo-celular" style={{ marginBottom: 12 }}>
-        <div style={{ flex: 1 }}>
-          <IndicadorConexion ultimo={ultimoDelBot} onClick={() => cambiarPestana('conexion')} />
-        </div>
+        <ChipWhatsApp estado={whatsapp.estado} verificando={whatsapp.verificando} onClick={() => cambiarPestana('conexion')} />
       </div>
 
       {error && <div style={{ color: '#8b1c26', marginBottom: 12 }}>No se pudieron cargar los datos: {error}</div>}
@@ -142,9 +168,11 @@ const Pedidos = () => {
         contadores={contadores}
         direccion={direccion}
       >
+        {pestana === 'dia' && <PedidosDiaTab />}
+
         {pestana === 'entrantes' && <EntrantesTab datos={web} />}
 
-        {cargando && pestana !== 'entrantes' && <div style={{ color: '#6c757d', padding: 12 }}>Cargando…</div>}
+        {cargando && !['entrantes', 'dia', 'conexion', 'catalogo', 'pagos'].includes(pestana) && <div style={{ color: '#6c757d', padding: 12 }}>Cargando…</div>}
 
         {!cargando && pestana === 'fijos' && (
           <FijosTab
@@ -172,10 +200,17 @@ const Pedidos = () => {
 
         {pestana === 'catalogo' && <CatalogoTab />}
 
-        {!cargando && pestana === 'conexion' && (
-          <ConexionTab ultimo={ultimoDelBot} />
+        {pestana === 'conexion' && (
+          <FichaWhatsApp
+            estado={whatsapp.estado}
+            verificando={whatsapp.verificando}
+            onActualizar={whatsapp.actualizar}
+            ultimoAnotado={ultimoDelBot}
+          />
         )}
       </PedidosTabs>
+      </div>
+      </div>
 
       <PedidosMenuLateral
         abierto={menuAbierto}

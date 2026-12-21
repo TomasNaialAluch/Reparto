@@ -1,8 +1,8 @@
 // Encabezado de Pedidos, igual al de Hoy: línea chica en mayúsculas y título grande.
-// Escritorio: estado de la conexión a la derecha. Celular: hamburguesa a la izquierda y alta de cliente a la derecha.
+// Escritorio: solo el título (el estado de WhatsApp va en la barra de arriba). Celular: hamburguesa a la izquierda y alta de cliente a la derecha.
 import { IconMenu, IconUserPlus } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
-import { Eyebrow, IndicadorConexion } from './ui';
+import { Eyebrow } from './ui';
 
 const titulo = (extra) => ({
   margin: '2px 0 0', fontWeight: 800, color: '#212529', lineHeight: 1.15, wordBreak: 'break-word', ...extra,
@@ -25,17 +25,15 @@ const BotonCircular = ({ children, onClick, etiqueta, primario }) => (
   </button>
 );
 
-const PedidosEncabezado = ({ titulo: texto, ultimo, onMenu, onNuevo, onIrAConexion }) => (
+const PedidosEncabezado = ({ titulo: texto, onMenu, onNuevo }) => (
   <>
     <div
       className="pedidos-solo-escritorio"
       style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, marginBottom: 14 }}
     >
       <div style={{ minWidth: 0 }}>
-        <Eyebrow>Pedidos por WhatsApp</Eyebrow>
-        <h1 style={titulo({ fontSize: '1.6rem' })}>{texto}</h1>
+        <h2 style={titulo({ fontSize: '1.6rem' })}>{texto}</h2>
       </div>
-      <IndicadorConexion ultimo={ultimo} onClick={onIrAConexion} />
     </div>
 
     <div className="pedidos-solo-celular" style={{ alignItems: 'center', gap: 10, marginBottom: 12 }}>
