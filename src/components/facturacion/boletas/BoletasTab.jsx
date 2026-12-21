@@ -131,7 +131,10 @@ export default function BoletasTab() {
           <button key={k} type="button" className={`fz-btn ${filtro === k ? '' : 'fz-btn--sec'}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
         ))}
         <span style={{ flex: 1 }} />
-        <button type="button" className="fz-btn fz-btn--sec" onClick={() => abrirVentana(null, { vista: 'nueva', clave: 'nueva-boleta' })}>Nueva boleta de venta</button>
+        <button type="button" className="fz-btn-nueva" onClick={() => abrirVentana(null, { vista: 'nueva', clave: 'nueva-boleta' })}>
+          <span className="fz-btn-nueva__mas" aria-hidden="true">+</span>
+          <span className="fz-btn-nueva__txt">Nueva boleta de venta</span>
+        </button>
         <button type="button" className="fz-btn" disabled={marcadas.size === 0} onClick={() => abrirFacturar([...marcadas])}>
           Facturar las {marcadas.size} seleccionadas…
         </button>
