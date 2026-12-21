@@ -105,13 +105,11 @@ const AppContent = () => {
             } />
             <Route path="/pedidos" element={
               <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
                 <Pedidos />
               </div>
             } />
             <Route path="/bot" element={
               <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
                 <Bot />
               </div>
             } />
@@ -197,7 +195,6 @@ const AppContent = () => {
             } />
           <Route path="/facturacion" element={
               <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
                 <Facturacion />
               </div>
             } />

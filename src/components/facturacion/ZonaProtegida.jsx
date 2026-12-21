@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import CampanaAvisos from '../avisos/CampanaAvisos';
 import logo from '../../assets/facturacion/logo-trinidad-blanco.png';
 import { auth } from '../../firebase/config';
 
@@ -13,11 +15,14 @@ export default function ZonaProtegida({ ambiente = 'Comprobantes internos', punt
         <h1>FACTURACIÓN · Zona protegida</h1>
         <div className="fz-zona__sub">Lo que se emite acá tiene valor legal y no se puede borrar, solo anular.</div>
       </div>
-      <img className="fz-zona__logo" src={logo} alt="Frigorífico La Trinidad" />
+      <Link className="fz-zona__inicio" to="/" aria-label="Ir al inicio" title="Ir al inicio">
+        <img className="fz-zona__logo" src={logo} alt="Frigorífico La Trinidad" />
+      </Link>
       <div className="fz-zona__sp" />
       <span className="fz-pill">Punto de venta {puntoDeVenta}</span>
       <span className="fz-pill">{ambiente}</span>
       <span className="fz-pill">{usuario} · {hora()}</span>
+      <CampanaAvisos />
     </header>
   );
 }

@@ -4,7 +4,9 @@
   padding: 12px 20px; background: var(--fz-azul); color: #fff; border-bottom: 4px solid var(--fz-dorado); }
 .fz-zona h1 { margin: 0; font-size: 1.2rem; letter-spacing: .02em; font-weight: 700; color: #fff; }
 .fz-zona__sub { color: #c5d3e0; font-size: .9rem; }
-.fz-zona__logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 74px; width: auto; pointer-events: none; }
+.fz-zona__inicio { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; border-radius: 4px; }
+.fz-zona__inicio:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.fz-zona__logo { height: 74px; width: auto; display: block; }
 .fz-zona__sp { flex: 1; }
 .fz-pill { border: 1px solid #6f8aa3; border-radius: 6px; padding: 5px 10px; font-size: .82rem; color: #e3ecf4; white-space: nowrap; }
 .fz-candado { display: inline-block; width: 14px; height: 10px; background: #e8c277; border-radius: 2px; position: relative; margin-right: 4px; flex: none; }
@@ -17,7 +19,9 @@
 .fz-cuerpo { flex: 1; min-width: 0; background: #fff; margin: 0; padding: 16px; border: 1px solid var(--fz-borde); min-height: 60vh; }
 .fz-pie { position: sticky; bottom: 0; background: var(--fz-azul); color: #c5d3e0; padding: 8px 20px; font-size: .85rem; display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
 @media (max-width: 900px) {
-  .fz-zona__logo { position: static; transform: none; height: 56px; order: -1; }
+  .fz-zona__inicio { position: static; transform: none; order: -1; }
+  .fz-zona__logo { height: 56px; }
+  .fz-zona .avisos-campana { position: absolute; top: 12px; right: 12px; }
   .fz-zona { min-height: 0; }
   .fz-tabs, .fz-cuerpo { margin-left: 0; margin-right: 0; padding-left: 8px; padding-right: 8px; }
   .fz-layout { margin: 0; }
