@@ -86,6 +86,27 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-sinreconocer { margin-top: 10px; font-size: 0.85rem; color: #6b4200; }
 .pedidos-sinreconocer ul { margin: 6px 0 0; padding-left: 18px; color: #212529; }
 
+/* Precios del bot: fichas cuadradas agrupadas por categoría */
+.precio-filtros { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.precio-filtros-sep { width: 1px; height: 22px; background: var(--pd-borde); margin: 0 4px; }
+.precio-grupo { font-size: 0.78rem; font-weight: 700; color: var(--pd-texto2); text-transform: uppercase; letter-spacing: .06em; margin: 10px 0 6px; }
+.precio-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.precio-tile {
+  background: #fff; border: 1px solid var(--pd-borde); border-top: 3px solid #c9d3da; border-radius: 4px;
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+}
+.precio-tile-cab { display: flex; align-items: flex-start; gap: 4px; }
+.precio-tile-nombre { flex: 1; font-weight: 700; font-size: 0.86rem; color: #212529; line-height: 1.2; min-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.precio-tile-quitar { border: none; background: none; color: #9aa5ae; font-size: 1.1rem; line-height: 1; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; }
+.precio-tile-quitar:hover { background: #fee2e2; color: #8b1c26; }
+.precio-tile-precio { display: flex; align-items: center; border: 1px solid #c9d3da; border-radius: 4px; padding: 0 8px; background: #fff; }
+.precio-tile-precio:focus-within { border-color: #6A8899; box-shadow: 0 0 0 0.2rem rgba(106,136,153,0.15); }
+.precio-tile-precio span { color: var(--pd-texto2); font-size: 0.85rem; }
+.precio-tile-precio input { border: none !important; box-shadow: none !important; outline: none; width: 100%; text-align: right; padding: 6px 0 6px 4px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.95rem; background: transparent; }
+.precio-tile-pie { display: flex; align-items: center; gap: 6px; }
+.precio-tile-estado { font-size: 0.72rem; color: var(--pd-texto2); white-space: nowrap; }
+.precio-tile-error { color: #8b1c26; font-size: 0.72rem; }
+
 /* Escritorio: barra oscura y menú lateral (solo ≥ 992 px) */
 .pedidos-barra, .pedidos-lateral { display: none; }
 
@@ -192,6 +213,7 @@ button.pedidos-tchip { cursor: pointer; }
   .pedidos-panel { background: none; padding: 0; }
 
   .pedidos-dia-grid { grid-template-columns: minmax(0, 1fr) 380px; }
+  .precios-grid { grid-template-columns: minmax(0, 1fr) 280px; }
 
   .pedidos-hoy-grid { grid-template-columns: minmax(0, 1fr) 230px; }
   .pedidos-fila { flex-wrap: nowrap; }

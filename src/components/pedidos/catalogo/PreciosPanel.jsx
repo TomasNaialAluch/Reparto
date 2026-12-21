@@ -15,6 +15,8 @@ const fechaCorta = (f) => {
   return m && d ? `${Number(d)}/${Number(m)}` : '';
 };
 
+const SIN_CATEGORIA = 'Sin categoría';
+
 const BOTON_CHICO = {
   border: '1px solid #d3d9de', borderRadius: 8, background: 'transparent', color: COLORES.muted,
   padding: '5px 10px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
@@ -63,45 +65,38 @@ const FilaPrecio = ({ corte, guardado, onGuardar, onOcultar }) => {
     }
   };
 
+  const color = sinPrecio ? '#c9d3da' : disponible ? '#25D366' : '#adb5bd';
   return (
-    <div style={card(sinPrecio ? '#d3d9de' : disponible ? '#28a745' : '#adb5bd')}>
-      <div className="pedidos-fila" style={{ display: 'flex', alignItems: 'center', gap: 12, rowGap: 8 }}>
-        <div style={{ flex: 1, minWidth: 130 }}>
-          <div style={{ fontWeight: 600, color: COLORES.texto, fontSize: '0.9rem' }}>{corte.nombre}</div>
-          <div style={{ fontSize: '0.72rem', color: COLORES.muted }}>
-            {sinPrecio ? 'Sin precio: el bot no lo manda' : `Actualizado el ${fechaCorta(guardado.actualizado)}`}
-          </div>
-        </div>
-        <div style={{ width: 150, position: 'relative' }}>
-          <span style={{ position: 'absolute', left: 10, top: 7, color: COLORES.muted, fontSize: '0.88rem' }}>$</span>
-          <input
-            type="text"
-            inputMode="decimal"
-            aria-label={`Precio por kilo de ${corte.nombre}`}
-            value={texto}
-            placeholder="por kg"
-            onChange={(e) => { setTexto(e.target.value); setError(''); }}
-            onBlur={alSalir}
-            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-            style={{ ...INPUT, paddingLeft: 22, textAlign: 'right' }}
-          />
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 108 }}>
-          <Interruptor
-            activo={disponible}
-            etiqueta={`${corte.nombre} disponible`}
-            deshabilitado={sinPrecio}
-            onCambiar={(v) => guardar(String(guardado.precioKg), v)}
-          />
-          <span style={{ fontSize: '0.75rem', color: COLORES.muted }}>{disponible ? 'Disponible' : 'Sin stock'}</span>
-        </div>
-        <div style={{ width: 62, textAlign: 'right' }}>
-          {estado === 'guardando' && <span style={{ fontSize: '0.72rem', color: COLORES.muted }}>Guardando</span>}
-          {estado === 'guardado' && <Pill fondo="rgba(40,167,69,0.1)" color="#1a5c2a">Listo</Pill>}
-        </div>
-        <button type="button" onClick={quitar} aria-label={`Quitar ${corte.nombre} de la lista`} style={BOTON_CHICO}>Quitar</button>
+    <div className="precio-tile" style={{ borderTopColor: color }}>
+      <div className="precio-tile-cab">
+        <div className="precio-tile-nombre" title={corte.nombre}>{corte.nombre}</div>
+        <button type="button" className="precio-tile-quitar" onClick={quitar} aria-label={`Quitar ${corte.nombre} de la lista`} title="Quitar de la lista">×</button>
       </div>
-      {error && <div style={{ color: '#8b1c26', fontSize: '0.74rem', marginTop: 6 }}>{error}</div>}
+      <div className="precio-tile-precio">
+        <span>$</span>
+        <input
+          type="text"
+          inputMode="decimal"
+          aria-label={`Precio por kilo de ${corte.nombre}`}
+          value={texto}
+          placeholder="por kg"
+          onChange={(e) => { setTexto(e.target.value); setError(''); }}
+          onBlur={alSalir}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        />
+      </div>
+      <div className="precio-tile-pie">
+        <Interruptor
+          activo={disponible}
+          etiqueta={`${corte.nombre} disponible`}
+          deshabilitado={sinPrecio}
+          onCambiar={(v) => guardar(String(guardado.precioKg), v)}
+        />
+        <span className="precio-tile-estado">
+          {estado === 'guardando' ? 'Guardando…' : estado === 'guardado' ? 'Listo ✓' : sinPrecio ? 'Sin precio' : disponible ? `Al ${fechaCorta(guardado.actualizado)}` : 'Sin stock'}
+        </span>
+      </div>
+      {error && <div className="precio-tile-error">{error}</div>}
     </div>
   );
 };
@@ -109,13 +104,30 @@ const FilaPrecio = ({ corte, guardado, onGuardar, onOcultar }) => {
 const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar, onOcultar }) => {
   const [buscar, setBuscar] = useState('');
   const [verQuitados, setVerQuitados] = useState(false);
+  const [categoria, setCategoria] = useState('todas');
+  const [estadoFiltro, setEstadoFiltro] = useState('todos');
   const porCorte = useMemo(() => Object.fromEntries(precios.map((p) => [p.id, p])), [precios]);
 
   const enLista = cortes.filter((c) => !porCorte[c.id]?.oculto);
   const quitados = cortes.filter((c) => porCorte[c.id]?.oculto);
   const q = normalizarNombre(buscar);
-  const visibles = q ? enLista.filter((c) => normalizarNombre(c.nombre).includes(q)) : enLista;
   const conPrecio = enLista.filter((c) => porCorte[c.id]?.precioKg > 0).length;
+  const categorias = [...new Set(enLista.map((c) => c.categoria || SIN_CATEGORIA))]
+    .sort((a, b) => (a === SIN_CATEGORIA) - (b === SIN_CATEGORIA) || a.localeCompare(b, 'es'));
+  const pasaEstado = (c) => {
+    const g = porCorte[c.id];
+    if (estadoFiltro === 'sinPrecio') return !(g?.precioKg > 0);
+    if (estadoFiltro === 'sinStock') return g?.precioKg > 0 && g.disponible === false;
+    return true;
+  };
+  const visibles = enLista.filter((c) => (!q || normalizarNombre(c.nombre).includes(q))
+    && (categoria === 'todas' || (c.categoria || SIN_CATEGORIA) === categoria)
+    && pasaEstado(c));
+  const grupos = categorias
+    .map((cat) => ({ cat, cortes: visibles.filter((c) => (c.categoria || SIN_CATEGORIA) === cat) }))
+    .filter((g) => g.cortes.length > 0);
+  const sinPrecioTotal = enLista.length - conPrecio;
+  const sinStockTotal = enLista.filter((c) => porCorte[c.id]?.precioKg > 0 && porCorte[c.id].disponible === false).length;
 
   // Mientras carga no se muestra "0 de 0" ni "no tenemos la lista de precios": parecería que el bot no tiene precios.
   if (cargandoCortes) return <div style={{ color: COLORES.muted, padding: 12 }}>Cargando precios…</div>;
@@ -130,7 +142,7 @@ const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar,
   }
 
   return (
-    <div className="pedidos-hoy-grid">
+    <div className="pedidos-hoy-grid precios-grid">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ position: 'relative', flex: 1, minWidth: 160 }}>
@@ -147,8 +159,31 @@ const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar,
           <Pill fondo="rgba(106,136,153,0.12)" color={COLORES.aceroOscuro}>{conPrecio} de {enLista.length} con precio</Pill>
         </div>
 
-        {visibles.map((c) => (
-          <FilaPrecio key={c.id} corte={c} guardado={porCorte[c.id]} onGuardar={onGuardar} onOcultar={onOcultar} />
+        <div className="precio-filtros" role="group" aria-label="Filtrar por categoría">
+          <button type="button" className={`pedidos-chip${categoria === 'todas' ? ' on' : ''}`} onClick={() => setCategoria('todas')}>Todas</button>
+          {categorias.map((cat) => (
+            <button key={cat} type="button" className={`pedidos-chip${categoria === cat ? ' on' : ''}`} onClick={() => setCategoria(cat)}>
+              {cat} <span className="pedidos-mono">{enLista.filter((c) => (c.categoria || SIN_CATEGORIA) === cat).length}</span>
+            </button>
+          ))}
+          <span className="precio-filtros-sep" />
+          <button type="button" className={`pedidos-chip${estadoFiltro === 'sinPrecio' ? ' on' : ''}`} onClick={() => setEstadoFiltro(estadoFiltro === 'sinPrecio' ? 'todos' : 'sinPrecio')}>
+            Sin precio <span className="pedidos-mono">{sinPrecioTotal}</span>
+          </button>
+          <button type="button" className={`pedidos-chip${estadoFiltro === 'sinStock' ? ' on' : ''}`} onClick={() => setEstadoFiltro(estadoFiltro === 'sinStock' ? 'todos' : 'sinStock')}>
+            Sin stock <span className="pedidos-mono">{sinStockTotal}</span>
+          </button>
+        </div>
+
+        {grupos.map((g) => (
+          <section key={g.cat} aria-label={g.cat}>
+            <h3 className="precio-grupo">{g.cat} <span className="pedidos-mono">{g.cortes.length}</span></h3>
+            <div className="precio-grilla">
+              {g.cortes.map((c) => (
+                <FilaPrecio key={c.id} corte={c} guardado={porCorte[c.id]} onGuardar={onGuardar} onOcultar={onOcultar} />
+              ))}
+            </div>
+          </section>
         ))}
         {visibles.length === 0 && !cargandoCortes && (
           <VacioEstado titulo="Ningún corte coincide" detalle="Probá con otra palabra." />
