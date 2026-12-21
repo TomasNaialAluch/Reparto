@@ -1,12 +1,11 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 // Components
 import Navbar from './components/Navbar';
 import NavbarAI from './components/NavbarAI';
 import Login from './components/Login';
-import { FabGeneral } from './components/fab';
 import FabAsistente from './components/asistente/FabAsistente';
 import { FloatingNavbar } from './components/floatingNavbar';
 
@@ -209,7 +208,6 @@ const AppContent = () => {
             } />
         </Routes>
         <FloatingNavbar />
-        <FabSalvoInicio />
         {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
         {import.meta.env.DEV && <FabAsistente />}
         <AlertaAviso />
@@ -220,12 +218,7 @@ const AppContent = () => {
   );
 };
 
-// El FAB (pelota + arco) no se muestra en el inicio.
-const FabSalvoInicio = () => {
-  const { pathname } = useLocation();
-  if (pathname === '/') return null;
-  return <FabGeneral />;
-};
+// El FAB de Boca (pelota + arco) se sacó a pedido: el código queda en components/fab por si vuelve.
 
 // Componente principal que envuelve todo con el provider
 function App() {
