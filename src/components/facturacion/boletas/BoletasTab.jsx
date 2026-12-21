@@ -14,6 +14,7 @@ import FacturasTaskbar from '../facturas/FacturasTaskbar';
 import useFacturaWindows from '../facturas/useFacturaWindows';
 import FacturarBoletaForm from './FacturarBoletaForm';
 import NuevaBoletaForm from './NuevaBoletaForm';
+import { actividadDeClientes } from '../../../utils/buscarClientes';
 
 const fechaCorta = (f) => {
   if (!f) return '—';
@@ -41,6 +42,9 @@ export default function BoletasTab() {
     const ficha = b.clienteId ? clientes.find((c) => c.id === b.clienteId) : contactosApi.buscarExacto(b.clienteNombre);
     return { ...b, clienteId: b.clienteId || (ficha?.roles?.cliente ? ficha.id : null) };
   }), [repartos, boletas, clientes, contactosApi]);
+
+  const actividad = useMemo(() => actividadDeClientes(filas), [filas]);
+  const crearCliente = async (nombre) => contactosApi.crearContacto(nombre, { proveedor: false, cliente: true });
 
   const cuentas = useMemo(() => ({
     sin: filas.filter((b) => !estaFacturada(b)).length,
@@ -221,9 +225,9 @@ export default function BoletasTab() {
         const cliente = fichaDe(delas[0]);
         return (
           <FacturaWindow key={v.key} titulo={etiqueta(v)} subtitulo={v.vista === 'nueva' ? 'Boleta de venta' : 'Emitir factura'}
-            zIndex={v.zIndex} offset={i * 18} onFocus={() => enfocarVentana(v.key)} onMinimize={() => minimizarVentana(v.key)} onClose={() => cerrarVentana(v.key)}>
+            ancho={v.vista === 'nueva' ? 'min(1120px, 96vw)' : undefined} zIndex={v.zIndex} offset={i * 18} onFocus={() => enfocarVentana(v.key)} onMinimize={() => minimizarVentana(v.key)} onClose={() => cerrarVentana(v.key)}>
             {v.vista === 'nueva' && (
-              <NuevaBoletaForm clientes={clientes} productos={productos} inicial={v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
+              <NuevaBoletaForm clientes={clientes} productos={productos} actividad={actividad} onCrearCliente={crearCliente} inicial={v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
             )}
             {v.vista === 'facturar' && (
               <FacturarBoletaForm boletas={delas} cliente={cliente}

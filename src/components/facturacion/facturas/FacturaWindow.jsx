@@ -5,7 +5,7 @@ const MARGEN_VISIBLE = 60; // px que siempre quedan visibles, para no perder la 
 
 const clamp = (valor, min, max) => Math.min(Math.max(valor, min), max);
 
-export default function FacturaWindow({ titulo, subtitulo, zIndex, offset = 0, onFocus, onMinimize, onClose, children }) {
+export default function FacturaWindow({ titulo, subtitulo, ancho = 'min(640px, 94vw)', zIndex, offset = 0, onFocus, onMinimize, onClose, children }) {
   const [pos, setPos] = useState(null); // null = posición inicial centrada + offset en cascada
   const [dragging, setDragging] = useState(false);
   const dragOffsetRef = useRef({ x: 0, y: 0 });
@@ -52,7 +52,7 @@ export default function FacturaWindow({ titulo, subtitulo, zIndex, offset = 0, o
       style={{
         position: 'fixed',
         ...posStyle,
-        width: 'min(640px, 94vw)', maxHeight: '86vh',
+        width: ancho, maxHeight: '86vh',
         background: 'white', borderRadius: '4px',
         boxShadow: '0 20px 50px rgba(0,0,0,0.28)',
         border: '1px solid #9aa5b1', borderTop: '6px solid #b7892b',

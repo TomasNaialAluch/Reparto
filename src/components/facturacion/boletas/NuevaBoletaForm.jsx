@@ -1,43 +1,140 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatCurrency } from '../../../utils/money';
-import { leerPrecio, precioKgDe, totalizar } from '../../../utils/datosFiscales';
+import { fiscalDeContacto, formatearCuit, leerPrecio, precioKgDe, totalizar } from '../../../utils/datosFiscales';
 import { nuevaBoleta } from '../../../utils/boletasVenta';
+import { buscarClientes, buscarProductos, contarCoincidencias } from '../../../utils/buscarClientes';
+import { normalizarNombre } from '../../../utils/nombres';
+import { getLocalDateString } from '../../../utils/date';
+import Buscador from './Buscador';
 
-const hoy = () => new Date().toISOString().slice(0, 10);
-const renglonVacio = () => ({ productoId: '', kg: '', precioKg: '' });
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const fechaCorta = (f) => { const [y, m, d] = String(f || '').slice(0, 10).split('-'); return d ? `${d}/${m}/${y}` : ''; };
+const kgTexto = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
+const miles = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
 
-/** Boleta de venta creada en Facturación: cliente de la ficha, kilos por producto y precio por kg de su ficha. */
-export default function NuevaBoletaForm({ clientes, productos, inicial = null, onGuardar, onCancelar }) {
+/** "Hoy, lunes" / "Ayer, domingo" / "Jueves" según la fecha elegida. */
+const cuandoEs = (fecha) => {
+  const hoy = getLocalDateString();
+  const [y, m, d] = String(fecha).split('-').map(Number);
+  if (!y) return '';
+  const dia = DIAS[new Date(y, m - 1, d).getDay()];
+  const ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
+  const ayerTxt = `${ayer.getFullYear()}-${String(ayer.getMonth() + 1).padStart(2, '0')}-${String(ayer.getDate()).padStart(2, '0')}`;
+  if (fecha === hoy) return `Hoy, ${dia}`;
+  if (fecha === ayerTxt) return `Ayer, ${dia}`;
+  return dia.charAt(0).toUpperCase() + dia.slice(1);
+};
+
+const haceCuanto = (fecha) => {
+  if (!fecha) return 'Sin boletas recientes';
+  const [y, m, d] = fecha.split('-').map(Number);
+  const dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(y, m - 1, d).getTime()) / 86400000);
+  if (dias <= 0) return 'Última compra: hoy';
+  if (dias === 1) return 'Última compra: ayer';
+  if (dias < 31) return `Última compra: hace ${dias} días`;
+  return `Última compra: ${fechaCorta(fecha)}`;
+};
+
+const iniciales = (nombre) => String(nombre || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+
+/** Resalta lo escrito dentro del nombre. */
+const Marcado = ({ texto, q }) => {
+  const n = normalizarNombre(texto);
+  const k = normalizarNombre(q);
+  const i = k ? n.indexOf(k) : -1;
+  if (i < 0) return texto;
+  return <>{texto.slice(0, i)}<mark>{texto.slice(i, i + k.length)}</mark>{texto.slice(i + k.length)}</>;
+};
+
+const preciosEnFicha = (c) => Object.values(c?.precios || {}).filter((p) => Number(p?.precioKg) > 0).length;
+
+/**
+ * Boleta de venta creada en Facturación: buscador de cliente (sirve con miles de fichas), productos de su ficha
+ * con un toque, kilos y precio por kg, y a la derecha la boleta armándose en vivo.
+ */
+export default function NuevaBoletaForm({ clientes, productos, actividad = {}, onCrearCliente, inicial = null, onGuardar, onCancelar }) {
   const [clienteId, setClienteId] = useState(inicial?.clienteId || '');
-  const [fecha, setFecha] = useState(inicial?.fecha ? String(inicial.fecha).slice(0, 10) : hoy());
-  const [renglones, setRenglones] = useState([renglonVacio()]);
+  const [creado, setCreado] = useState(null); // ficha recién creada, hasta que llegue en la lista
+  const [textoCliente, setTextoCliente] = useState('');
+  const [textoProducto, setTextoProducto] = useState('');
+  const [fecha, setFecha] = useState(inicial?.fecha ? String(inicial.fecha).slice(0, 10) : getLocalDateString());
+  const [renglones, setRenglones] = useState([]);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [enfocar, setEnfocar] = useState(null);
+  const kilosRef = useRef({});
 
-  const cliente = clientes.find((c) => c.id === clienteId) || null;
-  const actualizar = (i, cambios) => setRenglones((rs) => rs.map((r, j) => (j === i ? { ...r, ...cambios } : r)));
+  const cliente = clientes.find((c) => c.id === clienteId) || (creado?.id === clienteId ? creado : null);
+  const fiscal = fiscalDeContacto(cliente);
+  const porId = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
 
-  const elegirProducto = (i, productoId) => {
-    // Trae el precio por kg de la ficha del cliente; si no tiene, queda vacío para escribirlo.
-    const p = cliente ? precioKgDe(cliente, productoId) : null;
-    actualizar(i, { productoId, precioKg: p != null ? String(p) : '' });
+  useEffect(() => {
+    if (enfocar && kilosRef.current[enfocar]) { kilosRef.current[enfocar].focus(); setEnfocar(null); }
+  }, [enfocar, renglones]);
+
+  const resultadosClientes = useMemo(() => buscarClientes(clientes, textoCliente, actividad), [clientes, textoCliente, actividad]);
+  const total = useMemo(() => contarCoincidencias(clientes, textoCliente), [clientes, textoCliente]);
+  const resultadosProductos = useMemo(() => buscarProductos(productos, textoProducto), [productos, textoProducto]);
+
+  // Lo que suele llevar: los productos con precio en su ficha.
+  const deSuFicha = useMemo(() => (cliente ? productos
+    .filter((p) => precioKgDe(cliente, p.id) != null)
+    .sort((a, b) => String(a.descripcion).localeCompare(String(b.descripcion), 'es')) : []), [cliente, productos]);
+
+  const elegirCliente = (c) => {
+    setClienteId(c.id);
+    setTextoCliente('');
+    setError('');
+    // Los precios de los renglones ya cargados pasan a ser los de la ficha nueva (si los tiene).
+    setRenglones((rs) => rs.map((r) => {
+      const p = precioKgDe(c, r.productoId);
+      return p != null ? { ...r, precioKg: String(p), deFicha: true } : { ...r, deFicha: false };
+    }));
   };
-  const elegirCliente = (id) => {
-    setClienteId(id);
-    const c = clientes.find((x) => x.id === id);
-    setRenglones((rs) => rs.map((r) => (r.productoId && c ? { ...r, precioKg: precioKgDe(c, r.productoId) != null ? String(precioKgDe(c, r.productoId)) : r.precioKg } : r)));
+
+  const crearCliente = async () => {
+    const nombre = textoCliente.trim();
+    if (!nombre || !onCrearCliente) return;
+    try {
+      const { id } = await onCrearCliente(nombre);
+      setCreado({ id, nombre, roles: { cliente: true } });
+      elegirCliente({ id, nombre });
+    } catch (e) {
+      console.error(e); setError('No se pudo crear el cliente. Probá de nuevo.');
+    }
   };
+
+  const sumarProducto = (p) => {
+    setTextoProducto('');
+    if (renglones.some((r) => r.productoId === p.id)) { setEnfocar(p.id); return; }
+    const precio = cliente ? precioKgDe(cliente, p.id) : null;
+    setRenglones((rs) => [...rs, { productoId: p.id, kg: '', precioKg: precio != null ? String(precio) : '', deFicha: precio != null }]);
+    setEnfocar(p.id);
+  };
+  const quitar = (productoId) => setRenglones((rs) => rs.filter((r) => r.productoId !== productoId));
+  const alternar = (p) => (renglones.some((r) => r.productoId === p.id) ? quitar(p.id) : sumarProducto(p));
+  const actualizar = (productoId, cambios) => setRenglones((rs) => rs.map((r) => (r.productoId === productoId ? { ...r, ...cambios } : r)));
 
   const calculo = useMemo(() => totalizar(renglones.map((r) => ({
     kg: leerPrecio(r.kg) || 0, precioKg: leerPrecio(r.precioKg) || 0,
   }))), [renglones]);
+  const kgTotal = calculo.renglones.reduce((a, r) => a + r.kg, 0);
+  const nombreDe = (r) => porId.get(r.productoId)?.descripcion || 'Producto';
+
+  // Lo que falta para poder guardar, en palabras simples
+  const falta = (() => {
+    if (!cliente) return 'Primero elegí el cliente.';
+    if (renglones.length === 0) return 'Sumá al menos un producto.';
+    const sinKg = renglones.find((r) => !(leerPrecio(r.kg) > 0));
+    if (sinKg) return `Faltan los kilos de ${nombreDe(sinKg)}.`;
+    const sinPrecio = renglones.find((r) => !(leerPrecio(r.precioKg) > 0));
+    if (sinPrecio) return `Falta el precio de ${nombreDe(sinPrecio)}. Escribilo para poder guardar.`;
+    return '';
+  })();
 
   const guardar = async () => {
-    if (!cliente) { setError('Elegí el cliente.'); return; }
-    const validos = renglones
-      .map((r) => ({ producto: productos.find((p) => p.id === r.productoId)?.descripcion, productoId: r.productoId, kg: leerPrecio(r.kg), precioKg: leerPrecio(r.precioKg) }))
-      .filter((r) => r.productoId && r.kg > 0 && r.precioKg > 0);
-    if (validos.length === 0) { setError('Cargá al menos un producto con kilos y precio por kg.'); return; }
+    if (falta) { setError(falta); return; }
+    const validos = renglones.map((r) => ({ producto: nombreDe(r), productoId: r.productoId, kg: leerPrecio(r.kg), precioKg: leerPrecio(r.precioKg) }));
     setGuardando(true); setError('');
     try {
       await onGuardar(nuevaBoleta({ cliente, fecha, renglones: validos }));
@@ -47,53 +144,189 @@ export default function NuevaBoletaForm({ clientes, productos, inicial = null, o
   };
 
   return (
-    <div className="fz-pagina">
-      {inicial?.aviso && <div className="fz-aviso" style={{ marginTop: 0 }}>{inicial.aviso}</div>}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ flex: '2 1 240px' }}>
-          <label htmlFor="nb-cliente" className="fz-lbl" style={{ display: 'block', marginTop: 0 }}>Cliente (de la ficha)</label>
-          <select id="nb-cliente" className="fz-input fz-select" style={{ width: '100%' }} value={clienteId} onChange={(e) => elegirCliente(e.target.value)}>
-            <option value="">Elegí un cliente…</option>
-            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
+    <div className="fz-pagina nb">
+      <div className="nb-intro">
+        Anotá lo que le vendiste a un cliente. Queda en la lista como <b>Sin facturar</b> y después la pasás a factura.
+      </div>
+      {inicial?.aviso && <div className="fz-aviso nb-aviso-inicial">{inicial.aviso}</div>}
+
+      <div className="nb-cuerpo">
+        <div className="nb-izq">
+          {cliente ? (
+            <>
+              <div className="nb-lbl">Cliente</div>
+              <div className="nb-cliente">
+                <div className="nb-av" aria-hidden="true">{iniciales(cliente.nombre)}</div>
+                <div className="nb-cliente-datos">
+                  <div className="nb-cliente-nombre">{cliente.nombre}</div>
+                  <div className="nb-cliente-sub">
+                    {fiscal.condicionIVA === 'CONSUMIDOR FINAL' ? 'Consumidor final' : fiscal.condicionIVA}
+                    {fiscal.nroDoc ? ` · ${fiscal.tipoDoc} ${formatearCuit(fiscal.nroDoc)}` : ''}
+                    {' · '}
+                    <span className={preciosEnFicha(cliente) ? 'nb-tag nb-tag--ok' : 'nb-tag nb-tag--falta'}>
+                      {preciosEnFicha(cliente) ? `${preciosEnFicha(cliente)} precios en su ficha` : 'sin precios en su ficha'}
+                    </span>
+                  </div>
+                </div>
+                <button type="button" className="nb-link" onClick={() => setClienteId('')}>Cambiar</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <Buscador
+                etiqueta="Cliente"
+                placeholder="Escribí el nombre, CUIT o teléfono"
+                ayuda={`${miles(clientes.length)} clientes`}
+                autoFocus
+                texto={textoCliente}
+                onTexto={setTextoCliente}
+                resultados={resultadosClientes}
+                encabezado={textoCliente.trim()
+                  ? `Coinciden · ${miles(Math.min(total, resultadosClientes.length))} de ${miles(total)}${total > resultadosClientes.length ? ' (seguí escribiendo para achicar)' : ''}`
+                  : 'Los que más compran'}
+                vacio={textoCliente.trim() ? 'Ningún cliente coincide.' : 'Escribí para buscar.'}
+                onElegir={elegirCliente}
+                extra={onCrearCliente && textoCliente.trim().length >= 2
+                  ? { texto: <>+ Crear cliente nuevo “{textoCliente.trim()}”</>, onElegir: crearCliente } : null}
+                renderItem={(c) => {
+                  const f = fiscalDeContacto(c);
+                  const n = preciosEnFicha(c);
+                  return (
+                    <>
+                      <span className="nb-av nb-av--chico" aria-hidden="true">{iniciales(c.nombre)}</span>
+                      <span className="nb-item-datos">
+                        <span className="nb-item-nombre"><Marcado texto={c.nombre} q={textoCliente} /></span>
+                        <span className="nb-item-sub">
+                          {f.nroDoc ? `${f.tipoDoc} ${formatearCuit(f.nroDoc)}` : 'Sin CUIT'} · {f.condicionIVA === 'CONSUMIDOR FINAL' ? 'Consumidor final' : f.condicionIVA}
+                        </span>
+                      </span>
+                      <span className="nb-item-der">
+                        {haceCuanto(actividad[c.id]?.ultima)}<br />{n ? `${n} precios` : 'sin precios'}
+                      </span>
+                    </>
+                  );
+                }}
+              />
+              <div className="nb-teclas"><kbd>↑</kbd> <kbd>↓</kbd> para moverte · <kbd>Enter</kbd> para elegir</div>
+            </>
+          )}
+
+          <div className="nb-fila-fecha">
+            <div>
+              <label htmlFor="nb-fecha" className="nb-lbl">Fecha</label>
+              <input id="nb-fecha" type="date" className="nb-fecha" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            </div>
+            <span className="nb-cuando">{cuandoEs(fecha)}</span>
+          </div>
+
+          {!cliente && renglones.length === 0 ? (
+            <div className="nb-vacio">Elegí el cliente y acá aparecen sus productos con sus precios.</div>
+          ) : (
+            <>
+              {deSuFicha.length > 0 && (
+                <div className="nb-rapido">
+                  <div className="nb-lbl">Lo que tiene en su ficha (con su precio) · tocá para sumar</div>
+                  <div className="nb-chips">
+                    {deSuFicha.map((p) => {
+                      const puesto = renglones.some((r) => r.productoId === p.id);
+                      return (
+                        <button key={p.id} type="button" className={`nb-chip${puesto ? ' puesto' : ''}`} aria-pressed={puesto} onClick={() => alternar(p)}>
+                          {puesto ? '✓' : '+'} {p.descripcion} <i>${miles(precioKgDe(cliente, p.id))}</i>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {renglones.length > 0 && (
+                <table className="nb-tabla">
+                  <thead><tr><th scope="col">Producto</th><th scope="col" className="nb-num">Kilos</th><th scope="col" className="nb-num">$ por kg</th><th scope="col" className="nb-num">Subtotal</th><th scope="col"><span className="visually-hidden">Quitar</span></th></tr></thead>
+                  <tbody>
+                    {renglones.map((r, i) => {
+                      const nombre = nombreDe(r);
+                      const sinPrecio = !(leerPrecio(r.precioKg) > 0);
+                      return (
+                        <tr key={r.productoId}>
+                          <td>
+                            <b>{nombre}</b>{' '}
+                            {r.deFicha
+                              ? <span className="nb-tag nb-tag--ok">precio de su ficha</span>
+                              : <span className="nb-tag nb-tag--falta">{sinPrecio ? 'sin precio en su ficha' : 'precio escrito a mano'}</span>}
+                          </td>
+                          <td className="nb-num">
+                            <input ref={(el) => { kilosRef.current[r.productoId] = el; }} className="nb-in" inputMode="decimal" aria-label={`Kilos de ${nombre}`}
+                              value={r.kg} onChange={(e) => actualizar(r.productoId, { kg: e.target.value })} />
+                          </td>
+                          <td className="nb-num">
+                            <input className={`nb-in${sinPrecio ? ' nb-in--falta' : ''}`} inputMode="decimal" aria-label={`Precio por kg de ${nombre}`}
+                              placeholder="escribilo" value={r.precioKg}
+                              onChange={(e) => actualizar(r.productoId, { precioKg: e.target.value, deFicha: false })} />
+                          </td>
+                          <td className="nb-num nb-sub">{calculo.renglones[i]?.subtotal ? formatCurrency(calculo.renglones[i].subtotal) : '—'}</td>
+                          <td><button type="button" className="nb-quitar" aria-label={`Quitar ${nombre}`} onClick={() => quitar(r.productoId)}>×</button></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              <div className="nb-otro">
+                <Buscador
+                  placeholder={renglones.length ? '+ Agregar otro producto: escribí para buscar' : '+ Agregar un producto: escribí para buscar'}
+                  texto={textoProducto}
+                  onTexto={setTextoProducto}
+                  abiertoSinTexto={false}
+                  resultados={resultadosProductos}
+                  vacio="Ningún producto coincide."
+                  onElegir={sumarProducto}
+                  renderItem={(p) => {
+                    const precio = cliente ? precioKgDe(cliente, p.id) : null;
+                    return (
+                      <>
+                        <span className="nb-item-datos"><span className="nb-item-nombre"><Marcado texto={p.descripcion} q={textoProducto} /></span></span>
+                        <span className="nb-item-der">{precio != null ? `$${miles(precio)} en su ficha` : 'sin precio en su ficha'}</span>
+                      </>
+                    );
+                  }}
+                />
+              </div>
+            </>
+          )}
         </div>
-        <div style={{ flex: '1 1 150px' }}>
-          <label htmlFor="nb-fecha" className="fz-lbl" style={{ display: 'block', marginTop: 0 }}>Fecha</label>
-          <input id="nb-fecha" type="date" className="fz-input" style={{ width: '100%', minWidth: 0 }} value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        </div>
+
+        <aside className="nb-der" aria-label="Así queda la boleta">
+          <div className="nb-lbl">Así queda la boleta</div>
+          <div className="nb-papel">
+            <div className="nb-papel-cab">
+              <div><b>Boleta de venta</b><div className="nb-gris">{cliente ? cliente.nombre : 'Falta el cliente'} · {fechaCorta(fecha)}</div></div>
+              <span className="nb-mono nb-gris">N° —</span>
+            </div>
+            {renglones.length === 0 && <div className="nb-gris nb-papel-fila">Todavía sin productos</div>}
+            {renglones.map((r, i) => {
+              const c = calculo.renglones[i];
+              const sinPrecio = !(c.precioKg > 0);
+              return (
+                <div key={r.productoId} className={`nb-papel-fila${sinPrecio ? ' falta' : ''}`}>
+                  <span>{nombreDe(r)} · {c.kg ? `${kgTexto(c.kg)} kg` : '— kg'} × {sinPrecio ? 'falta precio' : `$${miles(c.precioKg)}`}</span>
+                  <span className="nb-mono">{c.subtotal ? miles(c.subtotal) : '—'}</span>
+                </div>
+              );
+            })}
+            {renglones.length > 0 && <div className="nb-gris nb-papel-fila">{kgTexto(kgTotal)} kg en {renglones.length} {renglones.length === 1 ? 'producto' : 'productos'}</div>}
+            <div className="nb-papel-total"><span>Total</span><span className="nb-mono">{formatCurrency(calculo.total)}</span></div>
+          </div>
+          <p className="nb-nota">Es un comprobante interno: todavía <b>no es factura</b>. Queda en la lista como <b>Sin facturar</b> hasta que la factures.</p>
+        </aside>
       </div>
 
-      <div className="fz-lbl">Productos (por kg)</div>
-      <table className="fz-tabla">
-        <thead><tr><th scope="col">Producto</th><th scope="col" className="fz-der">Kg</th><th scope="col" className="fz-der">$ por kg</th><th scope="col" className="fz-der">Total</th><th scope="col"><span className="visually-hidden">Quitar</span></th></tr></thead>
-        <tbody>
-          {renglones.map((r, i) => (
-            <tr key={i}>
-              <td>
-                <select className="fz-input fz-select" style={{ minWidth: 0, width: '100%' }} aria-label={`Producto ${i + 1}`} value={r.productoId} onChange={(e) => elegirProducto(i, e.target.value)}>
-                  <option value="">Producto…</option>
-                  {productos.map((p) => <option key={p.id} value={p.id}>{p.descripcion}</option>)}
-                </select>
-              </td>
-              <td className="fz-der"><input className="fz-precio" style={{ width: 80 }} inputMode="decimal" aria-label={`Kilos ${i + 1}`} value={r.kg} onChange={(e) => actualizar(i, { kg: e.target.value })} /></td>
-              <td className="fz-der"><input className="fz-precio" inputMode="decimal" aria-label={`Precio por kg ${i + 1}`} value={r.precioKg} onChange={(e) => actualizar(i, { precioKg: e.target.value })} /></td>
-              <td className="fz-der">{formatCurrency(calculo.renglones[i]?.subtotal || 0)}</td>
-              <td>{renglones.length > 1 && <button type="button" className="fz-btn fz-btn--sec" aria-label={`Quitar renglón ${i + 1}`} onClick={() => setRenglones((rs) => rs.filter((_, j) => j !== i))}>Quitar</button>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <button type="button" className="fz-btn fz-btn--sec" onClick={() => setRenglones((rs) => [...rs, renglonVacio()])}>+ Agregar producto</button>
-        <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>Total: {formatCurrency(calculo.total)}</div>
-      </div>
-      {cliente && renglones.some((r) => r.productoId && precioKgDe(cliente, r.productoId) == null) && (
-        <div className="fz-aviso">Algún producto no tiene precio por kg en la ficha de {cliente.nombre}. Escribilo acá o cargalo en <em>Clientes y precios</em> para la próxima.</div>
-      )}
-      {error && <div className="fz-aviso" role="alert" style={{ borderLeftColor: '#b42318', background: '#fdecea', color: '#7a1b13' }}>{error}</div>}
-      <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 16 }}>
-        <button type="button" className="fz-btn fz-btn--sec" onClick={onCancelar}>Cancelar</button>
-        <button type="button" className="fz-btn" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar boleta de venta'}</button>
+      <div className="nb-pie">
+        {(error || falta) && <div className="nb-falta" role={error ? 'alert' : 'status'}>{error || falta}</div>}
+        <button type="button" className="fz-btn fz-btn--sec nb-cancelar" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="fz-btn nb-guardar" onClick={guardar} disabled={guardando || Boolean(falta)}>
+          {guardando ? 'Guardando…' : <>Guardar boleta <span className="nb-mono">{formatCurrency(calculo.total)}</span></>}
+        </button>
       </div>
     </div>
   );
