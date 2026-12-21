@@ -1,0 +1,39 @@
+/* Logo con capa dorada encima, recortada con la forma del logo (máscara). */
+.logo-trinidad { position: relative; display: inline-block; line-height: 0; }
+.logo-trinidad img { display: block; }
+.logo-trinidad__oro {
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  /* Mitad de abajo dorada, mitad de arriba transparente: al mover el fondo, el dorado "sube" */
+  background: linear-gradient(to top, #e3b84f 0%, #c9a24a 50%, transparent 50%);
+  background-size: 100% 200%; background-position: 0 0%;
+  transition: background-position .6s cubic-bezier(.4, 0, .2, 1);
+  animation: logo-trinidad-llenar 1.6s cubic-bezier(.4, 0, .2, 1) .2s 1 both;
+}
+/* Al pasar el mouse (o con el teclado), se llena de dorado */
+a:hover > .logo-trinidad .logo-trinidad__oro,
+a:focus-visible > .logo-trinidad .logo-trinidad__oro { animation: none; background-position: 0 100%; }
+
+/* Al entrar: sube el dorado, se queda un instante y baja */
+@keyframes logo-trinidad-llenar {
+  0% { background-position: 0 0%; }
+  45%, 60% { background-position: 0 100%; }
+  100% { background-position: 0 0%; }
+}
+
+/* Avisos sin ver: titila en dorado */
+.logo-trinidad--aviso .logo-trinidad__oro { animation: logo-trinidad-titilar 1.4s ease-in-out infinite; background-position: 0 100%; }
+@keyframes logo-trinidad-titilar {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+.logo-trinidad--aviso { filter: drop-shadow(0 0 0 rgba(227,184,79,0)); animation: logo-trinidad-brillo 1.4s ease-in-out infinite; }
+@keyframes logo-trinidad-brillo {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(227,184,79,0)); }
+  50% { filter: drop-shadow(0 0 8px rgba(227,184,79,.55)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-trinidad__oro, .logo-trinidad--aviso, .logo-trinidad--aviso .logo-trinidad__oro { animation: none; transition: none; }
+  .logo-trinidad--aviso .logo-trinidad__oro { opacity: 1; }
+}

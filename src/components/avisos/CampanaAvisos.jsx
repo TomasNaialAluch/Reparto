@@ -26,7 +26,7 @@ const CampanaAvisos = ({ className = '' }) => {
     <div ref={caja} className={`avisos-campana ${className}`}>
       <button
         type="button"
-        className="avisos-campana-boton"
+        className={`avisos-campana-boton${nuevas > 0 && !abierta ? ' avisos-campana-boton--titila' : ''}`}
         aria-expanded={abierta}
         aria-label={`Avisos: ${avisos.length} sin resolver, ${nuevas} sin ver`}
         onClick={() => setAbierta((v) => !v)}

@@ -59,3 +59,21 @@
 .avisos-panel .avisos-control-falta:hover { background: #E3B84F; }
 .avisos-panel .avisos-nota { color: #d6dde5; font-size: 0.82rem; }
 .avisos-panel .avisos-fila:focus-visible, .avisos-panel button:focus-visible { outline: 3px solid #E3B84F; outline-offset: 2px; }
+
+/* Campanita: si hay avisos sin ver, se hamaca y titila en dorado hasta que se abre */
+.avisos-campana-boton--titila { color: #e3b84f; animation: avisos-campana-brillo 1.4s ease-in-out infinite; }
+.avisos-campana-boton--titila svg { transform-origin: 50% 8%; animation: avisos-campana-hamaca 1.4s ease-in-out infinite; }
+@keyframes avisos-campana-brillo {
+  0%, 100% { color: #fff; filter: drop-shadow(0 0 0 rgba(227,184,79,0)); }
+  50% { color: #e3b84f; filter: drop-shadow(0 0 6px rgba(227,184,79,.7)); }
+}
+@keyframes avisos-campana-hamaca {
+  0%, 50%, 100% { transform: rotate(0); }
+  10% { transform: rotate(14deg); }
+  20% { transform: rotate(-12deg); }
+  30% { transform: rotate(8deg); }
+  40% { transform: rotate(-4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avisos-campana-boton--titila, .avisos-campana-boton--titila svg { animation: none; color: #e3b84f; }
+}
