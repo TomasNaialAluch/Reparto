@@ -1,7 +1,7 @@
 // Pedidos: mensajes de WhatsApp a los clientes y recepción de lo que piden.
 // Diseño: README-PEDIDOS-WHATSAPP.md (sección 6). Plan por fases: README-PEDIDOS-IMPLEMENTACION.md.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { getLocalDateString } from '../utils/date';
 import { aAviso } from '../utils/avisos';
 import { useContactos } from '../hooks/useContactos';
@@ -31,22 +31,29 @@ import './Pedidos.css';
 // Desde Pedidos casi siempre se crea un cliente: arranca con "Cliente" prendido y "Proveedor" apagado.
 const ROLES_NUEVO = { proveedor: false, cliente: true };
 
-// Dos zonas: el trabajo del día con clientes y pedidos, y el "cerebro" que define lo que contesta el bot.
-const PESTANAS = [
-  { clave: 'dia', titulo: 'Pedidos del día', Icono: IconReceipt, grupo: 'operacion' },
-  { clave: 'entrantes', titulo: 'Entrantes del bot', Icono: IconBox, grupo: 'operacion' },
-  { clave: 'respuestas', titulo: 'Respuestas', Icono: IconChat, grupo: 'operacion' },
-  { clave: 'pagos', titulo: 'Pagos recibidos', Icono: IconBank, grupo: 'operacion' },
-  { clave: 'fijos', titulo: 'Clientes fijos', Icono: IconCalendar, grupo: 'operacion' },
-  { clave: 'catalogo', titulo: 'Qué contesta', Icono: IconClipboard, grupo: 'cerebro' },
-  { clave: 'conexion', titulo: 'Conexión con WhatsApp', Icono: IconSettings, grupo: 'cerebro' },
+// Dos páginas: /pedidos junta LO QUE ENTRA (lo que mandan los clientes) y /bot LO QUE SALE
+// (lo que el bot les manda y contesta, y se configura). Las dos usan este mismo componente.
+const TODAS = [
+  { clave: 'dia', titulo: 'Pedidos del día', Icono: IconReceipt, grupo: 'entra' },
+  { clave: 'entrantes', titulo: 'Entrantes del bot', Icono: IconBox, grupo: 'entra' },
+  { clave: 'respuestas', titulo: 'Respuestas de clientes', Icono: IconChat, grupo: 'entra' },
+  { clave: 'pagos', titulo: 'Pagos recibidos', Icono: IconBank, grupo: 'entra' },
+  { clave: 'catalogo', titulo: 'Precios y respuestas', Icono: IconClipboard, grupo: 'sale' },
+  { clave: 'fijos', titulo: 'Mensaje a clientes fijos', Icono: IconCalendar, grupo: 'sale' },
+  { clave: 'conexion', titulo: 'Conexión con WhatsApp', Icono: IconSettings, grupo: 'sale' },
 ];
 
-const Pedidos = () => {
+const RUTA_DE = { entra: '/pedidos', sale: '/bot' };
+const grupoDe = (clave) => TODAS.find((p) => p.clave === clave)?.grupo;
+
+const Pedidos = ({ zona = 'entra' }) => {
+  const PESTANAS = useMemo(() => TODAS.filter((p) => p.grupo === zona), [zona]);
   const hoy = getLocalDateString();
-  // Los accesos directos del inicio entran con /pedidos?pestana=…
+  const navigate = useNavigate();
+  // Los accesos directos del inicio entran con /pedidos?pestana=… o /bot?pestana=…
   const [parametros] = useSearchParams();
   const pedida = parametros.get('pestana');
+  const otraZona = pedida && grupoDe(pedida) && grupoDe(pedida) !== zona ? grupoDe(pedida) : null;
   const inicial = Math.max(0, PESTANAS.findIndex((p) => p.clave === pedida));
   const [pestana, setPestana] = useState(PESTANAS[inicial].clave);
   const [direccion, setDireccion] = useState(1);
@@ -79,15 +86,17 @@ const Pedidos = () => {
     setMenuAbierto(false);
   };
 
+  const irAConexion = () => (zona === 'sale' ? cambiarPestana('conexion') : navigate('/bot?pestana=conexion'));
+
   // Al tocar un aviso estando ya en Pedidos, se vuelve a Entrantes.
   const { key: navegacion, state: destino } = useLocation();
   useEffect(() => {
-    if (destino?.pestana === 'entrantes') {
+    if (destino?.pestana === 'entrantes' && zona === 'entra') {
       indiceAnterior.current = PESTANAS.findIndex((p) => p.clave === 'entrantes');
       setDireccion(-1);
       setPestana('entrantes');
     }
-  }, [navegacion, destino]);
+  }, [navegacion, destino, zona, PESTANAS]);
 
   // Un cliente fijo es una ficha de Proveedores y Clientes con `fijo`: no se crea ni se guarda otra cosa.
   const agregarAFijos = (id) => guardarFijo(id, { dias: [2, 5], activo: true, baja: false });
@@ -99,7 +108,7 @@ const Pedidos = () => {
 
   const alGuardarFicha = ({ id, roles, creado }) => {
     if (ficha?.paraFijos && creado && roles.cliente) agregarAFijos(id).catch((e) => console.error(e));
-    if (!ficha?.paraFijos && roles.cliente) cambiarPestana('fijos');
+    if (!ficha?.paraFijos && roles.cliente && zona === 'sale') cambiarPestana('fijos');
   };
 
   const abrirAlta = () => {
@@ -123,7 +132,10 @@ const Pedidos = () => {
   const error = mensajes.error;
   const actual = PESTANAS.find((p) => p.clave === pestana);
   const titulo = actual.titulo;
-  const cerebro = actual.grupo === 'cerebro';
+  const cerebro = zona === 'sale';
+
+  // Un enlace viejo (/pedidos?pestana=catalogo) se manda a la página que corresponde.
+  if (otraZona) return <Navigate to={`${RUTA_DE[otraZona]}?pestana=${pedida}`} replace />;
 
   return (
     <div className={`pedidos-page${cerebro ? ' es-cerebro' : ''}`}>
@@ -131,7 +143,7 @@ const Pedidos = () => {
         cerebro={cerebro}
         estado={whatsapp.estado}
         verificando={whatsapp.verificando}
-        onIrAConexion={() => cambiarPestana('conexion')}
+        onIrAConexion={irAConexion}
       />
       <div className="pedidos-cuerpo">
       <PedidosLateral
@@ -140,23 +152,26 @@ const Pedidos = () => {
         onElegir={cambiarPestana}
         contadores={contadores}
         onNuevo={abrirAlta}
+        zona={zona}
       />
       <div className="pedidos-contenido">
       {cerebro && (
         <div className="pedidos-aviso-cerebro" role="note">
-          <strong>Estás configurando el cerebro del bot.</strong> Lo que cambies acá es lo que el bot les contesta a los clientes, y se aplica enseguida.
+          <strong>Estás configurando el bot.</strong> Lo que cambies acá es lo que el bot les manda y les contesta a los clientes, y se aplica enseguida.
+          {' '}Los pedidos y respuestas que llegan están en <Link to="/pedidos">Pedidos</Link>.
         </div>
       )}
       <PedidosEncabezado
         titulo={titulo}
+        zona={zona}
         ultimo={ultimoDelBot}
         onMenu={() => setMenuAbierto(true)}
         onNuevo={abrirAlta}
-        onIrAConexion={() => cambiarPestana('conexion')}
+        onIrAConexion={irAConexion}
       />
 
       <div className="pedidos-solo-celular" style={{ marginBottom: 12 }}>
-        <ChipWhatsApp estado={whatsapp.estado} verificando={whatsapp.verificando} onClick={() => cambiarPestana('conexion')} />
+        <ChipWhatsApp estado={whatsapp.estado} verificando={whatsapp.verificando} onClick={irAConexion} />
       </div>
 
       {error && <div style={{ color: '#8b1c26', marginBottom: 12 }}>No se pudieron cargar los datos: {error}</div>}
@@ -221,7 +236,8 @@ const Pedidos = () => {
         contadores={contadores}
         ultimo={ultimoDelBot}
         onNuevo={abrirAlta}
-        onIrAConexion={() => cambiarPestana('conexion')}
+        onIrAConexion={irAConexion}
+        zona={zona}
       />
 
       {ficha && (

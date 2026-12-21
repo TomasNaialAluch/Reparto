@@ -25,7 +25,7 @@ const BotonCircular = ({ children, onClick, etiqueta, primario }) => (
   </button>
 );
 
-const PedidosEncabezado = ({ titulo: texto, onMenu, onNuevo }) => (
+const PedidosEncabezado = ({ titulo: texto, onMenu, onNuevo, zona = 'entra' }) => (
   <>
     <div
       className="pedidos-solo-escritorio"
@@ -37,9 +37,9 @@ const PedidosEncabezado = ({ titulo: texto, onMenu, onNuevo }) => (
     </div>
 
     <div className="pedidos-solo-celular" style={{ alignItems: 'center', gap: 10, marginBottom: 12 }}>
-      <BotonCircular etiqueta="Abrir el menú de Pedidos" onClick={onMenu}><IconMenu size={18} /></BotonCircular>
+      <BotonCircular etiqueta={zona === 'sale' ? 'Abrir el menú del bot' : 'Abrir el menú de Pedidos'} onClick={onMenu}><IconMenu size={18} /></BotonCircular>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <Eyebrow>Pedidos por WhatsApp</Eyebrow>
+        <Eyebrow>{zona === 'sale' ? 'Bot de WhatsApp · lo que sale' : 'Pedidos · lo que entra'}</Eyebrow>
         <h1 style={titulo({ fontSize: '1.3rem' })}>{texto}</h1>
       </div>
       <BotonCircular etiqueta="Nuevo cliente" onClick={onNuevo} primario><IconUserPlus size={18} /></BotonCircular>

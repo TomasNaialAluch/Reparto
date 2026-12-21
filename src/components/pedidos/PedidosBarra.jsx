@@ -7,10 +7,10 @@ import { ChipWhatsApp } from './EstadoWhatsApp';
 const PedidosBarra = ({ cerebro, estado, verificando, onIrAConexion }) => (
   <header className={`pedidos-barra${cerebro ? ' cerebro' : ''}`}>
     <div className="pedidos-barra-titulo">
-      <h1>{cerebro ? 'PEDIDOS · Cerebro del bot' : 'PEDIDOS · Centro del bot'}</h1>
+      <h1>{cerebro ? 'BOT DE WHATSAPP · Lo que sale' : 'PEDIDOS · Lo que entra'}</h1>
       <p>{cerebro
-        ? 'Lo que configures acá es lo que el bot les contesta a los clientes.'
-        : 'WhatsApp, web y pedidos cargados a mano, en un solo lugar.'}</p>
+        ? 'Precios, respuestas y mensajes que el bot les manda a los clientes.'
+        : 'Pedidos y respuestas de los clientes: WhatsApp, web y cargados a mano.'}</p>
     </div>
     <img className="pedidos-barra-logo" src={logo} alt="Frigorífico La Trinidad" />
     <div className="pedidos-barra-chips">

@@ -8,6 +8,7 @@ import {
   IconReceipt,
   IconCalendar,
   IconInbox,
+  IconChat,
 } from '../components/gestionSemanal/icons';
 
 export const NAV_ITEMS = [
@@ -20,8 +21,14 @@ export const NAV_ITEMS = [
   {
     path: '/pedidos',
     label: 'Pedidos',
-    desc: 'Mensajes de WhatsApp a clientes y pedidos que llegan',
+    desc: 'Lo que entra: pedidos, respuestas y pagos de los clientes',
     Icon: IconInbox,
+  },
+  {
+    path: '/bot',
+    label: 'Bot de WhatsApp',
+    desc: 'Lo que sale: precios, respuestas y mensaje a clientes fijos',
+    Icon: IconChat,
   },
   {
     path: '/reparto',

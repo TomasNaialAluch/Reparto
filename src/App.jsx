@@ -33,6 +33,7 @@ import TablasPrecios from './pages/TablasPrecios';
 import Contactos from './pages/Contactos';
 import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
+import Bot from './pages/Bot';
 
 // Firebase Provider
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
@@ -106,6 +107,12 @@ const AppContent = () => {
               <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Navbar />
                 <Pedidos />
+              </div>
+            } />
+            <Route path="/bot" element={
+              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <Navbar />
+                <Bot />
               </div>
             } />
             <Route path="/mi-reparto" element={

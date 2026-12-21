@@ -4,6 +4,7 @@ import ChatIA from './ChatIA';
 
 import Hoy from '../../pages/Hoy';
 import Pedidos from '../../pages/Pedidos';
+import Bot from '../../pages/Bot';
 import MiReparto from '../../pages/MiReparto';
 import SaldoClientes from '../../pages/SaldoClientes';
 import Contactos from '../../pages/Contactos';
@@ -24,6 +25,7 @@ import TablasPrecios from '../../pages/TablasPrecios';
 export const PAGINAS = {
   '/hoy': Hoy,
   '/pedidos': Pedidos,
+  '/bot': Bot,
   '/reparto': MiReparto,
   '/mi-reparto': MiReparto,
   '/saldo-proveedores': SaldoClientes,

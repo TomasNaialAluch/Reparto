@@ -2,11 +2,12 @@
 // Lista las secciones con su contador, el estado de la conexión y el alta de cliente.
 // En escritorio el wrapper se oculta por CSS y las secciones se eligen con las pestañas.
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { IconUserPlus, IconX } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
 import { Eyebrow, Pill, BotonPrimario } from './ui';
 
-const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, onNuevo }) => {
+const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, onNuevo, zona = 'entra' }) => {
   useEffect(() => {
     if (!abierto) return undefined;
     const alTeclear = (e) => { if (e.key === 'Escape') onCerrar(); };
@@ -24,8 +25,8 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
       >
         <div style={{ padding: '18px 18px 14px', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <Eyebrow style={{ marginBottom: 2 }}>Pedidos</Eyebrow>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#212529' }}>WhatsApp</div>
+            <Eyebrow style={{ marginBottom: 2 }}>{zona === 'sale' ? 'Lo que sale' : 'Lo que entra'}</Eyebrow>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#212529' }}>{zona === 'sale' ? 'Bot de WhatsApp' : 'Pedidos'}</div>
           </div>
           <button
             type="button"
@@ -38,15 +39,12 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
         </div>
 
         <nav style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 3, flex: 1, overflowY: 'auto' }}>
-          {pestanas.map((pestana, i) => {
+          {pestanas.map((pestana) => {
             const { clave, titulo } = pestana;
-            const encabezado = pestana.grupo && pestana.grupo !== pestanas[i - 1]?.grupo
-              ? (pestana.grupo === 'cerebro' ? 'Cerebro del bot' : 'Operación del día') : null;
             const Icono = pestana.Icono;
             const on = activa === clave;
             return (
               <div key={clave} style={{ display: 'contents' }}>
-              {encabezado && <Eyebrow style={{ padding: '10px 12px 4px', color: pestana.grupo === 'cerebro' ? '#127a70' : undefined }}>{encabezado}</Eyebrow>}
               <button
                 type="button"
                 onClick={() => onElegir(clave)}
@@ -71,6 +69,9 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
           <BotonPrimario onClick={onNuevo} style={{ width: '100%', padding: '11px' }}>
             <IconUserPlus size={16} /> Nuevo cliente
           </BotonPrimario>
+          <Link to={zona === 'sale' ? '/pedidos' : '/bot'} onClick={onCerrar} style={{ textAlign: 'center', fontSize: '0.88rem', color: '#127a70', fontWeight: 600, padding: 6 }}>
+            {zona === 'sale' ? '← Ir a Pedidos (lo que entra)' : 'Configurar el bot (lo que sale) →'}
+          </Link>
         </div>
       </aside>
     </div>

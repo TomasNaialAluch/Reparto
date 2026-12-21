@@ -29,7 +29,7 @@ describe('diseño del Inicio', () => {
     expect(d.bloques.find((b) => b.clave === 'dia').ids).not.toContain('/hoy');
     expect(d.bloques.find((b) => b.clave === 'mas').ids.at(-1)).toBe('/hoy');
     d = moverEnBloque(d, '/pedidos', 1);
-    expect(d.bloques.find((b) => b.clave === 'dia').ids).toEqual(['/reparto', '/pedidos']);
+    expect(d.bloques.find((b) => b.clave === 'dia').ids).toEqual(['/bot', '/pedidos', '/reparto']);
     d = ocultar(d, '/pedidos');
     expect(d.ocultos).toEqual(['/pedidos']);
     d = moverAlBloque(d, '/pedidos', 'dia');
@@ -52,7 +52,7 @@ describe('diseño del Inicio', () => {
     expect(d.bloques.map((b) => b.clave)).toEqual(['dia', 'plata', 'x', 'mas']);
     d = borrarBloque(d, 'dia');
     expect(d.bloques.map((b) => b.clave)).not.toContain('dia');
-    expect(d.ocultos).toEqual(['/hoy', '/pedidos', '/reparto']);
+    expect(d.ocultos).toEqual(['/hoy', '/pedidos', '/bot', '/reparto']);
   });
 
   it('los cambios no modifican el diseño anterior', () => {
@@ -66,7 +66,7 @@ describe('diseño del Inicio', () => {
     const d = ocultar(agregarBloque(disenoOriginal(), 'v', 'Vacía'), '/hoy');
     const grupos = agruparHome(CATALOGO, d);
     expect(grupos.map((g) => g.clave)).not.toContain('v');
-    expect(grupos[0].items.map(idDe)).toEqual(['/pedidos', '/reparto']);
+    expect(grupos[0].items.map(idDe)).toEqual(['/pedidos', '/bot', '/reparto']);
   });
 
   it('moverTecla pone el botón en el lugar pedido, en otra fila o en ocultos', () => {

@@ -13,7 +13,7 @@ describe('agruparHome', () => {
   it('respeta el orden y los títulos de los bloques', () => {
     const grupos = agruparHome(NAV_ITEMS);
     expect(grupos.map((g) => g.titulo)).toEqual(['Para hoy', 'Plata y cuentas', 'Más']);
-    expect(grupos[0].items.map(idDe)).toEqual(['/hoy', '/pedidos', '/reparto']);
+    expect(grupos[0].items.map(idDe)).toEqual(['/hoy', '/pedidos', '/bot', '/reparto']);
   });
 
   it('no pierde una opción nueva que todavía no está en ningún bloque', () => {
