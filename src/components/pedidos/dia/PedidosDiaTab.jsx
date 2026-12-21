@@ -6,6 +6,9 @@ import { usePedidos } from '../../../hooks/usePedidos';
 import { getLocalDateString } from '../../../utils/date';
 import { textoCantidades, textoParaPlanta, totalesPorCorte } from '../../../utils/totalesPorCorte';
 import { normalizarNombre } from '../../../utils/nombres';
+import { useImpresionTickets } from './useImpresionTickets';
+import BarraImpresion from './BarraImpresion';
+import IconoImpresora from './IconoImpresora';
 
 const ESTADOS = {
   pendiente: { texto: 'Pendiente', clase: 'pend' },
@@ -27,6 +30,7 @@ const PedidosDiaTab = () => {
   const [copiado, setCopiado] = useState(false);
   const { pedidos, loading, error } = usePedidos(fecha);
   const { activos: cortes } = useCortes();
+  const impresion = useImpresionTickets(fecha);
 
   const totales = useMemo(() => totalesPorCorte(pedidos, cortes), [pedidos, cortes]);
   const cuenta = (estado) => pedidos.filter((p) => p.estado === estado).length;
@@ -50,6 +54,10 @@ const PedidosDiaTab = () => {
     }
   };
 
+  // Para armar: los pendientes de los que se ven (respeta filtro, búsqueda y corte elegido)
+  const paraArmar = visibles.filter((p) => p.estado === 'pendiente');
+  const sinEntregar = pedidos.filter((p) => p.estado !== 'entregado').length;
+
   const corteNombre = corteElegido && totales.cortes.find((c) => c.clave === corteElegido)?.corte;
 
   return (
@@ -59,6 +67,8 @@ const PedidosDiaTab = () => {
           <span>Fecha</span>
           <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
         </label>
+        <BarraImpresion pendientes={paraArmar.length} ancho={impresion.ancho} onAncho={impresion.cambiarAncho}
+          onImprimir={() => impresion.imprimirPedidos(paraArmar)} />
         <button type="button" className="pedidos-boton" onClick={copiar} disabled={!totales.cortes.length}>
           {copiado ? 'Copiado ✓' : 'Copiar totales para la planta'}
         </button>
@@ -103,7 +113,7 @@ const PedidosDiaTab = () => {
           ) : (
             <div className="pedidos-tabla-scroll">
               <table className="pedidos-tabla">
-                <thead><tr><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Estado</th></tr></thead>
+                <thead><tr><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Estado</th><th><span className="visually-hidden">Imprimir</span></th></tr></thead>
                 <tbody>
                   {visibles.map((p) => (
                     <tr key={p.id}>
@@ -113,6 +123,12 @@ const PedidosDiaTab = () => {
                       </td>
                       <td>{ORIGEN[p.origen] || p.origen || '—'}</td>
                       <td><span className={`pedidos-tag ${ESTADOS[p.estado]?.clase || 'pend'}`}>{ESTADOS[p.estado]?.texto || p.estado}</span></td>
+                      <td>
+                        <button type="button" className="pedidos-imprimir-uno" title="Imprimir el ticket de este pedido"
+                          aria-label={`Imprimir el ticket de ${nombreCliente(p.cliente)}`} onClick={() => impresion.imprimirPedidos([p])}>
+                          <IconoImpresora />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -123,7 +139,13 @@ const PedidosDiaTab = () => {
         </section>
 
         <aside className="pedidos-card" aria-label="Para preparar">
-          <h2 className="pedidos-h2">Para preparar</h2>
+          <div className="pedidos-h2-fila">
+            <h2 className="pedidos-h2">Para preparar</h2>
+            <button type="button" className="pedidos-boton pedidos-boton--imprimir" disabled={!totales.cortes.length}
+              onClick={() => impresion.imprimirTotales(totales, sinEntregar)} title="Un ticket con el total de mercadería para preparar">
+              <IconoImpresora /> Imprimir total
+            </button>
+          </div>
           <p className="pedidos-sub">Totales por corte de lo que falta entregar. Tocá un corte para ver qué clientes lo llevan.</p>
           {totales.cortes.length === 0 && <div className="pedidos-vacio">Nada para preparar.</div>}
           <ul className="pedidos-cortes">

@@ -246,3 +246,13 @@ button.pedidos-tchip { cursor: pointer; }
   .pedidos-drawer,
   .pedidos-drawer-overlay { transition: none; }
 }
+
+/* Impresión de tickets en la impresora térmica */
+.pedidos-imprimir { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.pedidos-boton--imprimir { display: inline-flex; align-items: center; gap: 8px; }
+.pedidos-papel { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--pd-texto2); }
+.pedidos-papel select { border: 1px solid #c9d3da; border-radius: 4px; padding: 6px 8px; font-size: .85rem; background: #fff; }
+.pedidos-imprimir-uno { border: 1px solid #c9d3da; background: #fff; border-radius: 4px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; color: var(--pd-oscuro); cursor: pointer; }
+.pedidos-imprimir-uno:hover { background: #f1f4f6; border-color: var(--pd-oscuro); }
+.pedidos-h2-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pedidos-h2-fila .pedidos-h2 { margin: 0; }
