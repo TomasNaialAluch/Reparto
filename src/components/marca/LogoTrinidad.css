@@ -7,15 +7,20 @@
   /* Mitad de abajo dorada, mitad de arriba transparente: al mover el fondo, el dorado "sube" */
   background: linear-gradient(to top, #e3b84f 0%, #c9a24a 50%, transparent 50%);
   background-size: 100% 200%; background-position: 0 0%;
-  transition: background-position .6s cubic-bezier(.4, 0, .2, 1);
   animation: logo-trinidad-llenar 1.6s cubic-bezier(.4, 0, .2, 1) .2s 1 both;
 }
-/* Al pasar el mouse (o con el teclado), se llena de dorado */
+/* Al pasar el mouse (o con el teclado), se llena de dorado y vuelve a blanco: nunca queda dorado */
 a:hover > .logo-trinidad .logo-trinidad__oro,
-a:focus-visible > .logo-trinidad .logo-trinidad__oro { animation: none; background-position: 0 100%; }
+a:focus-visible > .logo-trinidad .logo-trinidad__oro { animation: logo-trinidad-llenar-mouse 1.4s cubic-bezier(.4, 0, .2, 1) 1 both; }
 
 /* Al entrar: sube el dorado, se queda un instante y baja */
 @keyframes logo-trinidad-llenar {
+  0% { background-position: 0 0%; }
+  45%, 60% { background-position: 0 100%; }
+  100% { background-position: 0 0%; }
+}
+
+@keyframes logo-trinidad-llenar-mouse {
   0% { background-position: 0 0%; }
   45%, 60% { background-position: 0 100%; }
   100% { background-position: 0 0%; }
