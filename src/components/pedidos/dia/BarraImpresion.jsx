@@ -14,8 +14,8 @@ export default function BarraImpresion({ pendientes, ancho, onAncho, onImprimir 
       <label className="pedidos-papel">
         <span>Papel</span>
         <select value={ancho} onChange={(e) => onAncho(Number(e.target.value))} aria-label="Ancho del papel de la impresora">
-          <option value={80}>80 mm</option>
           <option value={58}>58 mm</option>
+          <option value={80}>80 mm</option>
         </select>
       </label>
     </div>

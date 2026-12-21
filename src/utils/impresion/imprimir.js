@@ -4,10 +4,10 @@
 const CLAVE_ANCHO = 'ticketAnchoPapel';
 
 export const anchoGuardado = () => {
-  try { return Number(localStorage.getItem(CLAVE_ANCHO)) === 58 ? 58 : 80; } catch { return 80; }
+  try { return Number(localStorage.getItem(CLAVE_ANCHO)) === 80 ? 80 : 58; } catch { return 58; }
 };
 export const guardarAncho = (ancho) => {
-  try { localStorage.setItem(CLAVE_ANCHO, String(ancho)); } catch { /* sin almacenamiento: queda 80 mm */ }
+  try { localStorage.setItem(CLAVE_ANCHO, String(ancho)); } catch { /* sin almacenamiento: queda 58 mm */ }
 };
 
 export const imprimirHtml = (html) => new Promise((resolve) => {

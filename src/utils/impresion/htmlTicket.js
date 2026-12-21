@@ -19,8 +19,8 @@ const linea = (l) => {
 };
 
 /** Página completa lista para imprimir: un ticket por elemento de `tickets`, separados por corte de página. */
-export const htmlDeTickets = (tickets, { ancho = 80, titulo = 'Tickets' } = {}) => {
-  const a = ANCHOS[ancho] || ANCHOS[80];
+export const htmlDeTickets = (tickets, { ancho = 58, titulo = 'Tickets' } = {}) => {
+  const a = ANCHOS[ancho] || ANCHOS[58];
   const cuerpo = tickets.map((t) => `<section class="tk"><div class="marca">FRIGORÍFICO LA TRINIDAD</div>${t.map(linea).join('')}<div class="corte"></div></section>`).join('');
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
 @page { size: ${a.papel}mm auto; margin: 0; }
