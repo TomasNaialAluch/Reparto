@@ -5,6 +5,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { getLocalDateString } from '../utils/date';
+import ImportarChequesPlanilla from '../components/ImportarChequesPlanilla';
 
 const COLLECTION = 'libroCheques';
 const MAX_BULK_CHEQUES = 2000;
@@ -74,7 +75,8 @@ function parseListaNumeros(text) {
 
 const formatImporte = (val) => {
   if (!val && val !== 0) return '';
-  const num = parseFloat(String(val).replace(/\./g, '').replace(',', '.'));
+  // Los importes guardados son números: no hay que sacarles el punto (era el decimal y se multiplicaba por 10).
+  const num = typeof val === 'number' ? val : parseFloat(String(val).replace(/\./g, '').replace(',', '.'));
   if (isNaN(num)) return val;
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 }).format(num);
 };
@@ -100,6 +102,7 @@ const LibroCheques = () => {
   const [filtroBanco, setFiltroBanco] = useState('');
   const [filtroEndosado, setFiltroEndosado] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [showImportar, setShowImportar] = useState(false);
 
   // Escuchar cambios en tiempo real
   useEffect(() => {
@@ -317,9 +320,18 @@ const LibroCheques = () => {
             >
               📋 Carga masiva
             </button>
+            <button
+              type="button"
+              className="btn btn-outline-success"
+              onClick={() => { cancelar(); setShowImportar(true); }}
+            >
+              📥 Importar planilla
+            </button>
           </div>
         )}
       </div>
+
+      {showImportar && <ImportarChequesPlanilla existentes={cheques} onCerrar={() => setShowImportar(false)} />}
 
       {/* Formulario */}
       {showForm && (
