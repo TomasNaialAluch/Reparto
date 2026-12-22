@@ -17,7 +17,10 @@ export const imprimirHtml = (html) => new Promise((resolve) => {
   document.body.appendChild(marco);
   const doc = marco.contentDocument;
   doc.open(); doc.write(html); doc.close();
-  const listo = () => {
+  const listo = async () => {
+    // Espera a que carguen las fuentes y las imágenes de la página: si no, se imprime con letra de reemplazo.
+    try { await marco.contentDocument.fonts?.ready; } catch { /* sin fuentes que esperar */ }
+    await Promise.all([...marco.contentDocument.images].map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
     marco.contentWindow.focus();
     marco.contentWindow.print();
     // El cuadro de imprimir frena el código hasta cerrarse; después se saca el marco.

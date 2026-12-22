@@ -15,6 +15,7 @@ import FacturasTaskbar from '../facturas/FacturasTaskbar';
 import useFacturaWindows from '../facturas/useFacturaWindows';
 import FacturarBoletaForm from './FacturarBoletaForm';
 import NuevaBoletaForm from './NuevaBoletaForm';
+import { imprimirComprobante } from './imprimirComprobante';
 import { actividadDeClientes } from '../../../utils/buscarClientes';
 
 const fechaCorta = (f) => {
@@ -217,6 +218,11 @@ export default function BoletasTab() {
               <span className="fz-etq fz-etq--info">Boleta de venta · no es la boleta de ingreso</span>
               <h2 style={{ marginTop: 8 }}>{actual.clienteNombre}</h2>
               <div className="fz-suave">{fechaCorta(actual.fecha)} · {actual.origen === 'reparto' ? 'Desde Mi Reparto' : 'Creada en Facturación'}</div>
+
+              <div className="fz-acciones-comprobante" role="group" aria-label="Comprobante no fiscal">
+                <button type="button" className="fz-btn fz-btn--sec" onClick={() => imprimirComprobante(actual, { ficha: fichaDe(actual) }).catch(console.error)}
+                  title="Imprime el comprobante en media hoja, en blanco y negro">Imprimir comprobante</button>
+              </div>
 
               <div className="fz-lbl">Detalle</div>
               {actual.renglones?.length ? (

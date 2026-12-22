@@ -242,3 +242,4 @@
 .nb-modal-resumen { flex: 1 1 100%; }
 .nb-modal-pie .fz-btn--sec { margin-left: auto; }
 .fz-mas { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.fz-acciones-comprobante { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
