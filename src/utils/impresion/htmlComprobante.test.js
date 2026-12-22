@@ -12,7 +12,7 @@ describe('htmlComprobanteImpreso', () => {
     expect(html).toContain('C. José E. Rodó 6341, CABA');
     expect(html).toContain('011 4686-0439');
     expect(html).toContain('+54 9 11 7350-8899');
-    expect(html).toContain('size: 210mm 148.5mm');
+    expect(html).toContain('size: A4 portrait');
     expect(html).not.toContain('Saldo anterior');
   });
   it('escapa el texto del cliente', () => {
