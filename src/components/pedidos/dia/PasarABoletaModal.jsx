@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { buscarClientes } from '../../../utils/buscarClientes';
 import { fiscalDeContacto } from '../../../utils/datosFiscales';
 import { conCliente, faltaPrecio, faltaProducto, filasDeBoleta, totalDeFilas } from '../../../utils/pedidoABoleta';
+import { kgDe, renglonesDe } from '../../../utils/avancePedido';
 import { leerPrecio } from '../../../utils/datosFiscales';
 import { preciosEnFicha } from '../../facturacion/boletas/nueva/formato';
 import './pasarABoleta.css';
@@ -23,7 +24,7 @@ const BuscarOtro = ({ clientes, onElegir }) => {
   );
 };
 
-export default function PasarABoletaModal({ pedido, cliente: inicial, clientes, productos, nombreDe, onCrear, onCerrar }) {
+export default function PasarABoletaModal({ pedido, pedidoVivo = pedido, cliente: inicial, clientes, productos, nombreDe, onCrear, onCerrar }) {
   const [cliente, setCliente] = useState(inicial);
   const [buscando, setBuscando] = useState(!inicial);
   const [creando, setCreando] = useState(false);
@@ -37,6 +38,14 @@ export default function PasarABoletaModal({ pedido, cliente: inicial, clientes, 
     return () => document.removeEventListener('keydown', tecla);
   }, [creando, onCerrar]);
 
+  // Si mientras la ventana está abierta se cargan kilos de un renglón que no está en la tabla, se avisa y no se deja crear
+  // (nada queda afuera en silencio). "Sumarlos" arma la tabla de nuevo con los kilos al día, conservando los precios escritos.
+  const nuevos = renglonesDe(pedidoVivo).filter((r) => kgDe(r) > 0 && !filas.some((f) => f.renglonId === r.id));
+  const afuera = renglonesDe(pedidoVivo).filter((r) => !(kgDe(r) > 0)).map((r) => r.texto);
+  const sumarNuevos = () => {
+    const al = filasDeBoleta(pedidoVivo, productos, cliente);
+    setFilas(al.filas.map((f) => { const ya = filas.find((x) => x.renglonId === f.renglonId); return ya ? { ...f, productoId: ya.productoId || f.productoId, precioKg: ya.precioKg, deFicha: ya.deFicha } : f; }));
+  };
   const elegir = (c) => { setCliente(c); setBuscando(false); setFilas((fs) => conCliente(fs, c)); };
   const cambiar = (id, cambios) => setFilas((fs) => fs.map((f) => (f.renglonId === id ? { ...f, ...cambios, deFicha: false } : f)));
   const { total, kg } = totalDeFilas(filas);
@@ -46,6 +55,7 @@ export default function PasarABoletaModal({ pedido, cliente: inicial, clientes, 
 
   const crear = async () => {
     if (!cliente) { setError('Elegí el cliente.'); return; }
+    if (nuevos.length) { setError('Se cargaron kilos nuevos: sumalos a la boleta antes de crearla.'); return; }
     if (sinProducto) { setError('Elegí el producto de los renglones marcados.'); return; }
     setCreando(true); setError('');
     try {
@@ -108,7 +118,10 @@ export default function PasarABoletaModal({ pedido, cliente: inicial, clientes, 
               })}
             </tbody>
           </table>
-          {base.afuera.length > 0 && <p className="pab-aviso">Quedan afuera, por no tener kilos: {base.afuera.join(', ')}.</p>}
+          {nuevos.length > 0 && (
+            <p className="pab-aviso">Se cargaron kilos de {nuevos.map((r) => r.texto).join(', ')} y no están en la tabla. <button type="button" className="pab-link" onClick={sumarNuevos}>Sumarlos a la boleta</button></p>
+          )}
+          {afuera.length > 0 && <p className="pab-aviso">Quedan afuera, por no tener kilos: {afuera.join(', ')}.</p>}
           <div className="pab-total"><span>Total</span><b>$ {pesos(total)}</b></div>
           {sinPrecio > 0 && <p className="pab-aviso">Falta el precio de {sinPrecio} {sinPrecio === 1 ? 'producto' : 'productos'}. Escribilo acá o, al crear, te lo pido.</p>}
           <p className="pab-nota">La boleta queda en Facturación como <b>Sin facturar</b>, enlazada a este pedido. El pedido pasa a <b>Con boleta</b>.</p>
@@ -116,7 +129,7 @@ export default function PasarABoletaModal({ pedido, cliente: inicial, clientes, 
         </div>
         <footer className="pab-pie">
           <button type="button" className="pab-sec" onClick={() => onCerrar()} disabled={creando}>Cancelar</button>
-          <button type="button" className="pab-ok" onClick={crear} disabled={creando || !cliente || filas.length === 0}>
+          <button type="button" className="pab-ok" onClick={crear} disabled={creando || !cliente || filas.length === 0 || nuevos.length > 0}>
             {creando ? 'Creando…' : <>Sí, es él · Crear boleta <b>$ {pesos(total)}</b></>}
           </button>
         </footer>

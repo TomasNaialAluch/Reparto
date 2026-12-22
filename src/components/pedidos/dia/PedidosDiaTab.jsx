@@ -210,7 +210,7 @@ const PedidosDiaTab = () => {
           onCerrar={() => setNuevoAbierto(false)} />
       )}
       {pasando && boleta.productos.length > 0 && (
-        <PasarABoletaModal key={pasando.id} pedido={pasando} cliente={boleta.fichaDe(pasando)} clientes={boleta.clientes}
+        <PasarABoletaModal key={pasando.id} pedido={pasando} pedidoVivo={pedidos.find((p) => p.id === pasando.id) || pasando} cliente={boleta.fichaDe(pasando)} clientes={boleta.clientes}
           productos={boleta.productos} nombreDe={boleta.nombreDe}
           onCrear={(cliente, filas) => boleta.crear(pasando, cliente, filas)}
           onCerrar={(r) => { setPasando(null); if (r) setHecha({ cliente: nombreCliente(pasando.cliente), total: r.total }); }} />
