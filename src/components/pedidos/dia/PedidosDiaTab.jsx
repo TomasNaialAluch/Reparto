@@ -79,7 +79,10 @@ const PedidosDiaTab = () => {
           <span>Fecha</span>
           <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
         </label>
-        <button type="button" className="pedidos-boton pedidos-boton--principal" onClick={() => setNuevoAbierto(true)}>+ Nuevo pedido</button>
+        <button type="button" className="pedidos-btn-nuevo" onClick={() => setNuevoAbierto(true)}>
+          <span className="pedidos-btn-nuevo__mas" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" /></svg></span>
+          Nuevo pedido
+        </button>
         <BarraImpresion pendientes={paraArmar.length} ancho={impresion.ancho} onAncho={impresion.cambiarAncho}
           onImprimir={() => impresion.imprimirPedidos(paraArmar)} />
         <button type="button" className="pedidos-boton" onClick={copiar} disabled={!totales.cortes.length}>
