@@ -2,11 +2,11 @@
 // Ver utils/boletasVenta.js para las reglas. Acá solo se habla con Firestore.
 import { useEffect, useState, useCallback } from 'react';
 import {
-  collection, doc, onSnapshot, addDoc, runTransaction, serverTimestamp, query, where, orderBy, limit, getDocs,
+  collection, deleteField, doc, onSnapshot, addDoc, runTransaction, serverTimestamp, query, where, orderBy, limit, getDocs,
 } from 'firebase/firestore';
 import { db, auth } from '../firebase/config';
 import { DIAS_REPARTOS } from './useRepartosRecientes';
-import { estaFacturada } from '../utils/boletasVenta';
+import { estaFacturada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable } from '../utils/boletasVenta';
 import { entradaActividad, motivoNoAnulable, errorMotivo, boletasALiberar } from '../utils/anulacion';
 
 const usuarioActual = () => auth.currentUser?.displayName || auth.currentUser?.email || 'sin identificar';
@@ -182,5 +182,59 @@ export const useBoletasVenta = () => {
     });
   }, []);
 
-  return { boletas, loading, error, hayMasFacturadas, verMasFacturadas, crearBoleta, cargarKilos, emitirFactura, emitirFacturaManual, anularFactura };
+  /**
+   * Corre un cambio sobre una boleta que ya existe, en una transacción: la vuelve a leer (por si alguien la facturó o
+   * la cambió mientras tanto), valida con `validar`, aplica `cambios`, suelta el pedido si hace falta y deja constancia.
+   */
+  const cambiarBoleta = useCallback(async (id, { validar, cambios, borrar = false, soltarPedido = false, accion, detalle }) => {
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, COLECCION, id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error('La boleta ya no existe.');
+      const actual = { id, ...snap.data() };
+      const problema = validar(actual);
+      if (problema) throw new Error(problema);
+      // Si vino de un pedido, el pedido vuelve a quedar disponible para pasar a boleta.
+      const pedidoRef = soltarPedido && actual.pedidoId ? doc(db, 'pedidos', actual.pedidoId) : null;
+      const pedidoSnap = pedidoRef ? await tx.get(pedidoRef) : null;
+      if (borrar) tx.delete(ref); else tx.update(ref, { ...cambios, updatedAt: serverTimestamp() });
+      if (pedidoSnap?.exists() && pedidoSnap.data().boletaId === id) {
+        tx.update(pedidoRef, { boletaId: deleteField(), boletaTotal: deleteField(), updatedAt: serverTimestamp() });
+      }
+      tx.set(doc(collection(db, ACTIVIDAD)), entradaActividad({ accion, usuario: usuarioActual(), detalle: detalle(actual), refId: id }));
+    });
+  }, []);
+
+  /** Edita cliente, renglones, kilos, precios y fecha de una boleta sin facturar. */
+  const editarBoleta = useCallback((id, datos) => cambiarBoleta(id, {
+    validar: motivoNoEditable,
+    cambios: { clienteId: datos.clienteId, clienteNombre: datos.clienteNombre, fecha: datos.fecha, renglones: datos.renglones, total: datos.total, editadaEn: new Date().toISOString(), editadaPor: usuarioActual() },
+    accion: 'boleta_editada',
+    detalle: (antes) => `${antes.clienteNombre} · $ ${antes.total} → ${datos.clienteNombre} · $ ${datos.total}`,
+  }), [cambiarBoleta]);
+
+  /** Anula una boleta: queda en la lista marcada, no suma a los totales y su pedido vuelve a estar disponible. */
+  const anularBoleta = useCallback((id, motivo) => {
+    const falta = errorMotivo(motivo);
+    if (falta) return Promise.reject(new Error(falta));
+    return cambiarBoleta(id, {
+      validar: motivoNoAnulableBoleta, soltarPedido: true,
+      cambios: { anulada: true, anuladaEn: new Date().toISOString(), anuladaPor: usuarioActual(), motivoAnulacion: String(motivo).trim() },
+      accion: 'boleta_anulada',
+      detalle: (b) => `${b.clienteNombre} · $ ${b.total} · motivo: ${String(motivo).trim()}`,
+    });
+  }, [cambiarBoleta]);
+
+  /** Borra una boleta (solo para errores; una facturada no se borra). Queda constancia en el registro. */
+  const borrarBoleta = useCallback((id, motivo) => {
+    const falta = errorMotivo(motivo);
+    if (falta) return Promise.reject(new Error(falta.replace('de la anulación', 'del borrado')));
+    return cambiarBoleta(id, {
+      validar: motivoNoBorrable, borrar: true, soltarPedido: true,
+      accion: 'boleta_borrada',
+      detalle: (b) => `${b.clienteNombre} · $ ${b.total} · motivo: ${String(motivo).trim()}`,
+    });
+  }, [cambiarBoleta]);
+
+  return { boletas, loading, error, hayMasFacturadas, verMasFacturadas, crearBoleta, cargarKilos, editarBoleta, anularBoleta, borrarBoleta, emitirFactura, emitirFacturaManual, anularFactura };
 };

@@ -26,7 +26,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
   const [clienteId, setClienteId] = useState(inicial ? (inicial.clienteId || null) : '');
   const [creado, setCreado] = useState(null); // ficha recién creada, hasta que llegue en la lista
   const [fecha, setFecha] = useState(inicial?.fecha ? String(inicial.fecha).slice(0, 10) : getLocalDateString());
-  const [renglones, setRenglones] = useState([]);
+  const [renglones, setRenglones] = useState(() => inicial?.renglones || []);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [enfocar, setEnfocar] = useState(null);
@@ -114,7 +114,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
         <VistaPreviaBoleta cliente={cliente} fecha={fecha} renglones={renglones} calculo={calculo} nombreDe={nombreDe} />
       </div>
 
-      <PieBoleta falta={falta} error={error} total={calculo.total} guardando={guardando} onCancelar={onCancelar} onGuardar={guardar} />
+      <PieBoleta falta={falta} error={error} total={calculo.total} guardando={guardando} onCancelar={onCancelar} onGuardar={guardar} editando={Boolean(inicial?.editando)} />
     </div>
   );
 }
