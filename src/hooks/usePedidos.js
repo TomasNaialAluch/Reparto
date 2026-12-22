@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { generarIdPesada } from '../utils/pesadas';
+import { leerPrecio } from '../utils/datosFiscales';
 
 const COLECCION = 'pedidos';
 
@@ -132,6 +133,16 @@ export const usePedidos = (fecha) => {
     [editarRenglones]
   );
 
+  /** Pesar: anota los kilos reales y, si hay kilos, tilda el renglón solo (preparado). Vacío borra los kilos. */
+  const pesarRenglon = useCallback(
+    (pedidoId, renglonId, kg) => editarRenglones(pedidoId, (r) => r.map((x) => {
+      if (x.id !== renglonId) return x;
+      const limpio = String(kg ?? '').trim();
+      return { ...x, kg: limpio, hecha: limpio && leerPrecio(limpio) > 0 ? true : x.hecha };
+    })),
+    [editarRenglones]
+  );
+
   const quitarRenglon = useCallback(
     (pedidoId, renglonId) => editarRenglones(pedidoId, (r) => r.filter((x) => x.id !== renglonId)),
     [editarRenglones]
@@ -162,6 +173,6 @@ export const usePedidos = (fecha) => {
 
   return {
     pedidos, loading, error,
-    crearPedido, agregarRenglon, alternarRenglon, armarTodo, fijarKgRenglon, quitarRenglon, marcarEntregado, eliminarPedido, renombrarPedido,
+    crearPedido, agregarRenglon, alternarRenglon, armarTodo, fijarKgRenglon, pesarRenglon, quitarRenglon, marcarEntregado, eliminarPedido, renombrarPedido,
   };
 };

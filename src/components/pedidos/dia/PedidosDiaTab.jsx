@@ -9,6 +9,8 @@ import { normalizarNombre } from '../../../utils/nombres';
 import { useImpresionTickets } from './useImpresionTickets';
 import BarraImpresion from './BarraImpresion';
 import IconoImpresora from './IconoImpresora';
+import PanelPesaje from './PanelPesaje';
+import { avance, etapaDe, sePuedePasarABoleta, sinKilos } from '../../../utils/avancePedido';
 
 const ESTADOS = {
   pendiente: { texto: 'Pendiente', clase: 'pend' },
@@ -28,7 +30,9 @@ const PedidosDiaTab = () => {
   const [busqueda, setBusqueda] = useState('');
   const [corteElegido, setCorteElegido] = useState(null);
   const [copiado, setCopiado] = useState(false);
-  const { pedidos, loading, error } = usePedidos(fecha);
+  const { pedidos, loading, error, ...acciones } = usePedidos(fecha);
+  const [elegidoId, setElegidoId] = useState(null);
+  const elegido = pedidos.find((p) => p.id === elegidoId) || null;
   const { activos: cortes } = useCortes();
   const impresion = useImpresionTickets(fecha);
 
@@ -113,24 +117,29 @@ const PedidosDiaTab = () => {
           ) : (
             <div className="pedidos-tabla-scroll">
               <table className="pedidos-tabla">
-                <thead><tr><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Estado</th><th><span className="visually-hidden">Imprimir</span></th></tr></thead>
+                <thead><tr><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Avance</th><th>Estado</th><th><span className="visually-hidden">Imprimir</span></th></tr></thead>
                 <tbody>
-                  {visibles.map((p) => (
-                    <tr key={p.id}>
+                  {visibles.map((p) => {
+                    const av = avance(p);
+                    const etapa = etapaDe(p);
+                    return (
+                    <tr key={p.id} className={`pedidos-fila${p.id === elegidoId ? ' on' : ''}`} onClick={() => setElegidoId(p.id === elegidoId ? null : p.id)}>
                       <td><strong>{nombreCliente(p.cliente)}</strong></td>
                       <td>{(p.renglones || []).map(textoDe).filter((t) => !t.startsWith('⚠')).join(', ') || '—'}
                         {(p.renglones || []).some((r) => textoDe(r).startsWith('⚠')) && <span className="pedidos-tag aviso" style={{ marginLeft: 6 }}>Revisar</span>}
                       </td>
                       <td>{ORIGEN[p.origen] || p.origen || '—'}</td>
-                      <td><span className={`pedidos-tag ${ESTADOS[p.estado]?.clase || 'pend'}`}>{ESTADOS[p.estado]?.texto || p.estado}</span></td>
-                      <td>
+                      <td className="pedidos-avance"><span className="pesaje-barra pesaje-barra--chica"><i style={{ width: `${av.pct}%` }} /></span> <span className="pedidos-mono">{av.hechos}/{av.total}</span></td>
+                      <td><span className={`pedidos-tag etapa-${etapa.clave}`}>{etapa.texto}</span></td>
+                      <td onClick={(e) => e.stopPropagation()}>
                         <button type="button" className="pedidos-imprimir-uno" title="Imprimir el ticket de este pedido"
                           aria-label={`Imprimir el ticket de ${nombreCliente(p.cliente)}`} onClick={() => impresion.imprimirPedidos([p])}>
                           <IconoImpresora />
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -138,6 +147,13 @@ const PedidosDiaTab = () => {
           <div className="pedidos-pie-tabla">{visibles.length} de {pedidos.length} pedidos</div>
         </section>
 
+        <div className="pedidos-lado">
+        {elegido && (
+          <PanelPesaje pedido={elegido} acciones={acciones} onCerrar={() => setElegidoId(null)}
+            onImprimir={() => impresion.imprimirPedidos([elegido])}
+            puedePasar={sePuedePasarABoleta(elegido)} faltan={sinKilos(elegido).length}
+            onPasarABoleta={() => {}} />
+        )}
         <aside className="pedidos-card" aria-label="Para preparar">
           <div className="pedidos-h2-fila">
             <h2 className="pedidos-h2">Para preparar</h2>
@@ -170,6 +186,7 @@ const PedidosDiaTab = () => {
             </details>
           )}
         </aside>
+        </div>
       </div>
     </div>
   );

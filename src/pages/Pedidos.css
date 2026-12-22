@@ -256,3 +256,29 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-imprimir-uno:hover { background: #f1f4f6; border-color: var(--pd-oscuro); }
 .pedidos-h2-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .pedidos-h2-fila .pedidos-h2 { margin: 0; }
+
+/* Preparar y pesar un pedido */
+.pedidos-lado { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pedidos-fila { cursor: pointer; }
+.pedidos-fila:hover { background: #f6f9fa; }
+.pedidos-fila.on { background: #e8f6f3; box-shadow: inset 3px 0 0 var(--pd-turquesa); }
+.pedidos-avance { white-space: nowrap; }
+.pesaje-barra { display: block; height: 8px; background: #e3e8ec; border-radius: 4px; overflow: hidden; }
+.pesaje-barra > i { display: block; height: 100%; background: linear-gradient(90deg, var(--pd-verde), var(--pd-turquesa)); border-radius: 4px; transition: width .25s; }
+.pesaje-barra--chica { display: inline-block; width: 70px; vertical-align: middle; margin-right: 6px; }
+.pesaje-resumen { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0 6px; flex-wrap: wrap; }
+.pesaje-lista { list-style: none; margin: 12px 0 8px; padding: 0; }
+.pesaje-lista li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 110px 74px; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid #eef0f2; }
+.pesaje-lista li.hecho .pesaje-texto { color: #495057; }
+.pesaje-lista input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--pd-verde); }
+.pesaje-kg { width: 100%; box-sizing: border-box; padding: 7px 8px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; border: 1px solid var(--pd-borde); border-radius: 3px; }
+.pesaje-kg:placeholder-shown { background: #fffbeb; border-color: #e0b84a; }
+.pesaje-estado { font-size: .78rem; color: var(--pd-texto2); text-align: right; }
+.pesaje-botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.pedidos-boton--principal { background: var(--pd-oscuro); color: #fff; border-color: var(--pd-oscuro); }
+.pedidos-boton--principal:disabled { background: #d5dbe0; color: #6b7680; border-color: #d5dbe0; }
+.pedidos-tag.etapa-pendiente { background: #fef3c7; color: #6b4200; }
+.pedidos-tag.etapa-preparando { background: #dbeafe; color: #1e3a8a; }
+.pedidos-tag.etapa-armado { background: #dcfce7; color: #14532d; }
+.pedidos-tag.etapa-boleta { background: #0d1b26; color: #f0cf85; }
+.pedidos-tag.etapa-entregado { background: #e5e7eb; color: #374151; }
