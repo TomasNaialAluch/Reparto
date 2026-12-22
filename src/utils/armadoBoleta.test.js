@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  renglonesDeBoleta,
   agregarProducto, aplicarPreciosDeFicha, boletaDesdeTexto, calcular, faltaParaGuardar,
   quitarProducto, renglonesParaGuardar, sumarKilos,
 } from './armadoBoleta';
@@ -39,5 +40,22 @@ describe('armado de boleta', () => {
     const { renglones, aRevisar } = boletaDesdeTexto('130 kg de carre, 12 kg de bondiola, 5 cajas de cabeza', productos, cliente);
     expect(calcular(renglones).total).toBe(130 * 7600 + 12 * 9000);
     expect(aRevisar.map((f) => f.productoId)).toEqual(['cabeza']);
+  });
+});
+
+describe('renglonesDeBoleta', () => {
+  it('vuelve a armar los renglones para editar', () => {
+    const productos = [{ id: 'carre', descripcion: 'Carre' }, { id: 'bondiola', descripcion: 'Bondiola' }];
+    const boleta = { renglones: [
+      { producto: 'Carre', productoId: 'carre', kg: 150, precioKg: 7200 },
+      { producto: 'bondiola', kg: 15.5, precioKg: 8700 },
+      { producto: 'Pechito raro', kg: 3, precioKg: 100 },
+    ] };
+    const { renglones, perdidos } = renglonesDeBoleta(boleta, productos);
+    expect(renglones).toEqual([
+      { productoId: 'carre', kg: '150', precioKg: '7200', deFicha: false },
+      { productoId: 'bondiola', kg: '15,5', precioKg: '8700', deFicha: false },
+    ]);
+    expect(perdidos).toEqual(['Pechito raro']);
   });
 });

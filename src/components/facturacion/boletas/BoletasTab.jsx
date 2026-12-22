@@ -7,7 +7,8 @@ import { useNotifications } from '../../../hooks/useNotifications';
 import NotificationContainer from '../../NotificationContainer';
 import { formatCurrency } from '../../../utils/money';
 import { coincideBoleta } from '../../../utils/buscarBoletas';
-import { listaDeBoletas, estaFacturada, motivoNoFacturable } from '../../../utils/boletasVenta';
+import { listaDeBoletas, estaFacturada, estaAnulada, motivoNoFacturable, motivoNoEditable, motivoNoAnulableBoleta, motivoNoBorrable, avisoYaEnviada } from '../../../utils/boletasVenta';
+import { renglonesDeBoleta } from '../../../utils/armadoBoleta';
 import { fiscalDeContacto, formatearCuit } from '../../../utils/datosFiscales';
 import { formatearComprobante } from '../constants';
 import FacturaWindow from '../facturas/FacturaWindow';
@@ -15,6 +16,7 @@ import FacturasTaskbar from '../facturas/FacturasTaskbar';
 import useFacturaWindows from '../facturas/useFacturaWindows';
 import FacturarBoletaForm from './FacturarBoletaForm';
 import NuevaBoletaForm from './NuevaBoletaForm';
+import ConfirmarBoletaModal from './ConfirmarBoletaModal';
 import { imprimirComprobante } from './imprimirComprobante';
 import { actividadDeClientes } from '../../../utils/buscarClientes';
 
@@ -28,7 +30,7 @@ const fechaCorta = (f) => {
 const POR_TANDA = 15;
 
 export default function BoletasTab() {
-  const { boletas, loading, crearBoleta, cargarKilos, emitirFactura, hayMasFacturadas, verMasFacturadas } = useBoletasVenta();
+  const { boletas, loading, crearBoleta, cargarKilos, emitirFactura, hayMasFacturadas, verMasFacturadas, editarBoleta, anularBoleta, borrarBoleta } = useBoletasVenta();
   const { repartos } = useRepartosRecientes();
   const { productos } = useProductosFacturacion();
   const contactosApi = useContactos();
@@ -39,6 +41,7 @@ export default function BoletasTab() {
   const [busqueda, setBusqueda] = useState('');
   const [marcadas, setMarcadas] = useState(() => new Set());
   const [seleccionId, setSeleccionId] = useState(null);
+  const [confirmando, setConfirmando] = useState(null); // { tipo: 'anular' | 'borrar', boleta }
 
   const clientes = useMemo(() => contactosApi.activos.filter((c) => c.roles?.cliente), [contactosApi.activos]);
   const filas = useMemo(() => listaDeBoletas(repartos, boletas).map((b) => {
@@ -51,12 +54,12 @@ export default function BoletasTab() {
   const crearCliente = async (nombre) => contactosApi.crearContacto(nombre, { proveedor: false, cliente: true });
 
   const cuentas = useMemo(() => ({
-    sin: filas.filter((b) => !estaFacturada(b)).length,
+    sin: filas.filter((b) => !estaFacturada(b) && !estaAnulada(b)).length,
     fac: filas.filter(estaFacturada).length,
   }), [filas]);
 
   const visibles = useMemo(() => {
-    return filas.filter((b) => (filtro === 'todas' || (filtro === 'sin' ? !estaFacturada(b) : estaFacturada(b)))
+    return filas.filter((b) => (filtro === 'todas' || (filtro === 'sin' ? !estaFacturada(b) && !estaAnulada(b) : estaFacturada(b)))
       && coincideBoleta(b, busqueda));
   }, [filas, filtro, busqueda]);
 
@@ -121,6 +124,13 @@ export default function BoletasTab() {
   };
 
   const guardarNueva = async (ventana, datos) => {
+    if (ventana.editarId) {
+      await editarBoleta(ventana.editarId, datos);
+      showSuccess('Boleta editada');
+      cerrarVentana(ventana.key);
+      setSeleccionId(ventana.editarId);
+      return;
+    }
     if (ventana.boletaId) {
       const base = filas.find((b) => b.id === ventana.boletaId);
       await cargarKilos(ventana.boletaId, { ...datos, origen: 'reparto', repartoId: base?.repartoId, itemRepartoId: base?.itemRepartoId });
@@ -141,9 +151,27 @@ export default function BoletasTab() {
     return b ? { clienteId: fichaDe(b)?.id || '', fecha: b.fecha, aviso: `Boleta de Mi Reparto por ${formatCurrency(b.total)}. Al cargar los kilos, el total pasa a ser kilos × precio por kg y reemplaza ese monto.` } : null;
   };
 
+  const abrirEdicion = (b) => {
+    const motivo = motivoNoEditable(b);
+    if (motivo) { showError(motivo); return; }
+    abrirVentana(null, { vista: 'nueva', clave: `editar:${b.id}`, editarId: b.id });
+  };
+  const inicialEdicion = (id) => {
+    const b = filas.find((x) => x.id === id);
+    if (!b) return null;
+    const { renglones, perdidos } = renglonesDeBoleta(b, productos);
+    const avisos = [avisoYaEnviada(b), perdidos.length ? `No pude recuperar estos renglones, sumalos de nuevo si hacen falta: ${perdidos.join(', ')}.` : ''].filter(Boolean).join(' ');
+    return { clienteId: b.clienteId || fichaDe(b)?.id || null, fecha: b.fecha, renglones, editando: true, aviso: avisos || null };
+  };
+  const confirmar = (tipo, b) => {
+    const motivo = tipo === 'anular' ? motivoNoAnulableBoleta(b) : motivoNoBorrable(b);
+    if (motivo) { showError(motivo); return; }
+    setConfirmando({ tipo, boleta: b });
+  };
+
   const abiertas = ventanas.filter((v) => !v.minimized);
   const minimizadas = ventanas.filter((v) => v.minimized);
-  const etiqueta = (v) => (v.vista === 'nueva' && v.boletaId ? 'Cargar kilos' : v.vista === 'nueva' ? 'Nueva boleta de venta' : `Facturar · ${filas.find((b) => b.id === v.boletaIds?.[0])?.clienteNombre || 'boletas'}`);
+  const etiqueta = (v) => (v.editarId ? 'Editar boleta' : v.vista === 'nueva' && v.boletaId ? 'Cargar kilos' : v.vista === 'nueva' ? 'Nueva boleta de venta' : `Facturar · ${filas.find((b) => b.id === v.boletaIds?.[0])?.clienteNombre || 'boletas'}`);
 
   return (
     <div className="fz-ancho-split">
@@ -180,22 +208,23 @@ export default function BoletasTab() {
               <tbody>
                 {enPantalla.map((b) => {
                   const fac = estaFacturada(b);
+                  const anu = estaAnulada(b);
                   return (
-                    <tr key={b.id} className={b.id === seleccionId ? 'fz-sel' : ''} tabIndex={0} aria-selected={b.id === seleccionId}
+                    <tr key={b.id} className={`${b.id === seleccionId ? 'fz-sel' : ''}${anu ? ' fz-anulada' : ''}`} tabIndex={0} aria-selected={b.id === seleccionId}
                       onClick={() => setSeleccionId(b.id)}
                       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSeleccionId(b.id); } }}>
                       <td onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" aria-label={`Elegir boleta de ${b.clienteNombre}`} disabled={fac} checked={marcadas.has(b.id)} onChange={() => alternarMarca(b.id)} />
+                        <input type="checkbox" aria-label={`Elegir boleta de ${b.clienteNombre}`} disabled={fac || anu} checked={marcadas.has(b.id)} onChange={() => alternarMarca(b.id)} />
                       </td>
                       <td>{fechaCorta(b.fecha)}</td>
                       <td><strong>{b.clienteNombre}</strong></td>
                       <td className="fz-suave">{b.renglones?.length ? b.renglones.map((r) => `${r.producto} ${r.kg} kg`).join(', ') : 'Desde Mi Reparto (solo monto)'}</td>
                       <td className="fz-der">{formatCurrency(b.total)}</td>
-                      <td>{fac
+                      <td>{anu ? <span className="fz-etq fz-etq--anulada">Anulada</span> : fac
                         ? <span className="fz-etq fz-etq--ok">Facturada {b.factura.numero != null ? formatearComprobante(b.factura.tipo, b.factura.numero) : ''}</span>
                         : <span className="fz-etq fz-etq--falta">Sin facturar</span>}</td>
                       <td onClick={(e) => e.stopPropagation()}>
-                        {fac
+                        {anu ? <button type="button" className="fz-btn fz-btn--sec" onClick={() => setSeleccionId(b.id)}>Ver</button> : fac
                           ? <button type="button" className="fz-btn fz-btn--sec" onClick={() => setSeleccionId(b.id)}>Ver factura</button>
                           : <button type="button" className="fz-btn" onClick={() => abrirFacturar([b.id])}>Facturar…</button>}
                       </td>
@@ -219,9 +248,19 @@ export default function BoletasTab() {
               <h2 style={{ marginTop: 8 }}>{actual.clienteNombre}</h2>
               <div className="fz-suave">{fechaCorta(actual.fecha)} · {actual.origen === 'reparto' ? 'Desde Mi Reparto' : 'Creada en Facturación'}</div>
 
+              {estaAnulada(actual) && (
+                <div className="fz-aviso" style={{ background: '#eceff1', borderLeftColor: '#6b7280' }}>
+                  <strong>Anulada</strong>{actual.anuladaPor ? ` por ${actual.anuladaPor}` : ''}{actual.anuladaEn ? ` el ${new Date(actual.anuladaEn).toLocaleDateString('es-AR')}` : ''}. Motivo: {actual.motivoAnulacion || '—'}. No suma a los totales.
+                </div>
+              )}
               <div className="fz-acciones-comprobante" role="group" aria-label="Comprobante no fiscal">
                 <button type="button" className="fz-btn fz-btn--sec" onClick={() => imprimirComprobante(actual, { ficha: fichaDe(actual) }).catch(console.error)}
                   title="Imprime el comprobante en media hoja, en blanco y negro">Imprimir comprobante</button>
+              </div>
+              <div className="fz-acciones-comprobante" role="group" aria-label="Cambiar la boleta">
+                <button type="button" className="fz-btn fz-btn--sec" disabled={Boolean(motivoNoEditable(actual))} title={motivoNoEditable(actual) || 'Cambiar cliente, renglones, kilos, precios o fecha'} onClick={() => abrirEdicion(actual)}>Editar</button>
+                <button type="button" className="fz-btn fz-btn--sec" disabled={Boolean(motivoNoAnulableBoleta(actual))} title={motivoNoAnulableBoleta(actual) || 'Queda marcada como anulada y no suma a los totales'} onClick={() => confirmar('anular', actual)}>Anular</button>
+                <button type="button" className="fz-btn fz-btn--sec" disabled={Boolean(motivoNoBorrable(actual))} title={motivoNoBorrable(actual) || 'Solo para errores: se borra del todo'} onClick={() => confirmar('borrar', actual)}>Borrar</button>
               </div>
 
               <div className="fz-lbl">Detalle</div>
@@ -245,10 +284,10 @@ export default function BoletasTab() {
                 <div>{fiscalDeContacto(fichaDe(actual)).nroDoc ? `${fiscalDeContacto(fichaDe(actual)).tipoDoc} ${formatearCuit(fiscalDeContacto(fichaDe(actual)).nroDoc)}` : 'Sin CUIT'} · {fiscalDeContacto(fichaDe(actual)).condicionIVA}</div>
               ) : <div className="fz-aviso">No encontré a este cliente en la ficha de Proveedores y Clientes. Cargalo como cliente en <em>Clientes y precios</em> con el mismo nombre.</div>}
 
-              {estaFacturada(actual)
+              {estaAnulada(actual) ? null : estaFacturada(actual)
                 ? <div className="fz-aviso" style={{ background: '#e8f5ec', borderLeftColor: '#1b5e3a' }}>Facturada: <strong>{formatearComprobante(actual.factura.tipo, actual.factura.numero)}</strong>. No se puede facturar de nuevo.</div>
                 : <div className="fz-aviso"><strong>Sin factura todavía.</strong> Al tocar Facturar vas a ver un resumen para revisar. Nada se emite hasta que lo confirmes.</div>}
-              {!estaFacturada(actual) && <div style={{ marginTop: 12 }}><button type="button" className="fz-btn" onClick={() => abrirFacturar([actual.id])}>Facturar esta boleta…</button></div>}
+              {!estaFacturada(actual) && !estaAnulada(actual) && <div style={{ marginTop: 12 }}><button type="button" className="fz-btn" onClick={() => abrirFacturar([actual.id])}>Facturar esta boleta…</button></div>}
             </div>
           )}
         </aside>
@@ -261,7 +300,7 @@ export default function BoletasTab() {
           <FacturaWindow key={v.key} titulo={etiqueta(v)} subtitulo={v.vista === 'nueva' ? 'Boleta de venta' : 'Emitir factura'}
             ancho={v.vista === 'nueva' ? 'min(1120px, 96vw)' : undefined} zIndex={v.zIndex} offset={i * 18} onFocus={() => enfocarVentana(v.key)} onMinimize={() => minimizarVentana(v.key)} onClose={() => cerrarVentana(v.key)}>
             {v.vista === 'nueva' && (
-              <NuevaBoletaForm clientes={clientes} productos={productos} actividad={actividad} onCrearCliente={crearCliente} inicial={v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
+              <NuevaBoletaForm clientes={clientes} productos={productos} actividad={actividad} onCrearCliente={crearCliente} inicial={v.editarId ? inicialEdicion(v.editarId) : v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
             )}
             {v.vista === 'facturar' && (
               <FacturarBoletaForm boletas={delas} cliente={cliente}
@@ -270,6 +309,19 @@ export default function BoletasTab() {
           </FacturaWindow>
         );
       })}
+      {confirmando && (
+        <ConfirmarBoletaModal key={`${confirmando.tipo}:${confirmando.boleta.id}`} boleta={confirmando.boleta}
+          titulo={confirmando.tipo === 'anular' ? 'Anular esta boleta' : 'Borrar esta boleta'}
+          explicacion={confirmando.tipo === 'anular'
+            ? 'Queda en la lista marcada como anulada, no suma a los totales y no se puede facturar.'
+              + (confirmando.boleta.pedidoId ? ' El pedido de donde salió vuelve a quedar disponible para pasar a boleta.' : '')
+            : 'Se borra del todo. Usalo solo si fue un error. Una boleta facturada no se borra.'
+              + (confirmando.boleta.pedidoId ? ' El pedido de donde salió vuelve a quedar disponible.' : '')}
+          aviso={avisoYaEnviada(confirmando.boleta)} peligro={confirmando.tipo === 'borrar'}
+          textoBoton={confirmando.tipo === 'anular' ? 'Anular boleta' : 'Borrar boleta'}
+          onConfirmar={(motivo) => (confirmando.tipo === 'anular' ? anularBoleta : borrarBoleta)(confirmando.boleta.id, motivo)}
+          onCerrar={(hecho) => { if (hecho) showSuccess(confirmando.tipo === 'anular' ? 'Boleta anulada' : 'Boleta borrada'); setConfirmando(null); }} />
+      )}
       <FacturasTaskbar minimizadas={minimizadas} getLabel={etiqueta} onRestaurar={restaurarVentana} onCerrar={cerrarVentana} />
       <NotificationContainer notifications={notifications} onRemove={removeNotification} />
     </div>

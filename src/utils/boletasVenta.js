@@ -43,9 +43,49 @@ export const listaDeBoletas = (repartos, boletas) =>
 
 export const estaFacturada = (b) => !!b?.factura?.id;
 
+/** Una boleta anulada queda en la lista marcada, pero no suma a los totales ni se puede facturar. */
+export const estaAnulada = (b) => Boolean(b?.anulada);
+
+/** Una fila de Mi Reparto que todavía no es una boleta propia (solo monto, sin documento): no se edita, anula ni borra. */
+const esFilaSinDocumento = (b) => Boolean(b?.soloMonto) && !b?.createdAt;
+
+/** Por qué NO se puede editar (texto simple), o '' si se puede. */
+export const motivoNoEditable = (b) => {
+  if (!b) return 'No hay boleta.';
+  if (estaFacturada(b)) return 'Ya está facturada: no se puede editar.';
+  if (estaAnulada(b)) return 'Está anulada: no se puede editar.';
+  if (esFilaSinDocumento(b)) return 'Es un monto de Mi Reparto: cargale los kilos para editarla.';
+  return '';
+};
+
+/** Por qué NO se puede anular, o ''. */
+export const motivoNoAnulableBoleta = (b) => {
+  if (!b) return 'No hay boleta.';
+  if (estaFacturada(b)) return 'Ya está facturada: se anula la factura, no la boleta.';
+  if (estaAnulada(b)) return 'Ya está anulada.';
+  if (esFilaSinDocumento(b)) return 'Es un monto de Mi Reparto: todavía no es una boleta propia.';
+  return '';
+};
+
+/** Por qué NO se puede borrar (solo para errores), o ''. Una boleta facturada nunca se borra. */
+export const motivoNoBorrable = (b) => {
+  if (!b) return 'No hay boleta.';
+  if (estaFacturada(b)) return 'Está facturada: no se borra.';
+  if (esFilaSinDocumento(b)) return 'Es un monto de Mi Reparto: no es una boleta propia.';
+  return '';
+};
+
+/** Aviso para quien edita o anula una boleta que ya salió hacia el cliente (envío o link), o ''. */
+export const avisoYaEnviada = (b) => {
+  const envios = Array.isArray(b?.envios) ? b.envios.length : 0;
+  if (envios > 0 || b?.link) return `Esta boleta ya se ${b?.link && !envios ? 'compartió con un link' : 'envió al cliente'}. Si la cambiás, el cliente puede tener la versión anterior.`;
+  return '';
+};
+
 /** Por qué NO se puede facturar esta boleta (texto simple), o '' si se puede. */
 export const motivoNoFacturable = (b) => {
   if (!b) return 'No hay boleta.';
+  if (estaAnulada(b)) return 'Está anulada: no se puede facturar.';
   if (estaFacturada(b)) return `Ya tiene la factura ${b.factura.numero ?? ''}`.trim();
   if (!(Number(b.total) > 0)) return 'La boleta no tiene monto.';
   return '';
