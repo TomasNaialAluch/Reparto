@@ -14,6 +14,7 @@ import AgregarProducto from './nueva/AgregarProducto';
 import VistaPreviaBoleta from './nueva/VistaPreviaBoleta';
 import PieBoleta from './nueva/PieBoleta';
 import { cuandoEs } from './nueva/formato';
+import { consumidorFinalDe, NOMBRE_CONSUMIDOR_FINAL } from '../../../utils/consumidorFinal';
 
 /**
  * Nueva boleta de venta. Este componente solo guarda el estado y reparte el trabajo:
@@ -21,7 +22,8 @@ import { cuandoEs } from './nueva/formato';
  * y cada parte de la ventana es un componente de nueva/.
  */
 export default function NuevaBoletaForm({ clientes, productos, actividad = {}, onCrearCliente, inicial = null, onGuardar, onCancelar }) {
-  const [clienteId, setClienteId] = useState(inicial?.clienteId || '');
+  // '' = el que viene por defecto (Consumidor final); null = la persona tocó "Cambiar" y está buscando otro.
+  const [clienteId, setClienteId] = useState(inicial ? (inicial.clienteId || null) : '');
   const [creado, setCreado] = useState(null); // ficha recién creada, hasta que llegue en la lista
   const [fecha, setFecha] = useState(inicial?.fecha ? String(inicial.fecha).slice(0, 10) : getLocalDateString());
   const [renglones, setRenglones] = useState([]);
@@ -30,7 +32,8 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
   const [enfocar, setEnfocar] = useState(null);
   const tabla = useRef(null);
 
-  const cliente = clientes.find((c) => c.id === clienteId) || (creado?.id === clienteId ? creado : null);
+  const cliente = clienteId === '' ? consumidorFinalDe(clientes)
+    : clientes.find((c) => c.id === clienteId) || (creado?.id === clienteId ? creado : null);
   const porId = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
   const nombreDe = (id) => porId.get(id)?.descripcion || 'Producto';
   const calculo = useMemo(() => calcular(renglones), [renglones]);
@@ -63,7 +66,9 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
     if (falta) { setError(falta); return; }
     setGuardando(true); setError('');
     try {
-      await onGuardar(nuevaBoleta({ cliente, fecha, renglones: renglonesParaGuardar(renglones, nombreDe) }));
+      // Consumidor final sin ficha todavía: se crea ahora, al guardar (y no por abrir la ventana).
+      const quien = cliente.virtual && onCrearCliente ? await onCrearCliente(NOMBRE_CONSUMIDOR_FINAL) : cliente;
+      await onGuardar(nuevaBoleta({ cliente: quien, fecha, renglones: renglonesParaGuardar(renglones, nombreDe) }));
     } catch (e) {
       console.error(e); setError('No se pudo guardar la boleta. Probá de nuevo.'); setGuardando(false);
     }
@@ -79,7 +84,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
       <div className="nb-cuerpo">
         <div className="nb-izq">
           {cliente
-            ? <TarjetaCliente cliente={cliente} onCambiar={() => setClienteId('')} />
+            ? <TarjetaCliente cliente={cliente} onCambiar={() => setClienteId(null)} />
             : <BuscarCliente clientes={clientes} actividad={actividad} onElegir={elegirCliente} onCrear={onCrearCliente ? crearCliente : null} />}
 
           <div className="nb-fila-fecha">
