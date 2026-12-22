@@ -1,4 +1,4 @@
-// El comprobante no fiscal para IMPRIMIR: media hoja A4 (210 x 148,5 mm), blanco y negro, sin dorados ni degradés.
+// El comprobante no fiscal para IMPRIMIR: media hoja A4 (210 x 148,5 mm) arriba de una hoja A4 vertical; si hay más de una, van dos por hoja, blanco y negro, sin dorados ni degradés.
 // Devuelve una página HTML lista para mandar a la impresora (ver imprimir.js). Es texto puro: se prueba sin navegador.
 import { DATOS_LA_TRINIDAD } from '../../config/datosLaTrinidad';
 import { kilos, paginar, pesos } from '../comprobanteNoFiscal';
@@ -56,10 +56,11 @@ export const htmlComprobanteImpreso = (d, { logo = '', fuentesCss = '' } = {}) =
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Comprobante ${esc(d.cliente)} ${esc(d.fecha)}</title>
 <style>
 ${fuentesCss}
-@page { size: 210mm 148.5mm; margin: 0; }
+@page { size: A4 portrait; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: Inter, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.hoja { position: relative; width: 210mm; height: 148.5mm; padding: 9mm 14mm 0; overflow: hidden; page-break-after: always; break-after: page; border-bottom: .3mm dashed #000; }
+.hoja { position: relative; width: 210mm; height: 148.5mm; padding: 9mm 14mm 0; overflow: hidden; border-bottom: .3mm dashed #000; }
+.hoja:nth-child(2n) { page-break-after: always; break-after: page; }
 .hoja:last-child { page-break-after: auto; break-after: auto; }
 .cab { display: grid; grid-template-columns: 38mm 1fr auto; gap: 6mm; align-items: center; padding-bottom: 4mm; border-bottom: .3mm solid #000; }
 .cab--chica { grid-template-columns: 22mm 1fr auto; padding-bottom: 2.5mm; }
