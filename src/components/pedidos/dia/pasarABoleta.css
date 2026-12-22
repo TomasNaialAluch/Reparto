@@ -34,3 +34,6 @@
 .pab-pie .pab-ok { background: var(--pab-azul); color: #fff; border-color: var(--pab-azul); font-weight: 600; }
 .pab-pie .pab-ok b { color: #e3c27a; margin-left: 6px; }
 .pab-pie button:disabled { opacity: .55; cursor: default; }
+.np-texto, .np-notas { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid var(--pab-borde); }
+.np-texto { resize: vertical; }
+.np-notas { margin-top: 6px; }

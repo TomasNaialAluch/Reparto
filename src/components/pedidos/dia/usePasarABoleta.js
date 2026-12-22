@@ -8,6 +8,7 @@ import { useDecisiones } from '../../../contexts/decisionesContext';
 import { decisionPrecioFaltante } from '../../../utils/decisiones';
 import { nuevaBoleta } from '../../../utils/boletasVenta';
 import { getLocalDateString } from '../../../utils/date';
+import { consumidorFinalDe, esConsumidorFinal } from '../../../utils/consumidorFinal';
 import { faltaPrecio, renglonesFinales } from '../../../utils/pedidoABoleta';
 
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
@@ -24,7 +25,9 @@ export const usePasarABoleta = ({ vincularBoleta }) => {
     const porId = pedido?.clienteId && clientes.find((c) => c.id === pedido.clienteId);
     if (porId) return porId;
     const ficha = contactosApi.buscarExacto(nombreCliente(pedido?.cliente));
-    return ficha?.roles?.cliente ? ficha : null;
+    if (ficha?.roles?.cliente) return ficha;
+    // Consumidor final sin ficha todavía: se muestra uno virtual y la ficha se crea al crear la boleta.
+    return esConsumidorFinal({ nombre: nombreCliente(pedido?.cliente) }) ? consumidorFinalDe(clientes) : null;
   }, [clientes, contactosApi]);
 
   /** Completa los precios que faltan preguntando uno por uno. Devuelve las filas completas, o null si se dejó algo sin responder. */
@@ -44,13 +47,14 @@ export const usePasarABoleta = ({ vincularBoleta }) => {
 
   /** Crea la boleta y enlaza el pedido. Devuelve { boletaId, total }. */
   const crear = useCallback(async (pedido, cliente, filas) => {
-    const completas = await completarPrecios(filas, cliente, pedido);
+    const conId = cliente.id ? cliente : await contactosApi.crearContacto(cliente.nombre, { proveedor: false, cliente: true });
+    const completas = await completarPrecios(filas, conId, pedido);
     if (!completas) return null;
-    const datos = nuevaBoleta({ cliente, fecha: pedido.fecha || getLocalDateString(), renglones: renglonesFinales(completas, nombreDe) });
+    const datos = nuevaBoleta({ cliente: conId, fecha: pedido.fecha || getLocalDateString(), renglones: renglonesFinales(completas, nombreDe) });
     const boletaId = await crearBoletaDeVenta({ ...datos, pedidoId: pedido.id });
     await vincularBoleta(pedido.id, boletaId, datos.total);
     return { boletaId, total: datos.total };
-  }, [completarPrecios, nombreDe, vincularBoleta]);
+  }, [completarPrecios, contactosApi, nombreDe, vincularBoleta]);
 
   return { clientes, productos, nombreDe, fichaDe, crear };
 };
