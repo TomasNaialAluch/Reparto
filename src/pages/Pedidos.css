@@ -283,3 +283,11 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-tag.etapa-boleta { background: #0d1b26; color: #f0cf85; }
 .pedidos-tag.etapa-entregado { background: #e5e7eb; color: #374151; }
 .pesaje-hecha { background: #ecf8f1; border-color: #8fd1ab; }
+
+/* Botón "Nuevo pedido": mismo estilo que "Nueva boleta de venta" de Facturación (crema con borde dorado y el + en cuadro azul) */
+.pedidos-btn-nuevo { display: inline-flex; align-items: center; gap: 12px; padding: 4px 16px 4px 4px; min-height: 42px; cursor: pointer; font: inherit;
+  background: #f6ecd6; color: #0f2336; border: 1px solid #c9a24a; border-radius: 4px; font-weight: 800; text-align: left; }
+.pedidos-btn-nuevo:hover { background: #efdfba; }
+.pedidos-btn-nuevo:active { background: #e8d4a6; }
+.pedidos-btn-nuevo:focus-visible { outline: 3px solid #0f2336; outline-offset: 2px; }
+.pedidos-btn-nuevo__mas { width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center; background: #0f2336; color: #e8c277; border-radius: 3px; }
