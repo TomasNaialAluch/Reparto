@@ -6,6 +6,7 @@ import { useContactos } from '../../../hooks/useContactos';
 import { useNotifications } from '../../../hooks/useNotifications';
 import NotificationContainer from '../../NotificationContainer';
 import { formatCurrency } from '../../../utils/money';
+import { coincideBoleta } from '../../../utils/buscarBoletas';
 import { listaDeBoletas, estaFacturada, motivoNoFacturable } from '../../../utils/boletasVenta';
 import { fiscalDeContacto, formatearCuit } from '../../../utils/datosFiscales';
 import { formatearComprobante } from '../constants';
@@ -54,9 +55,8 @@ export default function BoletasTab() {
   }), [filas]);
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
     return filas.filter((b) => (filtro === 'todas' || (filtro === 'sin' ? !estaFacturada(b) : estaFacturada(b)))
-      && (!q || String(b.clienteNombre).toLowerCase().includes(q)));
+      && coincideBoleta(b, busqueda));
   }, [filas, filtro, busqueda]);
 
   // La lista muestra de a POR_TANDA filas; "Ver más" suma otra tanda. Al cambiar de filtro o de búsqueda vuelve a empezar.
@@ -147,7 +147,7 @@ export default function BoletasTab() {
   return (
     <div className="fz-ancho-split">
       <div className="fz-barra">
-        <input className="fz-input" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente"
+        <input className="fz-input" type="search" aria-label="Buscar por cliente o monto" placeholder="Buscar por cliente o monto"
           value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
         {[['sin', `Sin facturar (${cuentas.sin})`], ['facturadas', `Facturadas`], ['todas', 'Todas']].map(([k, t]) => (
           <button key={k} type="button" className={`fz-btn ${filtro === k ? '' : 'fz-btn--sec'}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
