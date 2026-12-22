@@ -18,6 +18,7 @@ import FacturarBoletaForm from './FacturarBoletaForm';
 import NuevaBoletaForm from './NuevaBoletaForm';
 import ConfirmarBoletaModal from './ConfirmarBoletaModal';
 import { imprimirComprobante } from './imprimirComprobante';
+import VistaComprobanteModal from './VistaComprobanteModal';
 import { actividadDeClientes } from '../../../utils/buscarClientes';
 
 const fechaCorta = (f) => {
@@ -42,6 +43,7 @@ export default function BoletasTab() {
   const [marcadas, setMarcadas] = useState(() => new Set());
   const [seleccionId, setSeleccionId] = useState(null);
   const [confirmando, setConfirmando] = useState(null); // { tipo: 'anular' | 'borrar', boleta }
+  const [vistaComprobante, setVistaComprobante] = useState(null); // la boleta que se está mirando
 
   const clientes = useMemo(() => contactosApi.activos.filter((c) => c.roles?.cliente), [contactosApi.activos]);
   const filas = useMemo(() => listaDeBoletas(repartos, boletas).map((b) => {
@@ -256,6 +258,8 @@ export default function BoletasTab() {
               <div className="fz-acciones-comprobante" role="group" aria-label="Comprobante no fiscal">
                 <button type="button" className="fz-btn fz-btn--sec" onClick={() => imprimirComprobante(actual, { ficha: fichaDe(actual) }).catch(console.error)}
                   title="Imprime el comprobante en media hoja, en blanco y negro">Imprimir comprobante</button>
+                <button type="button" className="fz-btn fz-btn--sec" onClick={() => setVistaComprobante(actual)}
+                  title="Mirá cómo queda el comprobante para imprimir, WhatsApp, mail y link">Ver comprobante</button>
               </div>
               <div className="fz-acciones-comprobante" role="group" aria-label="Cambiar la boleta">
                 <button type="button" className="fz-btn fz-btn--sec" disabled={Boolean(motivoNoEditable(actual))} title={motivoNoEditable(actual) || 'Cambiar cliente, renglones, kilos, precios o fecha'} onClick={() => abrirEdicion(actual)}>Editar</button>
@@ -309,6 +313,7 @@ export default function BoletasTab() {
           </FacturaWindow>
         );
       })}
+      {vistaComprobante && <VistaComprobanteModal boleta={vistaComprobante} ficha={fichaDe(vistaComprobante)} onCerrar={() => setVistaComprobante(null)} />}
       {confirmando && (
         <ConfirmarBoletaModal key={`${confirmando.tipo}:${confirmando.boleta.id}`} boleta={confirmando.boleta}
           titulo={confirmando.tipo === 'anular' ? 'Anular esta boleta' : 'Borrar esta boleta'}

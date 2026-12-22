@@ -257,3 +257,29 @@
 .fz-etq--anulada { background: #e5e7eb; color: #4b5563; }
 tr.fz-anulada td { color: #6b7280; }
 tr.fz-anulada td strong, tr.fz-anulada td:nth-child(5) { text-decoration: line-through; }
+
+/* Vista previa de comprobantes */
+.vc-fondo { position: fixed; inset: 0; z-index: 3300; background: rgba(15,35,54,.6); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.vc { width: min(1100px, 100%); height: min(860px, 100%); background: #fff; border-top: 4px solid #b7892b; display: flex; flex-direction: column; box-shadow: 0 30px 70px rgba(0,0,0,.4); color: #14212b; --fz-borde: #c3ccd5; }
+.vc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 18px 8px; }
+.vc-cab h2 { margin: 0; font-size: 1.15rem; }
+.vc-cab p { margin: 2px 0 0; color: #5b6670; font-size: .9rem; }
+.vc-aviso { margin: 0 18px 10px; padding: 8px 12px; background: #fff6dc; border-left: 4px solid #b7892b; font-size: .92rem; }
+.vc-cuerpo { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 0 18px 16px; }
+.vc-tabs { width: 210px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+.vc-tab { text-align: left; padding: 10px 12px; background: #f3f6f8; border: 1.5px solid #c3ccd5; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 2px; }
+.vc-tab span { font-size: .8rem; color: #5b6670; }
+.vc-tab--on { background: #0f2336; border-color: #0f2336; color: #fff; }
+.vc-tab--on span { color: #c9d4de; }
+.vc-vista { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.vc-texto { margin: 0; font-size: .92rem; color: #36444f; }
+.vc-caja { flex: 1; min-height: 0; background: #dfe3e8; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vc-marco { position: relative; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.3); background: #fff; }
+.vc-marco iframe { border: 0; transform-origin: 0 0; display: block; background: #fff; }
+.vc-pie { display: flex; gap: 12px; align-items: center; justify-content: center; min-height: 36px; }
+.vc-pag { display: inline-flex; gap: 10px; align-items: center; }
+@media (max-width: 760px) {
+  .vc-cuerpo { flex-direction: column; }
+  .vc-tabs { width: auto; flex-direction: row; overflow-x: auto; }
+  .vc-tab span { display: none; }
+}
