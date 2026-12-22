@@ -282,3 +282,4 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-tag.etapa-armado { background: #dcfce7; color: #14532d; }
 .pedidos-tag.etapa-boleta { background: #0d1b26; color: #f0cf85; }
 .pedidos-tag.etapa-entregado { background: #e5e7eb; color: #374151; }
+.pesaje-hecha { background: #ecf8f1; border-color: #8fd1ab; }

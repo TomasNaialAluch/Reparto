@@ -30,6 +30,13 @@ export class BoletaYaFacturadaError extends Error {
   }
 }
 
+/** Crea una boleta de venta nueva (y deja asentado quién la creó). Se usa desde Facturación y desde Pedidos. */
+export const crearBoletaDeVenta = async (datos) => {
+  const ref = await addDoc(collection(db, COLECCION), { ...datos, factura: null, createdAt: serverTimestamp() });
+  await addDoc(collection(db, ACTIVIDAD), entradaActividad({ accion: 'boleta_creada', usuario: usuarioActual(), detalle: `${datos.clienteNombre} · $ ${datos.total}`, refId: ref.id }));
+  return ref.id;
+};
+
 export const useBoletasVenta = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -82,11 +89,7 @@ export const useBoletasVenta = () => {
   }, []);
 
   /** Crea una boleta nueva hecha en Facturación. */
-  const crearBoleta = useCallback(async (datos) => {
-    const ref = await addDoc(collection(db, COLECCION), { ...datos, factura: null, createdAt: serverTimestamp() });
-    await addDoc(collection(db, ACTIVIDAD), entradaActividad({ accion: 'boleta_creada', usuario: usuarioActual(), detalle: `${datos.clienteNombre} · $ ${datos.total}`, refId: ref.id }));
-    return ref.id;
-  }, []);
+  const crearBoleta = useCallback((datos) => crearBoletaDeVenta(datos), []);
 
   /**
    * Emite una factura sobre una o varias boletas, todo en UNA transacción:

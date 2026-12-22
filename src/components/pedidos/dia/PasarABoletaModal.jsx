@@ -1,0 +1,127 @@
+// "Pasar el pedido a boleta": confirma el cliente, muestra lo pesado con sus precios y crea la boleta (sin facturar).
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { buscarClientes } from '../../../utils/buscarClientes';
+import { fiscalDeContacto } from '../../../utils/datosFiscales';
+import { conCliente, faltaPrecio, faltaProducto, filasDeBoleta, totalDeFilas } from '../../../utils/pedidoABoleta';
+import { leerPrecio } from '../../../utils/datosFiscales';
+import { preciosEnFicha } from '../../facturacion/boletas/nueva/formato';
+import './pasarABoleta.css';
+
+const pesos = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+const nombreCliente = (c) => String(c || '').split(' · ')[0];
+
+const BuscarOtro = ({ clientes, onElegir }) => {
+  const [q, setQ] = useState('');
+  const lista = useMemo(() => buscarClientes(clientes, q, {}, 6), [clientes, q]);
+  return (
+    <div className="pab-buscar">
+      <input autoFocus type="search" placeholder="Nombre, CUIT o teléfono del cliente" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar cliente" />
+      <ul>{lista.map((c) => (<li key={c.id}><button type="button" onClick={() => onElegir(c)}>{c.nombre}</button></li>))}
+        {lista.length === 0 && <li className="pab-nada">No encontré ese cliente.</li>}</ul>
+    </div>
+  );
+};
+
+export default function PasarABoletaModal({ pedido, cliente: inicial, clientes, productos, nombreDe, onCrear, onCerrar }) {
+  const [cliente, setCliente] = useState(inicial);
+  const [buscando, setBuscando] = useState(!inicial);
+  const [creando, setCreando] = useState(false);
+  const [error, setError] = useState('');
+  const base = useMemo(() => filasDeBoleta(pedido, productos, inicial), [pedido, productos, inicial]);
+  const [filas, setFilas] = useState(base.filas);
+
+  useEffect(() => {
+    const tecla = (e) => { if (e.key === 'Escape' && !creando) onCerrar(); };
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
+  }, [creando, onCerrar]);
+
+  const elegir = (c) => { setCliente(c); setBuscando(false); setFilas((fs) => conCliente(fs, c)); };
+  const cambiar = (id, cambios) => setFilas((fs) => fs.map((f) => (f.renglonId === id ? { ...f, ...cambios, deFicha: false } : f)));
+  const { total, kg } = totalDeFilas(filas);
+  const sinProducto = faltaProducto(filas).length;
+  const sinPrecio = faltaPrecio(filas).length;
+  const ordenados = useMemo(() => [...productos].sort((a, b) => String(a.descripcion).localeCompare(String(b.descripcion), 'es')), [productos]);
+
+  const crear = async () => {
+    if (!cliente) { setError('Elegí el cliente.'); return; }
+    if (sinProducto) { setError('Elegí el producto de los renglones marcados.'); return; }
+    setCreando(true); setError('');
+    try {
+      const r = await onCrear(cliente, filas);
+      if (r) onCerrar(r); else setCreando(false); // null: se dejó sin responder un precio
+    } catch (e) {
+      console.error(e); setError('No se pudo crear la boleta. Probá de nuevo.'); setCreando(false);
+    }
+  };
+
+  const fiscal = cliente ? fiscalDeContacto(cliente) : null;
+  const n = cliente ? preciosEnFicha(cliente) : 0;
+  return createPortal(
+    <div className="pab-fondo">
+      <div className="pab" role="dialog" aria-modal="true" aria-labelledby="pab-titulo">
+        <header className="pab-cab">
+          <h2 id="pab-titulo">Pasar el pedido a boleta</h2>
+          <p>{nombreCliente(pedido.cliente)} · {filas.length} {filas.length === 1 ? 'producto' : 'productos'}, {pesos(kg)} kg pesados</p>
+        </header>
+        <div className="pab-cuerpo">
+          <h3>¿Es este el cliente?</h3>
+          {cliente && !buscando ? (
+            <>
+              <div className="pab-cliente">
+                <span className="pab-av" aria-hidden="true">{cliente.nombre.split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase()}</span>
+                <span><b>{cliente.nombre}</b><br /><small>{fiscal.condicionIVA}{fiscal.nroDoc ? ` · ${fiscal.tipoDoc} ${fiscal.nroDoc}` : ''} · {n ? `${n} precios en su ficha` : 'sin precios en su ficha'}</small></span>
+              </div>
+              <button type="button" className="pab-link" onClick={() => setBuscando(true)}>No, es otro cliente: buscarlo</button>
+            </>
+          ) : (
+            <>
+              {!inicial && <p className="pab-aviso">No encontré una ficha con el nombre "{nombreCliente(pedido.cliente)}". Buscala acá.</p>}
+              <BuscarOtro clientes={clientes} onElegir={elegir} />
+            </>
+          )}
+
+          <table className="pab-tabla">
+            <thead><tr><th>Producto</th><th>Kilos pesados</th><th>$ por kg</th><th>Subtotal</th></tr></thead>
+            <tbody>
+              {filas.map((f) => {
+                const sub = (leerPrecio(f.kg) || 0) * (leerPrecio(f.precioKg) || 0);
+                return (
+                  <tr key={f.renglonId}>
+                    <td>
+                      {f.productoId ? <b>{nombreDe(f.productoId)}</b> : (
+                        <select value="" onChange={(e) => cambiar(f.renglonId, { productoId: e.target.value })} aria-label={`Producto de "${f.texto}"`}>
+                          <option value="">¿Qué producto es "{f.texto}"?</option>
+                          {[...f.candidatos.map((id) => productos.find((p) => p.id === id)).filter(Boolean), ...ordenados].map((p, i) => <option key={`${p.id}-${i}`} value={p.id}>{p.descripcion}</option>)}
+                        </select>
+                      )}
+                      {f.productoId && f.deFicha && <span className="pab-tag ok">de su ficha</span>}
+                      {f.productoId && !f.deFicha && !(leerPrecio(f.precioKg) > 0) && <span className="pab-tag falta">sin precio</span>}
+                    </td>
+                    <td className="pab-der">{f.kg}</td>
+                    <td className="pab-der"><input inputMode="decimal" value={f.precioKg} placeholder="precio" aria-label={`Precio por kg de ${f.productoId ? nombreDe(f.productoId) : f.texto}`}
+                      onChange={(e) => cambiar(f.renglonId, { precioKg: e.target.value })} /></td>
+                    <td className="pab-der">{sub ? pesos(sub) : '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {base.afuera.length > 0 && <p className="pab-aviso">Quedan afuera, por no tener kilos: {base.afuera.join(', ')}.</p>}
+          <div className="pab-total"><span>Total</span><b>$ {pesos(total)}</b></div>
+          {sinPrecio > 0 && <p className="pab-aviso">Falta el precio de {sinPrecio} {sinPrecio === 1 ? 'producto' : 'productos'}. Escribilo acá o, al crear, te lo pido.</p>}
+          <p className="pab-nota">La boleta queda en Facturación como <b>Sin facturar</b>, enlazada a este pedido. El pedido pasa a <b>Con boleta</b>.</p>
+          {error && <p className="pab-error" role="alert">{error}</p>}
+        </div>
+        <footer className="pab-pie">
+          <button type="button" className="pab-sec" onClick={() => onCerrar()} disabled={creando}>Cancelar</button>
+          <button type="button" className="pab-ok" onClick={crear} disabled={creando || !cliente || filas.length === 0}>
+            {creando ? 'Creando…' : <>Sí, es él · Crear boleta <b>$ {pesos(total)}</b></>}
+          </button>
+        </footer>
+      </div>
+    </div>,
+    document.body
+  );
+}

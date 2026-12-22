@@ -1,6 +1,7 @@
 // Pedidos del día: todos los pedidos de una fecha en una tabla, con filtros y búsqueda, y a la derecha
 // los totales por corte para preparar en la planta. Los datos son los mismos de la página Hoy.
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useCortes } from '../../../hooks/useCortes';
 import { usePedidos } from '../../../hooks/usePedidos';
 import { getLocalDateString } from '../../../utils/date';
@@ -10,6 +11,8 @@ import { useImpresionTickets } from './useImpresionTickets';
 import BarraImpresion from './BarraImpresion';
 import IconoImpresora from './IconoImpresora';
 import PanelPesaje from './PanelPesaje';
+import PasarABoletaModal from './PasarABoletaModal';
+import { usePasarABoleta } from './usePasarABoleta';
 import { avance, etapaDe, sePuedePasarABoleta, sinKilos } from '../../../utils/avancePedido';
 
 const ESTADOS = {
@@ -33,6 +36,9 @@ const PedidosDiaTab = () => {
   const { pedidos, loading, error, ...acciones } = usePedidos(fecha);
   const [elegidoId, setElegidoId] = useState(null);
   const elegido = pedidos.find((p) => p.id === elegidoId) || null;
+  const [pasando, setPasando] = useState(null); // pedido que se está pasando a boleta
+  const [hecha, setHecha] = useState(null); // { cliente, total } de la última boleta creada
+  const boleta = usePasarABoleta({ vincularBoleta: acciones.vincularBoleta });
   const { activos: cortes } = useCortes();
   const impresion = useImpresionTickets(fecha);
 
@@ -152,7 +158,12 @@ const PedidosDiaTab = () => {
           <PanelPesaje pedido={elegido} acciones={acciones} onCerrar={() => setElegidoId(null)}
             onImprimir={() => impresion.imprimirPedidos([elegido])}
             puedePasar={sePuedePasarABoleta(elegido)} faltan={sinKilos(elegido).length}
-            onPasarABoleta={() => {}} />
+            onPasarABoleta={() => { setHecha(null); setPasando(elegido); }} />
+        )}
+        {hecha && (
+          <div className="pedidos-card pesaje-hecha" role="status">
+            Boleta creada para <b>{hecha.cliente}</b> por <b>$ {Number(hecha.total).toLocaleString('es-AR')}</b>. Está en <Link to="/facturacion">Facturación</Link> como Sin facturar.
+          </div>
         )}
         <aside className="pedidos-card" aria-label="Para preparar">
           <div className="pedidos-h2-fila">
@@ -188,6 +199,12 @@ const PedidosDiaTab = () => {
         </aside>
         </div>
       </div>
+      {pasando && boleta.productos.length > 0 && (
+        <PasarABoletaModal key={pasando.id} pedido={pasando} cliente={boleta.fichaDe(pasando)} clientes={boleta.clientes}
+          productos={boleta.productos} nombreDe={boleta.nombreDe}
+          onCrear={(cliente, filas) => boleta.crear(pasando, cliente, filas)}
+          onCerrar={(r) => { setPasando(null); if (r) setHecha({ cliente: nombreCliente(pasando.cliente), total: r.total }); }} />
+      )}
     </div>
   );
 };

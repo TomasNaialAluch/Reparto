@@ -161,6 +161,11 @@ export const usePedidos = (fecha) => {
     });
   }, []);
 
+  /** Enlaza el pedido con la boleta que se hizo con sus kilos (el pedido pasa a "Con boleta"). */
+  const vincularBoleta = useCallback(async (pedidoId, boletaId, total) => {
+    await updateDoc(doc(db, COLECCION, pedidoId), { boletaId, boletaTotal: total, updatedAt: serverTimestamp() });
+  }, []);
+
   const eliminarPedido = useCallback(async (pedidoId) => {
     await deleteDoc(doc(db, COLECCION, pedidoId));
   }, []);
@@ -173,6 +178,6 @@ export const usePedidos = (fecha) => {
 
   return {
     pedidos, loading, error,
-    crearPedido, agregarRenglon, alternarRenglon, armarTodo, fijarKgRenglon, pesarRenglon, quitarRenglon, marcarEntregado, eliminarPedido, renombrarPedido,
+    crearPedido, agregarRenglon, alternarRenglon, armarTodo, fijarKgRenglon, pesarRenglon, vincularBoleta, quitarRenglon, marcarEntregado, eliminarPedido, renombrarPedido,
   };
 };
