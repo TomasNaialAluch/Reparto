@@ -5,10 +5,14 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { getLocalDateString } from '../utils/date';
+import { ordenarCheques } from '../utils/ordenarCheques';
 import ImportarChequesPlanilla from '../components/ImportarChequesPlanilla';
 
 const COLLECTION = 'libroCheques';
 const MAX_BULK_CHEQUES = 2000;
+const PAGINA = 15; // cuántos cheques se muestran de una vez
+
+
 
 const emptyForm = (numero = '') => ({
   numeroInterno: numero,
@@ -103,6 +107,8 @@ const LibroCheques = () => {
   const [filtroEndosado, setFiltroEndosado] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [showImportar, setShowImportar] = useState(false);
+  const [orden, setOrden] = useState({ col: 'numero', dir: 'desc' }); // lo más nuevo primero
+  const [visibles, setVisibles] = useState(PAGINA);
 
   // Escuchar cambios en tiempo real
   useEffect(() => {
@@ -282,6 +288,15 @@ const LibroCheques = () => {
   });
 
   const totalImporte = chequesFiltrados.reduce((s, c) => s + (c.importe || 0), 0);
+
+  // El orden y el total valen para todos los cheques filtrados; solo se muestran de a PAGINA.
+  const chequesOrdenados = useMemo(() => ordenarCheques(chequesFiltrados, orden), [chequesFiltrados, orden]);
+  const chequesVisibles = chequesOrdenados.slice(0, visibles);
+
+  const ordenarPor = (col) => {
+    setOrden((o) => (o.col === col ? { col, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' }));
+    setVisibles(PAGINA);
+  };
 
   const f = (campo) => (e) => setForm(p => ({ ...p, [campo]: e.target.value }));
 
@@ -558,17 +573,17 @@ const LibroCheques = () => {
                 className="form-control form-control-sm"
                 placeholder="🔍 Buscar por librador, banco, N° cheque, endosado..."
                 value={busqueda}
-                onChange={e => setBusqueda(e.target.value)}
+                onChange={e => { setBusqueda(e.target.value); setVisibles(PAGINA); }}
               />
             </div>
             <div className="col-md-3">
-              <select className="form-select form-select-sm" value={filtroBanco} onChange={e => setFiltroBanco(e.target.value)}>
+              <select className="form-select form-select-sm" value={filtroBanco} onChange={e => { setFiltroBanco(e.target.value); setVisibles(PAGINA); }}>
                 <option value="">Todos los bancos</option>
                 {bancos.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
             </div>
             <div className="col-md-3">
-              <select className="form-select form-select-sm" value={filtroEndosado} onChange={e => setFiltroEndosado(e.target.value)}>
+              <select className="form-select form-select-sm" value={filtroEndosado} onChange={e => { setFiltroEndosado(e.target.value); setVisibles(PAGINA); }}>
                 <option value="">Todos los endosados</option>
                 {endosados.map(e => <option key={e} value={e}>{e}</option>)}
               </select>
@@ -604,20 +619,38 @@ const LibroCheques = () => {
           <table className="table table-sm table-bordered table-hover" style={{ fontSize: '0.82rem' }}>
             <thead className="table-dark" style={{ position: 'sticky', top: 0 }}>
               <tr>
-                <th style={{ width: '45px' }}>#</th>
-                <th style={{ width: '100px' }}>Fecha Entrada</th>
-                <th>Librador / Endosante</th>
-                <th>Banco</th>
-                <th style={{ width: '90px' }}>N° Cheque</th>
-                <th style={{ width: '100px' }}>Fecha Cheque</th>
-                <th style={{ width: '130px' }}>Importe</th>
-                <th style={{ width: '100px' }}>Fecha Salida</th>
-                <th>Endosado a Favor De</th>
+                <th style={{ cursor: 'pointer', userSelect: 'none', width: '45px' }} onClick={() => ordenarPor('numero')} title="Ordenar por #" aria-sort={orden.col === 'numero' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  #{orden.col === 'numero' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none', width: '100px' }} onClick={() => ordenarPor('fechaEntrada')} title="Ordenar por Fecha Entrada" aria-sort={orden.col === 'fechaEntrada' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  Fecha Entrada{orden.col === 'fechaEntrada' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => ordenarPor('librador')} title="Ordenar por Librador / Endosante" aria-sort={orden.col === 'librador' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  Librador / Endosante{orden.col === 'librador' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => ordenarPor('banco')} title="Ordenar por Banco" aria-sort={orden.col === 'banco' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  Banco{orden.col === 'banco' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none', width: '90px' }} onClick={() => ordenarPor('nroCheque')} title="Ordenar por N° Cheque" aria-sort={orden.col === 'nroCheque' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  N° Cheque{orden.col === 'nroCheque' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none', width: '100px' }} onClick={() => ordenarPor('fechaCheque')} title="Ordenar por Fecha Cheque" aria-sort={orden.col === 'fechaCheque' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  Fecha Cheque{orden.col === 'fechaCheque' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none', width: '130px' }} onClick={() => ordenarPor('importe')} title="Ordenar por Importe" aria-sort={orden.col === 'importe' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  Importe{orden.col === 'importe' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none', width: '100px' }} onClick={() => ordenarPor('fechaSalida')} title="Ordenar por Fecha Salida" aria-sort={orden.col === 'fechaSalida' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  Fecha Salida{orden.col === 'fechaSalida' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
+                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => ordenarPor('endosadoA')} title="Ordenar por Endosado a Favor De" aria-sort={orden.col === 'endosadoA' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  Endosado a Favor De{orden.col === 'endosadoA' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
+                </th>
                 <th style={{ width: '60px' }}></th>
               </tr>
             </thead>
             <tbody>
-              {chequesFiltrados.map((c) => (
+              {chequesVisibles.map((c) => (
                 <tr key={c.id} className={editId === c.id ? 'table-warning' : ''}>
                   <td className="text-muted fw-bold text-center">{c.numero}</td>
                   <td>{c.fechaEntrada || ''}</td>
@@ -668,6 +701,14 @@ const LibroCheques = () => {
               ))}
             </tbody>
           </table>
+          <div className="text-center my-2">
+            <small className="text-muted d-block mb-1">Mostrando {chequesVisibles.length} de {chequesOrdenados.length} cheques</small>
+            {chequesOrdenados.length > chequesVisibles.length && (
+              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setVisibles((v) => v + PAGINA)}>
+                Ver {Math.min(PAGINA, chequesOrdenados.length - chequesVisibles.length)} más
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
