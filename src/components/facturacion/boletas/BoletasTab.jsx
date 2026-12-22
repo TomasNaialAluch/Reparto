@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBoletasVenta, BoletaYaFacturadaError } from '../../../hooks/useBoletasVenta';
 import { useRepartosRecientes } from '../../../hooks/useRepartosRecientes';
 import { useProductosFacturacion } from '../../../firebase/hooks';
@@ -58,6 +58,14 @@ export default function BoletasTab() {
   }, [filas, filtro, busqueda]);
 
   const actual = seleccionId ? filas.find((b) => b.id === seleccionId) : null;
+
+  // En pantallas angostas el detalle queda debajo de la lista, fuera de la vista: al tocar una fila se lo trae.
+  const panelRef = useRef(null);
+  useEffect(() => {
+    if (seleccionId && window.matchMedia?.('(max-width: 1100px)').matches) {
+      panelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [seleccionId]);
   const fichaDe = (b) => (b?.clienteId ? clientes.find((c) => c.id === b.clienteId) : null);
 
   // Tecla "-" minimiza la ventana al frente (mismo atajo que en Facturas), sin robarla de un campo de texto.
@@ -186,7 +194,7 @@ export default function BoletasTab() {
           )}
         </div>
 
-        <aside className="fz-split__panel" aria-label="Detalle de la boleta">
+        <aside ref={panelRef} className="fz-split__panel" aria-label="Detalle de la boleta">
           {!actual ? <div className="fz-panel fz-vacio">Elegí una boleta para ver el detalle.</div> : (
             <div className="fz-panel">
               <span className="fz-etq fz-etq--info">Boleta de venta · no es la boleta de ingreso</span>
