@@ -75,7 +75,8 @@ function parseListaNumeros(text) {
 
 const formatImporte = (val) => {
   if (!val && val !== 0) return '';
-  const num = parseFloat(String(val).replace(/\./g, '').replace(',', '.'));
+  // Los importes guardados son números: no hay que sacarles el punto (era el decimal y se multiplicaba por 10).
+  const num = typeof val === 'number' ? val : parseFloat(String(val).replace(/\./g, '').replace(',', '.'));
   if (isNaN(num)) return val;
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 }).format(num);
 };
