@@ -315,9 +315,9 @@ export default function BoletasTab() {
           explicacion={confirmando.tipo === 'anular'
             ? 'Queda en la lista marcada como anulada, no suma a los totales y no se puede facturar.'
               + (confirmando.boleta.pedidoId ? ' El pedido de donde salió vuelve a quedar disponible para pasar a boleta.' : '')
-            : 'Se borra del todo. Usalo solo si fue un error. Una boleta facturada no se borra.'
+            : 'Se borra del todo y no se puede deshacer. Una boleta facturada no se borra.'
               + (confirmando.boleta.pedidoId ? ' El pedido de donde salió vuelve a quedar disponible.' : '')}
-          aviso={avisoYaEnviada(confirmando.boleta)} peligro={confirmando.tipo === 'borrar'}
+          aviso={avisoYaEnviada(confirmando.boleta)} peligro={confirmando.tipo === 'borrar'} pedirMotivo={confirmando.tipo !== 'borrar'}
           textoBoton={confirmando.tipo === 'anular' ? 'Anular boleta' : 'Borrar boleta'}
           onConfirmar={(motivo) => (confirmando.tipo === 'anular' ? anularBoleta : borrarBoleta)(confirmando.boleta.id, motivo)}
           onCerrar={(hecho) => { if (hecho) showSuccess(confirmando.tipo === 'anular' ? 'Boleta anulada' : 'Boleta borrada'); setConfirmando(null); }} />

@@ -225,14 +225,12 @@ export const useBoletasVenta = () => {
     });
   }, [cambiarBoleta]);
 
-  /** Borra una boleta (solo para errores; una facturada no se borra). Queda constancia en el registro. */
-  const borrarBoleta = useCallback((id, motivo) => {
-    const falta = errorMotivo(motivo);
-    if (falta) return Promise.reject(new Error(falta.replace('de la anulación', 'del borrado')));
+  /** Borra una boleta de verdad (una facturada no se borra), sin motivo y sin copia. Solo queda un renglón de quién y cuándo en el registro. */
+  const borrarBoleta = useCallback((id) => {
     return cambiarBoleta(id, {
       validar: motivoNoBorrable, borrar: true, soltarPedido: true,
       accion: 'boleta_borrada',
-      detalle: (b) => `${b.clienteNombre} · $ ${b.total} · motivo: ${String(motivo).trim()}`,
+      detalle: () => 'Boleta de venta borrada',
     });
   }, [cambiarBoleta]);
 
