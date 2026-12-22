@@ -7,7 +7,12 @@ import { leerPlanilla, clasificar, fechaCorte } from '../utils/importarCheques';
 const plata = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n || 0);
 
 // Según la versión de la librería devuelve las filas o una lista de hojas.
-const filasDe = (r) => (Array.isArray(r) && r[0] && !Array.isArray(r[0]) && r[0].data ? r[0].data : r);
+// Las fechas del Excel vienen a medianoche UTC: en Argentina (UTC-3) caerían un día antes. Se pasan a fecha local.
+const aFechaLocal = (v) => (v instanceof Date ? new Date(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate()) : v);
+const filasDe = (r) => {
+  const filas = Array.isArray(r) && r[0] && !Array.isArray(r[0]) && r[0].data ? r[0].data : r;
+  return filas.map((fila) => fila.map(aFechaLocal));
+};
 
 const Tabla = ({ filas, tildes, onTilde }) => (
   <div className="table-responsive" style={{ maxHeight: 260 }}>
