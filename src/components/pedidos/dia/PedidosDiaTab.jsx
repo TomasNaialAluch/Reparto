@@ -12,6 +12,7 @@ import BarraImpresion from './BarraImpresion';
 import IconoImpresora from './IconoImpresora';
 import PanelPesaje from './PanelPesaje';
 import PasarABoletaModal from './PasarABoletaModal';
+import NuevoPedidoModal from './NuevoPedidoModal';
 import { usePasarABoleta } from './usePasarABoleta';
 import { avance, etapaDe, sePuedePasarABoleta, sinKilos } from '../../../utils/avancePedido';
 
@@ -36,6 +37,7 @@ const PedidosDiaTab = () => {
   const { pedidos, loading, error, ...acciones } = usePedidos(fecha);
   const [elegidoId, setElegidoId] = useState(null);
   const elegido = pedidos.find((p) => p.id === elegidoId) || null;
+  const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const [pasando, setPasando] = useState(null); // pedido que se está pasando a boleta
   const [hecha, setHecha] = useState(null); // { cliente, total } de la última boleta creada
   const boleta = usePasarABoleta({ vincularBoleta: acciones.vincularBoleta });
@@ -77,6 +79,7 @@ const PedidosDiaTab = () => {
           <span>Fecha</span>
           <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
         </label>
+        <button type="button" className="pedidos-boton pedidos-boton--principal" onClick={() => setNuevoAbierto(true)}>+ Nuevo pedido</button>
         <BarraImpresion pendientes={paraArmar.length} ancho={impresion.ancho} onAncho={impresion.cambiarAncho}
           onImprimir={() => impresion.imprimirPedidos(paraArmar)} />
         <button type="button" className="pedidos-boton" onClick={copiar} disabled={!totales.cortes.length}>
@@ -199,6 +202,10 @@ const PedidosDiaTab = () => {
         </aside>
         </div>
       </div>
+      {nuevoAbierto && (
+        <NuevoPedidoModal clientes={boleta.clientes} fechaTexto={fechaLarga(fecha)} onCrear={acciones.crearPedido}
+          onCerrar={() => setNuevoAbierto(false)} />
+      )}
       {pasando && boleta.productos.length > 0 && (
         <PasarABoletaModal key={pasando.id} pedido={pasando} cliente={boleta.fichaDe(pasando)} clientes={boleta.clientes}
           productos={boleta.productos} nombreDe={boleta.nombreDe}
