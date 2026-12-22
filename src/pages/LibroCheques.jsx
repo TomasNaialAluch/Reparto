@@ -5,6 +5,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { getLocalDateString } from '../utils/date';
+import ImportarChequesPlanilla from '../components/ImportarChequesPlanilla';
 
 const COLLECTION = 'libroCheques';
 const MAX_BULK_CHEQUES = 2000;
@@ -100,6 +101,7 @@ const LibroCheques = () => {
   const [filtroBanco, setFiltroBanco] = useState('');
   const [filtroEndosado, setFiltroEndosado] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [showImportar, setShowImportar] = useState(false);
 
   // Escuchar cambios en tiempo real
   useEffect(() => {
@@ -317,9 +319,18 @@ const LibroCheques = () => {
             >
               📋 Carga masiva
             </button>
+            <button
+              type="button"
+              className="btn btn-outline-success"
+              onClick={() => { cancelar(); setShowImportar(true); }}
+            >
+              📥 Importar planilla
+            </button>
           </div>
         )}
       </div>
+
+      {showImportar && <ImportarChequesPlanilla existentes={cheques} onCerrar={() => setShowImportar(false)} />}
 
       {/* Formulario */}
       {showForm && (
