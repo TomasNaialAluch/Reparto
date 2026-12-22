@@ -14,7 +14,7 @@ const ACTIVIDAD = 'facturacion_actividad';
 
 const COLECCION = 'boletas_venta';
 const LOTE_FACTURADAS = 50;
-const MAX_SIN_FACTURAR = 300;
+const MAX_SIN_FACTURAR = 5000; // tope de seguridad; la lista muestra de a poco (ver BoletasTab)
 
 /** Último número emitido, consultado a la base (una sola factura, la de mayor número). */
 export const ultimoNumeroEmitido = async () => {

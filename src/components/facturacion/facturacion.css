@@ -241,3 +241,4 @@
 .nb-btn-texto .nb-gris { font-weight: 500; font-size: .84rem; }
 .nb-modal-resumen { flex: 1 1 100%; }
 .nb-modal-pie .fz-btn--sec { margin-left: auto; }
+.fz-mas { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }

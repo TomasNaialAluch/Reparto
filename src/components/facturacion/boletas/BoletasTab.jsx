@@ -23,6 +23,8 @@ const fechaCorta = (f) => {
 };
 
 // "Boletas de venta": lo que La Trinidad le lleva a un cliente. NO es la boleta de ingreso del proveedor.
+const POR_TANDA = 15;
+
 export default function BoletasTab() {
   const { boletas, loading, crearBoleta, cargarKilos, emitirFactura, hayMasFacturadas, verMasFacturadas } = useBoletasVenta();
   const { repartos } = useRepartosRecientes();
@@ -56,6 +58,18 @@ export default function BoletasTab() {
     return filas.filter((b) => (filtro === 'todas' || (filtro === 'sin' ? !estaFacturada(b) : estaFacturada(b)))
       && (!q || String(b.clienteNombre).toLowerCase().includes(q)));
   }, [filas, filtro, busqueda]);
+
+  // La lista muestra de a POR_TANDA filas; "Ver más" suma otra tanda. Al cambiar de filtro o de búsqueda vuelve a empezar.
+  const [mostrar, setMostrar] = useState(POR_TANDA);
+  useEffect(() => setMostrar(POR_TANDA), [filtro, busqueda]);
+  const enPantalla = visibles.slice(0, mostrar);
+  const quedanSinVer = visibles.length > mostrar;
+  const hayMasEnBase = hayMasFacturadas && filtro !== 'sin';
+  const verMas = () => {
+    const nuevo = mostrar + POR_TANDA;
+    setMostrar(nuevo);
+    if (hayMasEnBase && nuevo >= visibles.length) verMasFacturadas(); // se acaban las cargadas: trae más de la base
+  };
 
   const actual = seleccionId ? filas.find((b) => b.id === seleccionId) : null;
 
@@ -163,7 +177,7 @@ export default function BoletasTab() {
                 <th scope="col" className="fz-der">Total</th><th scope="col">Estado</th><th scope="col"><span className="visually-hidden">Acción</span></th>
               </tr></thead>
               <tbody>
-                {visibles.map((b) => {
+                {enPantalla.map((b) => {
                   const fac = estaFacturada(b);
                   return (
                     <tr key={b.id} className={b.id === seleccionId ? 'fz-sel' : ''} tabIndex={0} aria-selected={b.id === seleccionId}
@@ -189,7 +203,10 @@ export default function BoletasTab() {
                 })}
               </tbody>
             </table>
-            {hayMasFacturadas && filtro !== 'sin' && <div style={{ textAlign: 'center', marginTop: 10 }}><button type="button" className="fz-btn fz-btn--sec" onClick={verMasFacturadas}>Ver 50 facturadas más</button></div>}
+            <div className="fz-mas">
+              <span className="fz-suave">Mostrando {enPantalla.length} de {visibles.length}{hayMasEnBase ? ' o más' : ''}</span>
+              {(quedanSinVer || hayMasEnBase) && <button type="button" className="fz-btn fz-btn--sec" onClick={verMas}>Ver {POR_TANDA} más</button>}
+            </div>
             </>
           )}
         </div>
