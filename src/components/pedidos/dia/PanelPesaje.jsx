@@ -1,6 +1,6 @@
 // Preparar y pesar un pedido: se tilda lo preparado y se cargan los kilos reales de cada renglón.
 // Al cargar kilos el renglón se tilda solo. Cada cambio se guarda al instante (lo ven todos los que miran).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { avance, kgDe, renglonesDe } from '../../../utils/avancePedido';
 import IconoImpresora from './IconoImpresora';
 
@@ -21,6 +21,20 @@ function Kilos({ renglon, onGuardar }) {
 export default function PanelPesaje({ pedido, acciones, onImprimir, onPasarABoleta, puedePasar, faltan, onCerrar }) {
   const a = avance(pedido);
   const rs = renglonesDe(pedido);
+  // Los kilos se guardan al salir del campo. Al tocar "Pasar a boleta" el campo se suelta y su guardado puede estar
+  // todavía en camino: se espera a que termine, así la boleta nunca sale sin los últimos kilos cargados.
+  const pendientes = useRef(new Set());
+  const [guardando, setGuardando] = useState(false);
+  const guardarKg = (renglonId, kg) => {
+    const promesa = Promise.resolve(acciones.pesarRenglon(pedido.id, renglonId, kg)).catch(console.error);
+    pendientes.current.add(promesa);
+    setGuardando(true);
+    promesa.finally(() => { pendientes.current.delete(promesa); if (pendientes.current.size === 0) setGuardando(false); });
+  };
+  const pasar = async () => {
+    await Promise.allSettled([...pendientes.current]);
+    onPasarABoleta();
+  };
   return (
     <section className="pedidos-card pesaje" aria-label={`Preparar el pedido de ${nombreCliente(pedido.cliente)}`}>
       <div className="pedidos-h2-fila">
@@ -38,7 +52,7 @@ export default function PanelPesaje({ pedido, acciones, onImprimir, onPasarABole
           <li key={r.id} className={r.hecha ? 'hecho' : ''}>
             <input type="checkbox" checked={!!r.hecha} aria-label={`Preparado: ${r.texto}`} onChange={() => acciones.alternarRenglon(pedido.id, r.id)} />
             <span className="pesaje-texto">{r.texto}</span>
-            <Kilos renglon={r} onGuardar={(kg) => acciones.pesarRenglon(pedido.id, r.id, kg)} />
+            <Kilos renglon={r} onGuardar={(kg) => guardarKg(r.id, kg)} />
             <span className="pesaje-estado">{kgDe(r) > 0 ? 'pesado' : 'falta pesar'}</span>
           </li>
         ))}
@@ -49,7 +63,7 @@ export default function PanelPesaje({ pedido, acciones, onImprimir, onPasarABole
         <button type="button" className="pedidos-boton" onClick={onImprimir}><IconoImpresora /> Imprimir ticket</button>
         {pedido.boletaId
           ? <span className="pedidos-tag ent">Ya tiene boleta</span>
-          : <button type="button" className="pedidos-boton pedidos-boton--principal" disabled={!puedePasar} onClick={onPasarABoleta}
+          : <button type="button" className="pedidos-boton pedidos-boton--principal" disabled={!puedePasar || guardando} onClick={pasar}
             title={puedePasar ? '' : 'Cargá los kilos de al menos un renglón'}>
             {puedePasar ? (faltan ? `Pasar a boleta · sin ${faltan} ${faltan === 1 ? 'renglón' : 'renglones'}` : 'Pasar a boleta') : 'Pasar a boleta · faltan kilos'}
           </button>}
