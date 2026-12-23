@@ -16,7 +16,6 @@ import AlertaAviso from './components/avisos/AlertaAviso';
 
 // Pages
 import Home from './pages/Home';
-import HomeSwitch from './pages/HomeSwitch';
 import HomeAI from './pages/HomeAI';
 import MiReparto from './pages/MiReparto';
 import SaldoClientes from './pages/SaldoClientes';
@@ -97,7 +96,7 @@ const AppContent = () => {
       <Router>
         <div className="App">
           <Routes>
-            <Route path="/" element={<HomeSwitch />} />
+            <Route path="/" element={<Home />} />
             <Route path="/home-clasico" element={<Home />} />
             <Route path="/home-ai" element={<HomeAI />} />
             <Route path="/hoy" element={

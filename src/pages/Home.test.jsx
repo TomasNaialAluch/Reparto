@@ -76,3 +76,11 @@ describe('Home editable', () => {
     expect(pagina({}).match(/Hay que iniciar sesión/g)).toHaveLength(1);
   });
 });
+
+describe('Inicio sin vista Tablero', () => {
+  it('no ofrece el selector Opciones / Tablero', () => {
+    const html = pagina({});
+    expect(html).not.toContain('Tablero');
+    expect(html).not.toMatch(/>Opciones</);
+  });
+});
