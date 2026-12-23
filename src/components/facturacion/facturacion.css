@@ -283,3 +283,4 @@ tr.fz-anulada td strong, tr.fz-anulada td:nth-child(5) { text-decoration: line-t
   .vc-tabs { width: auto; flex-direction: row; overflow-x: auto; }
   .vc-tab span { display: none; }
 }
+.vc-error { color: #a1260f; font-size: .9rem; }
