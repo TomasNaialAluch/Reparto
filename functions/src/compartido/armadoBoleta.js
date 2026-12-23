@@ -70,3 +70,18 @@ export const boletaDesdeTexto = (texto, productos, cliente) => {
   const seguras = leidas.filter((f) => f.listo).map((f) => ({ productoId: f.productoId, kg: f.kg }));
   return { renglones: sumarKilos([], seguras, cliente), aRevisar: leidas.filter((f) => !f.listo) };
 };
+
+/**
+ * Los renglones de una boleta ya guardada, para volver a editarlos. Si el renglón no guardó el producto (boletas viejas),
+ * se busca por el nombre; si tampoco aparece, queda afuera y se avisa con `perdidos`.
+ */
+export const renglonesDeBoleta = (boleta, productos = []) => {
+  const renglones = [];
+  const perdidos = [];
+  (boleta?.renglones || []).forEach((r) => {
+    const id = r.productoId || productos.find((p) => String(p.descripcion).trim().toLowerCase() === String(r.producto).trim().toLowerCase())?.id;
+    if (!id) { perdidos.push(r.producto); return; }
+    renglones.push({ productoId: id, kg: aTexto(Number(r.kg) || 0), precioKg: aTexto(Number(r.precioKg) || 0), deFicha: false });
+  });
+  return { renglones, perdidos };
+};
