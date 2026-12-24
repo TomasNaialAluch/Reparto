@@ -166,7 +166,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
             <button type="button" className="fr-volver" onClick={() => setVista('lista')}>← Volver a la lista ({problemas.length ? `${problemas.length} para revisar` : 'todo listo'})</button>
             {!sel && <p>Elegí un pedido de la lista.</p>}
             {sel && sel.boletaId && <><h3>{nombreCliente(sel.cliente)}</h3><p className="fr-aviso">Ya tiene su boleta por <b>$ {pesos(sel.boletaTotal || 0)}</b>. Está en Facturación como Sin facturar.</p></>}
-            {sel && edit && (
+            {sel && edit && !sel.boletaId && (
               <>
                 <h3>{edit.cliente ? edit.cliente.nombre : nombreCliente(sel.cliente)}</h3>
                 {(!edit.cliente || cambiando) ? (
@@ -213,7 +213,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
           {aviso && <div role="status" className="fr-ok">{aviso}</div>}
           <div className="ac">
             <button type="button" onClick={onCerrar} disabled={Boolean(ocupado)}>Cerrar</button>
-            <button type="button" className="pri" onClick={todo} disabled={!puedeTodo} aria-describedby="fr-razon">{ocupado === 'todo' ? 'Trabajando…' : 'Facturar, armar lista e imprimir'}</button>
+            <button type="button" className="pri" onClick={todo} disabled={!puedeTodo} aria-describedby="fr-razon">{ocupado === 'todo' ? 'Trabajando…' : pendientes.length ? 'Facturar, armar lista e imprimir' : reparto.listaMiRepartoId ? 'Imprimir de nuevo' : 'Armar lista e imprimir'}</button>
           </div>
           <p id="fr-razon" className="fr-razon">{pendientes.length > 0 && !lote.todoListo ? `Para seguir, resolvé los ${problemas.length} pedidos para revisar.` : pendientes.length > 0 ? `Crea ${pendientes.length} boletas, arma la lista de Mi Reparto e imprime todo.` : 'Todas las boletas ya están creadas.'}</p>
           <details className="fr-pasos">
