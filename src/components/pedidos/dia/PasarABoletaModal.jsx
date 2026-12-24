@@ -12,7 +12,7 @@ import './pasarABoleta.css';
 const pesos = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
 
-const BuscarOtro = ({ clientes, onElegir }) => {
+export const BuscarOtro = ({ clientes, onElegir }) => {
   const [q, setQ] = useState('');
   const lista = useMemo(() => buscarClientes(clientes, q, {}, 6), [clientes, q]);
   return (

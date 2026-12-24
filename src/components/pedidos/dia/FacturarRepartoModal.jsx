@@ -3,31 +3,23 @@
 // arma la lista en Mi Reparto e imprime los comprobantes y la lista. Nada de esto es factura electrónica de ARCA.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { buscarClientes } from '../../../utils/buscarClientes';
+import PrintDocument from '../../PrintDocument';
+import { useRepartos } from '../../../firebase/hooks';
+import { BuscarOtro } from './PasarABoletaModal';
 import { leerPrecio } from '../../../utils/datosFiscales';
 import { conCliente } from '../../../utils/pedidoABoleta';
 import { calcular } from '../../../utils/armadoBoleta';
 import { estadoDePedido, filasActivas, filasParaValidar, resumenDeLote } from '../../../utils/validarReparto';
 import { nombreReparto } from '../../../utils/repartosPedidos';
-import { armarListaMiReparto, boletaYaCreada, clientesDeLista, imprimirTodo } from './accionesReparto';
+import { armarListaMiReparto, boletaYaCreada, clientesDeLista, imprimirComprobantes } from './accionesReparto';
 import './facturarReparto.css';
 
 const pesos = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
 
-const BuscarCliente = ({ clientes, onElegir }) => {
-  const [q, setQ] = useState('');
-  const lista = useMemo(() => buscarClientes(clientes, q, {}, 6), [clientes, q]);
-  return (
-    <div className="fr-buscar">
-      <input autoFocus type="search" placeholder="Nombre, CUIT o teléfono del cliente" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar cliente" />
-      <ul>{lista.map((c) => <li key={c.id}><button type="button" onClick={() => onElegir(c)}>{c.nombre}</button></li>)}</ul>
-    </div>
-  );
-};
-
 export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, onSoltar, onListaArmada, onCerrar }) {
   const { productos, nombreDe, fichaDe, clientes } = boleta;
+  const { addReparto } = useRepartos(); // el mismo que usa Mi Reparto para guardar sus listas
   const [edits, setEdits] = useState(() => Object.fromEntries(pedidos.filter((p) => !p.boletaId).map((p) => {
     const cliente = fichaDe(p);
     return [p.id, { cliente, filas: filasParaValidar(p, productos, cliente) }];
@@ -40,6 +32,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
   const [ocupado, setOcupado] = useState('');
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [listaImprimir, setListaImprimir] = useState(null);
   const enCurso = useRef(false); // un solo trabajo a la vez, aunque se toque el botón dos veces
 
   useEffect(() => {
@@ -101,10 +94,11 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
     return pedidos.map((p) => (creadas[p.id] ? { ...p, boletaId: creadas[p.id].boletaId, boletaTotal: creadas[p.id].total } : p));
   };
   const armarLista = async (ps) => {
-    const id = await armarListaMiReparto({ reparto, fecha, clientes: clientesDeLista(ps, fichaDe) });
+    const id = await armarListaMiReparto({ addReparto, reparto, fecha, clientes: clientesDeLista(ps, fichaDe) });
     await onListaArmada(reparto.id, id);
   };
-  const imprimir = (ps) => imprimirTodo({ reparto, fecha, pedidos: ps, fichaDe });
+  // Los comprobantes salen juntos; la lista del reparto se imprime con la ventana que ya usa Mi Reparto.
+  const imprimir = async (ps) => { const clientes = await imprimirComprobantes({ pedidos: ps, fichaDe }); setListaImprimir({ clientes, fecha }); };
 
   const correr = (nombre, fn, ok) => async () => {
     if (enCurso.current) return;
@@ -121,7 +115,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
     const ps = pendientes.length ? await facturar() : pedidos;
     if (!reparto.listaMiRepartoId) await armarLista(ps);
     await imprimir(ps);
-  }, 'Boletas creadas, lista armada en Mi Reparto y comprobantes enviados a imprimir.');
+  }, 'Boletas creadas, lista armada en Mi Reparto y comprobantes enviados a imprimir. Falta imprimir la lista.');
 
   const puedeFacturar = pendientes.length > 0 && lote.todoListo && !ocupado;
   const puedeLista = pendientes.length === 0 && hechos.length > 0 && !reparto.listaMiRepartoId && !ocupado;
@@ -130,7 +124,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
   const totalDe = (p) => (edits[p.id] ? calcular(filasActivas(edits[p.id].filas).filter((f) => f.productoId)).total : Number(p.boletaTotal) || 0);
 
   return createPortal(
-    <div className="fr-fondo">
+    <div className={`fr-fondo${listaImprimir ? ' fr-oculto' : ''}`}>
       <div className="fr" role="dialog" aria-modal="true" aria-labelledby="fr-titulo">
         <header className="fr-cab">
           <h2 id="fr-titulo">Facturar {nombreReparto(reparto)}</h2>
@@ -172,7 +166,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
                 {(!edit.cliente || cambiando) ? (
                   <>
                     {!edit.cliente && <p className="fr-aviso">No encontré la ficha de "{nombreCliente(sel.cliente)}". Buscala acá.</p>}
-                    <BuscarCliente clientes={clientes} onElegir={elegirCliente} />
+                    <BuscarOtro clientes={clientes} onElegir={elegirCliente} />
                   </>
                 ) : <button type="button" className="fr-link" onClick={() => setCambiando(true)}>No es este cliente: buscar otro</button>}
                 {edit.filas.some((f) => !f.afuera && !(leerPrecio(f.kg) > 0)) && <p className="fr-aviso">Faltan kilos. Cargalos acá o dejá afuera el renglón que no se mandó.</p>}
@@ -226,6 +220,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
           </details>
         </footer>
       </div>
+      {listaImprimir && <PrintDocument data={listaImprimir} type="reparto" onClose={() => setListaImprimir(null)} />}
     </div>,
     document.body
   );

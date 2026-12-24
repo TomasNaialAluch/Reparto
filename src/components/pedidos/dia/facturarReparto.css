@@ -27,9 +27,6 @@
 .fr-error { color: #a1260f; margin: 6px 0; }
 .fr-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--fr-azul); padding: 10px 0; font-size: 1.1rem; }
 .fr-total b { font-size: 1.5rem; }
-.fr-buscar input { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid var(--fr-borde); }
-.fr-buscar ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--fr-borde); border-top: 0; }
-.fr-buscar li button { width: 100%; text-align: left; padding: 9px 10px; border: 0; background: #fff; font: inherit; cursor: pointer; }
 .fr-pie { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; padding: 12px 18px; background: #f4f6f8; }
 .fr-pie .ac { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
 .fr-pie button { padding: 10px 14px; border: 1px solid var(--fr-borde); background: #fff; font: inherit; cursor: pointer; }
@@ -86,3 +83,4 @@
   .fr-pie .ac .pri { flex: 1 1 200px; }
   .fr-chk { font-size: .85rem; }
 }
+.fr-oculto { display: none; } /* mientras está la ventana de imprimir la lista de Mi Reparto */

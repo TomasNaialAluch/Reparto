@@ -268,6 +268,8 @@ export const useRepartos = () => {
         clientes: repartoCompleto.clientes,
         total: repartoCompleto.total || 0,
         cantidad: repartoCompleto.cantidad || repartoCompleto.clientes.length,
+        // Si el reparto se armó desde Pedidos, guarda su nombre y de dónde vino.
+        ...(repartoCompleto.nombre ? { nombre: repartoCompleto.nombre, origen: repartoCompleto.origen, repartoPedidosId: repartoCompleto.repartoPedidosId } : {}),
         createdAt: new Date().toISOString()
       });
 
