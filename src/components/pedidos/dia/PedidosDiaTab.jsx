@@ -13,6 +13,9 @@ import IconoImpresora from './IconoImpresora';
 import PanelPesaje from './PanelPesaje';
 import PasarABoletaModal from './PasarABoletaModal';
 import NuevoPedidoModal from './NuevoPedidoModal';
+import RepartosBarra from './RepartosBarra';
+import { asignarPedidosAReparto, useRepartosPedidos } from '../../../hooks/useRepartosPedidos';
+import { nombreReparto } from '../../../utils/repartosPedidos';
 import { usePasarABoleta } from './usePasarABoleta';
 import { avance, etapaDe, sePuedePasarABoleta, sinKilos } from '../../../utils/avancePedido';
 
@@ -43,6 +46,11 @@ const PedidosDiaTab = () => {
   const boleta = usePasarABoleta({ vincularBoleta: acciones.vincularBoleta });
   const { activos: cortes } = useCortes();
   const impresion = useImpresionTickets(fecha);
+  const reps = useRepartosPedidos(fecha);
+  const [repFiltro, setRepFiltro] = useState('todos'); // 'todos' | 'sin' | id de reparto
+  const [marcados, setMarcados] = useState(() => new Set());
+  const repDe = (p) => reps.repartos.find((r) => r.id === p.repartoId);
+  const alternar = (id) => setMarcados((m) => { const n = new Set(m); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const totales = useMemo(() => totalesPorCorte(pedidos, cortes), [pedidos, cortes]);
   const cuenta = (estado) => pedidos.filter((p) => p.estado === estado).length;
@@ -52,9 +60,10 @@ const PedidosDiaTab = () => {
     const q = normalizarNombre(busqueda);
     const delCorte = corteElegido ? new Set(totales.cortes.find((c) => c.clave === corteElegido)?.pedidos || []) : null;
     return pedidos.filter((p) => (filtro === 'todos' || p.estado === filtro)
+      && (repFiltro === 'todos' || (repFiltro === 'sin' ? !repDe(p) : p.repartoId === repFiltro))
       && (!delCorte || delCorte.has(p.id))
       && (!q || normalizarNombre(`${p.cliente} ${(p.renglones || []).map(textoDe).join(' ')}`).includes(q)));
-  }, [pedidos, filtro, busqueda, corteElegido, totales]);
+  }, [pedidos, filtro, busqueda, corteElegido, totales, repFiltro, reps.repartos]);
 
   const copiar = async () => {
     try {
@@ -99,6 +108,15 @@ const PedidosDiaTab = () => {
 
       {error && <div style={{ color: '#8b1c26' }}>No se pudieron cargar los pedidos: {error}</div>}
 
+      <RepartosBarra repartos={reps.repartos} pedidos={pedidos} filtro={repFiltro} onFiltro={setRepFiltro} marcados={marcados}
+        onCrear={reps.crearReparto} onDescripcion={reps.cambiarDescripcion}
+        onAsignar={async (id) => { await asignarPedidosAReparto([...marcados], id); setMarcados(new Set()); }}
+        onBorrar={async (r) => {
+          if (!window.confirm(`¿Borrar ${nombreReparto(r)}? Sus pedidos quedan sin reparto.`)) return;
+          await reps.borrarReparto(r.id, pedidos.filter((p) => p.repartoId === r.id).map((p) => p.id));
+          setRepFiltro('todos');
+        }} />
+
       <div className="pedidos-dia-grid">
         <section className="pedidos-card" aria-label="Pedidos">
           <div className="pedidos-filtros">
@@ -129,19 +147,23 @@ const PedidosDiaTab = () => {
           ) : (
             <div className="pedidos-tabla-scroll">
               <table className="pedidos-tabla">
-                <thead><tr><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Avance</th><th>Estado</th><th><span className="visually-hidden">Imprimir</span></th></tr></thead>
+                <thead><tr><th><span className="visually-hidden">Elegir</span></th><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Avance</th><th>Reparto</th><th>Estado</th><th><span className="visually-hidden">Imprimir</span></th></tr></thead>
                 <tbody>
                   {visibles.map((p) => {
                     const av = avance(p);
                     const etapa = etapaDe(p);
                     return (
                     <tr key={p.id} className={`pedidos-fila${p.id === elegidoId ? ' on' : ''}`} onClick={() => setElegidoId(p.id === elegidoId ? null : p.id)}>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} aria-label={`Elegir el pedido de ${nombreCliente(p.cliente)}`} />
+                      </td>
                       <td><strong>{nombreCliente(p.cliente)}</strong></td>
                       <td>{(p.renglones || []).map(textoDe).filter((t) => !t.startsWith('⚠')).join(', ') || '—'}
                         {(p.renglones || []).some((r) => textoDe(r).startsWith('⚠')) && <span className="pedidos-tag aviso" style={{ marginLeft: 6 }}>Revisar</span>}
                       </td>
                       <td>{ORIGEN[p.origen] || p.origen || '—'}</td>
                       <td className="pedidos-avance"><span className="pesaje-barra pesaje-barra--chica"><i style={{ width: `${av.pct}%` }} /></span> <span className="pedidos-mono">{av.hechos}/{av.total}</span></td>
+                      <td>{repDe(p) ? <span className="pedidos-tag arm">Reparto {repDe(p).numero}</span> : <span className="pedidos-sub">—</span>}</td>
                       <td><span className={`pedidos-tag etapa-${etapa.clave}`}>{etapa.texto}</span></td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <button type="button" className="pedidos-imprimir-uno" title="Imprimir el ticket de este pedido"
