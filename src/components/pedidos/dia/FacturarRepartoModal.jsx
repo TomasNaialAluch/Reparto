@@ -1,7 +1,7 @@
 // "Validar y facturar reparto": a la izquierda los pedidos del reparto con su estado, a la derecha el detalle del elegido
 // para completar lo que falte (cliente, corte, kilos, precio). Con todo listo: crea las boletas (comprobante no fiscal),
 // arma la lista en Mi Reparto e imprime los comprobantes y la lista. Nada de esto es factura electrónica de ARCA.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buscarClientes } from '../../../utils/buscarClientes';
 import { leerPrecio } from '../../../utils/datosFiscales';
@@ -9,7 +9,7 @@ import { conCliente } from '../../../utils/pedidoABoleta';
 import { calcular } from '../../../utils/armadoBoleta';
 import { estadoDePedido, filasActivas, filasParaValidar, resumenDeLote } from '../../../utils/validarReparto';
 import { nombreReparto } from '../../../utils/repartosPedidos';
-import { armarListaMiReparto, clientesDeLista, imprimirTodo } from './accionesReparto';
+import { armarListaMiReparto, boletaYaCreada, clientesDeLista, imprimirTodo } from './accionesReparto';
 import './facturarReparto.css';
 
 const pesos = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
@@ -38,6 +38,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
   const [ocupado, setOcupado] = useState('');
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const enCurso = useRef(false); // un solo trabajo a la vez, aunque se toque el botón dos veces
 
   useEffect(() => {
     const tecla = (e) => { if (e.key === 'Escape' && !ocupado) onCerrar(); };
@@ -61,6 +62,8 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
   const facturar = async () => {
     const creadas = {};
     for (const p of pendientes) {
+      const previa = await boletaYaCreada(p.id); // si ya tiene boleta (otra ventana u otro toque), no se crea otra
+      if (previa) { creadas[p.id] = previa; continue; }
       const { cliente, filas } = edits[p.id];
       const activas = filasActivas(filas);
       let r;
@@ -86,8 +89,11 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
   const imprimir = (ps) => imprimirTodo({ reparto, fecha, pedidos: ps, fichaDe });
 
   const correr = (nombre, fn, ok) => async () => {
+    if (enCurso.current) return;
+    enCurso.current = true;
     setOcupado(nombre); setError(''); setAviso('');
     try { await fn(); setAviso(ok); } catch (e) { console.error(e); setError(e.message || 'Algo salió mal. Probá de nuevo.'); }
+    enCurso.current = false;
     setOcupado('');
   };
   const soloFacturar = correr('facturar', async () => { await facturar(); }, 'Boletas creadas. Ya están en Facturación como Sin facturar.');

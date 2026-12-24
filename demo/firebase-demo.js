@@ -16,6 +16,19 @@ const SEMILLA = {
   ],
 };
 
+// Pedidos de ejemplo para probar Pedidos > repartos (fecha: hoy, en hora local).
+const hoy = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+const ped = (id, cliente, renglones, extra = {}) => ({ id, fecha: hoy, cliente, clienteId: null, estado: 'armado', origen: 'whatsapp', notas: '', creada: `${hoy}T08:0${id.slice(1)}:00`, renglones: renglones.map(([texto, kg], i) => ({ id: `${id}_${i}`, texto, kg: kg || '', hecha: !!kg })), ...extra });
+SEMILLA.cortes.push({ id: 'p4', nombre: 'Asado', nombreNormalizado: 'asado', activo: true, base: true, orden: 4 });
+SEMILLA.pedidos = [
+  ped('p1', 'Carnicería Don Julio', [['45 kg nalga', '45'], ['10 kg peceto', '10,5']]),
+  ped('p2', 'Restaurante El Parral', [['30 kg bola de lomo', '29,8']]),
+  ped('p3', 'Lo de Marta', [['20 kg asado', '20'], ['15 kg nalga', '']]),
+  ped('p4', 'Almacén Sur', [['12 kg peceto', '12']]),
+  ped('p5', 'Pizzería Roma', [['8 kg nalga', '8']]),
+];
+SEMILLA.pedidos_repartos = [];
+
 const datos = {}; const oyentes = {}; let autoId = 1;
 Object.entries(SEMILLA).forEach(([c, filas]) => { datos[c] = new Map(filas.map(({ id, ...r }) => [id, structuredClone(r)])); });
 const BORRAR = { __borrar: true };
@@ -26,7 +39,7 @@ const ponerRuta = (obj, ruta, valor) => {
   partes.slice(0, -1).forEach((p) => { if (typeof o[p] !== 'object' || o[p] === null) o[p] = {}; o = o[p]; });
   if (valor === BORRAR) delete o[partes.at(-1)]; else o[partes.at(-1)] = valor;
 };
-const limpiar = (v) => (v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiar(x)])) : v);
+const limpiar = (v) => (Array.isArray(v) ? v.map(limpiar) : v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiar(x)])) : v);
 
 export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({});
 export const collection = (_db, nombre) => ({ __col: nombre });
@@ -87,3 +100,4 @@ export const signInAnonymously = async () => ({}); export class GoogleAuthProvid
 export const onAuthStateChanged = () => () => {}; export const signOut = async () => {};
 export const getFunctions = () => ({}); export const connectFunctionsEmulator = () => {}; export const httpsCallable = () => async () => ({ data: {} });
 export const getStorage = () => ({}); export const ref = () => ({}); export const uploadBytes = async () => ({}); export const getDownloadURL = async () => '';
+if (typeof window !== 'undefined') window.__demoDatos = datos; // para las pruebas automáticas

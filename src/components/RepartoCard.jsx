@@ -55,7 +55,7 @@ const RepartoCard = ({ reparto, onDelete, onEdit, onPrint }) => {
 
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#212529', marginBottom: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {formatDateWithWeekday(reparto.date)}
+              {formatDateWithWeekday(reparto.date)}{reparto.nombre ? ` · ${reparto.nombre}` : ''}
             </div>
             <div style={{ fontSize: '0.71rem', color: '#6c757d' }}>
               {cantidadClientes} {cantidadClientes === 1 ? 'cliente' : 'clientes'} · {formatCurrency(totalReparto)}

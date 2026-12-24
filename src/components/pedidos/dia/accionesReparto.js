@@ -47,3 +47,10 @@ export const imprimirTodo = async ({ reparto, fecha, pedidos, fichaDe }) => {
   await imprimirHtml(htmlListaReparto({ titulo: nombreReparto(reparto), fecha: fechaCorta(fecha), clientes: clientesDeLista(conBoleta, fichaDe) }));
   return datos.length;
 };
+
+/** Vuelve a leer el pedido: si ya tiene boleta (otra ventana, otro clic), devuelve { boletaId, boletaTotal }; si no, null. Evita boletas repetidas. */
+export const boletaYaCreada = async (pedidoId) => {
+  const snap = await getDoc(doc(db, 'pedidos', pedidoId));
+  const d = snap.exists() ? snap.data() : null;
+  return d?.boletaId ? { boletaId: d.boletaId, total: Number(d.boletaTotal) || 0 } : null;
+};
