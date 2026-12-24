@@ -1,0 +1,190 @@
+// "Validar y facturar reparto": a la izquierda los pedidos del reparto con su estado, a la derecha el detalle del elegido
+// para completar lo que falte (cliente, corte, kilos, precio). Con todo listo: crea las boletas (comprobante no fiscal),
+// arma la lista en Mi Reparto e imprime los comprobantes y la lista. Nada de esto es factura electrónica de ARCA.
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { buscarClientes } from '../../../utils/buscarClientes';
+import { leerPrecio } from '../../../utils/datosFiscales';
+import { conCliente } from '../../../utils/pedidoABoleta';
+import { calcular } from '../../../utils/armadoBoleta';
+import { estadoDePedido, filasActivas, filasParaValidar, resumenDeLote } from '../../../utils/validarReparto';
+import { nombreReparto } from '../../../utils/repartosPedidos';
+import { armarListaMiReparto, clientesDeLista, imprimirTodo } from './accionesReparto';
+import './facturarReparto.css';
+
+const pesos = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+const nombreCliente = (c) => String(c || '').split(' · ')[0];
+
+const BuscarCliente = ({ clientes, onElegir }) => {
+  const [q, setQ] = useState('');
+  const lista = useMemo(() => buscarClientes(clientes, q, {}, 6), [clientes, q]);
+  return (
+    <div className="fr-buscar">
+      <input autoFocus type="search" placeholder="Nombre, CUIT o teléfono del cliente" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar cliente" />
+      <ul>{lista.map((c) => <li key={c.id}><button type="button" onClick={() => onElegir(c)}>{c.nombre}</button></li>)}</ul>
+    </div>
+  );
+};
+
+export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, onSoltar, onListaArmada, onCerrar }) {
+  const { productos, nombreDe, fichaDe, clientes } = boleta;
+  const [edits, setEdits] = useState(() => Object.fromEntries(pedidos.filter((p) => !p.boletaId).map((p) => {
+    const cliente = fichaDe(p);
+    return [p.id, { cliente, filas: filasParaValidar(p, productos, cliente) }];
+  })));
+  const [selId, setSelId] = useState(() => pedidos.find((p) => !p.boletaId)?.id || pedidos[0]?.id || null);
+  const [cambiando, setCambiando] = useState(false);
+  const [guardarPrecios, setGuardarPrecios] = useState(true);
+  const [ocupado, setOcupado] = useState('');
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+
+  useEffect(() => {
+    const tecla = (e) => { if (e.key === 'Escape' && !ocupado) onCerrar(); };
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
+  }, [ocupado, onCerrar]);
+
+  const pendientes = pedidos.filter((p) => !p.boletaId);
+  const hechos = pedidos.filter((p) => p.boletaId);
+  const estadoDe = (p) => estadoDePedido(edits[p.id]?.cliente, edits[p.id]?.filas || []);
+  const lote = resumenDeLote(pendientes.map(estadoDe));
+  const ordenados = useMemo(() => [...productos].sort((a, b) => String(a.descripcion).localeCompare(String(b.descripcion), 'es')), [productos]);
+
+  const sel = pedidos.find((p) => p.id === selId) || null;
+  const edit = sel && edits[sel.id];
+
+  const cambiarFila = (renglonId, cambios) => setEdits((e) => ({ ...e, [selId]: { ...e[selId], filas: e[selId].filas.map((f) => (f.renglonId === renglonId ? { ...f, ...cambios } : f)) } }));
+  const cambiarPrecio = (renglonId, cambios) => cambiarFila(renglonId, { ...cambios, deFicha: false });
+  const elegirCliente = (c) => { setEdits((e) => ({ ...e, [selId]: { cliente: c, filas: conCliente(e[selId].filas, c) } })); setCambiando(false); };
+
+  const facturar = async () => {
+    const creadas = {};
+    for (const p of pendientes) {
+      const { cliente, filas } = edits[p.id];
+      const activas = filasActivas(filas);
+      let r;
+      try {
+        r = await boleta.crear(p, cliente, activas);
+        if (!r) throw new Error('sin precio');
+        if (guardarPrecios && cliente.id) {
+          await Promise.all(activas.filter((f) => !f.deFicha && leerPrecio(f.precioKg) > 0)
+            .map((f) => boleta.guardarPrecioKg(cliente.id, f.productoId, leerPrecio(f.precioKg), nombreDe(f.productoId)).catch(console.error)));
+        }
+      } catch (e) {
+        console.error(e);
+        throw new Error(`No se pudo crear la boleta de ${nombreCliente(p.cliente)}. Ya se crearon ${Object.keys(creadas).length}; las demás siguen pendientes.`);
+      }
+      creadas[p.id] = r;
+    }
+    return pedidos.map((p) => (creadas[p.id] ? { ...p, boletaId: creadas[p.id].boletaId, boletaTotal: creadas[p.id].total } : p));
+  };
+  const armarLista = async (ps) => {
+    const id = await armarListaMiReparto({ reparto, fecha, clientes: clientesDeLista(ps, fichaDe) });
+    await onListaArmada(reparto.id, id);
+  };
+  const imprimir = (ps) => imprimirTodo({ reparto, fecha, pedidos: ps, fichaDe });
+
+  const correr = (nombre, fn, ok) => async () => {
+    setOcupado(nombre); setError(''); setAviso('');
+    try { await fn(); setAviso(ok); } catch (e) { console.error(e); setError(e.message || 'Algo salió mal. Probá de nuevo.'); }
+    setOcupado('');
+  };
+  const soloFacturar = correr('facturar', async () => { await facturar(); }, 'Boletas creadas. Ya están en Facturación como Sin facturar.');
+  const soloLista = correr('lista', () => armarLista(pedidos), 'Lista armada: está en Mi Reparto.');
+  const soloImprimir = correr('imprimir', () => imprimir(pedidos), 'Listo, se mandó a imprimir.');
+  const todo = correr('todo', async () => {
+    const ps = pendientes.length ? await facturar() : pedidos;
+    if (!reparto.listaMiRepartoId) await armarLista(ps);
+    await imprimir(ps);
+  }, 'Boletas creadas, lista armada en Mi Reparto y comprobantes enviados a imprimir.');
+
+  const puedeFacturar = pendientes.length > 0 && lote.todoListo && !ocupado;
+  const puedeLista = pendientes.length === 0 && hechos.length > 0 && !reparto.listaMiRepartoId && !ocupado;
+  const puedeImprimir = hechos.length > 0 && !ocupado;
+  const puedeTodo = (pendientes.length > 0 ? lote.todoListo : hechos.length > 0) && !ocupado;
+  const totalDe = (p) => (edits[p.id] ? calcular(filasActivas(edits[p.id].filas).filter((f) => f.productoId)).total : Number(p.boletaTotal) || 0);
+
+  return createPortal(
+    <div className="fr-fondo">
+      <div className="fr" role="dialog" aria-modal="true" aria-labelledby="fr-titulo">
+        <header className="fr-cab">
+          <h2 id="fr-titulo">Facturar {nombreReparto(reparto)}</h2>
+          <p>{pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'} · {hechos.length} con boleta · {lote.listos} de {pendientes.length} por facturar, listos</p>
+        </header>
+        <div className="fr-cuerpo">
+          <ul className="fr-lista">
+            {pedidos.map((p) => {
+              const hecha = Boolean(p.boletaId);
+              const est = hecha ? { clave: 'hecha', texto: 'Con boleta' } : estadoDe(p);
+              return (
+                <li key={p.id}>
+                  <button type="button" className={`fr-item${p.id === selId ? ' on' : ''}`} onClick={() => { setSelId(p.id); setCambiando(false); }}>
+                    <span><b>{nombreCliente(p.cliente)}</b><small>{totalDe(p) ? `$ ${pesos(totalDe(p))}` : '—'}</small></span>
+                    <span className={`fr-est ${est.clave}`}>{est.texto}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {pedidos.length === 0 && <li className="fr-aviso">Este reparto no tiene pedidos.</li>}
+          </ul>
+          <div className="fr-det">
+            {!sel && <p>Elegí un pedido de la lista.</p>}
+            {sel && sel.boletaId && <><h3>{nombreCliente(sel.cliente)}</h3><p className="fr-aviso">Ya tiene su boleta por <b>$ {pesos(sel.boletaTotal || 0)}</b>. Está en Facturación como Sin facturar.</p></>}
+            {sel && edit && (
+              <>
+                <h3>{edit.cliente ? edit.cliente.nombre : nombreCliente(sel.cliente)}</h3>
+                {(!edit.cliente || cambiando) ? (
+                  <>
+                    {!edit.cliente && <p className="fr-aviso">No encontré la ficha de "{nombreCliente(sel.cliente)}". Buscala acá.</p>}
+                    <BuscarCliente clientes={clientes} onElegir={elegirCliente} />
+                  </>
+                ) : <button type="button" className="fr-link" onClick={() => setCambiando(true)}>No es este cliente: buscar otro</button>}
+                {edit.filas.some((f) => !f.afuera && !(leerPrecio(f.kg) > 0)) && <p className="fr-aviso">Faltan kilos. Cargalos acá o dejá afuera el renglón que no se mandó.</p>}
+                <table className="fr-tabla">
+                  <thead><tr><th>Producto</th><th>Kilos</th><th>$ por kg</th><th>Subtotal</th><th><span className="visually-hidden">Dejar afuera</span></th></tr></thead>
+                  <tbody>
+                    {edit.filas.map((f) => {
+                      const sub = (leerPrecio(f.kg) || 0) * (leerPrecio(f.precioKg) || 0);
+                      return (
+                        <tr key={f.renglonId} className={f.afuera ? 'afuera' : ''}>
+                          <td>{f.productoId ? <b>{nombreDe(f.productoId)}</b> : (
+                            <select value="" onChange={(e) => cambiarPrecio(f.renglonId, { productoId: e.target.value, ...(edit.cliente ? conCliente([{ ...f, productoId: e.target.value }], edit.cliente)[0] : {}) })} aria-label={`Producto de "${f.texto}"`}>
+                              <option value="">¿Qué corte es "{f.texto}"?</option>
+                              {[...f.candidatos.map((id) => productos.find((p) => p.id === id)).filter(Boolean), ...ordenados].map((p, i) => <option key={`${p.id}-${i}`} value={p.id}>{p.descripcion}</option>)}
+                            </select>
+                          )}{f.productoId && f.deFicha && <small> · de su ficha</small>}</td>
+                          <td className="fr-der"><input inputMode="decimal" value={f.kg} placeholder="kilos" aria-label={`Kilos de ${f.texto}`} disabled={f.afuera} onChange={(e) => cambiarFila(f.renglonId, { kg: e.target.value })} /></td>
+                          <td className="fr-der"><input inputMode="decimal" value={f.precioKg} placeholder="precio" aria-label={`Precio por kg de ${f.texto}`} disabled={f.afuera} onChange={(e) => cambiarPrecio(f.renglonId, { precioKg: e.target.value })} /></td>
+                          <td className="fr-der">{!f.afuera && sub ? pesos(sub) : '—'}</td>
+                          <td className="fr-der"><button type="button" className="fr-link" onClick={() => cambiarFila(f.renglonId, { afuera: !f.afuera })}>{f.afuera ? 'Volver a sumar' : 'Dejar afuera'}</button></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <div className="fr-total"><span>Total</span><b>$ {pesos(totalDe(sel))}</b></div>
+                <button type="button" className="fr-link" onClick={() => onSoltar(sel.id)}>Sacar este pedido del reparto</button>
+              </>
+            )}
+          </div>
+        </div>
+        <footer className="fr-pie">
+          <div>
+            <label><input type="checkbox" checked={guardarPrecios} onChange={(e) => setGuardarPrecios(e.target.checked)} /> Guardar los precios nuevos en la ficha del cliente</label>
+            {error && <div className="fr-error" role="alert">{error}</div>}
+            {aviso && <div role="status">{aviso}</div>}
+          </div>
+          <div className="ac">
+            <button type="button" onClick={onCerrar} disabled={Boolean(ocupado)}>Cerrar</button>
+            <button type="button" onClick={soloFacturar} disabled={!puedeFacturar}>Facturar</button>
+            <button type="button" onClick={soloLista} disabled={!puedeLista} title={reparto.listaMiRepartoId ? 'La lista ya está armada en Mi Reparto' : ''}>{reparto.listaMiRepartoId ? 'Lista ya armada' : 'Armar lista de Mi Reparto'}</button>
+            <button type="button" onClick={soloImprimir} disabled={!puedeImprimir}>Imprimir</button>
+            <button type="button" className="pri" onClick={todo} disabled={!puedeTodo}>{ocupado === 'todo' ? 'Trabajando…' : 'Facturar, armar lista e imprimir todo'}</button>
+          </div>
+        </footer>
+      </div>
+    </div>,
+    document.body
+  );
+}

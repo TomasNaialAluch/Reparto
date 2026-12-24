@@ -297,3 +297,5 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-repartos-nuevo, .pedidos-repartos-det, .pedidos-repartos-asignar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .pedidos-repartos-nuevo input, .pedidos-repartos-det input { flex: 1 1 220px; min-height: 38px; padding: 6px 10px; border: 1px solid #c9d3da; border-radius: 4px; font-size: 0.9rem; }
 .pedidos-repartos-asignar { background: #eef4f8; border-radius: 6px; padding: 8px 10px; }
+.pedidos-repartos-accion { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 8px; padding: 10px; background: var(--pd-oscuro); color: #fff; border-radius: 6px; }
+.pedidos-boton--dorado { background: #b7892b; }

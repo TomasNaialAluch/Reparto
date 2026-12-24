@@ -31,7 +31,10 @@ export const useRepartosPedidos = (fecha) => {
     await lote.commit();
   }, []);
 
-  return { repartos, crearReparto, cambiarDescripcion, borrarReparto };
+  /** Anota que la lista de Mi Reparto de este reparto ya se armó (para no armarla dos veces). */
+  const marcarListaArmada = useCallback((id, listaId) => updateDoc(doc(db, COLECCION, id), { listaMiRepartoId: listaId }), []);
+
+  return { repartos, crearReparto, cambiarDescripcion, borrarReparto, marcarListaArmada };
 };
 
 /** Asigna varios pedidos a un reparto (o los suelta con null) en un solo paso. */

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { cuentaPorReparto, nombreReparto } from '../../../utils/repartosPedidos';
 
-export default function RepartosBarra({ repartos, pedidos, filtro, onFiltro, marcados, onCrear, onAsignar, onBorrar, onDescripcion }) {
+export default function RepartosBarra({ repartos, pedidos, filtro, onFiltro, marcados, onCrear, onFacturar, onAsignar, onBorrar, onDescripcion }) {
   const [creando, setCreando] = useState(false);
   const [desc, setDesc] = useState('');
   const [error, setError] = useState('');
@@ -44,6 +44,12 @@ export default function RepartosBarra({ repartos, pedidos, filtro, onFiltro, mar
           <input defaultValue={elegido.descripcion || ''} key={elegido.id} placeholder="Agregar descripción" aria-label={`Descripción del reparto ${elegido.numero}`}
             onBlur={(e) => e.target.value.trim() !== (elegido.descripcion || '') && onDescripcion(elegido.id, e.target.value)} />
           <button type="button" className="pedidos-boton" onClick={() => onBorrar(elegido)} title="Borra el reparto; sus pedidos quedan sin reparto">Borrar reparto</button>
+        </div>
+      )}
+      {elegido && (
+        <div className="pedidos-repartos-accion">
+          <span><b>{nombreReparto(elegido)}</b>: {cuenta[elegido.id]} {cuenta[elegido.id] === 1 ? 'pedido' : 'pedidos'}</span>
+          <button type="button" className="pedidos-boton pedidos-boton--dorado" disabled={!cuenta[elegido.id]} onClick={() => onFacturar(elegido.id)}>Validar y facturar reparto {elegido.numero} →</button>
         </div>
       )}
       {marcados.size > 0 && (

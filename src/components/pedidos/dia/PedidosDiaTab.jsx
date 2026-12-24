@@ -14,6 +14,7 @@ import PanelPesaje from './PanelPesaje';
 import PasarABoletaModal from './PasarABoletaModal';
 import NuevoPedidoModal from './NuevoPedidoModal';
 import RepartosBarra from './RepartosBarra';
+import FacturarRepartoModal from './FacturarRepartoModal';
 import { asignarPedidosAReparto, useRepartosPedidos } from '../../../hooks/useRepartosPedidos';
 import { nombreReparto } from '../../../utils/repartosPedidos';
 import { usePasarABoleta } from './usePasarABoleta';
@@ -48,6 +49,7 @@ const PedidosDiaTab = () => {
   const impresion = useImpresionTickets(fecha);
   const reps = useRepartosPedidos(fecha);
   const [repFiltro, setRepFiltro] = useState('todos'); // 'todos' | 'sin' | id de reparto
+  const [facturando, setFacturando] = useState(null); // id del reparto que se está validando
   const [marcados, setMarcados] = useState(() => new Set());
   const repDe = (p) => reps.repartos.find((r) => r.id === p.repartoId);
   const alternar = (id) => setMarcados((m) => { const n = new Set(m); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -109,7 +111,7 @@ const PedidosDiaTab = () => {
       {error && <div style={{ color: '#8b1c26' }}>No se pudieron cargar los pedidos: {error}</div>}
 
       <RepartosBarra repartos={reps.repartos} pedidos={pedidos} filtro={repFiltro} onFiltro={setRepFiltro} marcados={marcados}
-        onCrear={reps.crearReparto} onDescripcion={reps.cambiarDescripcion}
+        onFacturar={setFacturando} onCrear={reps.crearReparto} onDescripcion={reps.cambiarDescripcion}
         onAsignar={async (id) => { await asignarPedidosAReparto([...marcados], id); setMarcados(new Set()); }}
         onBorrar={async (r) => {
           if (!window.confirm(`¿Borrar ${nombreReparto(r)}? Sus pedidos quedan sin reparto.`)) return;
@@ -227,6 +229,13 @@ const PedidosDiaTab = () => {
         </aside>
         </div>
       </div>
+      {facturando && reps.repartos.find((r) => r.id === facturando) && boleta.productos.length > 0 && (
+        <FacturarRepartoModal key={facturando} reparto={reps.repartos.find((r) => r.id === facturando)} fecha={fecha} boleta={boleta}
+          pedidos={pedidos.filter((p) => p.repartoId === facturando)}
+          onSoltar={(id) => asignarPedidosAReparto([id], null)}
+          onListaArmada={reps.marcarListaArmada}
+          onCerrar={() => setFacturando(null)} />
+      )}
       {nuevoAbierto && (
         <NuevoPedidoModal clientes={boleta.clientes} fechaTexto={fechaLarga(fecha)} onCrear={acciones.crearPedido}
           onCerrar={() => setNuevoAbierto(false)} />

@@ -50,10 +50,16 @@ const hoja = (d, filas, n, de, { logo }) => {
   </section>`;
 };
 
-/** `opciones`: { logo: url del logo (blanco, se pasa a negro), fuentesCss: @font-face ya armados }. */
+/**
+ * `d`: los datos de un comprobante, o una lista de ellos (todas las boletas de un reparto en un solo trabajo de impresión:
+ * cada comprobante empieza en una media hoja nueva y van dos por hoja).
+ * `opciones`: { logo: url del logo (blanco, se pasa a negro), fuentesCss: @font-face ya armados }.
+ */
 export const htmlComprobanteImpreso = (d, { logo = '', fuentesCss = '' } = {}) => {
-  const hojas = paginar(d.filas);
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Comprobante ${esc(d.cliente)} ${esc(d.fecha)}</title>
+  const lista = Array.isArray(d) ? d : [d];
+  const hojas = lista.flatMap((x) => { const hs = paginar(x.filas); return hs.map((filas, i) => hoja(x, filas, i + 1, hs.length, { logo })); });
+  const titulo = lista.length > 1 ? `Comprobantes (${lista.length})` : `Comprobante ${esc(lista[0].cliente)} ${esc(lista[0].fecha)}`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${titulo}</title>
 <style>
 ${fuentesCss}
 @page { size: A4 portrait; margin: 0; }
@@ -83,6 +89,6 @@ td { font-size: 9pt; padding: 1.1mm 0; border-bottom: .15mm solid #000; }
 .pie { position: absolute; left: 14mm; right: 14mm; bottom: 4mm; display: flex; justify-content: space-between; gap: 6mm; border-top: .3mm solid #000; padding-top: 1.5mm; font-size: 6.5pt; }
 .pie-der { text-align: right; }
 </style></head><body>
-${hojas.map((filas, i) => hoja(d, filas, i + 1, hojas.length, { logo })).join('\n')}
+${hojas.join('\n')}
 </body></html>`;
 };

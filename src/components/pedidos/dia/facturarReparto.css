@@ -1,0 +1,41 @@
+.fr-fondo { position: fixed; inset: 0; z-index: 3400; background: rgba(15,35,54,.55); display: flex; justify-content: center; align-items: flex-start; padding: 3vh 10px; --fr-azul: #0f2336; --fr-dorado: #b7892b; --fr-borde: #c3ccd5; }
+.fr { width: min(1100px, 100%); background: #fff; border-top: 4px solid var(--fr-dorado); display: flex; flex-direction: column; max-height: 94vh; color: #14212b; box-shadow: 0 30px 70px rgba(0,0,0,.35); }
+.fr-cab { background: var(--fr-azul); color: #fff; padding: 12px 18px; }
+.fr-cab h2 { margin: 0; font-size: 1.1rem; color: #fff; }
+.fr-cab p { margin: 3px 0 0; color: #cbd5df; font-size: .85rem; }
+.fr-cuerpo { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden; }
+.fr-lista { border-right: 1px solid var(--fr-borde); overflow: auto; margin: 0; padding: 0; list-style: none; }
+.fr-item { width: 100%; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 0; border-bottom: 1px solid #e6ebf0; background: #fff; font: inherit; text-align: left; cursor: pointer; border-left: 4px solid transparent; }
+.fr-item.on { background: #faf3e2; border-left-color: var(--fr-dorado); }
+.fr-item small { display: block; color: #5b6772; }
+.fr-est { margin-left: auto; font-size: .7rem; font-weight: 700; padding: 2px 6px; border: 1px solid; white-space: nowrap; }
+.fr-est.listo { color: #1d6b3a; } .fr-est.precio, .fr-est.kilos { color: #8b1c26; } .fr-est.cliente, .fr-est.corte { color: #7a5200; } .fr-est.hecha { color: #14532d; background: #dcfce7; }
+.fr-det { padding: 14px 18px; overflow: auto; }
+.fr-det h3 { margin: 0 0 6px; }
+.fr-tabla { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.fr-tabla th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; padding: 8px 6px; border-bottom: 2px solid var(--fr-azul); }
+.fr-tabla th:not(:first-child), .fr-der { text-align: right; }
+.fr-tabla td { padding: 8px 6px; border-bottom: 1px solid #e6ebf0; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.fr-tabla input { width: 90px; text-align: right; padding: 6px; font: inherit; border: 1px solid var(--fr-borde); }
+.fr-tabla input:placeholder-shown { background: #fffbeb; border-color: #e0b84a; }
+.fr-tabla select { max-width: 100%; padding: 6px; font: inherit; border: 1px solid #e0b84a; background: #fffbeb; }
+.fr-tabla tr.afuera td { opacity: .5; text-decoration: line-through; }
+.fr-tabla tr.afuera td:last-child { text-decoration: none; opacity: 1; }
+.fr-link { background: none; border: 0; padding: 6px 0; color: var(--fr-azul); text-decoration: underline; cursor: pointer; font: inherit; }
+.fr-aviso { background: #faf3e2; border-left: 4px solid var(--fr-dorado); padding: 8px 12px; margin: 8px 0; font-size: .9rem; }
+.fr-error { color: #a1260f; margin: 6px 0; }
+.fr-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--fr-azul); padding: 10px 0; font-size: 1.1rem; }
+.fr-total b { font-size: 1.5rem; }
+.fr-buscar input { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid var(--fr-borde); }
+.fr-buscar ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--fr-borde); border-top: 0; }
+.fr-buscar li button { width: 100%; text-align: left; padding: 9px 10px; border: 0; background: #fff; font: inherit; cursor: pointer; }
+.fr-pie { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 12px 18px; background: #f4f6f8; }
+.fr-pie .ac { display: flex; gap: 8px; flex-wrap: wrap; }
+.fr-pie button { padding: 10px 14px; border: 1px solid var(--fr-borde); background: #fff; font: inherit; cursor: pointer; }
+.fr-pie .pri { background: var(--fr-azul); color: #fff; font-weight: 600; border-color: var(--fr-azul); }
+.fr-pie button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 700px) {
+  .fr-cuerpo { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .fr-lista { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--fr-borde); }
+  .fr-tabla input { width: 70px; }
+}
