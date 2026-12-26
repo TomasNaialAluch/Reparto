@@ -89,3 +89,9 @@ test('repartos viejos: clave `clients` y filas sin id también aparecen, con id 
   assert.equal(filas.length, 1);
   assert.equal(filas[0].id, 'reparto_r9_pos0');
 });
+
+test('filasDeReparto: una fila armada desde Pedidos no repite la boleta que ya se creó', () => {
+  const rep = [{ id: 'r9', date: '2026-12-24', clientes: [{ id: 'p1', clientName: 'Don Julio', billAmount: 100, boletaId: 'bol1' }] }];
+  assert.equal(filasDeReparto(rep, [{ id: 'bol1', total: 100, factura: null }]).length, 0);
+  assert.equal(filasDeReparto(rep, []).length, 1);
+});

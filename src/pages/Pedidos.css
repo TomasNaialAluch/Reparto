@@ -291,3 +291,13 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-btn-nuevo:active { background: #e8d4a6; }
 .pedidos-btn-nuevo:focus-visible { outline: 3px solid #0f2336; outline-offset: 2px; }
 .pedidos-btn-nuevo__mas { width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center; background: #0f2336; color: #e8c277; border-radius: 3px; }
+
+/* Repartos del día */
+.pedidos-repartos { margin-bottom: 12px; }
+.pedidos-repartos-nuevo, .pedidos-repartos-det, .pedidos-repartos-asignar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.pedidos-repartos-nuevo input, .pedidos-repartos-det input { flex: 1 1 220px; min-height: 38px; padding: 6px 10px; border: 1px solid #c9d3da; border-radius: 4px; font-size: 0.9rem; }
+.pedidos-repartos-asignar { background: #eef4f8; border-radius: 6px; padding: 8px 10px; }
+.pedidos-repartos-accion { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 8px; padding: 10px; background: var(--pd-oscuro); color: #fff; border-radius: 6px; }
+.pedidos-boton--dorado { background: #7a5600; }
+
+.pedidos-tabla input[type=checkbox] { width: 24px; height: 24px; cursor: pointer; }

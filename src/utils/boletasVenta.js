@@ -24,7 +24,7 @@ export const filasDeReparto = (repartos = [], boletas = []) => {
     (r.clientes || r.clients || []).forEach((c, i) => {
       const itemId = c.id ?? `pos${i}`;
       const id = idBoletaReparto(r.id, itemId);
-      if (existentes.has(id)) return;
+      if (existentes.has(id) || (c.boletaId && existentes.has(c.boletaId))) return; // ya es una boleta (la lista del reparto se armó desde Pedidos)
       const monto = Number(c.billAmount) || 0;
       filas.push({
         id, origen: 'reparto', repartoId: r.id, itemRepartoId: itemId,

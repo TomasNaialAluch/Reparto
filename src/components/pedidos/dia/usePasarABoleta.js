@@ -53,8 +53,8 @@ export const usePasarABoleta = ({ vincularBoleta }) => {
     const datos = nuevaBoleta({ cliente: conId, fecha: pedido.fecha || getLocalDateString(), renglones: renglonesFinales(completas, nombreDe) });
     const boletaId = await crearBoletaDeVenta({ ...datos, pedidoId: pedido.id });
     await vincularBoleta(pedido.id, boletaId, datos.total);
-    return { boletaId, total: datos.total };
+    return { boletaId, total: datos.total, boleta: { ...datos, id: boletaId, pedidoId: pedido.id } };
   }, [completarPrecios, contactosApi, nombreDe, vincularBoleta]);
 
-  return { clientes, productos, nombreDe, fichaDe, crear };
+  return { clientes, productos, nombreDe, fichaDe, crear, guardarPrecioKg: contactosApi.guardarPrecioKg };
 };

@@ -16,6 +16,25 @@ const SEMILLA = {
   ],
 };
 
+// Pedidos de ejemplo para probar Pedidos > repartos (fecha: hoy, en hora local).
+const hoy = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+const ped = (id, cliente, renglones, extra = {}) => ({ id, fecha: hoy, cliente, clienteId: null, estado: 'armado', origen: 'whatsapp', notas: '', creada: `${hoy}T08:${String(id.slice(1)).padStart(2, '0')}:00`, renglones: renglones.map(([texto, kg], i) => ({ id: `${id}_${i}`, texto, kg: kg || '', hecha: !!kg })), ...extra });
+SEMILLA.cortes.push({ id: 'p4', nombre: 'Asado', nombreNormalizado: 'asado', activo: true, base: true, orden: 4 });
+// 20 pedidos mezclados: la mayoría listos y algunos con problemas (sin ficha, sin precio, sin kilos).
+const NOMBRES = ['Carnicería Don Julio', 'Restaurante El Parral', 'Lo de Marta', 'Almacén Sur', 'Pizzería Roma', 'Rotisería La Esquina', 'Parrilla Los Amigos', 'Supermercado Norte', 'Carnicería El Gaucho', 'Hotel Plaza', 'Comedor Escolar 12', 'Almacén Don Pepe', 'Rotisería Sabor', 'Carnicería La Vaquita', 'Restaurante Mar y Sierra', 'Kiosco Central', 'Parrilla El Fogón', 'Carnicería Hermanos Díaz', 'Cantina Italiana', 'Almacén La Nueva'];
+const CORTES = [['nalga', 'p1', 10500], ['peceto', 'p2', 12900], ['bola de lomo', 'p3', 9800], ['asado', 'p4', 8700]];
+NOMBRES.forEach((nombre, i) => {
+  if (i < 3) return; // los primeros ya están en la semilla de arriba
+  const conFicha = i % 5 !== 4; const conPrecios = i % 4 !== 1;
+  if (conFicha) SEMILLA.contactos.push({ id: `k${10 + i}`, nombre, nombreNormalizado: nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), roles: { cliente: true }, activo: true, fiscal: { condicionIVA: 'CONSUMIDOR FINAL' }, precios: conPrecios ? Object.fromEntries(CORTES.map(([, id, pr]) => [id, { precioKg: pr, producto: id }])) : {} });
+});
+SEMILLA.pedidos = NOMBRES.map((nombre, i) => {
+  const [t1, , ] = CORTES[i % 4]; const [t2] = CORTES[(i + 1) % 4];
+  const kg1 = String(20 + i * 3); const sinKilos = i % 7 === 3;
+  return ped(`p${i + 1}`, nombre, [[`${kg1} kg ${t1}`, kg1], [`${10 + i} kg ${t2}`, sinKilos ? '' : String(10 + i)]]);
+});
+SEMILLA.pedidos_repartos = [];
+
 const datos = {}; const oyentes = {}; let autoId = 1;
 Object.entries(SEMILLA).forEach(([c, filas]) => { datos[c] = new Map(filas.map(({ id, ...r }) => [id, structuredClone(r)])); });
 const BORRAR = { __borrar: true };
@@ -26,7 +45,7 @@ const ponerRuta = (obj, ruta, valor) => {
   partes.slice(0, -1).forEach((p) => { if (typeof o[p] !== 'object' || o[p] === null) o[p] = {}; o = o[p]; });
   if (valor === BORRAR) delete o[partes.at(-1)]; else o[partes.at(-1)] = valor;
 };
-const limpiar = (v) => (v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiar(x)])) : v);
+const limpiar = (v) => (Array.isArray(v) ? v.map(limpiar) : v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiar(x)])) : v);
 
 export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({});
 export const collection = (_db, nombre) => ({ __col: nombre });
@@ -87,3 +106,4 @@ export const signInAnonymously = async () => ({}); export class GoogleAuthProvid
 export const onAuthStateChanged = () => () => {}; export const signOut = async () => {};
 export const getFunctions = () => ({}); export const connectFunctionsEmulator = () => {}; export const httpsCallable = () => async () => ({ data: {} });
 export const getStorage = () => ({}); export const ref = () => ({}); export const uploadBytes = async () => ({}); export const getDownloadURL = async () => '';
+if (typeof window !== 'undefined') window.__demoDatos = datos; // para las pruebas automáticas
