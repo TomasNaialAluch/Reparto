@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import PrintDocument from '../../PrintDocument';
 import { useRepartos } from '../../../firebase/hooks';
 import { BuscarOtro } from './PasarABoletaModal';
+import ElegirProducto from './ElegirProductoModal';
 import { leerPrecio } from '../../../utils/datosFiscales';
 import { conCliente } from '../../../utils/pedidoABoleta';
 import { calcular } from '../../../utils/armadoBoleta';
@@ -178,10 +179,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
                       return (
                         <tr key={f.renglonId} className={f.afuera ? 'afuera' : ''}>
                           <td>{f.productoId ? <b>{nombreDe(f.productoId)}</b> : (
-                            <select value="" onChange={(e) => cambiarPrecio(f.renglonId, { productoId: e.target.value, ...(edit.cliente ? conCliente([{ ...f, productoId: e.target.value }], edit.cliente)[0] : {}) })} aria-label={`Producto de "${f.texto}"`}>
-                              <option value="">¿Qué corte es "{f.texto}"?</option>
-                              {[...f.candidatos.map((id) => productos.find((p) => p.id === id)).filter(Boolean), ...ordenados].map((p, i) => <option key={`${p.id}-${i}`} value={p.id}>{p.descripcion}</option>)}
-                            </select>
+                            <ElegirProducto texto={f.texto} productos={ordenados} candidatos={f.candidatos} cliente={edit.cliente} onElegir={(id) => cambiarPrecio(f.renglonId, { productoId: id, ...(edit.cliente ? conCliente([{ ...f, productoId: id }], edit.cliente)[0] : {}) })} />
                           )}{f.productoId && f.deFicha && <small> · de su ficha</small>}</td>
                           <td className="fr-der" data-et="Kilos"><input inputMode="decimal" value={f.kg} placeholder="kilos" aria-label={`Kilos de ${f.texto}`} disabled={f.afuera} onChange={(e) => cambiarFila(f.renglonId, { kg: e.target.value })} /></td>
                           <td className="fr-der" data-et="$ por kg"><input inputMode="decimal" value={f.precioKg} placeholder="precio" aria-label={`Precio por kg de ${f.texto}`} disabled={f.afuera} onChange={(e) => cambiarPrecio(f.renglonId, { precioKg: e.target.value })} /></td>

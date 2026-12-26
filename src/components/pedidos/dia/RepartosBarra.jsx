@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { cuentaPorReparto, nombreReparto } from '../../../utils/repartosPedidos';
 
-export default function RepartosBarra({ repartos, pedidos, filtro, onFiltro, marcados, onCrear, onFacturar, onAsignar, onBorrar, onDescripcion }) {
+export default function RepartosBarra({ repartos, pedidos, filtro, onFiltro, marcados, onCrear, onFacturar, onAsignar, onBorrar, onDescripcion, onZonas }) {
   const [creando, setCreando] = useState(false);
   const [desc, setDesc] = useState('');
   const [error, setError] = useState('');
@@ -31,6 +31,7 @@ export default function RepartosBarra({ repartos, pedidos, filtro, onFiltro, mar
           <button type="button" className={`pedidos-chip${filtro === 'sin' ? ' on' : ''}`} onClick={() => onFiltro('sin')}>Sin reparto <span className="pedidos-mono">{cuenta.sin}</span></button>
         )}
         {!creando && <button type="button" className="pedidos-boton" onClick={() => setCreando(true)}>+ Nuevo reparto</button>}
+        {onZonas && <button type="button" className="pedidos-boton" onClick={onZonas}>Días y zonas de reparto</button>}
       </div>
       {creando && (
         <form className="pedidos-repartos-nuevo" onSubmit={crear}>

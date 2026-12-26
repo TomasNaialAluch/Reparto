@@ -14,7 +14,7 @@ const cajaTotal = (d) => `
 
 const pie = () => `
   <div class="pie">
-    <div><div>${esc(DATOS_LA_TRINIDAD.direccion)} · Tel. ${esc(DATOS_LA_TRINIDAD.telefono)}</div><div>No válido como factura</div></div>
+    <div><div>No válido como factura</div></div>
     <div class="pie-der"><b>Pedidos por WhatsApp: ${esc(DATOS_LA_TRINIDAD.whatsappPedidos)}</b><div>Gracias por elegirnos</div></div>
   </div>`;
 

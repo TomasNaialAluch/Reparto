@@ -69,3 +69,29 @@ export const descargarPdf = async ({ html, ancho, alto, selector, hoja, altoBloq
   });
   guardar(pdf.output('blob'), `${nombreBase}.pdf`);
 };
+
+/** Imprimir y mail: una imagen PNG por cada bloque `selector` (cada media hoja), con el mismo diseño que el PDF. */
+export const descargarImagenesDeBloques = async ({ html, ancho, alto, selector }, nombreBase) => {
+  const bloques = await conMarco(html, ancho, alto, async (doc) => {
+    const salida = [];
+    for (const el of doc.querySelectorAll(selector)) {
+      const canvas = await fotografiar(el, 2);
+      salida.push(await new Promise((r) => canvas.toBlob(r, 'image/png')));
+    }
+    return salida;
+  });
+  for (let i = 0; i < bloques.length; i += 1) {
+    guardar(bloques[i], `${nombreBase}${bloques.length > 1 ? ` (${i + 1} de ${bloques.length})` : ''}.png`);
+    if (i < bloques.length - 1) await new Promise((r) => setTimeout(r, 400));
+  }
+};
+
+/** WhatsApp: las mismas imágenes PNG, pero en base64, para mandarlas al servidor. */
+export const imagenesEnBase64 = async (paginas) => {
+  const salida = [];
+  for (const { html, ancho, alto } of paginas) {
+    const canvas = await conMarco(html, ancho, alto, (doc) => fotografiar(doc.body, 1));
+    salida.push(canvas.toDataURL('image/png'));
+  }
+  return salida;
+};

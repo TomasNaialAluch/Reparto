@@ -9,3 +9,5 @@ export { chatAsistente, confirmarAccion, consumoAsistente } from './src/asistent
 export { enviarClientesFijos } from './src/enviarFijos.js';
 // Estado real del número del bot en Meta, para el indicador de la página Pedidos.
 export { estadoWhatsApp } from './src/estadoWhatsApp.js';
+// Manda por WhatsApp la imagen del comprobante de una boleta (con confirmación en la página).
+export { enviarBoleta } from './src/enviarBoleta.js';

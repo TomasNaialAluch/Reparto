@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { formatCurrency } from '../../../utils/money';
 import { fiscalDeContacto, faltantesParaFacturar, tipoFacturaSugerido, formatearCuit, AYUDA_IVA } from '../../../utils/datosFiscales';
-import { itemsParaFactura, validarJuntar } from '../../../utils/boletasVenta';
+import { ajustesDe, itemsParaFactura, validarJuntar } from '../../../utils/boletasVenta';
+import { rotuloAjuste } from '../../../utils/ajustesBoleta';
 import { TIPOS_FACTURA } from '../constants';
 
 const IVAS = [0, 10.5, 21];
@@ -21,9 +22,11 @@ export default function FacturarBoletaForm({ boletas, cliente, onEmitir, onCance
   const [emitiendo, setEmitiendo] = useState(false);
   const [error, setError] = useState('');
 
-  const items = useMemo(() => itemsParaFactura(boletas).map((i) => ({
+  const [excluidos, setExcluidos] = useState([]);
+  const ajustes = useMemo(() => ajustesDe(boletas), [boletas]);
+  const items = useMemo(() => itemsParaFactura(boletas, excluidos).map((i) => ({
     ...i, prTotal: (parseFloat(i.cantidad) || 0) * (parseFloat(i.precioUnit) || 0),
-  })), [boletas]);
+  })), [boletas, excluidos]);
   const subtotal = items.reduce((a, i) => a + i.prTotal, 0);
   const iva = subtotal * (ivaPct / 100);
   const total = subtotal + iva;
@@ -67,6 +70,20 @@ export default function FacturarBoletaForm({ boletas, cliente, onEmitir, onCance
           <tr><th scope="row">Boletas de venta</th><td>{boletas.map((b) => fechaCorta(b.fecha)).join(', ')}</td></tr>
         </tbody>
       </table>
+
+      {ajustes.length > 0 && (
+        <fieldset style={{ margin: '10px 0', padding: 10, border: '1px solid #7b8794' }}>
+          <legend>Descuentos y ajustes de la boleta: elegí cuáles van en la factura</legend>
+          {ajustes.map((a) => (
+            <label key={a.clave} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="checkbox" checked={!excluidos.includes(a.clave)}
+                onChange={(e) => setExcluidos((x) => (e.target.checked ? x.filter((k) => k !== a.clave) : [...x, a.clave]))} />
+              <span>{rotuloAjuste(a)}: <strong>{a.monto < 0 ? '−' : '+'}{formatCurrency(Math.abs(a.monto))}</strong></span>
+            </label>
+          ))}
+          <div className="fz-suave" style={{ fontSize: '.85rem' }}>La boleta no cambia: lo que destildes solo queda afuera de esta factura.</div>
+        </fieldset>
+      )}
 
       <div className="fz-lbl">Detalle</div>
       <table className="fz-tabla">

@@ -9,6 +9,7 @@ import { formatCurrency } from '../../../utils/money';
 import { coincideBoleta } from '../../../utils/buscarBoletas';
 import { listaDeBoletas, estaFacturada, estaAnulada, motivoNoFacturable, motivoNoEditable, motivoNoAnulableBoleta, motivoNoBorrable, avisoYaEnviada } from '../../../utils/boletasVenta';
 import { renglonesDeBoleta } from '../../../utils/armadoBoleta';
+import { ajustesDeBoleta, esDeCuenta, rotuloAjuste } from '../../../utils/ajustesBoleta';
 import { fiscalDeContacto, formatearCuit } from '../../../utils/datosFiscales';
 import { formatearComprobante } from '../constants';
 import FacturaWindow from '../facturas/FacturaWindow';
@@ -20,6 +21,7 @@ import ConfirmarBoletaModal from './ConfirmarBoletaModal';
 import { imprimirComprobante } from './imprimirComprobante';
 import VistaComprobanteModal from './VistaComprobanteModal';
 import { actividadDeClientes } from '../../../utils/buscarClientes';
+import Paginador, { usePaginas } from '../Paginador';
 
 const fechaCorta = (f) => {
   if (!f) return '—';
@@ -65,17 +67,11 @@ export default function BoletasTab() {
       && coincideBoleta(b, busqueda));
   }, [filas, filtro, busqueda]);
 
-  // La lista muestra de a POR_TANDA filas; "Ver más" suma otra tanda. Al cambiar de filtro o de búsqueda vuelve a empezar.
-  const [mostrar, setMostrar] = useState(POR_TANDA);
-  useEffect(() => setMostrar(POR_TANDA), [filtro, busqueda]);
-  const enPantalla = visibles.slice(0, mostrar);
-  const quedanSinVer = visibles.length > mostrar;
+  // La lista va de a POR_TANDA filas por página. Al cambiar de filtro o de búsqueda vuelve a la primera.
+  // En la última página cargada, "Siguiente" trae más de la base.
   const hayMasEnBase = hayMasFacturadas && filtro !== 'sin';
-  const verMas = () => {
-    const nuevo = mostrar + POR_TANDA;
-    setMostrar(nuevo);
-    if (hayMasEnBase && nuevo >= visibles.length) verMasFacturadas(); // se acaban las cargadas: trae más de la base
-  };
+  const pag = usePaginas({ cantidad: visibles.length, porPagina: POR_TANDA, hayMas: hayMasEnBase, pedirMas: verMasFacturadas, reinicio: `${filtro}|${busqueda}` });
+  const enPantalla = visibles.slice(pag.desde, pag.hasta);
 
   const actual = seleccionId ? filas.find((b) => b.id === seleccionId) : null;
 
@@ -163,7 +159,7 @@ export default function BoletasTab() {
     if (!b) return null;
     const { renglones, perdidos } = renglonesDeBoleta(b, productos);
     const avisos = [avisoYaEnviada(b), perdidos.length ? `No pude recuperar estos renglones, sumalos de nuevo si hacen falta: ${perdidos.join(', ')}.` : ''].filter(Boolean).join(' ');
-    return { clienteId: b.clienteId || fichaDe(b)?.id || null, fecha: b.fecha, renglones, editando: true, aviso: avisos || null };
+    return { clienteId: b.clienteId || fichaDe(b)?.id || null, fecha: b.fecha, renglones, ...ajustesDeBoleta(b), editando: true, aviso: avisos || null };
   };
   const confirmar = (tipo, b) => {
     const motivo = tipo === 'anular' ? motivoNoAnulableBoleta(b) : motivoNoBorrable(b);
@@ -235,10 +231,7 @@ export default function BoletasTab() {
                 })}
               </tbody>
             </table>
-            <div className="fz-mas">
-              <span className="fz-suave">Mostrando {enPantalla.length} de {visibles.length}{hayMasEnBase ? ' o más' : ''}</span>
-              {(quedanSinVer || hayMasEnBase) && <button type="button" className="fz-btn fz-btn--sec" onClick={verMas}>Ver {POR_TANDA} más</button>}
-            </div>
+            <Paginador pag={pag} cantidad={visibles.length} nombre="boletas" />
             </>
           )}
         </div>
@@ -271,7 +264,10 @@ export default function BoletasTab() {
               {actual.renglones?.length ? (
                 <table className="fz-tabla"><tbody>
                   {actual.renglones.map((r, i) => <tr key={i}><td>{r.producto}</td><td>{r.kg} kg × {formatCurrency(r.precioKg)}</td><td className="fz-der">{formatCurrency(r.subtotal)}</td></tr>)}
+                  {(actual.ajustes || []).filter((a) => !esDeCuenta(a)).map((a, i) => <tr key={`a${i}`}><td colSpan={2}>{rotuloAjuste(a)}</td><td className="fz-der">{a.monto < 0 ? '−' : '+'}{formatCurrency(Math.abs(a.monto))}</td></tr>)}
                   <tr><td colSpan={2}><strong>Total</strong></td><td className="fz-der"><strong>{formatCurrency(actual.total)}</strong></td></tr>
+                  {(actual.ajustes || []).filter(esDeCuenta).map((a, i) => <tr key={`c${i}`}><td colSpan={2}>{rotuloAjuste(a)} <span className="fz-suave">(no va a la factura)</span></td><td className="fz-der">{a.monto < 0 ? '−' : '+'}{formatCurrency(Math.abs(a.monto))}</td></tr>)}
+                  {actual.aPagar != null && <tr><td colSpan={2}><strong>Total a pagar</strong></td><td className="fz-der"><strong>{formatCurrency(actual.aPagar)}</strong></td></tr>}
                 </tbody></table>
               ) : (
                 <div>

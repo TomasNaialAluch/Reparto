@@ -34,6 +34,7 @@ import TablasPrecios from './pages/TablasPrecios';
 import Contactos from './pages/Contactos';
 import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
+import ZonasReparto from './pages/ZonasReparto';
 import Bot from './pages/Bot';
 
 // Firebase Provider
@@ -108,6 +109,11 @@ const AppContent = () => {
             <Route path="/pedidos" element={
               <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Pedidos />
+              </div>
+            } />
+            <Route path="/pedidos/zonas" element={
+              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <ZonasReparto />
               </div>
             } />
             <Route path="/bot" element={

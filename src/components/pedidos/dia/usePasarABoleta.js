@@ -9,6 +9,7 @@ import { decisionPrecioFaltante } from '../../../utils/decisiones';
 import { nuevaBoleta } from '../../../utils/boletasVenta';
 import { getLocalDateString } from '../../../utils/date';
 import { consumidorFinalDe, esConsumidorFinal } from '../../../utils/consumidorFinal';
+import { normalizarTelefonoAR, telefonosConNombre } from '../../../utils/whatsapp';
 import { faltaPrecio, renglonesFinales } from '../../../utils/pedidoABoleta';
 
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
@@ -26,6 +27,12 @@ export const usePasarABoleta = ({ vincularBoleta }) => {
     if (porId) return porId;
     const ficha = contactosApi.buscarExacto(nombreCliente(pedido?.cliente));
     if (ficha?.roles?.cliente) return ficha;
+    // Si el pedido entró por WhatsApp, el celular de quien escribió puede ser el de una ficha existente.
+    const celular = normalizarTelefonoAR(pedido?.telefono);
+    if (celular && !esConsumidorFinal({ nombre: nombreCliente(pedido?.cliente) })) {
+      const porCelular = clientes.filter((c) => telefonosConNombre(c).some((t) => normalizarTelefonoAR(t.numero) === celular));
+      if (porCelular.length === 1) return porCelular[0];
+    }
     // Consumidor final sin ficha todavía: se muestra uno virtual y la ficha se crea al crear la boleta.
     return esConsumidorFinal({ nombre: nombreCliente(pedido?.cliente) }) ? consumidorFinalDe(clientes) : null;
   }, [clientes, contactosApi]);
@@ -47,7 +54,12 @@ export const usePasarABoleta = ({ vincularBoleta }) => {
 
   /** Crea la boleta y enlaza el pedido. Devuelve { boletaId, total }. */
   const crear = useCallback(async (pedido, cliente, filas) => {
-    const conId = cliente.id ? cliente : await contactosApi.crearContacto(cliente.nombre, { proveedor: false, cliente: true });
+    let conId = cliente;
+    if (!cliente.id) {
+      conId = await contactosApi.crearContacto(cliente.nombre, { proveedor: false, cliente: true });
+      // Ficha nueva desde un pedido de WhatsApp: queda guardado el celular con el que escribió.
+      if (conId.creado && normalizarTelefonoAR(pedido.telefono)) await contactosApi.actualizarContacto(conId.id, { telefono: String(pedido.telefono) });
+    }
     const completas = await completarPrecios(filas, conId, pedido);
     if (!completas) return null;
     const datos = nuevaBoleta({ cliente: conId, fecha: pedido.fecha || getLocalDateString(), renglones: renglonesFinales(completas, nombreDe) });

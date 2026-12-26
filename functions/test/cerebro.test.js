@@ -170,11 +170,27 @@ test('retiro fuera de horario avisa y va al día siguiente', async () => {
   assert.equal(r.pendiente.fecha, '2026-11-18');
 });
 
-test('envío sin días asignados con 50 kg o más: pasa a una persona con el pedido', async () => {
+test('envío sin días asignados con 50 kg o más: pide la dirección', async () => {
   const r = await elegir('2', 50);
+  assert.equal(r.estado, 'direccion');
+  assert.equal(r.respuestas[0], TEXTOS.pedirDireccion);
+  assert.equal(r.accion, null);
+});
+
+test('la dirección pasa el envío a una persona y queda en el pedido', async () => {
+  const r = await hablar('Av. Rivadavia 1234, Morón', { estado: 'direccion', pendiente: pendienteDe(50) });
   assert.equal(r.estado, 'humano');
-  assert.equal(r.respuestas[0], TEXTOS.envioPersona);
-  assert.deepEqual(r.accion, { tipo: 'humano', motivo: 'envio', renglones: ['50 Asado'] });
+  assert.match(r.respuestas[0], /Rivadavia 1234, Morón/);
+  assert.equal(r.accion.motivo, 'envio');
+  assert.equal(r.accion.direccion, 'Av. Rivadavia 1234, Morón');
+  assert.equal(r.accion.texto, 'Dirección de entrega: Av. Rivadavia 1234, Morón');
+});
+
+test('dirección inválida se repregunta; "menú" vuelve', async () => {
+  const mal = await hablar('ok', { estado: 'direccion', pendiente: pendienteDe(50) });
+  assert.equal(mal.estado, 'direccion');
+  assert.equal(mal.respuestas[0], TEXTOS.repetirDireccion);
+  assert.equal((await hablar('hola', { estado: 'direccion', pendiente: pendienteDe(50) })).estado, 'menu');
 });
 
 test('envío sin días asignados con menos de 50 kg: pasa a venta minorista', async () => {
@@ -451,4 +467,12 @@ test('pedir una persona mientras falta una aclaración también pregunta', async
   const r = await hablar('persona', { estado: duda.estado, pendiente: duda.pendiente });
   assert.equal(r.estado, 'resolver');
   assert.match(r.pendiente.renglones[0], /morcilla/i);
+});
+
+test('la dirección dice qué días se reparte a esa zona, si está cargada', async () => {
+  const zonas = { dias: { 2: 'Morón, Ituzaingó', 4: 'Castelar, Morón' } };
+  const r = await hablar('Belgrano 450, Morón', { estado: 'direccion', pendiente: pendienteDe(50) }, { zonas });
+  assert.match(r.respuestas[0], /Esa zona la repartimos los martes y jueves/);
+  const otra = await hablar('Belgrano 450, Tigre', { estado: 'direccion', pendiente: pendienteDe(50) }, { zonas });
+  assert.doesNotMatch(otra.respuestas[0], /repartimos/);
 });

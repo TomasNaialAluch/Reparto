@@ -4,11 +4,12 @@
 // La boleta es por kilo: un número sin unidad se toma como kilos, pero se avisa para que la persona lo confirme.
 import { interpretarRespuesta } from './interpretarRespuesta.js';
 import { normalizarNombre } from './nombres.js';
+import { conSinonimosDeCortes } from './sinonimosCortes.js';
 
 const UNIDAD_TEXTO = { u: 'unidades', caja: 'cajas', cajon: 'cajones', gancho: 'ganchos' };
 
 /** El catálogo de productos de Facturación con la forma que espera el lector de pedidos. */
-export const catalogoDeProductos = (productos = []) => productos.map((p) => ({
+export const catalogoDeProductos = (productos = []) => conSinonimosDeCortes(productos).map((p) => ({
   id: p.id, nombre: p.descripcion, nombreNormalizado: normalizarNombre(p.descripcion), alias: p.alias || [],
 }));
 
@@ -23,7 +24,7 @@ export const leerTextoBoleta = (texto, productos = []) => {
   return renglones
     .filter((r) => r.texto)
     .map((r) => {
-      const productoId = r.corteId && r.seguridad !== 'revisar' ? r.corteId : (r.corteId && r.match === 'alias' ? r.corteId : null);
+      const productoId = r.corteId && r.seguridad !== 'revisar' ? r.corteId : (r.corteId && (r.match === 'alias' || r.match === 'exacto') ? r.corteId : null);
       const candidatos = (r.candidatos || []).map(idDe).filter(Boolean);
       let kg = null;
       let aviso = null;

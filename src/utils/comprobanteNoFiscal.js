@@ -1,8 +1,10 @@
 // Comprobante de venta NO fiscal de una boleta. Lógica pura: arma los datos y los reparte en hojas.
 // Los diseños (imprimir / mail / WhatsApp) leen estos mismos datos.
 
+import { esDeCuenta, rotuloAjuste } from './ajustesBoleta';
+
 const dos = (n) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const pesos = (n) => `$ ${Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
+export const pesos = (n) => (Number(n) < 0 ? `- $ ${dos(-n)}` : `$ ${dos(n)}`);
 export const kilos = (n) => dos(n);
 const fechaCorta = (f) => { const [y, m, d] = String(f || '').slice(0, 10).split('-'); return d && m ? `${d}/${m}/${y}` : String(f || ''); };
 
@@ -18,12 +20,21 @@ export const datosComprobante = (boleta, { saldo = null, direccionCliente = '' }
   const filas = renglones.length
     ? renglones.map((r) => ({ producto: r.producto, kg: Number(r.kg), precioKg: Number(r.precioKg), importe: Number(r.subtotal ?? r.kg * r.precioKg) }))
     : [{ producto: 'Venta', kg: null, precioKg: null, importe: Number(boleta?.total) || 0 }]; // Mi Reparto guarda solo el monto
+  if (renglones.length) {
+    const aj = boleta?.ajustes || [];
+    aj.filter((a) => !esDeCuenta(a)).forEach((a) => filas.push({ producto: rotuloAjuste(a), kg: null, precioKg: null, importe: Number(a.monto) || 0, ajuste: true }));
+    const cuenta = aj.filter(esDeCuenta);
+    if (cuenta.length) {
+      filas.push({ producto: 'Total de la venta', kg: null, precioKg: null, importe: Number(boleta?.total) || 0, ajuste: true });
+      cuenta.forEach((a) => filas.push({ producto: rotuloAjuste(a), kg: null, precioKg: null, importe: Number(a.monto) || 0, ajuste: true }));
+    }
+  }
   return {
     cliente: boleta?.clienteNombre || '',
     direccionCliente,
     numero: numeroDeBoleta(boleta),
     fecha: fechaCorta(boleta?.fecha),
-    total: Number(boleta?.total) || filas.reduce((s, f) => s + f.importe, 0),
+    total: Number.isFinite(Number(boleta?.aPagar)) && boleta?.aPagar !== null ? Number(boleta.aPagar) : (Number(boleta?.total) || filas.reduce((s, f) => s + f.importe, 0)), // un 0 a pagar es válido
     saldo: saldo && Number.isFinite(saldo.anterior) && Number.isFinite(saldo.actual) ? saldo : null,
     filas,
     anulada: Boolean(boleta?.anulada),

@@ -154,6 +154,42 @@ export const enviarLista = async ({ token, numeroId, para, cuerpo, boton = 'Ver 
   }
 };
 
+const errorDeMeta = async (r) => {
+  const detalle = await r.json().catch(() => ({}));
+  const e = new Error(`Meta rechazó el envío (${r.status}, código ${detalle?.error?.code ?? 'sin dato'})`);
+  e.codigoMeta = detalle?.error?.code ?? null;
+  return e;
+};
+
+/** Sube una imagen a Meta y devuelve su id, para mandarla en un mensaje. */
+export const subirImagen = async ({ token, numeroId, datos, mime = 'image/png', pedir = fetch }) => {
+  const form = new FormData();
+  form.append('messaging_product', 'whatsapp');
+  form.append('type', mime);
+  form.append('file', new Blob([datos], { type: mime }), 'comprobante.png');
+  const r = await pedir(`https://graph.facebook.com/${VERSION_GRAPH}/${numeroId}/media`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form, signal: AbortSignal.timeout(20_000),
+  });
+  if (!r.ok) throw await errorDeMeta(r);
+  const cuerpo = await r.json().catch(() => ({}));
+  if (!cuerpo?.id) throw new Error('Meta no dio el id de la imagen');
+  return cuerpo.id;
+};
+
+/** Manda una imagen ya subida. Solo vale dentro de las 24 h del último mensaje del cliente. */
+export const enviarImagen = async ({ token, numeroId, para, mediaId, texto = '', pedir = fetch }) => {
+  const r = await pedir(`https://graph.facebook.com/${VERSION_GRAPH}/${numeroId}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp', to: para, type: 'image',
+      image: { id: mediaId, ...(texto ? { caption: String(texto).slice(0, 1024) } : {}) },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!r.ok) throw await errorDeMeta(r);
+};
+
 export const MAX_ARCHIVO_BYTES = 10 * 1024 * 1024;
 
 /** Baja una foto o archivo que mandó el cliente. Devuelve { datos: Buffer, mime }. No se loguea nada del archivo. */

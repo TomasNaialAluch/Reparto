@@ -59,7 +59,9 @@ test('con unidades y sin días asignados, elegir envío con 50 kg o más pasa a 
   const anotado = await hablar('10 carre', {}, sin);
   const r = await hablar('1', { estado: anotado.estado, pendiente: anotado.pendiente }, sin);
   const envio = await hablar('2', { estado: r.estado, pendiente: r.pendiente }, sin);
-  assert.equal(envio.accion.motivo, 'envio');
+  assert.equal(envio.estado, 'direccion');
+  const dir = await hablar('Belgrano 450, Ituzaingó', { estado: envio.estado, pendiente: envio.pendiente }, sin);
+  assert.equal(dir.accion.motivo, 'envio');
 });
 
 test('interpretarCambio reconoce cambios y no confunde un pedido común', () => {

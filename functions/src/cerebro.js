@@ -34,6 +34,9 @@ export const TEXTOS = {
   elegirEntrega: '¿Lo retirás o te lo enviamos?\n1. Lo retiro en el local\n2. Envío',
   repetirEntrega: 'Respondé 1 para retirarlo en el local o 2 para envío. Para hablar con una persona, 7.',
   envioPersona: 'Para el envío, una persona se va a poner en contacto con vos.',
+  pedirDireccion: '¿A qué dirección te lo enviamos? Escribime calle, número y localidad (y piso o referencia si hace falta).',
+  repetirDireccion: 'No llegué a entender la dirección. Escribime calle, número y localidad, por ejemplo: Av. Rivadavia 1234, Morón. Para volver, escribí "menú".',
+  direccionAnotada: 'Listo, anotamos tu pedido con envío a:',
   minorista: 'Para compras por menor, hacé tu pedido acá: https://rosita-lista.web.app/',
   esMinorista: 'Esa cantidad es una compra por menor. Hacé tu pedido en Rosita, nuestra carnicería: https://rosita-lista.web.app/\n\nSi es para tu negocio: por mayor vendemos los cortes por pieza. Escribime cuántas piezas necesitás.',
   pedirPresupuesto: 'Dale, armamos tu presupuesto. Contame en un mensaje:\n- Qué cortes necesitás\n- Cuántos kilos, más o menos, y cada cuánto\n- Por qué zona queda tu local',
@@ -185,6 +188,36 @@ const pasarEnvioAPersona = (renglones, aviso) => respuesta(
   'humano',
   { accion: { tipo: 'humano', motivo: 'envio', renglones } }
 );
+
+/** Pide la dirección de entrega; el pedido queda a medias hasta que la escriba. */
+const pedirDireccion = (pendiente) => respuesta([TEXTOS.pedirDireccion], 'direccion', { pendiente });
+
+/** Una dirección razonable: con letras y algún número, o al menos dos palabras. */
+const esDireccion = (texto) => {
+  const t = String(texto || '').trim();
+  return t.length >= 6 && /[a-záéíóúñ]{3}/i.test(t) && (/\d/.test(t) || t.split(/\s+/).length >= 3);
+};
+
+/** Los días en que se reparte a la zona de esa dirección, según `pedidos_config/zonas_reparto` ({ dias: { 1: 'Morón, Ituzaingó' } }). */
+export const diasDeZona = (direccion, zonas) => {
+  const d = ` ${normal(direccion)} `;
+  const hallados = DIAS.filter(({ n }) => String(zonas?.dias?.[n] ?? '').split(/[,\n;]/)
+    .map((z) => normal(z)).filter((z) => z.length >= 3).some((z) => d.includes(` ${z} `)));
+  return hallados.map((x) => x.largo.toLowerCase());
+};
+
+/** Envío con la dirección ya dicha: queda anotado para que una persona coordine el día. */
+const pasarEnvioConDireccion = (pendiente, direccion, zonas) => {
+  const dias = diasDeZona(direccion, zonas);
+  const cuando = dias.length
+    ? `Esa zona la repartimos ${dias.length > 1 ? 'los' : 'el'} ${dias.join(' y ')}. Una persona te confirma el día y el horario.`
+    : 'Una persona te confirma el día y el horario de entrega.';
+  return respuesta(
+  [`${TEXTOS.direccionAnotada}\n${direccion}\n\n${cuando}`],
+  'humano',
+  { accion: { tipo: 'humano', motivo: 'envio', renglones: pendiente.renglones, texto: `Dirección de entrega: ${direccion}`, direccion } }
+  );
+};
 
 /** Pide la confirmación del pedido ya completo (renglones, forma de entrega y día). */
 const pedirConfirmacion = (pendiente, entrega, fecha, reloj, aviso = '') => {
@@ -585,7 +618,7 @@ export const responder = async (entrada, deps = {}) => {
   if (estado !== 'humano' || entrada.canal === 'web') {
     const precio = precioDeCorte(texto, deps);
     if (precio) {
-      return ['completar', 'entrega', 'confirmando'].includes(estado)
+      return ['completar', 'entrega', 'direccion', 'confirmando'].includes(estado)
         ? { ...precio, estado, pendiente: entrada.pendiente || null }
         : precio;
     }
@@ -683,13 +716,22 @@ export const responder = async (entrada, deps = {}) => {
       return faltan.length ? pedirPiezaEntera(faltan) : pedirConfirmacion(p, 'retiro', fechaDelPedido(reloj), reloj);
     }
     if (ENVIO.test(t)) {
-      return noLlegaAlMinimo(p.kg) ? pasarAMinorista(p.kg) : pasarEnvioAPersona(p.renglones);
+      return noLlegaAlMinimo(p.kg) ? pasarAMinorista(p.kg) : pedirDireccion(p);
     }
     if (PIDE_PERSONA.test(t)) return preguntarPorPedido(p.renglones);
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
     const nuevo = leerPedido(texto, deps);
     if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, deps, reloj);
     return respuesta([TEXTOS.repetirEntrega], 'entrega', { pendiente: p });
+  }
+
+  if (estado === 'direccion') {
+    const p = entrada.pendiente;
+    if (!p?.renglones?.length || menuPedido) return mostrarMenu();
+    if (PIDE_PERSONA.test(t)) return preguntarPorPedido(p.renglones);
+    if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
+    if (!esDireccion(texto)) return respuesta([TEXTOS.repetirDireccion], 'direccion', { pendiente: p });
+    return pasarEnvioConDireccion(p, texto.replace(/\s+/g, ' ').trim(), deps.zonas);
   }
 
   if (estado === 'confirmando') {

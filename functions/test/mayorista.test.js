@@ -168,11 +168,12 @@ test('preguntar el precio de un corte se contesta con el precio, sin pedir datos
 
 test('pecho, pechito y manta son el mismo corte', async () => {
   const catalogo = conProductos([mk('Manta', 99)]);
-  assert.ok(!catalogo.some((c) => c.nombre === 'Pechito'));
+  assert.equal(catalogo.filter((c) => c.nombre === 'Pechito').length, 1);
+  assert.ok(!catalogo.some((c) => c.nombre === 'Manta'));
   const precios = [{ corte: 'Manta', precioKg: 7700 }];
   const decir = (texto) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9 }, { cortes: catalogo, precios, llm: null });
   for (const nombre of ['pecho', 'pechos', 'pechito', 'pechitos', 'manta', 'mantas', 'pecho manta', 'pechito de cerdo']) {
-    assert.deepEqual(anotado(await decir(`2 ${nombre}`)), ['2 Manta'], nombre);
+    assert.deepEqual(anotado(await decir(`2 ${nombre}`)), ['2 Pechito'], nombre);
     assert.match((await decir(`cuanto sale el ${nombre}`)).respuestas[0], /Manta: \$\s?7\.700/, nombre);
   }
   assert.equal((await decir('quiero 2 kg de pechito')).accion.tipo, 'minorista');

@@ -100,7 +100,7 @@ export const chatWeb = onRequest(
 
       // Un pedido o un pase a persona necesitan saber de quién es: la página pide los datos y repite el
       // mensaje. No se guarda el avance, así el mensaje repetido se entiende igual.
-      const necesitaDatos = ['entrega', 'confirmando'].includes(salida.estado)
+      const necesitaDatos = ['entrega', 'direccion', 'confirmando'].includes(salida.estado)
         || ['crearPedido', 'revisar', 'humano'].includes(salida.accion?.tipo);
       if (!contacto && necesitaDatos) {
         res.status(200).json({ respuestas: [], necesitaDatos: true, estado: previa.estado || 'menu' });

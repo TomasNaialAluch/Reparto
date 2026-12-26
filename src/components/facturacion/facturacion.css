@@ -259,8 +259,8 @@ tr.fz-anulada td { color: #6b7280; }
 tr.fz-anulada td strong, tr.fz-anulada td:nth-child(5) { text-decoration: line-through; }
 
 /* Vista previa de comprobantes */
-.vc-fondo { position: fixed; inset: 0; z-index: 3300; background: rgba(15,35,54,.6); display: flex; align-items: center; justify-content: center; padding: 14px; }
-.vc { width: min(1100px, 100%); height: min(860px, 100%); background: #fff; border-top: 4px solid #b7892b; display: flex; flex-direction: column; box-shadow: 0 30px 70px rgba(0,0,0,.4); color: #14212b; --fz-borde: #c3ccd5; }
+.vc-fondo { --fz-azul: #0f2336; --fz-dorado: #b7892b; --fz-borde: #c3ccd5; --fz-texto: #14212b; position: fixed; inset: 0; z-index: 3300; background: rgba(15,35,54,.6); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.vc { position: relative; width: min(1100px, 100%); height: min(860px, 100%); background: #fff; border-top: 4px solid #b7892b; display: flex; flex-direction: column; box-shadow: 0 30px 70px rgba(0,0,0,.4); color: #14212b; --fz-borde: #c3ccd5; }
 .vc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 18px 8px; }
 .vc-cab h2 { margin: 0; font-size: 1.15rem; }
 .vc-cab p { margin: 2px 0 0; color: #5b6670; font-size: .9rem; }
@@ -284,3 +284,31 @@ tr.fz-anulada td strong, tr.fz-anulada td:nth-child(5) { text-decoration: line-t
   .vc-tab span { display: none; }
 }
 .vc-error { color: #a1260f; font-size: .9rem; }
+
+.vc-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.vc-bajar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; background: var(--fz-azul, #0f2336); color: #fff; border: 0; border-bottom: 3px solid #b7892b; border-radius: 4px; font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; transition: background-color .15s; }
+.vc-bajar:hover:not(:disabled) { background: #1b3a56; }
+.vc-bajar:focus-visible { outline: 3px solid #b7892b; outline-offset: 2px; }
+.vc-bajar--sec { background: #fff; color: var(--fz-azul, #0f2336); border: 2px solid var(--fz-azul, #0f2336); border-bottom: 3px solid #b7892b; }
+.vc-bajar--sec:hover:not(:disabled) { background: #eef2f6; }
+.vc-bajar:disabled { background: #cbd2d9; color: #52606d; border-bottom-color: #9aa5b1; cursor: progress; }
+.vc-acciones .fz-btn--sec { min-height: 44px; border-color: transparent; background: transparent; }
+.vc-acciones .fz-btn--sec:hover:not(:disabled) { border-color: #c3ccd5; }
+.vc-ok { color: #1f6b3a; font-size: .9rem; }
+.vc-confirma { position: absolute; inset: 0; z-index: 5; background: rgba(15,35,54,.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.vc-confirma-caja { background: #fff; border-top: 4px solid #b7892b; padding: 18px 20px; width: min(440px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.vc-confirma-caja h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.vc-confirma-caja p { margin: 6px 0; font-size: .93rem; }
+.vc-tels { border: 0; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.vc-tels legend { font-size: .9rem; padding: 0; margin-bottom: 4px; }
+.vc-nota { color: #5b6670; font-size: .85rem !important; }
+.fz-pag { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fz-pag-n { font-weight: 600; color: #14212b; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Ajustes de la boleta: descuentos, saldo a favor, aumentos, redondeo */
+.nb-ajustes { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #b8c2cc; }
+.nb-ajuste { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.nb-ajuste-motivo { flex: 1; min-width: 140px; }
+.nb-ajuste-valor { width: 110px; text-align: right; }
+.nb-ajustes-botones, .nb-redondeo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.nb-papel-ajuste { color: #5b6670; }

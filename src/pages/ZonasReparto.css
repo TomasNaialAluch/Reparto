@@ -1,0 +1,19 @@
+/* Mismos colores que Pedidos y Facturación: azul #0f2336, dorado #b7892b, borde #c3ccd5. */
+.zr-pagina { max-width: 1500px; --zr-azul: #0f2336; --zr-dorado: #b7892b; --zr-borde: #c3ccd5; }
+.zr-cab { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; background: var(--zr-azul); color: #fff; border-top: 4px solid var(--zr-dorado); padding: 14px 22px; }
+.zr-cab h1 { font-size: 1.5rem; font-weight: 700; margin: 0; color: #fff; text-wrap: balance; }
+.zr-cab p { margin: 4px 0 0; color: #cbd5df; font-size: 0.9rem; }
+.zr-volver { color: #e3c27a; font-weight: 600; font-size: 0.9rem; display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+.zr-grilla { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; gap: 16px; align-items: start; }
+.zr-lado { min-width: 0; padding-bottom: 120px; } /* espacio para que la barra de abajo no tape las últimas paradas */
+.zr-solapas { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--zr-borde); margin-bottom: 14px; }
+.zr-solapa { min-height: 44px; padding: 8px 14px; background: #e9eef2; color: #3a5060; border: 1px solid var(--zr-borde); border-bottom: 0; margin-right: -1px; font-weight: 500; font-size: 0.875rem; cursor: pointer; touch-action: manipulation; }
+.zr-solapa[aria-current="page"] { font-weight: 700; background: #fff; color: var(--zr-azul); border-top: 3px solid var(--zr-azul); }
+.zr-solapa:focus-visible, .zr-pagina button:focus-visible, .zr-pagina input:focus-visible, .zr-pagina select:focus-visible, .zr-pagina summary:focus-visible { outline: 2px solid var(--zr-dorado); outline-offset: 2px; }
+.zr-pagina .pedidos-mono { font-variant-numeric: tabular-nums; }
+.zr-mapa { position: sticky; top: 10px; height: calc(100vh - 40px); min-height: 460px; border: 1px solid var(--zr-borde); border-top: 3px solid var(--zr-dorado); }
+.zr-sin-mapa { height: 100%; min-height: 320px; display: grid; place-items: center; text-align: center; padding: 20px; background: #e8edf0; color: #495057; }
+@media (max-width: 900px) {
+  .zr-grilla { grid-template-columns: 1fr; }
+  .zr-mapa { position: static; height: 45vh; min-height: 300px; order: -1; }
+}

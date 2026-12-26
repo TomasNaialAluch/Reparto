@@ -25,8 +25,8 @@ describe('datosComprobante', () => {
 
 describe('formato', () => {
   it('pesos y kilos en formato argentino', () => {
-    expect(pesos(1210500)).toBe('$ 1.210.500');
-    expect(pesos(1234.5)).toBe('$ 1.234,5');
+    expect(pesos(1210500)).toBe('$ 1.210.500,00');
+    expect(pesos(1234.5)).toBe('$ 1.234,50');
     expect(kilos(8.4)).toBe('8,40');
   });
 });

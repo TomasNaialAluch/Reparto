@@ -1,7 +1,7 @@
 // Pedidos del día: todos los pedidos de una fecha en una tabla, con filtros y búsqueda, y a la derecha
 // los totales por corte para preparar en la planta. Los datos son los mismos de la página Hoy.
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCortes } from '../../../hooks/useCortes';
 import { usePedidos } from '../../../hooks/usePedidos';
 import { getLocalDateString } from '../../../utils/date';
@@ -45,6 +45,7 @@ const PedidosDiaTab = () => {
   const [pasando, setPasando] = useState(null); // pedido que se está pasando a boleta
   const [hecha, setHecha] = useState(null); // { cliente, total } de la última boleta creada
   const boleta = usePasarABoleta({ vincularBoleta: acciones.vincularBoleta });
+  const navigate = useNavigate();
   const { activos: cortes } = useCortes();
   const impresion = useImpresionTickets(fecha);
   const reps = useRepartosPedidos(fecha);
@@ -111,7 +112,7 @@ const PedidosDiaTab = () => {
       {error && <div style={{ color: '#8b1c26' }}>No se pudieron cargar los pedidos: {error}</div>}
 
       <RepartosBarra repartos={reps.repartos} pedidos={pedidos} filtro={repFiltro} onFiltro={setRepFiltro} marcados={marcados}
-        onFacturar={setFacturando} onCrear={reps.crearReparto} onDescripcion={reps.cambiarDescripcion}
+        onFacturar={setFacturando} onZonas={() => navigate('/pedidos/zonas')} onCrear={reps.crearReparto} onDescripcion={reps.cambiarDescripcion}
         onAsignar={async (id) => { await asignarPedidosAReparto([...marcados], id); setMarcados(new Set()); }}
         onBorrar={async (r) => {
           if (!window.confirm(`¿Borrar ${nombreReparto(r)}? Sus pedidos quedan sin reparto.`)) return;

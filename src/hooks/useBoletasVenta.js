@@ -208,7 +208,7 @@ export const useBoletasVenta = () => {
   /** Edita cliente, renglones, kilos, precios y fecha de una boleta sin facturar. */
   const editarBoleta = useCallback((id, datos) => cambiarBoleta(id, {
     validar: motivoNoEditable,
-    cambios: { clienteId: datos.clienteId, clienteNombre: datos.clienteNombre, fecha: datos.fecha, renglones: datos.renglones, total: datos.total, editadaEn: new Date().toISOString(), editadaPor: usuarioActual() },
+    cambios: { clienteId: datos.clienteId, clienteNombre: datos.clienteNombre, fecha: datos.fecha, renglones: datos.renglones, ajustes: datos.ajustes || [], subtotal: datos.subtotal ?? datos.total, aPagar: datos.aPagar ?? null, total: datos.total, editadaEn: new Date().toISOString(), editadaPor: usuarioActual() },
     accion: 'boleta_editada',
     detalle: (antes) => `${antes.clienteNombre} · $ ${antes.total} → ${datos.clienteNombre} · $ ${datos.total}`,
   }), [cambiarBoleta]);

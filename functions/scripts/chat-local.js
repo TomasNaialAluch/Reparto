@@ -48,7 +48,7 @@ const atender = async ({ sesion, texto, nombre, telefono }) => {
     }) }
   );
   // Igual que chatWeb: para un pedido o pasar a una persona primero pide nombre y teléfono.
-  const necesitaDatos = ['entrega', 'confirmando'].includes(salida.estado)
+  const necesitaDatos = ['entrega', 'direccion', 'confirmando'].includes(salida.estado)
     || ['crearPedido', 'revisar', 'humano'].includes(salida.accion?.tipo);
   if (!contacto && necesitaDatos) return { respuestas: [], necesitaDatos: true, estado: previa.estado || 'menu' };
 

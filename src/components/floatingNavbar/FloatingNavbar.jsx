@@ -1,64 +1,146 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { NAV_ITEMS } from '../../config/navItems';
 import { NAV_CONTEXTUAL } from '../../config/navContextual';
-import FloatingNavbarItem from './FloatingNavbarItem';
-import FloatingNavbarHomeButton from './FloatingNavbarHomeButton';
 import { useActiveRoute } from './useActiveRoute';
 import './FloatingNavbar.css';
 
-// Secciones de primer nivel (con path propio) van sueltas en la barra.
-// El panel "Más" (Herramientas, Gestión, submenu de Gestión Semanal) está
-// desactivado por ahora — FloatingNavbarMore queda en el código para cuando
-// se retome (ver README-NAVBAR-GLASS-ROADMAP.md, Fase 3).
+// Secciones de primer nivel (con path propio) van en el panel.
 const TOP_LEVEL_ITEMS = NAV_ITEMS.filter((item) => !!item.path && !item.soloInicio);
 
 // Home ya muestra las secciones como tarjetas — la barra ahí es redundante.
 const HIDDEN_ON = ['/', '/home-ai'];
+// Facturación es un lugar serio, sin distracciones: ahí no va la barra (tiene su logo para volver al Inicio).
+const HIDDEN_PREFIX = ['/facturacion'];
 
+const BackIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+  </svg>
+);
+const HomeIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M3 9.5 12 3l9 6.5" /><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10" />
+  </svg>
+);
+const ChevronIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="m6 15 6-6 6 6" />
+  </svg>
+);
+
+/**
+ * Barra flotante "cápsula con panel": chica en reposo (atrás, inicio y la
+ * sección actual). Al acercar el mouse (o tocarla en el celular) se abre un
+ * panel hacia arriba con todos los destinos. En páginas con tabs propios
+ * (NAV_CONTEXTUAL) el panel suma primero esas pestañas.
+ */
 const FloatingNavbar = () => {
   const { pathname, isItemActive, isContextualItemActive } = useActiveRoute();
+  const navigate = useNavigate();
   const contextual = NAV_CONTEXTUAL[pathname];
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
 
-  // Modo global "prestado" dentro de una página con contextual (ver
-  // README-NAVBAR-CONTEXTUAL.md). Es un detalle de presentación de la barra,
-  // no algo que tenga sentido guardar en la URL.
-  const [showGlobal, setShowGlobal] = useState(false);
-
-  // Al entrar a una página nueva siempre arranca en SU modo default
-  // (contextual si lo tiene), no en el estado en que quedó la barra antes.
   useEffect(() => {
-    setShowGlobal(false);
+    setOpen(false);
   }, [pathname]);
 
-  if (HIDDEN_ON.includes(pathname)) {
-    return null;
-  }
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
-  if (contextual && !showGlobal) {
+  if (HIDDEN_ON.includes(pathname) || HIDDEN_PREFIX.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+
+  const activeGlobal = TOP_LEVEL_ITEMS.find((item) => isItemActive(item));
+  const activeTab = contextual
+    ? contextual.items.find((it) => isContextualItemActive(it, contextual.paramKey, contextual.defaultKey))
+    : null;
+  const currentLabel = activeTab
+    ? `${activeGlobal ? activeGlobal.label : 'Sección'} · ${activeTab.label}`
+    : (activeGlobal ? activeGlobal.label : 'Menú');
+  const CurrentIcon = activeGlobal ? activeGlobal.Icon : null;
+
+  const renderGlobal = (item) => {
+    const active = isItemActive(item);
     return (
-      <nav className="floating-navbar" aria-label="Navegación de sección">
-        <FloatingNavbarHomeButton onClick={() => setShowGlobal(true)} />
-        {contextual.items.map((item) => (
-          <FloatingNavbarItem
-            key={item.key}
-            item={{ ...item, path: `${pathname}?${contextual.paramKey}=${item.key}` }}
-            active={isContextualItemActive(item, contextual.paramKey, contextual.defaultKey)}
-          />
-        ))}
-      </nav>
+      <Link
+        key={item.path}
+        to={item.path}
+        className={`fnb-tile${active ? ' active' : ''}`}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => setOpen(false)}
+      >
+        <item.Icon size={22} />
+        <span>{item.label}</span>
+      </Link>
     );
-  }
+  };
 
   return (
-    <nav className="floating-navbar" aria-label="Navegación principal">
-      {TOP_LEVEL_ITEMS.map((item) => (
-        <FloatingNavbarItem
-          key={item.path}
-          item={item}
-          active={isItemActive(item)}
-          onClick={() => setShowGlobal(false)}
-        />
-      ))}
+    <nav
+      ref={ref}
+      className={`fnb${open ? ' fnb-open' : ''}`}
+      aria-label="Navegación principal"
+    >
+      <div className="fnb-panel" id="fnb-panel">
+        {contextual && (
+          <>
+            <div className="fnb-group-title">En esta sección</div>
+            <div className="fnb-grid">
+              {contextual.items.map((item) => {
+                const active = isContextualItemActive(item, contextual.paramKey, contextual.defaultKey);
+                return (
+                  <Link
+                    key={item.key}
+                    to={`${pathname}?${contextual.paramKey}=${item.key}`}
+                    className={`fnb-tile${active ? ' active' : ''}`}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    <item.Icon size={22} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="fnb-group-title">Ir a otra sección</div>
+          </>
+        )}
+        <div className="fnb-grid">{TOP_LEVEL_ITEMS.map(renderGlobal)}</div>
+      </div>
+
+      <div className="fnb-row">
+        <button type="button" className="fnb-btn" aria-label="Volver atrás" onClick={() => navigate(-1)}>
+          <BackIcon />
+        </button>
+        <Link to="/" className="fnb-btn" aria-label="Ir al inicio">
+          <HomeIcon />
+        </Link>
+        <button
+          type="button"
+          className="fnb-now"
+          aria-expanded={open}
+          aria-controls="fnb-panel"
+          onClick={() => setOpen((o) => !o)}
+        >
+          {CurrentIcon && <CurrentIcon size={18} />}
+          <span className="fnb-now-label">{currentLabel}</span>
+          <span className="fnb-chev"><ChevronIcon /></span>
+        </button>
+      </div>
     </nav>
   );
 };

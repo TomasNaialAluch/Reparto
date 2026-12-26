@@ -2,13 +2,19 @@
 // Es solo para MIRAR cómo queda cada versión: acá no se envía ni se genera nada.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { httpsCallable } from 'firebase/functions';
+import { doc, getDoc } from 'firebase/firestore';
+import { db, functions } from '../../../firebase/config';
+import { telefonosConNombre, textoTelefono, normalizarTelefonoAR } from '../../../utils/whatsapp';
 import logoNegro from '../../../assets/facturacion/logo-trinidad-negro.png';
-import logoDorado from '../../../assets/facturacion/logo-trinidad-dorado.png';
+import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
 import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
 import { htmlComprobanteImpreso } from '../../../utils/impresion/htmlComprobante';
 import { htmlComprobanteWhatsapp, htmlComprobanteMail, htmlComprobanteDigital, MEDIDAS } from '../../../utils/impresion/htmlComprobanteColor';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
-import { descargarImagenes, descargarPdf, nombreDeArchivo } from '../../../utils/impresion/descargarComprobante';
+import { descargarImagenes, descargarImagenesDeBloques, descargarPdf, imagenesEnBase64, nombreDeArchivo } from '../../../utils/impresion/descargarComprobante';
+
+const enviarPorWhatsApp = httpsCallable(functions, 'enviarBoleta', { timeout: 60000 });
 
 const abs = (url) => new URL(url, window.location.href).href;
 const cuantas = (html, clase) => Math.max(1, (html.match(new RegExp(`class="${clase}"`, 'g')) || []).length);
@@ -17,7 +23,7 @@ const VERSIONES = [
   { id: 'imprimir', titulo: 'Imprimir', sub: 'Blanco y negro',
     texto: 'Media hoja A4, en blanco y negro, arriba de una hoja vertical. Se imprime con el botón "Imprimir comprobante" o se baja en PDF.' },
   { id: 'whatsapp', titulo: 'WhatsApp', sub: 'Imagen vertical, a color',
-    texto: 'Imagen vertical a color con la tarjeta 3D. La podés bajar para adjuntarla a mano. Más adelante la va a mandar el bot al número de la ficha del cliente, siempre con una confirmación antes.' },
+    texto: 'Imagen vertical a color con la tarjeta 3D. La podés bajar para adjuntarla a mano. También se la podés mandar al cliente por WhatsApp desde el número del bot, con una confirmación antes.' },
   { id: 'mail', titulo: 'Mail', sub: 'Media hoja horizontal, a color',
     texto: 'Media hoja A4 horizontal, a color, con la tarjeta 3D. La podés bajar en PDF para adjuntarla a un mail. Más adelante se va a poder mandar desde acá.' },
   { id: 'digital', titulo: 'Link digital', sub: 'Página animada, a color',
@@ -26,7 +32,7 @@ const VERSIONES = [
 
 /** Arma, para una versión, la lista de páginas HTML y el tamaño de cada una. */
 const armar = (version, datos, fuentesCss) => {
-  const colorLogo = abs(logoDorado);
+  const colorLogo = abs(logoBlanco);
   if (version === 'imprimir') {
     const html = htmlComprobanteImpreso(datos, { logo: abs(logoNegro), fuentesCss });
     return [{ html, ancho: 794, alto: cuantas(html, 'hoja') * 561, pdf: { selector: '.hoja', hoja: [210, 297], altoBloqueMm: 148.5, porPagina: 2 } }];
@@ -47,6 +53,31 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
   const [bajando, setBajando] = useState(false);
   const [errorBajada, setErrorBajada] = useState('');
   const cajaRef = useRef(null);
+  const [confirmando, setConfirmando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [resultadoEnvio, setResultadoEnvio] = useState(null); // { ok, texto }
+  const [telefonoElegido, setTelefonoElegido] = useState('');
+  // El celular del pedido de donde salió la boleta (entró por WhatsApp), aunque se haya facturado a Consumidor final.
+  // Solo se lee: no se guarda en ninguna ficha.
+  const [telefonoPedido, setTelefonoPedido] = useState('');
+  useEffect(() => {
+    let vigente = true;
+    setTelefonoPedido('');
+    if (boleta?.pedidoId) {
+      getDoc(doc(db, 'pedidos', boleta.pedidoId))
+        .then((s) => { if (vigente) setTelefonoPedido(String(s.data()?.telefono || '')); })
+        .catch(() => {});
+    }
+    return () => { vigente = false; };
+  }, [boleta?.pedidoId]);
+  const telefonos = useMemo(() => {
+    const lista = [
+      ...(telefonoPedido ? [{ numero: telefonoPedido, nombre: 'del pedido' }] : []),
+      ...telefonosConNombre(ficha),
+    ].map((t) => ({ ...t, normal: normalizarTelefonoAR(t.numero) })).filter((t) => t.normal);
+    const vistos = new Set();
+    return lista.filter((t) => !vistos.has(t.normal) && vistos.add(t.normal));
+  }, [ficha, telefonoPedido]);
 
   const datos = useMemo(
     () => datosComprobante(boleta, { direccionCliente: ficha?.domicilioFiscal || ficha?.fiscal?.domicilioFiscal || '' }),
@@ -86,6 +117,36 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
       setErrorBajada('No se pudo armar el archivo. Probá de nuevo.');
     } finally { setBajando(false); }
   };
+  const descargarComoImagen = async () => {
+    setBajando(true); setErrorBajada('');
+    try {
+      await descargarImagenesDeBloques({ ...paginas[0], ...paginas[0].pdf }, nombreDeArchivo(datos));
+    } catch (e) {
+      console.error(e);
+      setErrorBajada('No se pudo armar la imagen. Probá de nuevo.');
+    } finally { setBajando(false); }
+  };
+  const abrirConfirmacion = () => {
+    setResultadoEnvio(null);
+    setTelefonoElegido((actual) => (telefonos.some((t) => t.normal === actual) ? actual : telefonos[0]?.normal || ''));
+    setConfirmando(true);
+  };
+  const enviar = async () => {
+    setEnviando(true); setResultadoEnvio(null);
+    try {
+      const imagenes = await imagenesEnBase64(paginas);
+      for (const imagen of imagenes) {
+        await enviarPorWhatsApp({ telefono: telefonoElegido, imagen, texto: `Comprobante de venta de ${datos.cliente}` });
+      }
+      setResultadoEnvio({ ok: true, texto: 'Listo, se envió por WhatsApp.' });
+      setConfirmando(false);
+    } catch (e) {
+      console.error(e);
+      setResultadoEnvio({ ok: false, texto: e?.code === 'functions/not-found' || e?.code === 'functions/unavailable'
+        ? 'El envío todavía no está activado en el servidor. Descargá la imagen y mandala a mano.'
+        : (e?.message || 'No se pudo enviar. Probá de nuevo.') });
+    } finally { setEnviando(false); }
+  };
   const textoBajar = version === 'whatsapp' ? (paginas.length > 1 ? `Descargar las ${paginas.length} imágenes` : 'Descargar imagen') : 'Descargar PDF';
 
   return createPortal(
@@ -96,9 +157,23 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
             <h2 id="vc-titulo">Comprobante de {boleta.clienteNombre}</h2>
             <p>Así queda cada versión con los datos de esta boleta.</p>
           </div>
-          <button type="button" className="fz-btn fz-btn--sec" onClick={onCerrar}>Cerrar</button>
+          <div className="vc-acciones">
+            {version !== 'digital' && (
+              <button type="button" className="vc-bajar" disabled={bajando} onClick={descargar}>
+                <svg className="vc-bajar-ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 16h12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <span>{bajando ? 'Preparando el archivo…' : textoBajar}</span>
+              </button>
+            )}
+            {(version === 'imprimir' || version === 'mail') && (
+              <button type="button" className="vc-bajar vc-bajar--sec" disabled={bajando} onClick={descargarComoImagen}>
+                <svg className="vc-bajar-ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 16h12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <span>Descargar imagen</span>
+              </button>
+            )}
+            <button type="button" className="fz-btn fz-btn--sec" onClick={onCerrar}>Cerrar</button>
+          </div>
         </header>
-        <p className="vc-aviso">Podés <b>descargar</b> cada versión para adjuntarla a mano. Desde acá todavía <b>no se envía</b> nada.</p>
+        <p className="vc-aviso">Podés <b>descargar</b> cada versión para adjuntarla a mano. Solo la imagen de <b>WhatsApp</b> se puede enviar desde acá, y siempre te pregunto antes.</p>
         <div className="vc-cuerpo">
           <nav className="vc-tabs" aria-label="Versiones del comprobante">
             {VERSIONES.map((v) => (
@@ -127,15 +202,41 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
                   <button type="button" className="fz-btn fz-btn--sec" disabled={pagina >= paginas.length - 1} onClick={() => setPagina(pagina + 1)}>→</button>
                 </span>
               )}
-              {version !== 'digital' && (
-                <button type="button" className="fz-btn" disabled={bajando} onClick={descargar}>{bajando ? 'Preparando el archivo…' : textoBajar}</button>
+              {version === 'whatsapp' && (
+                <button type="button" className="fz-btn" disabled={enviando || !telefonos.length} onClick={abrirConfirmacion}
+                  title={telefonos.length ? '' : 'La ficha del cliente no tiene un celular válido'}>Enviar por WhatsApp</button>
               )}
               {errorBajada && <span className="vc-error" role="alert">{errorBajada}</span>}
+              {version === 'whatsapp' && !telefonos.length && <span className="vc-error">La ficha no tiene un celular válido para WhatsApp.</span>}
+              {version === 'whatsapp' && resultadoEnvio && (
+                <span className={resultadoEnvio.ok ? 'vc-ok' : 'vc-error'} role="status">{resultadoEnvio.texto}</span>
+              )}
               {version === 'digital' && <button type="button" className="fz-btn fz-btn--sec" onClick={() => setRepeticion(repeticion + 1)}>Ver la animación de nuevo</button>}
             </div>
           </section>
         </div>
       </div>
+      {confirmando && (
+        <div className="vc-confirma" role="alertdialog" aria-modal="true" aria-labelledby="vc-conf-titulo">
+          <div className="vc-confirma-caja">
+            <h3 id="vc-conf-titulo">¿Mandar el comprobante por WhatsApp?</h3>
+            <p>Esto envía un <b>mensaje real</b> a <b>{datos.cliente}</b> con la imagen del comprobante, desde el número del bot.</p>
+            {telefonos.length > 1 ? (
+              <fieldset className="vc-tels">
+                <legend>¿A qué número?</legend>
+                {telefonos.map((t) => (
+                  <label key={t.normal}><input type="radio" name="vc-tel" checked={telefonoElegido === t.normal} onChange={() => setTelefonoElegido(t.normal)} /> {textoTelefono(t)}</label>
+                ))}
+              </fieldset>
+            ) : <p>Número: <b>{textoTelefono(telefonos[0])}</b></p>}
+            <p className="vc-nota">Solo llega si el cliente te escribió en las últimas 24 horas.</p>
+            <div className="cb-pie">
+              <button type="button" className="fz-btn fz-btn--sec" disabled={enviando} onClick={() => setConfirmando(false)}>Cancelar</button>
+              <button type="button" className="fz-btn" disabled={enviando || !telefonoElegido} onClick={enviar}>{enviando ? 'Enviando…' : 'Sí, enviar'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>,
     document.body,
   );

@@ -9,8 +9,8 @@ describe('htmlComprobanteImpreso', () => {
   it('una hoja con los datos de La Trinidad y sin saldo si no hay', () => {
     const html = htmlComprobanteImpreso(datosComprobante(boleta(6)), { logo: 'logo.png' });
     expect(html.match(/class="hoja"/g)).toHaveLength(1);
-    expect(html).toContain('C. José E. Rodó 6341, CABA');
-    expect(html).toContain('011 4686-0439');
+    expect(html).not.toContain('Rodó');
+    expect(html).not.toContain('4686-0439');
     expect(html).toContain('+54 9 11 7350-8899');
     expect(html).toContain('size: A4 portrait');
     expect(html).not.toContain('Saldo anterior');

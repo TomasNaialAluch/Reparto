@@ -12,6 +12,8 @@ import ProductosDeFicha from './nueva/ProductosDeFicha';
 import TablaRenglones from './nueva/TablaRenglones';
 import AgregarProducto from './nueva/AgregarProducto';
 import VistaPreviaBoleta from './nueva/VistaPreviaBoleta';
+import AjustesBoleta from './nueva/AjustesBoleta';
+import { aplicarAjustes } from '../../../utils/ajustesBoleta';
 import PieBoleta from './nueva/PieBoleta';
 import { cuandoEs } from './nueva/formato';
 import { consumidorFinalDe, NOMBRE_CONSUMIDOR_FINAL } from '../../../utils/consumidorFinal';
@@ -22,22 +24,27 @@ import { consumidorFinalDe, NOMBRE_CONSUMIDOR_FINAL } from '../../../utils/consu
  * y cada parte de la ventana es un componente de nueva/.
  */
 export default function NuevaBoletaForm({ clientes, productos, actividad = {}, onCrearCliente, inicial = null, onGuardar, onCancelar }) {
-  // '' = el que viene por defecto (Consumidor final); null = la persona tocó "Cambiar" y está buscando otro.
-  const [clienteId, setClienteId] = useState(inicial ? (inicial.clienteId || null) : '');
+  // null = todavía no eligió cliente (o tocó "Cambiar"). En una boleta nueva, si no elige ninguno, queda a nombre de Consumidor final.
+  const [clienteId, setClienteId] = useState(inicial ? (inicial.clienteId || null) : null);
   const [creado, setCreado] = useState(null); // ficha recién creada, hasta que llegue en la lista
   const [fecha, setFecha] = useState(inicial?.fecha ? String(inicial.fecha).slice(0, 10) : getLocalDateString());
   const [renglones, setRenglones] = useState(() => inicial?.renglones || []);
+  const [ajustes, setAjustes] = useState(() => inicial?.ajustes || []);
+  const [redondeo, setRedondeo] = useState(() => inicial?.redondeo || null);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [enfocar, setEnfocar] = useState(null);
   const tabla = useRef(null);
 
-  const cliente = clienteId === '' ? consumidorFinalDe(clientes)
+  const cliente = clienteId === null ? null
     : clientes.find((c) => c.id === clienteId) || (creado?.id === clienteId ? creado : null);
+  // Sin cliente elegido, una boleta nueva se arma (y se guarda) como Consumidor final; al editar sí hay que elegir uno.
+  const efectivo = cliente || (inicial?.editando ? null : consumidorFinalDe(clientes));
   const porId = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
   const nombreDe = (id) => porId.get(id)?.descripcion || 'Producto';
   const calculo = useMemo(() => calcular(renglones), [renglones]);
-  const falta = faltaParaGuardar(renglones, cliente, nombreDe);
+  const resultado = useMemo(() => aplicarAjustes(calculo.total, ajustes, redondeo), [calculo.total, ajustes, redondeo]);
+  const falta = faltaParaGuardar(renglones, efectivo, nombreDe) || resultado.problema;
 
   // Al sumar un producto, el cursor va a sus kilos.
   useEffect(() => {
@@ -59,7 +66,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
     }
   };
 
-  const sumar = (p) => { setRenglones((rs) => agregarProducto(rs, p.id, cliente)); setEnfocar(p.id); };
+  const sumar = (p) => { setRenglones((rs) => agregarProducto(rs, p.id, efectivo)); setEnfocar(p.id); };
   const alternar = (p) => (tieneProducto(renglones, p.id) ? setRenglones((rs) => quitarProducto(rs, p.id)) : sumar(p));
 
   const guardar = async () => {
@@ -67,8 +74,8 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
     setGuardando(true); setError('');
     try {
       // Consumidor final sin ficha todavía: se crea ahora, al guardar (y no por abrir la ventana).
-      const quien = cliente.virtual && onCrearCliente ? await onCrearCliente(NOMBRE_CONSUMIDOR_FINAL) : cliente;
-      await onGuardar(nuevaBoleta({ cliente: quien, fecha, renglones: renglonesParaGuardar(renglones, nombreDe) }));
+      const quien = efectivo.virtual && onCrearCliente ? await onCrearCliente(NOMBRE_CONSUMIDOR_FINAL) : efectivo;
+      await onGuardar(nuevaBoleta({ cliente: quien, fecha, renglones: renglonesParaGuardar(renglones, nombreDe), ajustes: resultado.items }));
     } catch (e) {
       console.error(e); setError('No se pudo guardar la boleta. Probá de nuevo.'); setGuardando(false);
     }
@@ -94,27 +101,29 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
             </div>
           </div>
 
-          {!cliente && renglones.length === 0 ? (
+          {!cliente && <div className="nb-gris">Si no elegís ningún cliente, la boleta queda a nombre de <b>Consumidor final</b>.</div>}
+          {!efectivo && renglones.length === 0 ? (
             <div className="nb-vacio">Elegí el cliente y acá aparecen sus productos con sus precios.</div>
           ) : (
             <>
-              <IngresarComoTexto productos={productos} cliente={cliente} yaEnBoleta={renglones.map((r) => r.productoId)}
-                onAceptar={(nuevos) => setRenglones((rs) => sumarKilos(rs, nuevos, cliente))} />
+              <IngresarComoTexto productos={productos} cliente={efectivo} yaEnBoleta={renglones.map((r) => r.productoId)}
+                onAceptar={(nuevos) => setRenglones((rs) => sumarKilos(rs, nuevos, efectivo))} />
               {cliente && (
                 <ProductosDeFicha cliente={cliente} productos={productos} elegidos={renglones.map((r) => r.productoId)} onAlternar={alternar} />
               )}
               <TablaRenglones ref={tabla} renglones={renglones} calculo={calculo} nombreDe={nombreDe}
                 onCambiar={(id, cambios) => setRenglones((rs) => cambiarRenglon(rs, id, cambios))}
                 onQuitar={(id) => setRenglones((rs) => quitarProducto(rs, id))} />
-              <AgregarProducto productos={productos} cliente={cliente} hayRenglones={renglones.length > 0} onElegir={sumar} />
+              <AgregarProducto productos={productos} cliente={efectivo} hayRenglones={renglones.length > 0} onElegir={sumar} />
+              {renglones.length > 0 && <AjustesBoleta ajustes={ajustes} redondeo={redondeo} resultado={resultado} onAjustes={setAjustes} onRedondeo={setRedondeo} />}
             </>
           )}
         </div>
 
-        <VistaPreviaBoleta cliente={cliente} fecha={fecha} renglones={renglones} calculo={calculo} nombreDe={nombreDe} />
+        <VistaPreviaBoleta cliente={efectivo} fecha={fecha} renglones={renglones} calculo={calculo} nombreDe={nombreDe} resultado={resultado} />
       </div>
 
-      <PieBoleta falta={falta} error={error} total={calculo.total} guardando={guardando} onCancelar={onCancelar} onGuardar={guardar} editando={Boolean(inicial?.editando)} />
+      <PieBoleta falta={falta} error={error} total={resultado.aPagar} guardando={guardando} onCancelar={onCancelar} onGuardar={guardar} editando={Boolean(inicial?.editando)} />
     </div>
   );
 }

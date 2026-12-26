@@ -31,7 +31,9 @@
     "react-dom": "^19.1.1",
     "react-router-dom": "^7.9.3",
     "read-excel-file": "^9.3.32",
-    "sortablejs": "^1.15.6"
+    "sortablejs": "^1.15.6",
+    "terra-draw": "^1.42.0",
+    "terra-draw-google-maps-adapter": "^1.7.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",

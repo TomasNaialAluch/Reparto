@@ -5,6 +5,10 @@ import { DATOS_LA_TRINIDAD } from '../../config/datosLaTrinidad';
 import { kilos, paginar, pesos } from '../comprobanteNoFiscal';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
+/** Tamaño de letra del total: el base si entra, y más chico si el monto es largo (ej. $ 1.210.500,00) para que no se salga de la tarjeta. `cabe` = cuántos caracteres entran al tamaño base. */
+/** Total de la tarjeta de WhatsApp: ocupa como mucho 740 de los 832 px útiles, para dejar a la derecha un margen parecido al de la izquierda. */
+const tamAncho = (texto, base) => Math.floor(Math.min(base, 740 / (0.54 * Math.max(String(texto).length, 1))));
+const tamTotal = (texto, base, cabe) => Math.floor(base * Math.min(1, cabe / Math.max(String(texto).length, 1)));
 const NAVY = '#0d1b26';
 const GOLD = '#d4a843';
 const GRAD = 'linear-gradient(90deg,#8a6a22,#e9cf84,#b8902f,#f3e2a8,#8a6a22)';
@@ -62,7 +66,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:#f4efe4;color:${NAVY}
 `;
 
 const filasWa = (filas) => filas.map((f) => `<div class="r"><div class="n">${esc(f.producto)}${detalleKg(f) ? `<small>${esc(detalleKg(f))}</small>` : ''}</div><div class="i">${esc(pesos(f.importe))}</div></div>`).join('');
-const pieWa = () => `<div class="ft"><div class="c"><span>${esc(D.direccion)}<br>Tel. ${esc(D.telefono)}</span><span style="text-align:right">Pedidos por WhatsApp<br><b>${esc(D.whatsappPedidos)}</b></span></div><div class="l2"><span>No válido como factura</span><b>Gracias por elegirnos</b></div></div>`;
+const pieWa = () => `<div class="ft"><div class="c"><span></span><span style="text-align:right">Pedidos por WhatsApp<br><b>${esc(D.whatsappPedidos)}</b></span></div><div class="l2"><span>No válido como factura</span><b>Gracias por elegirnos</b></div></div>`;
 const claseDensidad = (n) => (n > 9 ? ' cp2' : n > 6 ? ' cp' : '');
 
 /** Devuelve una lista de imágenes (casi siempre una sola; con muchos renglones, varias que se mandan en orden). */
@@ -75,9 +79,9 @@ export const htmlComprobanteWhatsapp = (d, { logo, fuentesCss = '' }) => {
     const pgtxt = de > 1 ? ` · Imagen ${n} de ${de}` : '';
     const cab = n === 1
       ? `<div class="bar"></div><div class="hd"><div class="lg"><img alt="" src="${esc(logo)}"></div><div class="r2"><b>COMPROBANTE DE VENTA</b><br>N° ${esc(d.numero)}<br>${esc(d.fecha)}${esc(pgtxt)}</div></div>
-<div class="stack"><div class="card"><img class="wm" alt="" src="${esc(logo)}"><small>TOTAL A PAGAR</small><h2>${esc(d.cliente)}</h2><span class="v">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div></div>`
+<div class="stack"><div class="card"><img class="wm" alt="" src="${esc(logo)}"><small>TOTAL A PAGAR</small><h2>${esc(d.cliente)}</h2><span class="v" style="white-space:nowrap;font-size:${tamAncho(pesos(d.total), 150)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div></div>`
       : `<div class="bar"></div><div class="mini"><div style="display:flex;gap:24px;align-items:center"><div class="lg"><img alt="" src="${esc(logo)}"></div><b>${esc(d.cliente)}</b></div><span>N° ${esc(d.numero)}${esc(pgtxt)}</span></div>`;
-    const cierre = ultima && n > 1 ? `<div class="tot2"><small>TOTAL A PAGAR</small><span class="v">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div>` : '';
+    const cierre = ultima && n > 1 ? `<div class="tot2"><small>TOTAL A PAGAR</small><span class="v" style="white-space:nowrap;font-size:${tamAncho(pesos(d.total), 100)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div>` : '';
     const sigue = !ultima ? `<div class="sigue">Sigue en la imagen ${n + 1} de ${de} →</div>` : '';
     const cuerpo = `${cab}<div class="panel${claseDensidad(filas.length)}"><h3>DETALLE</h3>${filasWa(filas)}</div>${sigue}${cierre}${pieWa()}`;
     return base(fuentesCss, CSS_WA, cuerpo, `Comprobante ${d.cliente}`);
@@ -124,7 +128,7 @@ export const htmlComprobanteMail = (d, { logo, fuentesCss = '' }) => {
     const sigue = !ultima ? `<div style="text-align:right;font-size:11px;font-weight:700;color:#8f6b1c;padding:6px 0">Continúa en la hoja ${n + 1} de ${de} →</div>` : '';
     const tabla = `<div style="padding:0 30px"><table class="t"><tr><th>Detalle</th><th>Kilos</th><th>Precio por kg</th><th>Importe</th></tr>${filasMail(filas, filas.length > 10 ? 19 : 22)}</table>${sigue}</div>`;
     const total = ultima && n > 1 ? `<div style="position:absolute;right:36px;bottom:70px">${tarjetaMail(d, logo)}</div>` : '';
-    const pie = `<div class="ft"><div class="c"><span>${esc(D.direccion)} · Tel. ${esc(D.telefono)}</span><span>Pedidos por WhatsApp: <b>${esc(D.whatsappPedidos)}</b></span></div><div class="l"><span>No válido como factura</span><b>Gracias por elegirnos</b></div></div>`;
+    const pie = `<div class="ft"><div class="c"><span></span><span>Pedidos por WhatsApp: <b>${esc(D.whatsappPedidos)}</b></span></div><div class="l"><span>No válido como factura</span><b>Gracias por elegirnos</b></div></div>`;
     return `<div class="sheet"><div class="bar"></div>${cab}${tabla}${total}${pie}<div class="corte"></div></div>`;
   }).join('');
   return base(fuentesCss, CSS_MAIL, cuerpo, `Comprobante ${d.cliente}`);
@@ -235,9 +239,9 @@ export const htmlComprobanteDigital = (d, { logo, fuentesCss = '', siempre = fal
 <div class="bar"><i></i></div>
 <header class="hd" id="hd"><div class="lg"><img alt="Frigorífico La Trinidad" src="${esc(logo)}"></div><div class="meta"><b>COMPROBANTE DE VENTA</b><br>N° ${esc(d.numero)}<br>${esc(d.fecha)}</div></header>
 <div class="scene"><div class="stack" id="stack"><div class="l1" id="l1"></div><div class="l2" id="l2"></div>
-<div class="card" id="card"><img class="wm" alt="" src="${esc(logo)}"><div class="cap">TOTAL A PAGAR</div><div class="cli" id="cli">${esc(d.cliente)}</div><div class="tot" id="tot">${esc(pesos(d.total))}</div><div class="sal" id="sal">${d.saldo ? `<span>Saldo anterior ${esc(pesos(d.saldo.anterior))}</span> · <span>Saldo actual ${esc(pesos(d.saldo.actual))}</span>` : ''}</div></div></div></div>
+<div class="card" id="card"><img class="wm" alt="" src="${esc(logo)}"><div class="cap">TOTAL A PAGAR</div><div class="cli" id="cli">${esc(d.cliente)}</div><div class="tot" id="tot" style="white-space:nowrap;font-size:min(clamp(40px,12vw,58px),${tamTotal(pesos(d.total), 58, 11)}px)">${esc(pesos(d.total))}</div><div class="sal" id="sal">${d.saldo ? `<span>Saldo anterior ${esc(pesos(d.saldo.anterior))}</span> · <span>Saldo actual ${esc(pesos(d.saldo.actual))}</span>` : ''}</div></div></div></div>
 <div class="panel-w" id="pw"><div class="slot" id="slot"></div><section class="panel" id="panel"><h3>DETALLE</h3><div id="rows"></div></section></div>
-<footer class="pie" id="pie"><div class="c"><span>${esc(D.direccion)}<br>Tel. ${esc(D.telefono)}</span><span style="text-align:right">Pedidos por WhatsApp<br><b>${esc(D.whatsappPedidos)}</b></span></div><div class="l2t">No válido como factura · <b>Gracias por elegirnos</b></div></footer>
+<footer class="pie" id="pie"><div class="c"><span></span><span style="text-align:right">Pedidos por WhatsApp<br><b>${esc(D.whatsappPedidos)}</b></span></div><div class="l2t">No válido como factura · <b>Gracias por elegirnos</b></div></footer>
 </main>
 <script>${JS_DIGITAL.replace('__DATOS__', JSON.stringify(datos).replace(/</g, '\\u003c'))}</script>`;
   return base(fuentesCss, CSS_DIGITAL, cuerpo, `Comprobante ${d.cliente}`);

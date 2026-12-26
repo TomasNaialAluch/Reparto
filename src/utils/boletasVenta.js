@@ -7,6 +7,7 @@
 //  - 'facturacion': se crea en Facturación con renglones en kg y precio por kg de la ficha.
 // Cuando se factura, la boleta guarda `factura: { id, numero, tipo }`. Si la factura se anula, `factura` vuelve a null.
 import { totalizar } from './datosFiscales.js';
+import { esDeCuenta, rotuloAjuste, sumaCuenta, sumaVenta } from './ajustesBoleta.js';
 
 const fechaCorta = (f) => { const [y, m, d] = String(f || '').slice(0, 10).split('-'); return d && m ? `${d}/${m}/${y}` : String(f || ''); };
 
@@ -92,11 +93,13 @@ export const motivoNoFacturable = (b) => {
 };
 
 /** Datos de una boleta nueva creada en Facturación (renglones en kg). */
-export const nuevaBoleta = ({ cliente, fecha, renglones }) => {
-  const { renglones: r, total } = totalizar(renglones.filter((x) => Number(x.kg) > 0 && Number(x.precioKg) > 0));
+export const nuevaBoleta = ({ cliente, fecha, renglones, ajustes = [] }) => {
+  const { renglones: r, total: subtotal } = totalizar(renglones.filter((x) => Number(x.kg) > 0 && Number(x.precioKg) > 0));
+  const total = Math.round((subtotal + sumaVenta(ajustes)) * 100) / 100;
+  const cuenta = ajustes.some(esDeCuenta) ? { aPagar: Math.round((total + sumaCuenta(ajustes)) * 100) / 100 } : {};
   return {
     origen: 'facturacion', clienteId: cliente.id, clienteNombre: cliente.nombre,
-    fecha, renglones: r, total, factura: null,
+    fecha, renglones: r, ajustes, subtotal, total, ...cuenta, factura: null,
   };
 };
 
@@ -111,11 +114,17 @@ export const validarJuntar = (boletas = []) => {
 };
 
 /** Renglones de la factura a partir de boletas: con detalle en kg si lo tienen, o uno solo por el monto. */
-export const itemsParaFactura = (boletas = []) => boletas.flatMap((b) => {
+export const ajustesDe = (boletas = []) => boletas.flatMap((b) => (b.ajustes || []).map((a, i) => ({ ...a, clave: `${b.id}:${i}` })).filter((a) => !esDeCuenta(a)));
+
+/** `excluidos` = claves (boletaId:posición) de ajustes que NO van a la factura; la boleta no se toca. */
+export const itemsParaFactura = (boletas = [], excluidos = []) => boletas.flatMap((b) => {
   if ((b.renglones || []).length) {
-    return b.renglones.map((r) => ({
+    const filas = b.renglones.map((r) => ({
       codigo: '', descripcion: r.producto, cantidad: String(r.kg), precioUnit: String(r.precioKg), unidad: 'kg',
     }));
+    const extra = (b.ajustes || []).map((a, i) => ({ a, clave: `${b.id}:${i}` })).filter(({ a, clave }) => !esDeCuenta(a) && !excluidos.includes(clave))
+      .map(({ a }) => ({ codigo: '', descripcion: rotuloAjuste(a), cantidad: '1', precioUnit: String(a.monto), unidad: 'u' }));
+    return [...filas, ...extra];
   }
   return [{ codigo: '', descripcion: `Mercadería según boleta del ${fechaCorta(b.fecha)}`, cantidad: '1', precioUnit: String(b.total), unidad: 'u' }];
 });

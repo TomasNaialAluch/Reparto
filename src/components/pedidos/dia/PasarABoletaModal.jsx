@@ -7,12 +7,13 @@ import { conCliente, faltaPrecio, faltaProducto, filasDeBoleta, totalDeFilas } f
 import { kgDe, renglonesDe } from '../../../utils/avancePedido';
 import { leerPrecio } from '../../../utils/datosFiscales';
 import { preciosEnFicha } from '../../facturacion/boletas/nueva/formato';
+import ElegirProducto from './ElegirProductoModal';
 import './pasarABoleta.css';
 
 const pesos = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
 
-export const BuscarOtro = ({ clientes, onElegir }) => {
+export const BuscarOtro = ({ clientes, onElegir, nuevoNombre = '', onNuevo }) => {
   const [q, setQ] = useState('');
   const lista = useMemo(() => buscarClientes(clientes, q, {}, 6), [clientes, q]);
   return (
@@ -20,6 +21,7 @@ export const BuscarOtro = ({ clientes, onElegir }) => {
       <input autoFocus type="search" placeholder="Nombre, CUIT o teléfono del cliente" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar cliente" />
       <ul>{lista.map((c) => (<li key={c.id}><button type="button" onClick={() => onElegir(c)}>{c.nombre}</button></li>))}
         {lista.length === 0 && <li className="pab-nada">No encontré ese cliente.</li>}</ul>
+      {onNuevo && nuevoNombre && <button type="button" className="pab-link" onClick={onNuevo}>Es un cliente nuevo: seguir con "{nuevoNombre}" (se crea su ficha al crear la boleta)</button>}
     </div>
   );
 };
@@ -29,14 +31,15 @@ export default function PasarABoletaModal({ pedido, pedidoVivo = pedido, cliente
   const [buscando, setBuscando] = useState(!inicial);
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState('');
+  const [cartel, setCartel] = useState(''); // aviso en el medio de la pantalla
   const base = useMemo(() => filasDeBoleta(pedido, productos, inicial), [pedido, productos, inicial]);
   const [filas, setFilas] = useState(base.filas);
 
   useEffect(() => {
-    const tecla = (e) => { if (e.key === 'Escape' && !creando) onCerrar(); };
+    const tecla = (e) => { if (e.key === 'Escape' && !creando && !cartel) onCerrar(); };
     document.addEventListener('keydown', tecla);
     return () => document.removeEventListener('keydown', tecla);
-  }, [creando, onCerrar]);
+  }, [creando, onCerrar, cartel]);
 
   // Si mientras la ventana está abierta se cargan kilos de un renglón que no está en la tabla, se avisa y no se deja crear
   // (nada queda afuera en silencio). "Sumarlos" arma la tabla de nuevo con los kilos al día, conservando los precios escritos.
@@ -54,9 +57,9 @@ export default function PasarABoletaModal({ pedido, pedidoVivo = pedido, cliente
   const ordenados = useMemo(() => [...productos].sort((a, b) => String(a.descripcion).localeCompare(String(b.descripcion), 'es')), [productos]);
 
   const crear = async () => {
-    if (!cliente) { setError('Elegí el cliente.'); return; }
+    if (!cliente) { setCartel('Seleccioná un cliente para poder crear la boleta. Buscalo arriba o seguí como cliente nuevo.'); return; }
     if (nuevos.length) { setError('Se cargaron kilos nuevos: sumalos a la boleta antes de crearla.'); return; }
-    if (sinProducto) { setError('Elegí el producto de los renglones marcados.'); return; }
+    if (sinProducto) { setCartel('Elegí el producto de los renglones marcados para poder crear la boleta.'); return; }
     setCreando(true); setError('');
     try {
       const r = await onCrear(cliente, filas);
@@ -88,7 +91,7 @@ export default function PasarABoletaModal({ pedido, pedidoVivo = pedido, cliente
           ) : (
             <>
               {!inicial && <p className="pab-aviso">No encontré una ficha con el nombre "{nombreCliente(pedido.cliente)}". Buscala acá.</p>}
-              <BuscarOtro clientes={clientes} onElegir={elegir} />
+              <BuscarOtro clientes={clientes} onElegir={elegir} nuevoNombre={nombreCliente(pedido.cliente)} onNuevo={() => elegir({ nombre: nombreCliente(pedido.cliente) })} />
             </>
           )}
 
@@ -101,10 +104,7 @@ export default function PasarABoletaModal({ pedido, pedidoVivo = pedido, cliente
                   <tr key={f.renglonId}>
                     <td>
                       {f.productoId ? <b>{nombreDe(f.productoId)}</b> : (
-                        <select value="" onChange={(e) => cambiar(f.renglonId, { productoId: e.target.value })} aria-label={`Producto de "${f.texto}"`}>
-                          <option value="">¿Qué producto es "{f.texto}"?</option>
-                          {[...f.candidatos.map((id) => productos.find((p) => p.id === id)).filter(Boolean), ...ordenados].map((p, i) => <option key={`${p.id}-${i}`} value={p.id}>{p.descripcion}</option>)}
-                        </select>
+                        <ElegirProducto texto={f.texto} productos={ordenados} candidatos={f.candidatos} cliente={cliente} onElegir={(id) => cambiar(f.renglonId, { productoId: id })} />
                       )}
                       {f.productoId && f.deFicha && <span className="pab-tag ok">de su ficha</span>}
                       {f.productoId && !f.deFicha && !(leerPrecio(f.precioKg) > 0) && <span className="pab-tag falta">sin precio</span>}
@@ -129,11 +129,19 @@ export default function PasarABoletaModal({ pedido, pedidoVivo = pedido, cliente
         </div>
         <footer className="pab-pie">
           <button type="button" className="pab-sec" onClick={() => onCerrar()} disabled={creando}>Cancelar</button>
-          <button type="button" className="pab-ok" onClick={crear} disabled={creando || !cliente || filas.length === 0 || nuevos.length > 0}>
+          <button type="button" className={`pab-ok${!cliente || sinProducto ? ' inactivo' : ''}`} onClick={crear} aria-disabled={!cliente || undefined} disabled={creando || filas.length === 0 || nuevos.length > 0}>
             {creando ? 'Creando…' : <>Sí, es él · Crear boleta <b>$ {pesos(total)}</b></>}
           </button>
         </footer>
       </div>
+      {cartel && (
+        <div className="pab-cartel-fondo" onMouseDown={(e) => { if (e.target === e.currentTarget) setCartel(''); }}>
+          <div className="pab-cartel" role="alertdialog" aria-modal="true" aria-label="Aviso">
+            <p>{cartel}</p>
+            <button type="button" autoFocus onClick={() => setCartel('')}>Entendido</button>
+          </div>
+        </div>
+      )}
     </div>,
     document.body
   );

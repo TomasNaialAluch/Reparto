@@ -15,12 +15,13 @@ const leer = async (coleccion) => (await db.collection(coleccion).get()).docs.ma
 /** { cortes, precios, actualizado, promociones, faq, config } */
 export const cargarCatalogo = async () => {
   if (cache.valor && Date.now() - cache.t < TTL_MS) return cache.valor;
-  const [cortes, precios, promociones, faq, config] = await Promise.all([
+  const [cortes, precios, promociones, faq, config, zonas] = await Promise.all([
     leer('cortes'),
     leer('pedidos_precios'),
     leer('pedidos_promociones'),
     leer('pedidos_faq'),
     db.collection('pedidos_config').doc('bot').get(),
+    db.collection('pedidos_config').doc('zonas_reparto').get(),
   ]);
   const valor = {
     cortes: conProductos(cortes.filter((c) => c.activo !== false)),
@@ -30,6 +31,8 @@ export const cargarCatalogo = async () => {
     faq,
     // direccion y horarios se pueden pisar desde `pedidos_config/bot`; si no, valen los de siempre
     config: config.exists ? config.data() : {},
+    // días y zonas de reparto, cargados desde Pedidos > "Días y zonas de reparto"
+    zonas: zonas.exists ? zonas.data() : null,
   };
   cache = { t: Date.now(), valor };
   return valor;
