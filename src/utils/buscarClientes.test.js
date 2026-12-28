@@ -41,3 +41,15 @@ describe('buscador de clientes', () => {
     expect(buscarProductos(productos, '').map((p) => p.id)).toEqual(['1', '3', '2']);
   });
 });
+
+describe('buscarClientes por etiqueta', () => {
+  it('encuentra a todos los clientes con la etiqueta, aunque el nombre no la tenga', async () => {
+    const { buscarClientes } = await import('./buscarClientes');
+    const cs = [
+      { id: '1', nombre: 'Lo de Tito', etiquetas: ['Saavedra'] },
+      { id: '2', nombre: 'Carnes Ana', etiquetas: ['saavedra', 'Carnicería'] },
+      { id: '3', nombre: 'Otro' },
+    ];
+    expect(buscarClientes(cs, 'saavedra').map((c) => c.id).sort()).toEqual(['1', '2']);
+  });
+});

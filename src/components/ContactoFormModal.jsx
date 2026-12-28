@@ -49,6 +49,7 @@ const ContactoFormModal = ({
     telefonos: telefonosConNombre(contacto).length ? telefonosConNombre(contacto) : [{ numero: '', nombre: '' }], // el primero es el principal
     direccion: contacto.contacto?.direccion || '',
     alias: (contacto.alias || []).join(', '),
+    etiquetas: (contacto.etiquetas || []).join(', '),
     notas: contacto.notas || '',
     fiscal: fiscalDeContacto(contacto),
   } : {
@@ -58,6 +59,7 @@ const ContactoFormModal = ({
     telefonos: [{ numero: '', nombre: '' }],
     direccion: '',
     alias: '',
+    etiquetas: '',
     notas: '',
     fiscal: fiscalDeContacto(null),
   }));
@@ -84,12 +86,13 @@ const ContactoFormModal = ({
     const fiscal = { ...form.fiscal, nroDoc: form.fiscal.tipoDoc === 'DNI' ? form.fiscal.nroDoc : formatearCuit(form.fiscal.nroDoc) };
 
     const alias = form.alias.split(',').map((a) => a.trim()).filter(Boolean);
+    const etiquetas = form.etiquetas.split(',').map((a) => a.trim()).filter(Boolean);
     const roles = { proveedor: form.proveedor, cliente: form.cliente };
     setGuardando(true);
     try {
       if (contacto) {
         const res = await actualizarContacto(contacto.id, {
-          nombre, roles, telefonos, direccion: form.direccion, notas: form.notas, alias,
+          nombre, roles, telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas,
           ...(form.cliente ? { fiscal } : {}),
         });
         if (!res.ok) { setErrorForm(res.motivo); return; }
@@ -104,7 +107,7 @@ const ContactoFormModal = ({
         }
         const creado = await crearContacto(nombre, roles);
         // Datos extra que crearContacto no recibe: se completan a continuación.
-        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias, ...(form.cliente ? { fiscal } : {}) });
+        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas, ...(form.cliente ? { fiscal } : {}) });
         onGuardado?.({ id: creado.id, nombre, creado: true, roles });
       }
       onClose();
@@ -293,6 +296,15 @@ const ContactoFormModal = ({
               </div>
             </fieldset>
           )}
+
+          <div>
+            <Label>Etiquetas (opcional)</Label>
+            <input
+              type="text" style={inputStyle} value={form.etiquetas}
+              onChange={(e) => setForm((f) => ({ ...f, etiquetas: e.target.value }))}
+              placeholder="Separadas por coma. Ej: Saavedra, Carnicería, Grupo Lopez"
+            />
+          </div>
 
           <div>
             <Label>Otros nombres (opcional)</Label>

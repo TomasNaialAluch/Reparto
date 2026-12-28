@@ -146,6 +146,8 @@ export const useContactos = () => {
     }
     if (datos.roles) cambios.roles = { proveedor: !!datos.roles.proveedor, cliente: !!datos.roles.cliente };
     if (datos.alias) cambios.alias = datos.alias;
+    // Etiquetas (ej. "Saavedra"): para agrupar y encontrar clientes sin meterlas en el nombre.
+    if (datos.etiquetas !== undefined) cambios.etiquetas = [...new Set((datos.etiquetas || []).map((t) => String(t).trim()).filter(Boolean))];
     // `telefonos`: lista completa, el primero es el principal. Un solo dato por número, sin repetir.
     if (datos.telefonos !== undefined) {
       // Cada uno puede venir como texto o como { numero, nombre }; el nombre es una identificación opcional.

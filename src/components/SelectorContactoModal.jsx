@@ -52,6 +52,7 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
     const filtrados = activos.filter((c) => !q
       || normalizarNombre(c.nombre).includes(q)
       || (c.alias || []).some((a) => normalizarNombre(a).includes(q))
+      || (c.etiquetas || []).some((a) => normalizarNombre(a).includes(q))
       || coincideTelefono(c, busqueda));
     // Los que tienen el rol buscado primero; después alfabético (activos ya viene ordenado).
     return [...filtrados].sort((a, b) => {

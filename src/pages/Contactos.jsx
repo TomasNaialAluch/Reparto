@@ -101,6 +101,7 @@ const Contactos = () => {
       .filter((c) => !q
         || normalizarNombre(c.nombre).includes(q)
         || (c.alias || []).some((a) => normalizarNombre(a).includes(q))
+        || (c.etiquetas || []).some((a) => normalizarNombre(a).includes(q))
         || coincideTelefono(c, busqueda))
       .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
   }, [contactos, busqueda, filtro]);

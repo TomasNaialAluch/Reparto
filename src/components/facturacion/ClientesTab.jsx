@@ -23,7 +23,7 @@ export default function ClientesTab() {
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     if (!q) return clientes;
-    return clientes.filter((c) => [c.nombre, fiscalDeContacto(c).nroDoc, ...(c.alias || [])].some((v) => String(v || '').toLowerCase().includes(q)));
+    return clientes.filter((c) => [c.nombre, fiscalDeContacto(c).nroDoc, ...(c.alias || []), ...(c.etiquetas || [])].some((v) => String(v || '').toLowerCase().includes(q)));
   }, [clientes, busqueda]);
 
   // Siempre derivado de la lista en vivo: tras guardar se ven los datos frescos.

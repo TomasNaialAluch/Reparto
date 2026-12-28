@@ -44,6 +44,7 @@ export const buscarClientes = (clientes = [], texto = '', actividad = {}, limite
       if (soloDigitos(c?.fiscal?.nroDoc).includes(digitos)) return 1;
       if (telefonosDe(c).some((t) => t.includes(digitos))) return 1;
     }
+    if ((c.etiquetas || []).map(normalizarNombre).some((t) => t.startsWith(q) || t.includes(q))) return 2;
     return 0;
   };
   return clientes

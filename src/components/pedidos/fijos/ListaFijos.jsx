@@ -24,7 +24,7 @@ const telefonoDe = (c) => c.contacto?.telefono || '';
 
 const coincide = (c, texto) => {
   const q = normalizarNombre(texto);
-  if (q && [c.nombre, ...(c.alias || [])].some((n) => normalizarNombre(n).includes(q))) return true;
+  if (q && [c.nombre, ...(c.alias || []), ...(c.etiquetas || [])].some((n) => normalizarNombre(n).includes(q))) return true;
   return coincideTelefono(c, texto);
 };
 

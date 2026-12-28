@@ -38,7 +38,7 @@ const FilaCliente = ({ cliente, q, ultima }) => {
       <span className="nb-av nb-av--chico" aria-hidden="true">{iniciales(cliente.nombre)}</span>
       <span className="nb-item-datos">
         <span className="nb-item-nombre"><Marcado texto={cliente.nombre} q={q} /></span>
-        <span className="nb-item-sub">{f.nroDoc ? `${f.tipoDoc} ${formatearCuit(f.nroDoc)}` : 'Sin CUIT'} · {condicionTexto(f.condicionIVA)}</span>
+        <span className="nb-item-sub">{f.nroDoc ? `${f.tipoDoc} ${formatearCuit(f.nroDoc)}` : 'Sin CUIT'} · {condicionTexto(f.condicionIVA)}{(cliente.etiquetas || []).map((t) => <span key={t} className="nb-tag" style={{ marginLeft: 6 }}>{t}</span>)}</span>
       </span>
       <span className="nb-item-der">{haceCuanto(ultima)}<br />{n ? `${n} precios` : 'sin precios'}</span>
     </>
@@ -48,14 +48,14 @@ const FilaCliente = ({ cliente, q, ultima }) => {
 /** Buscador de clientes: por nombre, CUIT o teléfono; sirve con miles de fichas. Crea el cliente si no existe. */
 export function BuscarCliente({ clientes, actividad, onElegir, onCrear }) {
   const [texto, setTexto] = useState('');
-  const resultados = useMemo(() => buscarClientes(clientes, texto, actividad), [clientes, texto, actividad]);
+  const resultados = useMemo(() => buscarClientes(clientes, texto, actividad, 20), [clientes, texto, actividad]);
   const total = useMemo(() => contarCoincidencias(clientes, texto), [clientes, texto]);
   const hayTexto = Boolean(texto.trim());
   return (
     <>
       <Buscador
         etiqueta="Cliente"
-        placeholder="Escribí el nombre, CUIT o teléfono"
+        placeholder="Escribí el nombre, etiqueta, CUIT o teléfono"
         ayuda={`${miles(clientes.length)} clientes`}
         autoFocus
         texto={texto}
