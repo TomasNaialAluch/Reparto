@@ -65,35 +65,48 @@ export default function ArbolContactos({ contactos, grupos, criterio, onCriterio
         <button type="button" className="fz-btn fz-btn--sec" onClick={() => setAbiertas(Object.fromEntries(ramas.map((r) => [`${criterio}|${r.clave}`, 'cerrada'])))}>Cerrar todo</button>
       </div>
       {ramas.length === 0 && <div className="fz-vacio">No hay contactos en esta vista.</div>}
-      {ramas.map((r) => {
-        const e = estado(r);
-        const n = r.contactos.length;
-        const deuda = r.contactos.reduce((s, c) => s + (pendientePorContacto[c.id]?.pendiente || 0), 0);
-        const clientes = r.contactos.filter((c) => c.roles?.cliente).length;
-        const muestra = e === 'todo' ? r.contactos : e === 'cerrada' ? [] : r.contactos.slice(0, VISIBLES);
-        return (
-          <section key={r.clave} className="ct-rama" style={r.color ? { borderLeftColor: r.color } : undefined}>
-            <button type="button" className="ct-rama__cab" aria-expanded={e !== 'cerrada'} onClick={() => poner(r, e === 'cerrada' ? 'resumen' : 'cerrada')}>
-              <span className="ct-sin__flecha" aria-hidden="true">{e === 'cerrada' ? '▶' : '▼'}</span>
-              <strong>{r.titulo}</strong>
-              <span className="ct-cuenta">{n}</span>
-              <span className="fz-suave">{clientes} {clientes === 1 ? 'cliente' : 'clientes'}{n - clientes > 0 ? ` · ${n - clientes} otros` : ''}{deuda > 0 ? ` · le debo ${dinero(deuda)}` : ''}</span>
-            </button>
-            {e !== 'cerrada' && (
-              <>
-                <div className="ct-cards">
-                  {muestra.map((c) => <Tarjeta key={c.id} c={c} debo={pendientePorContacto[c.id]?.pendiente || 0} dinero={dinero} onFicha={onFicha} onEditar={onEditar} onEtiqueta={onEtiqueta} />)}
-                </div>
-                {n > VISIBLES && (
-                  <button type="button" className="fz-btn fz-btn--sec ct-rama__mas" onClick={() => poner(r, e === 'todo' ? 'resumen' : 'todo')}>
-                    {e === 'todo' ? 'Ver menos' : `Ver los ${n} (faltan ${n - VISIBLES})`}
+      {ramas.length > 0 && (
+        <div className="ct-arbol__raiz">
+          <span className="ct-raiz">Contactos <span className="ct-cuenta">{contactos.length}</span></span>
+          <ul className="ct-rama-lista">
+            {ramas.map((r) => {
+              const e = estado(r);
+              const n = r.contactos.length;
+              const deuda = r.contactos.reduce((s, c) => s + (pendientePorContacto[c.id]?.pendiente || 0), 0);
+              const clientes = r.contactos.filter((c) => c.roles?.cliente).length;
+              const muestra = e === 'todo' ? r.contactos : e === 'cerrada' ? [] : r.contactos.slice(0, VISIBLES);
+              return (
+                <li key={r.clave} className="ct-nodo" style={r.color ? { '--ct-linea': r.color } : undefined}>
+                  <button type="button" className="ct-rama__cab" aria-expanded={e !== 'cerrada'} onClick={() => poner(r, e === 'cerrada' ? 'resumen' : 'cerrada')}>
+                    <span className="ct-sin__flecha" aria-hidden="true">{e === 'cerrada' ? '▶' : '▼'}</span>
+                    <strong>{r.titulo}</strong>
+                    <span className="ct-cuenta">{n}</span>
+                    <span className="fz-suave">{clientes} {clientes === 1 ? 'cliente' : 'clientes'}{n - clientes > 0 ? ` · ${n - clientes} otros` : ''}{deuda > 0 ? ` · le debo ${dinero(deuda)}` : ''}</span>
                   </button>
-                )}
-              </>
-            )}
-          </section>
-        );
-      })}
+                  {e !== 'cerrada' && (
+                    <>
+                      <ul className="ct-hojas">
+                        {muestra.map((c) => (
+                          <li key={c.id} className="ct-nodo ct-nodo--hoja">
+                            <Tarjeta c={c} debo={pendientePorContacto[c.id]?.pendiente || 0} dinero={dinero} onFicha={onFicha} onEditar={onEditar} onEtiqueta={onEtiqueta} />
+                          </li>
+                        ))}
+                        {n > VISIBLES && (
+                          <li className="ct-nodo ct-nodo--hoja">
+                            <button type="button" className="fz-btn fz-btn--sec" onClick={() => poner(r, e === 'todo' ? 'resumen' : 'todo')}>
+                              {e === 'todo' ? 'Ver menos' : `Ver los ${n} (faltan ${n - VISIBLES})`}
+                            </button>
+                          </li>
+                        )}
+                      </ul>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
