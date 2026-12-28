@@ -23,6 +23,7 @@ const FILTROS = [
 import { Hashtags } from '../components/Etiquetas';
 import ArbolContactos from '../components/ArbolContactos';
 import { useGruposClientes } from '../hooks/useGruposClientes';
+import { useEtiquetasContactos } from '../hooks/useEtiquetasContactos';
 
 const Contactos = () => {
   const {
@@ -32,7 +33,8 @@ const Contactos = () => {
   } = useContactos();
   const etiquetasUsadas = useMemo(() => [...new Set(contactos.flatMap((c) => c.etiquetas || []))].sort((a, b) => a.localeCompare(b, 'es')), [contactos]);
 
-  const { grupos } = useGruposClientes();
+  const { grupos, crearGrupo, cambiarGrupo } = useGruposClientes();
+  const catalogo = useEtiquetasContactos();
   const [vista, setVista] = useState(() => localStorage.getItem('contactos_vista') || 'lista'); // lista | arbol
   const [criterio, setCriterio] = useState('etiquetas');
   const cambiarVista = (v) => { setVista(v); try { localStorage.setItem('contactos_vista', v); } catch { /* sin almacenamiento */ } };
@@ -89,6 +91,31 @@ const Contactos = () => {
         || coincideTelefono(c, busqueda))
       .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
   }, [contactos, busqueda, filtro]);
+
+  // Árbol: arrastrar un contacto de una rama a otra le cambia la etiqueta (o el grupo de reparto).
+  const mismaEt = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+  const moverEnArbol = async ({ id, de, a, copiar }) => {
+    try {
+      if (criterio === 'etiquetas') {
+        const c = contactos.find((x) => x.id === id);
+        if (!c) return;
+        let et = (c.etiquetas || []).filter((t) => copiar || de == null || !mismaEt(t, de));
+        if (a && !et.some((t) => mismaEt(t, a))) et = [...et, a];
+        await actualizarContacto(id, { etiquetas: et });
+      } else if (criterio === 'grupos') {
+        const quitar = !copiar && de ? (grupos || []).find((g) => g.id === de) : null;
+        const poner = a ? (grupos || []).find((g) => g.id === a) : null;
+        if (quitar) await cambiarGrupo(quitar.id, { miembros: (quitar.miembros || []).filter((m) => m !== id) });
+        if (poner && !(poner.miembros || []).includes(id)) await cambiarGrupo(poner.id, { miembros: [...(poner.miembros || []), id] });
+      }
+    } catch (e) { console.error(e); mostrarAviso('No se pudo mover el contacto'); }
+  };
+  const crearRama = async (nombre) => {
+    try {
+      if (criterio === 'etiquetas') await catalogo.crear(nombre);
+      else if (criterio === 'grupos') await crearGrupo({ nombre, color: ['#6A8899', '#1fb5a8', '#e07a5f', '#8e6bbf', '#b7892b', '#3d9970', '#c0392b'][(grupos?.length || 0) % 7] });
+    } catch (e) { console.error(e); mostrarAviso('No se pudo crear'); }
+  };
 
   const abrirNuevo = () => setModal({ contacto: null, nombre: busqueda.trim() });
 
@@ -214,7 +241,7 @@ const Contactos = () => {
               )}
             </div>
           ) : vista === 'arbol' ? (
-            <ArbolContactos contactos={visibles} grupos={grupos || []} criterio={criterio} onCriterio={setCriterio}
+            <ArbolContactos contactos={visibles} grupos={grupos || []} etiquetasExtra={catalogo.lista} onMover={moverEnArbol} onCrearRama={crearRama} criterio={criterio} onCriterio={setCriterio}
               pendientePorContacto={pendientePorContacto} dinero={dinero} onFicha={setFichaId} onEditar={abrirEditar} onEtiqueta={setBusqueda} />
           ) : (
             <div className="ct-scroll">
