@@ -1,8 +1,9 @@
 // Modal para crear o editar un contacto (proveedor y/o cliente). Lo usan Proveedores y Clientes y Pedidos.
 // Se monta solo mientras está abierto, así el formulario siempre arranca con los valores correctos.
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { EditorEtiquetas } from './Etiquetas';
+const MapaGoogle = lazy(() => import('./pedidos/zonas/MapaGoogle')); // solo se baja (y cuenta como carga de mapa) si se activa
 import { CLAVE_MAPS, ubicarDireccion } from '../utils/cargarGoogleMaps';
 import { IconX } from './gestionSemanal/icons';
 import { normalizarTelefonoAR, telefonosConNombre } from '../utils/whatsapp';
@@ -78,8 +79,15 @@ const ContactoFormModal = ({
       setValidacion(r ? { estado: 'ok', texto: r.texto, lat: r.lat, lng: r.lng, de: d } : { estado: 'no', de: d });
     } catch (e) { console.error(e); setValidacion({ estado: 'error', de: d }); }
   };
-  const ubicacionValida = validacion?.estado === 'ok' && validacion.de === form.direccion.trim()
-    ? { lat: validacion.lat, lng: validacion.lng, verificada: false } : null;
+  // Mapa con el pin: apagado por defecto. Prendido, se puede arrastrar el pin y eso queda como punto confirmado.
+  const [mapaOn, setMapaOn] = useState(false);
+  const [pinMovido, setPinMovido] = useState(null); // { lat, lng, de } (de = dirección para la que se movió)
+  const direccionActual = form.direccion.trim();
+  const ubicacionValida = pinMovido?.de === direccionActual
+    ? { lat: pinMovido.lat, lng: pinMovido.lng, verificada: true }
+    : (validacion?.estado === 'ok' && validacion.de === direccionActual ? { lat: validacion.lat, lng: validacion.lng, verificada: false } : null);
+  const ubicGuardada = contacto?.contacto?.ubicacion;
+  const pin = ubicacionValida || (contacto && ubicGuardada && direccionActual === (contacto.contacto?.direccion || '').trim() ? ubicGuardada : null);
   const [errorForm, setErrorForm] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -142,7 +150,7 @@ const ContactoFormModal = ({
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(2px)', zIndex: 1050 }} />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: 'min(520px, 95vw)', maxHeight: '90vh', background: '#fff', borderRadius: seguro ? '4px' : '16px', ...(seguro ? { borderTop: '6px solid #b7892b' } : {}),
+        width: mapaOn ? 'min(1000px, 96vw)' : 'min(520px, 95vw)', maxHeight: '90vh', background: '#fff', borderRadius: seguro ? '4px' : '16px', ...(seguro ? { borderTop: '6px solid #b7892b' } : {}),
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
         <div style={{ padding: '18px 22px 14px', borderBottom: `1px solid ${C.borderSoft}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...(seguro ? { background: '#0f2336', borderBottom: '1px solid #0f2336' } : {}) }}>
@@ -163,7 +171,8 @@ const ContactoFormModal = ({
           </button>
         </div>
 
-        <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', minHeight: 0, flex: 1, overflow: 'hidden' }}>
+        <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px', flex: 1, minWidth: 0 }}>
           <div>
             <Label>Nombre (obligatorio)</Label>
             <input
@@ -269,6 +278,12 @@ const ContactoFormModal = ({
               placeholder="Calle y número, zona"
               onBlur={validarDireccion}
             />
+            {CLAVE_MAPS && (
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 6, fontSize: '0.76rem', color: C.muted, cursor: 'pointer' }}>
+                <input type="checkbox" checked={mapaOn} onChange={(e) => setMapaOn(e.target.checked)} />
+                Ver el mapa con el pin <span style={{ color: C.faint }}>(carga el mapa de Google; apagado no se carga)</span>
+              </label>
+            )}
             {validacion && validacion.de === form.direccion.trim() && (
               <div role="status" style={{ marginTop: 5, fontSize: '0.76rem', color: validacion.estado === 'ok' ? '#166534' : validacion.estado === 'buscando' ? C.faint : '#92400e' }}>
                 {validacion.estado === 'buscando' && 'Validando con Google Maps…'}
@@ -358,6 +373,23 @@ const ContactoFormModal = ({
               {errorForm}
             </div>
           )}
+        </div>
+        {mapaOn && (
+          <div style={{ flex: '0 0 min(440px, 45%)', borderLeft: `1px solid ${C.borderSoft}`, position: 'relative', minHeight: 320 }}>
+            {pin ? (
+              <Suspense fallback={<div style={{ padding: 16, color: C.faint }}>Cargando el mapa…</div>}>
+                <MapaGoogle
+                  puntos={[{ id: 'pin', lat: pin.lat, lng: pin.lng, etiqueta: '●', titulo: 'Arrastrá el pin para ajustarlo', color: '#b7892b' }]}
+                  arrastrable="pin" onPuntoMovido={(id, p) => setPinMovido({ ...p, de: direccionActual })}
+                />
+              </Suspense>
+            ) : (
+              <div style={{ padding: 16, color: C.faint, fontSize: '0.85rem' }}>
+                {direccionActual ? 'El mapa aparece cuando Google encuentra la dirección (al salir del campo).' : 'Escribí la dirección para verla en el mapa.'}
+              </div>
+            )}
+          </div>
+        )}
         </div>
 
         <div style={{ padding: '14px 22px', borderTop: `1px solid ${C.borderSoft}`, display: 'flex', gap: '10px' }}>
