@@ -20,8 +20,6 @@
   transition: width 0.25s ease;
 }
 
-.fnb:hover,
-.fnb:focus-within,
 .fnb.fnb-open {
   width: min(600px, calc(100vw - 24px));
   /* Abierta: por encima de los botones flotantes (Agregar, Asistente, FAB), pero debajo de los modales (1250+). */
@@ -78,8 +76,6 @@
   white-space: nowrap;
 }
 .fnb-chev { display: inline-flex; transition: transform 0.25s ease; }
-.fnb:hover .fnb-chev,
-.fnb:focus-within .fnb-chev,
 .fnb.fnb-open .fnb-chev { transform: rotate(180deg); }
 
 .fnb-panel {
@@ -89,8 +85,6 @@
   padding: 0 8px;
   transition: max-height 0.28s ease, opacity 0.2s ease, padding 0.28s ease;
 }
-.fnb:hover .fnb-panel,
-.fnb:focus-within .fnb-panel,
 .fnb.fnb-open .fnb-panel {
   max-height: 70vh;
   opacity: 1;

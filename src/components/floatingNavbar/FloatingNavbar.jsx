@@ -31,7 +31,7 @@ const ChevronIcon = () => (
 
 /**
  * Barra flotante "cápsula con panel": chica en reposo (atrás, inicio y la
- * sección actual). Al acercar el mouse (o tocarla en el celular) se abre un
+ * sección actual). Al acercar el mouse al botón de menú (o tocarlo en el celular) se abre un
  * panel hacia arriba con todos los destinos. En páginas con tabs propios
  * (NAV_CONTEXTUAL) el panel suma primero esas pestañas.
  */
@@ -41,6 +41,7 @@ const FloatingNavbar = () => {
   const contextual = NAV_CONTEXTUAL[pathname];
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const hoverOpened = useRef(false);
 
   useEffect(() => {
     setOpen(false);
@@ -93,6 +94,9 @@ const FloatingNavbar = () => {
     <nav
       ref={ref}
       className={`fnb${open ? ' fnb-open' : ''}`}
+      onMouseLeave={() => {
+        if (hoverOpened.current) { hoverOpened.current = false; setOpen(false); }
+      }}
       aria-label="Navegación principal"
     >
       <div className="fnb-panel" id="fnb-panel">
@@ -134,7 +138,14 @@ const FloatingNavbar = () => {
           className="fnb-now"
           aria-expanded={open}
           aria-controls="fnb-panel"
-          onClick={() => setOpen((o) => !o)}
+          onMouseEnter={(e) => {
+            if (e.nativeEvent.pointerType === 'touch') return;
+            if (!open) { hoverOpened.current = true; setOpen(true); }
+          }}
+          onClick={() => {
+            if (hoverOpened.current) { hoverOpened.current = false; return; }
+            setOpen((o) => !o);
+          }}
         >
           {CurrentIcon && <CurrentIcon size={18} />}
           <span className="fnb-now-label">{currentLabel}</span>
