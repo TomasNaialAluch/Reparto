@@ -6,12 +6,14 @@ import { CLAVE_MAPS, ubicarDireccion } from '../utils/cargarGoogleMaps';
 import { proximaFechaDeDia, tienePunto, unirBarrios } from '../utils/mapaReparto';
 import { useContactos } from '../hooks/useContactos';
 import { useMapaReparto } from '../hooks/useMapaReparto';
+import { useGruposClientes } from '../hooks/useGruposClientes';
 import { useRecorridoDia, useResumenRecorridos, useUniones } from '../hooks/useRecorridoDia';
 import MapaGoogle from '../components/pedidos/zonas/MapaGoogle';
 import PanelDias from '../components/pedidos/zonas/PanelDias';
 import PanelZonas from '../components/pedidos/zonas/PanelZonas';
 import PanelDirecciones from '../components/pedidos/zonas/PanelDirecciones';
 import PanelRecorrido from '../components/pedidos/zonas/PanelRecorrido';
+import PanelGrupos from '../components/pedidos/zonas/PanelGrupos';
 import PanelEntra from '../components/pedidos/zonas/PanelEntra';
 import PanelAjustes from '../components/pedidos/zonas/PanelAjustes';
 import { Nota } from '../components/pedidos/zonas/ui';
@@ -21,7 +23,7 @@ import './Pedidos.css';
 import './ZonasReparto.css';
 
 const SOLAPAS = [
-  ['recorridos', 'Recorridos'], ['zonas', 'Zonas y días'], ['clientes', 'Clientes'], ['ajustes', 'Ajustes'],
+  ['recorridos', 'Recorridos'], ['zonas', 'Zonas y días'], ['clientes', 'Clientes'], ['grupos', 'Grupos'], ['ajustes', 'Ajustes'],
 ];
 
 const AvisoClave = () => (
@@ -65,6 +67,8 @@ export default function ZonasReparto() {
 
   const { activos, actualizarContacto } = useContactos();
   const mapa = useMapaReparto();
+  const gruposCl = useGruposClientes();
+  const [grupoActivo, setGrupoActivo] = useState(null);
   const contactos = useMemo(() => activos.map((c) => ({
     id: c.id, nombre: c.nombre, direccion: c.contacto?.direccion || '', ubicacion: c.contacto?.ubicacion || null,
     diasFijo: c.fijo?.dias || [], esCliente: !!c.roles?.cliente, esFijo: !!c.fijo && c.fijo.baja !== true && c.fijo.activo !== false,
@@ -118,6 +122,16 @@ export default function ZonasReparto() {
         return { id: c.id, lat: u.lat, lng: u.lng, etiqueta: c.nombre.slice(0, 2).toUpperCase(), titulo: c.nombre, color: c.ubicacion.verificada ? '#166534' : '#3a5060' };
       });
     }
+    if (solapa === 'grupos') {
+      const todos = gruposCl.grupos || [];
+      const activo = todos.find((x) => x.id === grupoActivo);
+      return clientes.filter((c) => tienePunto(c.ubicacion)).map((c) => {
+        const en = todos.filter((x) => (x.miembros || []).includes(c.id));
+        const mio = activo && en.some((x) => x.id === activo.id);
+        const color = activo ? (mio ? activo.color : '#b5bec6') : (en[0]?.color || '#b5bec6');
+        return { id: c.id, lat: c.ubicacion.lat, lng: c.ubicacion.lng, etiqueta: en.length > 1 ? String(en.length) : c.nombre.slice(0, 2).toUpperCase(), titulo: `${c.nombre}${en.length ? ' — ' + en.map((x) => x.nombre).join(', ') : ''}`, color };
+      });
+    }
     if (solapa === 'recorridos') {
       return [
         ...recorrido.paradas.map((p, i) => ({ id: p.id, lat: p.lat, lng: p.lng, etiqueta: String(i + 1), titulo: p.nombre })),
@@ -125,11 +139,18 @@ export default function ZonasReparto() {
       ];
     }
     return [];
-  }, [solapa, fijos, ajustando, puntoMovido, recorrido.paradas, nuevo]);
+  }, [solapa, fijos, clientes, gruposCl.grupos, grupoActivo, ajustando, puntoMovido, recorrido.paradas, nuevo]);
 
   const aparadaDelMapa = (p) => {
     setLinea([]);
     recorrido.agregar({ tipo: 'mapa', nombre: `Punto en el mapa ${recorrido.paradas.length + 1}`, detalle: '', ...p }, { soloEstaSemana }).catch(falla);
+  };
+
+  const alternarEnGrupo = (id) => {
+    const g = (gruposCl.grupos || []).find((x) => x.id === grupoActivo);
+    if (!g || id === '_deposito') return;
+    const m = g.miembros || [];
+    gruposCl.cambiarGrupo(g.id, { miembros: m.includes(id) ? m.filter((x) => x !== id) : [...m, id] }).catch(falla);
   };
 
   const terminarAjuste = async (confirmar) => {
@@ -182,16 +203,20 @@ export default function ZonasReparto() {
               <PanelEntra fecha={fecha} fijos={fijos} paradas={recorrido.paradas} zonas={mapa.zonas} config={mapa.config} hayMapa={hayMapa} onNuevo={setNuevo} />
             </PanelRecorrido>
           )}
+          {solapa === 'grupos' && (
+            <PanelGrupos grupos={gruposCl.grupos} clientes={clientes} zonas={mapa.zonas} activo={grupoActivo} hayMapa={hayMapa}
+              onActivar={setGrupoActivo} onCrear={gruposCl.crearGrupo} onCambiar={(id, c) => gruposCl.cambiarGrupo(id, c).catch(falla)} onBorrar={(id) => gruposCl.borrarGrupo(id).catch(falla)} />
+          )}
           {solapa === 'ajustes' && <PanelAjustes config={mapa.config} hayMapa={hayMapa} onGuardar={mapa.guardarConfig} />}
         </div>
         <div className="zr-mapa">
           {hayMapa ? (
             <MapaGoogle
-              zonas={mapa.zonas || []} puntos={puntos} deposito={tienePunto(mapa.config.deposito) ? mapa.config.deposito : null} linea={linea}
+              zonas={solapa === 'grupos' ? [] : mapa.zonas || []} puntos={puntos} deposito={tienePunto(mapa.config.deposito) ? mapa.config.deposito : null} linea={linea}
               resaltada={resaltada} modo={solapa === 'zonas' ? modo : 'ver'} editando={zonaEditando}
               arrastrable={solapa === 'clientes' ? ajustando : null}
               onMapaClick={solapa === 'recorridos' && tocando ? aparadaDelMapa : undefined}
-              barrios={barrios} barriosElegidos={elegidos} onBarrioClick={alternarBarrio} onDibujada={dibujada} onEditada={editada} onPuntoMovido={(id, p) => setPuntoMovido(p)} onZonaClick={setResaltada}
+              barrios={barrios} barriosElegidos={elegidos} onBarrioClick={alternarBarrio} onDibujada={dibujada} onEditada={editada} onPuntoMovido={(id, p) => setPuntoMovido(p)} onZonaClick={setResaltada} onPuntoClick={solapa === 'grupos' ? alternarEnGrupo : undefined}
             />
           ) : <div className="zr-sin-mapa">El mapa se muestra cuando esté la clave de Google Maps.</div>}
         </div>

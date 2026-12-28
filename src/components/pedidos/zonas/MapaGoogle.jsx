@@ -22,7 +22,7 @@ const chapa = (texto, fondo) => {
  */
 export default function MapaGoogle({
   zonas = [], puntos = [], deposito, linea = [], resaltada, modo = 'ver', editando, arrastrable,
-  onDibujada, onEditada, onPuntoMovido, onZonaClick, controles,
+  onDibujada, onEditada, onPuntoMovido, onZonaClick, onPuntoClick, controles,
   barrios, barriosElegidos = [], onBarrioClick, onMapaClick,
 }) {
   const caja = useRef(null);
@@ -31,7 +31,7 @@ export default function MapaGoogle({
   const dibujo = useRef(null);
   const objetos = useRef({ zonas: [], puntos: [], linea: null });
   const manos = useRef({});
-  manos.current = { onDibujada, onEditada, onPuntoMovido, onZonaClick, editando, onBarrioClick, onMapaClick };
+  manos.current = { onPuntoClick, onDibujada, onEditada, onPuntoMovido, onZonaClick, editando, onBarrioClick, onMapaClick };
   const capaBarrios = useRef(null);
 
   useEffect(() => {
@@ -105,6 +105,7 @@ export default function MapaGoogle({
         map: mapa, position: { lat: p.lat, lng: p.lng }, content: chapa(p.etiqueta, p.color || '#3a5060'),
         gmpDraggable: p.id === arrastrable, title: p.titulo || '', zIndex: p.id === '_deposito' ? 5 : 3,
       });
+      m.addListener('click', () => manos.current.onPuntoClick?.(p.id));
       if (p.id === arrastrable) {
         m.addListener('dragend', () => manos.current.onPuntoMovido?.(p.id, { lat: m.position.lat, lng: m.position.lng }));
       }
