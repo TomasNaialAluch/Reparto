@@ -3,6 +3,7 @@
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
 import { useMemo, useState } from 'react';
 import { EditorEtiquetas } from './Etiquetas';
+import { CLAVE_MAPS, ubicarDireccion } from '../utils/cargarGoogleMaps';
 import { IconX } from './gestionSemanal/icons';
 import { normalizarTelefonoAR, telefonosConNombre } from '../utils/whatsapp';
 import { TIPOS_DOC, CONDICIONES_IVA, AYUDA_IVA, fiscalDeContacto, errorFiscal, formatearCuit } from '../utils/datosFiscales';
@@ -66,6 +67,19 @@ const ContactoFormModal = ({
     notas: '',
     fiscal: fiscalDeContacto(null),
   }));
+  // Dirección validada con Google (Geocoding): una sola consulta al salir del campo, no por cada tecla.
+  const [validacion, setValidacion] = useState(null); // { estado: 'buscando'|'ok'|'no'|'error', texto, lat, lng, de }
+  const validarDireccion = async () => {
+    const d = form.direccion.trim();
+    if (!CLAVE_MAPS || !d || validacion?.de === d) return;
+    setValidacion({ estado: 'buscando', de: d });
+    try {
+      const r = await ubicarDireccion(d);
+      setValidacion(r ? { estado: 'ok', texto: r.texto, lat: r.lat, lng: r.lng, de: d } : { estado: 'no', de: d });
+    } catch (e) { console.error(e); setValidacion({ estado: 'error', de: d }); }
+  };
+  const ubicacionValida = validacion?.estado === 'ok' && validacion.de === form.direccion.trim()
+    ? { lat: validacion.lat, lng: validacion.lng, verificada: false } : null;
   const [errorForm, setErrorForm] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -96,6 +110,7 @@ const ContactoFormModal = ({
       if (contacto) {
         const res = await actualizarContacto(contacto.id, {
           nombre, roles, telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas,
+          ...(ubicacionValida ? { ubicacion: ubicacionValida } : {}),
           ...(form.cliente ? { fiscal } : {}),
         });
         if (!res.ok) { setErrorForm(res.motivo); return; }
@@ -110,7 +125,7 @@ const ContactoFormModal = ({
         }
         const creado = await crearContacto(nombre, roles);
         // Datos extra que crearContacto no recibe: se completan a continuación.
-        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas, ...(form.cliente ? { fiscal } : {}) });
+        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas, ...(ubicacionValida ? { ubicacion: ubicacionValida } : {}), ...(form.cliente ? { fiscal } : {}) });
         onGuardado?.({ id: creado.id, nombre, creado: true, roles });
       }
       onClose();
@@ -252,7 +267,23 @@ const ContactoFormModal = ({
               type="text" style={inputStyle} value={form.direccion}
               onChange={(e) => setForm((f) => ({ ...f, direccion: e.target.value }))}
               placeholder="Calle y número, zona"
+              onBlur={validarDireccion}
             />
+            {validacion && validacion.de === form.direccion.trim() && (
+              <div role="status" style={{ marginTop: 5, fontSize: '0.76rem', color: validacion.estado === 'ok' ? '#166534' : validacion.estado === 'buscando' ? C.faint : '#92400e' }}>
+                {validacion.estado === 'buscando' && 'Validando con Google Maps…'}
+                {validacion.estado === 'ok' && (
+                  <>✓ Google la encontró: {validacion.texto}{' '}
+                    {validacion.texto !== form.direccion.trim() && (
+                      <button type="button" onClick={() => { setForm((f) => ({ ...f, direccion: validacion.texto })); setValidacion((v) => ({ ...v, de: validacion.texto })); }}
+                        style={{ border: 'none', background: 'none', color: '#3a5060', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 'inherit' }}>Usar esta</button>
+                    )}
+                  </>
+                )}
+                {validacion.estado === 'no' && 'Google no la encontró. Revisá cómo está escrita (podés guardarla igual).'}
+                {validacion.estado === 'error' && 'No se pudo consultar Google Maps ahora. Podés guardarla igual.'}
+              </div>
+            )}
           </div>
 
           {form.cliente && (
