@@ -9,6 +9,7 @@ import {
   IconCalendar,
   IconInbox,
   IconChat,
+  IconMap,
 } from '../components/gestionSemanal/icons';
 
 export const NAV_ITEMS = [
@@ -29,6 +30,12 @@ export const NAV_ITEMS = [
     label: 'Bot de WhatsApp',
     desc: 'Lo que sale: precios, respuestas y mensaje a clientes fijos',
     Icon: IconChat,
+  },
+  {
+    path: '/zonas',
+    label: 'Zonas',
+    desc: 'Recorridos, zonas en el mapa y grupos de clientes',
+    Icon: IconMap,
   },
   {
     path: '/reparto',

@@ -1,6 +1,6 @@
 # Mi Reparto: mapa, zonas y recorridos (Google Maps)
 
-Pantalla **Días y zonas de reparto**, en `/pedidos/zonas` (se llega con el botón "Días y zonas de reparto" de Pedidos).
+Pantalla **Días y zonas de reparto**, en `/zonas` (página "Zonas" del menú; `/pedidos/zonas` redirige ahí).
 Sirve para armar los recorridos del reparto sobre un mapa de Google, marcar zonas y saber si conviene llevar un pedido nuevo.
 Este archivo reemplaza al README de planificación anterior: lo que estaba planeado y ya está hecho figura acá como hecho.
 
@@ -69,7 +69,7 @@ Todo está en el repo Reparto.
 1. En la carpeta del proyecto, crear `.env.local` (está ignorado por git, no se sube) con:
    - `VITE_GOOGLE_MAPS_API_KEY=` la clave (se copia de la consola de Google Cloud, en Credenciales, con "Mostrar clave")
    - `VITE_GOOGLE_MAPS_MAP_ID=1136bde86409a71b42364605`
-2. `npm run dev` y abrir `http://localhost:5173/pedidos/zonas`.
+2. `npm run dev` y abrir `http://localhost:5173/zonas`.
 3. Sin clave la pantalla igual abre y avisa que falta; funciona todo lo que no necesita Google, con estimaciones en línea recta.
 
 **La clave nunca va escrita en el repo ni en este archivo.** Para publicar el sitio hay que tener `.env.local` presente en la compu donde se hace el `npm run build`, porque Vite mete la clave al armar la página. Si se publica desde otra compu, hay que copiarle ese archivo.

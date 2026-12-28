@@ -111,11 +111,12 @@ const AppContent = () => {
                 <Pedidos />
               </div>
             } />
-            <Route path="/pedidos/zonas" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+            <Route path="/zonas" element={
+              <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <ZonasReparto />
               </div>
             } />
+            <Route path="/pedidos/zonas" element={<Navigate to="/zonas" replace />} />
             <Route path="/bot" element={
               <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Bot />

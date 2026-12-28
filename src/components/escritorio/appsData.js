@@ -20,12 +20,14 @@ import PreciosClientes from '../../pages/PreciosClientes';
 import GestionDeudas from '../../pages/GestionDeudas';
 import LibroCheques from '../../pages/LibroCheques';
 import TablasPrecios from '../../pages/TablasPrecios';
+import ZonasReparto from '../../pages/ZonasReparto';
 
 // path -> componente de página real (las mismas que usa el router principal)
 export const PAGINAS = {
   '/hoy': Hoy,
   '/pedidos': Pedidos,
   '/bot': Bot,
+  '/zonas': ZonasReparto,
   '/reparto': MiReparto,
   '/mi-reparto': MiReparto,
   '/saldo-proveedores': SaldoClientes,

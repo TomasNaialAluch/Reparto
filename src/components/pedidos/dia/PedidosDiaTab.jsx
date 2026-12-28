@@ -112,7 +112,7 @@ const PedidosDiaTab = () => {
       {error && <div style={{ color: '#8b1c26' }}>No se pudieron cargar los pedidos: {error}</div>}
 
       <RepartosBarra repartos={reps.repartos} pedidos={pedidos} filtro={repFiltro} onFiltro={setRepFiltro} marcados={marcados}
-        onFacturar={setFacturando} onZonas={() => navigate('/pedidos/zonas')} onCrear={reps.crearReparto} onDescripcion={reps.cambiarDescripcion}
+        onFacturar={setFacturando} onZonas={() => navigate('/zonas')} onCrear={reps.crearReparto} onDescripcion={reps.cambiarDescripcion}
         onAsignar={async (id) => { await asignarPedidosAReparto([...marcados], id); setMarcados(new Set()); }}
         onBorrar={async (r) => {
           if (!window.confirm(`¿Borrar ${nombreReparto(r)}? Sus pedidos quedan sin reparto.`)) return;

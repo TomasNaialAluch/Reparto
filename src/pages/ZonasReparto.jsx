@@ -2,6 +2,9 @@
 // y "¿entra este pedido?". Diseño: README-PEDIDOS-MAPA-ZONAS.md. Se llega desde Pedidos > "Días y zonas de reparto".
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import LogoTrinidad from '../components/marca/LogoTrinidad';
+import CampanaAvisos from '../components/avisos/CampanaAvisos';
+import '../components/facturacion/facturacion.css';
 import { CLAVE_MAPS, ubicarDireccion } from '../utils/cargarGoogleMaps';
 import { proximaFechaDeDia, tienePunto, unirBarrios } from '../utils/mapaReparto';
 import { useContactos } from '../hooks/useContactos';
@@ -162,14 +165,18 @@ export default function ZonasReparto() {
   };
 
   return (
-    <main className="pedidos-page zr-pagina">
-      <header className="zr-cab">
+    <div className="fz-pagina zr-pagina">
+      <header className="fz-zona" role="banner">
         <div>
-          <h1>Días y zonas de reparto</h1>
-          <p>Armá los recorridos del día, marcá las zonas y ubicá a los clientes en el mapa.</p>
+          <h1>ZONAS</h1>
+          <div className="fz-zona__sub">Recorridos del día, zonas en el mapa y clientes ubicados.</div>
         </div>
-        <Link to="/pedidos" className="zr-volver">Volver a Pedidos</Link>
+        <LogoTrinidad className="fz-zona__inicio" claseImagen="fz-zona__logo" />
+        <div className="fz-zona__sp" />
+        <Link to="/pedidos" className="fz-pill">Ir a Pedidos</Link>
+        <CampanaAvisos />
       </header>
+      <main className="pedidos-page zr-cuerpo">
       {!hayMapa && <AvisoClave />}
       {mapa.error && <Nota error>No se pudieron cargar las zonas: {mapa.error}</Nota>}
       {error && <Nota error>{error}</Nota>}
@@ -221,6 +228,7 @@ export default function ZonasReparto() {
           ) : <div className="zr-sin-mapa">El mapa se muestra cuando esté la clave de Google Maps.</div>}
         </div>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

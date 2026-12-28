@@ -1,5 +1,6 @@
 /* Mismos colores que Pedidos y Facturación: azul #0f2336, dorado #b7892b, borde #c3ccd5. */
-.zr-pagina { max-width: 1500px; --zr-azul: #0f2336; --zr-dorado: #b7892b; --zr-borde: #c3ccd5; }
+.zr-pagina { --zr-azul: #0f2336; --zr-dorado: #b7892b; --zr-borde: #c3ccd5; }
+.zr-cuerpo { max-width: 1500px; --zr-azul: #0f2336; --zr-dorado: #b7892b; --zr-borde: #c3ccd5; }
 .zr-cab { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; background: var(--zr-azul); color: #fff; border-top: 4px solid var(--zr-dorado); padding: 14px 22px; }
 .zr-cab h1 { font-size: 1.5rem; font-weight: 700; margin: 0; color: #fff; text-wrap: balance; }
 .zr-cab p { margin: 4px 0 0; color: #cbd5df; font-size: 0.9rem; }
