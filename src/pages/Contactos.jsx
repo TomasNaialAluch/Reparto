@@ -7,21 +7,11 @@ import { calcularCuenta, nombresSinContacto } from '../utils/cuentaContacto';
 import SelectorContactoModal from '../components/SelectorContactoModal';
 import FichaContactoModal from '../components/FichaContactoModal';
 import ContactoFormModal from '../components/ContactoFormModal';
-import { IconPlus, IconSearch, IconX, IconEdit, IconInbox } from '../components/gestionSemanal/icons';
-
-// Paleta NEWLOOK (ver README-NEWLOOK.md)
-const C = {
-  primary: '#6A8899',
-  primaryDark: '#506878',
-  primarySoft: 'rgba(106,136,153,0.1)',
-  text: '#212529',
-  muted: '#6c757d',
-  faint: '#9ca3af',
-  border: '#d3d9de',
-  borderSoft: '#dde2e6',
-  danger: '#dc3545',
-  green: '#28a745',
-};
+import CampanaAvisos from '../components/avisos/CampanaAvisos';
+import LogoTrinidad from '../components/marca/LogoTrinidad';
+import { auth } from '../firebase/config';
+import '../components/facturacion/facturacion.css';
+import './Contactos.css';
 
 const FILTROS = [
   ['todos', 'Todos'],
@@ -29,21 +19,6 @@ const FILTROS = [
   ['clientes', 'Clientes'],
   ['archivados', 'Archivados'],
 ];
-
-const inputStyle = {
-  width: '100%', border: '1px solid #ced4da', borderRadius: '8px',
-  padding: '8px 12px', fontSize: '0.9rem', outline: 'none', background: '#fff',
-};
-
-const RolPill = ({ children, activo }) => (
-  <span style={{
-    fontSize: '0.65rem', fontWeight: 600, padding: '2px 9px', borderRadius: '999px',
-    background: activo ? C.primarySoft : 'rgba(108,117,125,0.1)',
-    color: activo ? '#3a5060' : C.muted,
-  }}>
-    {children}
-  </span>
-);
 
 import { Hashtags } from '../components/Etiquetas';
 
@@ -152,213 +127,148 @@ const Contactos = () => {
     catch (e) { mostrarAviso('No se pudo reactivar'); }
   };
 
+  const usuario = auth.currentUser?.displayName || auth.currentUser?.email || 'Sesión iniciada';
+  const dinero = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
+
   return (
-    <div style={{ maxWidth: '860px', margin: '0 auto', padding: '16px' }}>
-      {/* Encabezado */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '16px' }}>
+    <div className="fz-pagina ct-pagina">
+      <header className="fz-zona" role="banner">
         <div>
-          <div style={{ fontSize: '0.68rem', fontWeight: 600, color: C.faint, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Inicio</div>
-          <h4 style={{ margin: '2px 0 0', fontWeight: 700, color: C.text }}>Proveedores y Clientes</h4>
+          <h1>PROVEEDORES Y CLIENTES</h1>
+          <div className="fz-zona__sub">Pedidos, boletas y pagos usan esta lista.</div>
         </div>
-        <button
-          type="button"
-          onClick={abrirNuevo}
-          style={{
-            border: 'none', borderRadius: '8px', padding: '9px 16px', background: C.primary, color: '#fff',
-            fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
-          }}
-        >
-          <IconPlus size={13} /> Nuevo
-        </button>
-      </div>
+        <LogoTrinidad className="fz-zona__inicio" claseImagen="fz-zona__logo" />
+        <div className="fz-zona__sp" />
+        <span className="fz-pill">{conteos.todos} {conteos.todos === 1 ? 'contacto' : 'contactos'}</span>
+        <span className="fz-pill">{usuario}</span>
+        <CampanaAvisos />
+      </header>
 
-      {/* Buscador + filtros */}
-      <div style={{ background: '#fff', borderRadius: '12px', border: `1px solid ${C.border}`, padding: '12px', marginBottom: '12px' }}>
-        <div style={{ position: 'relative', marginBottom: '10px' }}>
-          <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: C.faint, display: 'flex' }}>
-            <IconSearch size={15} />
-          </span>
-          <input
-            type="text"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por nombre, alias o teléfono…"
-            style={{ ...inputStyle, paddingLeft: '36px' }}
-          />
-        </div>
-        <div style={{ display: 'flex', background: '#e9ecef', borderRadius: '10px', padding: '3px', gap: '2px', overflowX: 'auto' }}>
-          {FILTROS.map(([clave, etiqueta]) => {
-            const activo = filtro === clave;
-            return (
-              <button
-                key={clave}
-                type="button"
-                onClick={() => setFiltro(clave)}
-                style={{
-                  flex: 1, border: 'none', borderRadius: '8px', padding: '6px 8px', whiteSpace: 'nowrap',
-                  fontSize: '0.78rem', fontWeight: activo ? 600 : 400,
-                  background: activo ? '#fff' : 'transparent',
-                  boxShadow: activo ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
-                  color: activo ? C.text : C.muted, cursor: 'pointer',
-                }}
-              >
-                {etiqueta} <span style={{ color: C.faint, fontWeight: 400 }}>{conteos[clave]}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {sinContacto.length > 0 && (
-        <div style={{ background: '#fff', borderRadius: '12px', border: `1px solid ${C.border}`, borderLeft: '3px solid #FFD166', marginBottom: '12px', overflow: 'hidden' }}>
-          <button
-            type="button"
-            onClick={() => setPanelSinContacto((v) => !v)}
-            style={{ width: '100%', border: 'none', background: 'transparent', padding: '10px 14px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', textAlign: 'left' }}
-          >
-            <span>
-              <span style={{ fontWeight: 700, fontSize: '0.85rem', color: C.text }}>
-                {sinContacto.length} {sinContacto.length === 1 ? 'nombre' : 'nombres'} en saldos sin contacto
-              </span>
-              <span style={{ display: 'block', fontSize: '0.72rem', color: C.muted }}>
-                Pueden ser personas nuevas o el mismo nombre mal escrito. Unilos para ver todo junto en la ficha.
-              </span>
-            </span>
-            <span style={{ display: 'inline-flex', color: C.faint, transform: panelSinContacto ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.22s cubic-bezier(.4,0,.2,1)' }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
-            </span>
+      <div className="fz-tabs" role="tablist" aria-label="Filtrar contactos">
+        {FILTROS.map(([clave, etiqueta]) => (
+          <button key={clave} type="button" role="tab" className="fz-tab"
+            aria-selected={filtro === clave} onClick={() => setFiltro(clave)}>
+            {etiqueta} <span className="ct-cuenta">{conteos[clave]}</span>
           </button>
-          {panelSinContacto && (
-            <div style={{ borderTop: `1px solid ${C.borderSoft}` }}>
-              {sinContacto.map((item) => (
-                <div key={item.clave} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 14px', borderBottom: `1px solid ${C.borderSoft}`, flexWrap: 'wrap' }}>
-                  <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: '0.86rem', color: C.text }}>{item.nombre}</div>
-                    <div style={{ fontSize: '0.7rem', color: C.faint }}>{item.saldos} {item.saldos === 1 ? 'saldo' : 'saldos'}</div>
+        ))}
+      </div>
+
+      <div className="fz-layout">
+        <main className="fz-cuerpo" role="tabpanel">
+          <div className="fz-barra">
+            <input
+              className="fz-input ct-buscar" type="search" aria-label="Buscar contacto"
+              value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por nombre, alias, #etiqueta o teléfono"
+            />
+            <span className="fz-suave">{visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}</span>
+            <span className="fz-zona__sp" />
+            <button type="button" className="fz-btn" onClick={abrirNuevo}>+ Nuevo contacto</button>
+          </div>
+
+          {sinContacto.length > 0 && (
+            <div className="ct-sin">
+              <button type="button" className="ct-sin__cab" aria-expanded={panelSinContacto} onClick={() => setPanelSinContacto((v) => !v)}>
+                <span>
+                  <strong>{sinContacto.length} {sinContacto.length === 1 ? 'nombre' : 'nombres'} en saldos sin contacto</strong>
+                  <span className="fz-suave ct-sin__ayuda">Pueden ser personas nuevas o el mismo nombre mal escrito. Unilos para ver todo junto en la ficha.</span>
+                </span>
+                <span className="ct-sin__flecha" aria-hidden="true">{panelSinContacto ? '▲' : '▼'}</span>
+              </button>
+              {panelSinContacto && sinContacto.map((item) => (
+                <div key={item.clave} className="ct-sin__fila">
+                  <div className="ct-sin__nombre">
+                    <strong>{item.nombre}</strong>
+                    <span className="fz-suave">{item.saldos} {item.saldos === 1 ? 'saldo' : 'saldos'}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => crearDesdeNombre(item)}
-                    style={{ border: `1px solid ${C.primary}`, background: 'transparent', color: C.primaryDark, borderRadius: '8px', padding: '5px 10px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer' }}
-                  >
-                    Crear contacto
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNombreParaAlias(item.nombre)}
-                    style={{ border: `1px solid ${C.borderSoft}`, background: 'transparent', color: C.muted, borderRadius: '8px', padding: '5px 10px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer' }}
-                  >
-                    Es otro nombre de…
-                  </button>
+                  <button type="button" className="fz-btn" onClick={() => crearDesdeNombre(item)}>Crear contacto</button>
+                  <button type="button" className="fz-btn fz-btn--sec" onClick={() => setNombreParaAlias(item.nombre)}>Es otro nombre de…</button>
                 </div>
               ))}
             </div>
           )}
-        </div>
-      )}
 
-      {aviso && (
-        <div style={{ background: 'rgba(40,167,69,0.1)', color: '#1a5c2a', borderRadius: '8px', padding: '8px 12px', fontSize: '0.82rem', marginBottom: '10px' }}>
-          {aviso}
-        </div>
-      )}
+          {aviso && <div className="ct-ok" role="status">{aviso}</div>}
 
-      {/* Lista */}
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '40px', color: C.muted }}>Cargando…</div>
-      ) : error ? (
-        <div style={{ color: C.danger, padding: '16px' }}>No se pudieron cargar los contactos: {error}</div>
-      ) : visibles.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '40px 16px', color: C.faint, background: '#fff', borderRadius: '12px', border: `1px solid ${C.border}` }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}><IconInbox size={28} /></div>
-          <div style={{ fontSize: '0.88rem' }}>
-            {busqueda.trim() ? `Sin resultados para "${busqueda.trim()}".` : 'No hay contactos en esta vista.'}
-          </div>
-          {busqueda.trim() && filtro !== 'archivados' && (
-            <button
-              type="button"
-              onClick={abrirNuevo}
-              style={{ marginTop: '12px', border: `1px dashed ${C.borderSoft}`, background: 'transparent', borderRadius: '8px', padding: '6px 14px', color: C.primary, fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}
-            >
-              + Crear "{busqueda.trim()}"
-            </button>
+          {loading ? (
+            <div className="fz-vacio">Cargando…</div>
+          ) : error ? (
+            <div className="fz-aviso" role="alert">No se pudieron cargar los contactos: {error}</div>
+          ) : visibles.length === 0 ? (
+            <div className="fz-vacio">
+              {busqueda.trim() ? `Sin resultados para "${busqueda.trim()}".` : 'No hay contactos en esta vista.'}
+              {busqueda.trim() && filtro !== 'archivados' && (
+                <div style={{ marginTop: 12 }}>
+                  <button type="button" className="fz-btn fz-btn--sec" onClick={abrirNuevo}>+ Crear "{busqueda.trim()}"</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="ct-scroll">
+              <table className="fz-tabla ct-tabla">
+                <thead>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Es</th>
+                    <th scope="col">Teléfono y dirección</th>
+                    <th scope="col" className="fz-der">Le debo</th>
+                    <th scope="col"><span className="visually-hidden">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibles.map((c) => {
+                    const archivado = c.activo === false;
+                    const debo = pendientePorContacto[c.id]?.pendiente || 0;
+                    const tels = telefonosConNombre(c).map(textoTelefono).join(' · ');
+                    return (
+                      <tr key={c.id} className={archivado ? 'ct-archivado' : ''}>
+                        <td>
+                          <div className="ct-nombre">{c.nombre}</div>
+                          {((c.etiquetas || []).length > 0 || (c.alias || []).length > 0) && (
+                            <div className="ct-sub">
+                              <Hashtags etiquetas={c.etiquetas || []} onClick={setBusqueda} />
+                              {(c.alias || []).length > 0 && <span className="fz-suave">También: {c.alias.join(', ')}</span>}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <div className="ct-roles">
+                            {c.roles?.proveedor && <span className="fz-etq fz-etq--info">Proveedor</span>}
+                            {c.roles?.cliente && <span className="fz-etq fz-etq--ok">Cliente</span>}
+                            {archivado && <span className="fz-etq fz-etq--falta">Archivado</span>}
+                          </div>
+                        </td>
+                        <td className="fz-suave">
+                          {tels || c.contacto?.direccion ? (
+                            <>
+                              {tels && <div>{tels}</div>}
+                              {c.contacto?.direccion && <div>{c.contacto.direccion}</div>}
+                            </>
+                          ) : '—'}
+                        </td>
+                        <td className="fz-der">
+                          {debo > 0 ? <span className="fz-etq fz-etq--falta">{dinero(debo)}</span> : <span className="fz-suave">—</span>}
+                        </td>
+                        <td>
+                          <div className="ct-acciones">
+                            <button type="button" className="fz-btn" onClick={() => setFichaId(c.id)} title="Ver ficha: compras, deuda y comprobantes">Ficha</button>
+                            <button type="button" className="fz-btn fz-btn--sec" onClick={() => abrirEditar(c)}>Editar</button>
+                            {archivado ? (
+                              <button type="button" className="fz-btn fz-btn--sec" onClick={() => reactivar(c)}>Reactivar</button>
+                            ) : (
+                              <button type="button" className="fz-btn fz-btn--sec" onClick={() => archivar(c)} title="Sale de los selectores; conserva el historial">Archivar</button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {visibles.map((c) => {
-            const archivado = c.activo === false;
-            return (
-              <div
-                key={c.id}
-                style={{
-                  background: '#fff', borderRadius: '12px', border: `1px solid ${C.border}`,
-                  borderLeft: `3px solid ${archivado ? C.faint : C.primary}`,
-                  padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '12px',
-                  opacity: archivado ? 0.75 : 1,
-                }}
-              >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.92rem', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {c.nombre}
-                  </div>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '4px' }}>
-                    <RolPill activo={!!c.roles?.proveedor}>Proveedor</RolPill>
-                    <RolPill activo={!!c.roles?.cliente}>Cliente</RolPill>
-                    {telefonosConNombre(c).length > 0 && <span style={{ fontSize: '0.72rem', color: C.muted }}>{telefonosConNombre(c).map(textoTelefono).join(' · ')}</span>}
-                    {c.contacto?.direccion && <span style={{ fontSize: '0.72rem', color: C.muted }}>{c.contacto.direccion}</span>}
-                    {(pendientePorContacto[c.id]?.pendiente || 0) > 0 && (
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '2px 9px', borderRadius: '999px', background: 'rgba(220,53,69,0.1)', color: '#8b1c26' }}>
-                        Le debo {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(pendientePorContacto[c.id].pendiente)}
-                      </span>
-                    )}
-                    <Hashtags etiquetas={c.etiquetas || []} onClick={setBusqueda} />
-                    {(c.alias || []).length > 0 && (
-                      <span style={{ fontSize: '0.72rem', color: C.faint }}>También: {c.alias.join(', ')}</span>
-                    )}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    onClick={() => setFichaId(c.id)}
-                    title="Ver ficha: compras, deuda y comprobantes"
-                    style={{ border: `1px solid ${C.primary}`, background: 'transparent', borderRadius: '8px', padding: '6px 10px', color: C.primaryDark, cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600 }}
-                  >
-                    Ficha
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => abrirEditar(c)}
-                    title="Editar"
-                    style={{ border: `1px solid ${C.borderSoft}`, background: 'transparent', borderRadius: '8px', padding: '6px 10px', color: C.muted, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: 600 }}
-                  >
-                    <IconEdit size={13} /> Editar
-                  </button>
-                  {archivado ? (
-                    <button
-                      type="button"
-                      onClick={() => reactivar(c)}
-                      style={{ border: `1px solid ${C.green}`, background: 'transparent', borderRadius: '8px', padding: '6px 10px', color: C.green, cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600 }}
-                    >
-                      Reactivar
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => archivar(c)}
-                      title="Sale de los selectores; conserva el historial"
-                      style={{ border: `1px solid ${C.borderSoft}`, background: 'transparent', borderRadius: '8px', padding: '6px 10px', color: C.muted, cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600 }}
-                    >
-                      Archivar
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+        </main>
+      </div>
 
       <SelectorContactoModal
         isOpen={!!nombreParaAlias}
@@ -388,6 +298,7 @@ const Contactos = () => {
       {modal && (
         <ContactoFormModal
           etiquetasUsadas={etiquetasUsadas}
+          variante="facturacion"
           contacto={modal.contacto}
           nombreInicial={modal.nombre}
           buscarExacto={buscarExacto}

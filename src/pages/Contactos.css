@@ -1,0 +1,33 @@
+/* Proveedores y Clientes: misma estética sobria que Facturación (azul noche, dorado, esquinas rectas). Usa las clases fz-* de facturacion.css. */
+.ct-pagina { min-height: 100vh; }
+.ct-buscar { flex: 1 1 280px; max-width: 460px; }
+.ct-cuenta { display: inline-block; margin-left: 6px; padding: 0 7px; font-size: .78rem; font-weight: 700; background: rgba(15,35,54,.1); color: var(--fz-azul); }
+.fz-tab[aria-selected="true"] .ct-cuenta { background: var(--fz-azul); color: #e8c277; }
+.ct-scroll { overflow-x: auto; }
+.ct-tabla td { vertical-align: top; }
+.ct-tabla tbody tr:hover td { background: #f4f7fa; }
+.ct-nombre { font-weight: 700; color: var(--fz-texto); font-size: 1rem; }
+.ct-sub { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: .84rem; }
+.ct-roles { display: flex; flex-wrap: wrap; gap: 4px; }
+.ct-acciones { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.ct-acciones .fz-btn { min-height: 34px; padding: 5px 12px; font-size: .86rem; }
+.ct-archivado td { opacity: .7; }
+.ct-ok { background: #d6efe0; color: #0b4a24; border-left: 4px solid #2e7d4f; padding: 9px 12px; margin-bottom: 12px; font-size: .92rem; }
+
+/* Nombres que aparecen en saldos pero no son contactos */
+.ct-sin { border: 1px solid var(--fz-borde); border-left: 4px solid var(--fz-dorado); background: #fffaf0; margin-bottom: 14px; }
+.ct-sin__cab { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--fz-texto); }
+.ct-sin__cab:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: -3px; }
+.ct-sin__ayuda { display: block; font-size: .84rem; }
+.ct-sin__flecha { color: var(--fz-azul); font-size: .8rem; }
+.ct-sin__fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; border-top: 1px solid #e8dcc0; }
+.ct-sin__nombre { flex: 1 1 160px; display: flex; flex-direction: column; min-width: 0; }
+
+@media (max-width: 700px) {
+  .ct-buscar { max-width: none; }
+}
+@media (max-width: 1100px) {
+  .ct-pagina .fz-zona__inicio { position: static; transform: none; order: -1; }
+  .ct-pagina .fz-zona__logo { height: 56px; }
+  .ct-pagina .fz-zona { min-height: 0; }
+}

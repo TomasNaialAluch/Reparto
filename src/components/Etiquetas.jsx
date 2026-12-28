@@ -1,7 +1,7 @@
 // Etiquetas de un contacto, como hashtags (#saavedra). Se pueden poner varias.
 import { useState } from 'react';
 
-const chip = { fontSize: '0.72rem', fontWeight: 600, padding: '2px 9px', borderRadius: '999px', background: '#eef3f6', color: '#3a5060', border: '1px solid #d3dde4' };
+const chip = { fontSize: '0.72rem', fontWeight: 600, padding: '2px 9px', borderRadius: '4px', background: '#eef2f6', color: '#0f2336', border: '1px solid #c3ccd5' };
 const limpiar = (t) => String(t).trim().replace(/^#+/, '').replace(/\s+/g, ' ');
 
 /** Muestra las etiquetas como #hashtags. Si viene onClick, se pueden tocar (por ejemplo para buscar). */
