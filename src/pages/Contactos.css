@@ -31,3 +31,16 @@
   .ct-pagina .fz-zona__logo { height: 56px; }
   .ct-pagina .fz-zona { min-height: 0; }
 }
+
+/* Vista de árbol */
+.ct-arbol__barra { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ct-arbol__barra .fz-btn[aria-pressed="true"] { background: var(--fz-azul); color: #e8c277; }
+.ct-rama { border: 1px solid var(--fz-borde); border-left: 5px solid var(--fz-dorado); background: #fff; margin-bottom: 12px; }
+.ct-rama__cab { display: flex; width: 100%; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--fz-texto); font-size: 1rem; }
+.ct-rama__cab:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: -3px; }
+.ct-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; padding: 4px 14px 12px; }
+.ct-card { border: 1px solid var(--fz-borde); padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 150px; background: #fafbfc; }
+.ct-card .ct-nombre { font-size: .95rem; overflow-wrap: anywhere; }
+.ct-card__dato { font-size: .82rem; overflow-wrap: anywhere; }
+.ct-card .ct-acciones { margin-top: auto; justify-content: flex-start; }
+.ct-rama__mas { margin: 0 14px 12px; }

@@ -21,6 +21,8 @@ const FILTROS = [
 ];
 
 import { Hashtags } from '../components/Etiquetas';
+import ArbolContactos from '../components/ArbolContactos';
+import { useGruposClientes } from '../hooks/useGruposClientes';
 
 const Contactos = () => {
   const {
@@ -30,6 +32,10 @@ const Contactos = () => {
   } = useContactos();
   const etiquetasUsadas = useMemo(() => [...new Set(contactos.flatMap((c) => c.etiquetas || []))].sort((a, b) => a.localeCompare(b, 'es')), [contactos]);
 
+  const { grupos } = useGruposClientes();
+  const [vista, setVista] = useState(() => localStorage.getItem('contactos_vista') || 'lista'); // lista | arbol
+  const [criterio, setCriterio] = useState('etiquetas');
+  const cambiarVista = (v) => { setVista(v); try { localStorage.setItem('contactos_vista', v); } catch { /* sin almacenamiento */ } };
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('todos');
   const [modal, setModal] = useState(null); // null | { contacto: objeto|null (nuevo), nombre: string }
@@ -163,6 +169,10 @@ const Contactos = () => {
             />
             <span className="fz-suave">{visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}</span>
             <span className="fz-zona__sp" />
+            <div role="group" aria-label="Vista" className="ct-arbol__barra" style={{ margin: 0 }}>
+              <button type="button" className="fz-btn fz-btn--sec" aria-pressed={vista === 'lista'} onClick={() => cambiarVista('lista')}>Lista</button>
+              <button type="button" className="fz-btn fz-btn--sec" aria-pressed={vista === 'arbol'} onClick={() => cambiarVista('arbol')}>Árbol</button>
+            </div>
             <button type="button" className="fz-btn" onClick={abrirNuevo}>+ Nuevo contacto</button>
           </div>
 
@@ -203,6 +213,9 @@ const Contactos = () => {
                 </div>
               )}
             </div>
+          ) : vista === 'arbol' ? (
+            <ArbolContactos contactos={visibles} grupos={grupos || []} criterio={criterio} onCriterio={setCriterio}
+              pendientePorContacto={pendientePorContacto} dinero={dinero} onFicha={setFichaId} onEditar={abrirEditar} onEtiqueta={setBusqueda} />
           ) : (
             <div className="ct-scroll">
               <table className="fz-tabla ct-tabla">
