@@ -66,7 +66,7 @@ function Mini({ c, debo, dinero, arrastre }) {
   );
 }
 
-export default function ArbolContactos({ contactos, grupos, etiquetasExtra = [], criterio, onCriterio, pendientePorContacto, dinero, onFicha, onEditar, onEtiqueta, onMover, onCrearRama }) {
+export default function ArbolContactos({ contactos, grupos, etiquetasExtra = [], criterio, onCriterio, pendientePorContacto, dinero, onFicha, onEditar, onEtiqueta, onMover, onCrearRama, onNuevoEn }) {
   const ramas = useMemo(() => armarRamas(contactos, criterio, grupos, etiquetasExtra), [contactos, criterio, grupos, etiquetasExtra]);
   const [nueva, setNueva] = useState(null); // null = cerrado, texto = creando
   const [sobre, setSobre] = useState(null); // clave de la rama sobre la que se arrastra
@@ -120,6 +120,9 @@ export default function ArbolContactos({ contactos, grupos, etiquetasExtra = [],
                   </button>
                   <div className="ct-t__pila">
                     {r.contactos.slice(0, VISTA_PREVIA).map((c) => <Mini key={c.id} c={c} debo={debo(c)} dinero={dinero} arrastre={arrastre(c, r)} />)}
+                    {onNuevoEn && criterio !== 'tipo' && !sinRama(r) && (
+                      <button type="button" className="ct-t__nuevo" onClick={() => onNuevoEn(r)} aria-label={`Crear contacto en ${r.titulo}`} title={`Crear un cliente o proveedor ya con ${r.titulo}`}>+</button>
+                    )}
                     {r.contactos.length === 0 && puedeMover && <div className="ct-t__vacia">Arrastrá contactos acá</div>}
                     {r.contactos.length > VISTA_PREVIA && (
                       <button type="button" className="ct-t__mas" onClick={() => setAbierta(clave)}>+{r.contactos.length - VISTA_PREVIA} más · abrir</button>
@@ -146,6 +149,16 @@ export default function ArbolContactos({ contactos, grupos, etiquetasExtra = [],
                     ))}
                   </ul>
                 ))}
+                {onNuevoEn && criterio !== 'tipo' && !sinRama(actual) && (
+                  <div className="ct-ab__fila ct-ab__fila--nuevo">
+                    <div className="ct-ab__hoja">
+                      <button type="button" className="ct-card ct-card--nuevo" onClick={() => onNuevoEn(actual)}>
+                        <span aria-hidden="true">+</span>
+                        <span>Crear cliente o proveedor en {actual.titulo}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           )}

@@ -39,6 +39,7 @@ const ContactoFormModal = ({
   onClose,
   onGuardado,
   etiquetasUsadas = [],
+  etiquetasIniciales = [], // al crear desde una rama del árbol, el contacto nace con su etiqueta
   telefonoObligatorio = false, // los clientes fijos reciben el mensaje por WhatsApp: sin número no hay nada que mandar
   titulo = null,
   variante = null, // 'facturacion': mismo formulario con el estilo sobrio de la zona de Facturación
@@ -61,7 +62,7 @@ const ContactoFormModal = ({
     telefonos: [{ numero: '', nombre: '' }],
     direccion: '',
     alias: '',
-    etiquetas: [],
+    etiquetas: etiquetasIniciales,
     notas: '',
     fiscal: fiscalDeContacto(null),
   }));

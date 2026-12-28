@@ -84,3 +84,11 @@
 .ct-mini[draggable="true"], .ct-card[draggable="true"] { cursor: grab; }
 .ct-sobre > .ct-t__rama, .ct-sobre > .ct-ab__nodo { outline: 3px dashed var(--fz-dorado); outline-offset: 2px; }
 .ct-t__vacia { margin-top: 12px; padding: 14px 8px; border: 2px dashed var(--ct-l); color: #566069; font-size: .8rem; text-align: center; }
+
+.ct-t__nuevo { order: 2; position: relative; margin-top: 12px; min-height: 52px; background: #fff; border: 2px dashed var(--ct-l); color: var(--fz-azul); font-size: 1.6rem; font-weight: 700; cursor: pointer; line-height: 1; }
+.ct-t__nuevo::before { content: ""; position: absolute; left: 50%; top: -14px; height: 12px; border-left: 2px solid var(--ct-l); }
+.ct-t__nuevo:hover, .ct-card--nuevo:hover { background: #fffaf0; border-color: var(--fz-dorado); }
+.ct-t__nuevo:focus-visible, .ct-card--nuevo:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 2px; }
+.ct-card--nuevo { width: 100%; align-items: center; justify-content: center; text-align: center; border: 2px dashed var(--ct-l); cursor: pointer; color: var(--fz-azul); font-weight: 600; font-size: .85rem; }
+.ct-card--nuevo > span:first-child { font-size: 1.8rem; line-height: 1; }
+.ct-ab__fila--nuevo { overflow: visible; }

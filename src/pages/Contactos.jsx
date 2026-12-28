@@ -118,6 +118,8 @@ const Contactos = () => {
   };
 
   const abrirNuevo = () => setModal({ contacto: null, nombre: busqueda.trim() });
+  // Desde una rama del árbol: el contacto nuevo nace con esa etiqueta (o dentro de ese grupo).
+  const abrirNuevoEn = (r) => setModal({ contacto: null, nombre: '', etiquetas: criterio === 'etiquetas' ? [r.valor] : [], grupoId: criterio === 'grupos' ? r.valor : null });
 
   const abrirEditar = (c) => setModal({ contacto: c, nombre: '' });
 
@@ -241,7 +243,7 @@ const Contactos = () => {
               )}
             </div>
           ) : vista === 'arbol' ? (
-            <ArbolContactos contactos={visibles} grupos={grupos || []} etiquetasExtra={catalogo.lista} onMover={moverEnArbol} onCrearRama={crearRama} criterio={criterio} onCriterio={setCriterio}
+            <ArbolContactos contactos={visibles} grupos={grupos || []} etiquetasExtra={catalogo.lista} onMover={moverEnArbol} onCrearRama={crearRama} onNuevoEn={abrirNuevoEn} criterio={criterio} onCriterio={setCriterio}
               pendientePorContacto={pendientePorContacto} dinero={dinero} onFicha={setFichaId} onEditar={abrirEditar} onEtiqueta={setBusqueda} />
           ) : (
             <div className="ct-scroll">
@@ -341,12 +343,17 @@ const Contactos = () => {
           variante="facturacion"
           contacto={modal.contacto}
           nombreInicial={modal.nombre}
+          etiquetasIniciales={modal.etiquetas || []}
           buscarExacto={buscarExacto}
           buscarParecidos={buscarParecidos}
           crearContacto={crearContacto}
           actualizarContacto={actualizarContacto}
           onClose={() => setModal(null)}
-          onGuardado={({ nombre, creado }) => mostrarAviso(`"${nombre}" ${creado ? 'creado' : 'actualizado'}`)}
+          onGuardado={({ id, nombre, creado }) => {
+            const g = creado && modal.grupoId ? (grupos || []).find((x) => x.id === modal.grupoId) : null;
+            if (g) cambiarGrupo(g.id, { miembros: [...new Set([...(g.miembros || []), id])] }).catch((e) => console.error(e));
+            mostrarAviso(`"${nombre}" ${creado ? 'creado' : 'actualizado'}`);
+          }}
         />
       )}
     </div>
