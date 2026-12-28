@@ -74,12 +74,13 @@ const FloatingNavbar = () => {
     : (activeGlobal ? activeGlobal.label : 'Menú');
   const CurrentIcon = activeGlobal ? activeGlobal.Icon : null;
 
-  const renderGlobal = (item) => {
+  const renderGlobal = (item, i) => {
     const active = isItemActive(item);
     return (
       <Link
         key={item.path}
         to={item.path}
+        style={{ '--i': i }}
         className={`fnb-tile${active ? ' active' : ''}`}
         aria-current={active ? 'page' : undefined}
         onClick={() => setOpen(false)}
@@ -99,16 +100,17 @@ const FloatingNavbar = () => {
       }}
       aria-label="Navegación principal"
     >
-      <div className="fnb-panel" id="fnb-panel">
+      <div className="fnb-panel" id="fnb-panel" aria-hidden={!open}><div className="fnb-panel-inner">
         {contextual && (
           <>
             <div className="fnb-group-title">En esta sección</div>
             <div className="fnb-grid">
-              {contextual.items.map((item) => {
+              {contextual.items.map((item, i) => {
                 const active = isContextualItemActive(item, contextual.paramKey, contextual.defaultKey);
                 return (
                   <Link
                     key={item.key}
+                    style={{ '--i': i }}
                     to={`${pathname}?${contextual.paramKey}=${item.key}`}
                     className={`fnb-tile${active ? ' active' : ''}`}
                     aria-current={active ? 'page' : undefined}
@@ -124,7 +126,7 @@ const FloatingNavbar = () => {
           </>
         )}
         <div className="fnb-grid">{TOP_LEVEL_ITEMS.map(renderGlobal)}</div>
-      </div>
+      </div></div>
 
       <div className="fnb-row">
         <button type="button" className="fnb-btn" aria-label="Volver atrás" onClick={() => navigate(-1)}>
