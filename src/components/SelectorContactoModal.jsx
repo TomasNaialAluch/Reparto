@@ -1,3 +1,4 @@
+import { Hashtags } from './Etiquetas';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useContactos } from '../hooks/useContactos';
 import { normalizarNombre } from '../utils/nombres';
@@ -163,6 +164,7 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
                   <span style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {c.nombre}
                   </span>
+                  {(c.etiquetas || []).length > 0 && <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}><Hashtags etiquetas={c.etiquetas} /></span>}
                   {(c.alias || []).length > 0 && (
                     <span style={{ display: 'block', fontSize: '0.72rem', color: C.faint }}>También: {c.alias.join(', ')}</span>
                   )}

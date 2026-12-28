@@ -66,6 +66,7 @@ const Pedidos = ({ zona = 'entra' }) => {
     activos, actualizarContacto, buscarExacto, buscarParecidos, crearContacto, guardarFijo, quitarFijo,
     loading: cargandoContactos,
   } = useContactos();
+  const etiquetasUsadas = useMemo(() => [...new Set(activos.flatMap((c) => c.etiquetas || []))].sort((a, b) => a.localeCompare(b, 'es')), [activos]);
   const clientes = useMemo(() => activos.filter((c) => c.roles?.cliente), [activos]);
 
   const mensajes = usePedidosMensajes();
@@ -242,6 +243,7 @@ const Pedidos = ({ zona = 'entra' }) => {
 
       {ficha && (
         <ContactoFormModal
+          etiquetasUsadas={etiquetasUsadas}
           contacto={ficha.contacto}
           nombreInicial={ficha.nombreInicial}
           rolesIniciales={ROLES_NUEVO}

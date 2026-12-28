@@ -8,10 +8,29 @@ const TablaRenglones = forwardRef(function TablaRenglones({ renglones, calculo, 
   // Desde afuera se puede pedir el foco en los kilos de un producto (al sumarlo).
   useImperativeHandle(ref, () => ({ enfocarKilos: (id) => kilos.current[id]?.focus() }), []);
   if (renglones.length === 0) return null;
+  // Flechas del teclado: ↑↓ cambian de renglón en la misma columna; ←→ pasan de kilos a precio
+  // (solo cuando el cursor ya está en el borde del texto, para no pisar el editar).
+  const moverConFlechas = (e) => {
+    const el = e.target;
+    if (el.tagName !== 'INPUT' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const fila = Number(el.dataset.fila);
+    const col = Number(el.dataset.col);
+    let f = fila; let c = col;
+    if (e.key === 'ArrowDown') f += 1;
+    else if (e.key === 'ArrowUp') f -= 1;
+    else if (e.key === 'ArrowRight' && el.selectionStart === el.value.length && el.selectionEnd === el.value.length) c += 1;
+    else if (e.key === 'ArrowLeft' && el.selectionStart === 0 && el.selectionEnd === 0) c -= 1;
+    else return;
+    const sig = e.currentTarget.querySelector(`input[data-fila="${f}"][data-col="${c}"]`);
+    if (!sig) return;
+    e.preventDefault();
+    sig.focus();
+    sig.select();
+  };
   return (
     <table className="nb-tabla">
       <thead><tr><th scope="col">Producto</th><th scope="col" className="nb-num">Kilos</th><th scope="col" className="nb-num">$ por kg</th><th scope="col" className="nb-num">Subtotal</th><th scope="col"><span className="visually-hidden">Quitar</span></th></tr></thead>
-      <tbody>
+      <tbody onKeyDown={moverConFlechas}>
         {renglones.map((r, i) => {
           const nombre = nombreDe(r.productoId);
           const sinPrecio = !(leerPrecio(r.precioKg) > 0);
@@ -25,11 +44,11 @@ const TablaRenglones = forwardRef(function TablaRenglones({ renglones, calculo, 
                   : <span className="nb-tag nb-tag--falta">{sinPrecio ? 'sin precio en su ficha' : 'precio escrito a mano'}</span>}
               </td>
               <td className="nb-num">
-                <input ref={(el) => { kilos.current[r.productoId] = el; }} className="nb-in" inputMode="decimal" aria-label={`Kilos de ${nombre}`}
+                <input ref={(el) => { kilos.current[r.productoId] = el; }} className="nb-in" data-fila={i} data-col={0} inputMode="decimal" aria-label={`Kilos de ${nombre}`}
                   value={r.kg} onChange={(e) => onCambiar(r.productoId, { kg: e.target.value })} />
               </td>
               <td className="nb-num">
-                <input className={`nb-in${sinPrecio ? ' nb-in--falta' : ''}`} inputMode="decimal" aria-label={`Precio por kg de ${nombre}`}
+                <input className={`nb-in${sinPrecio ? ' nb-in--falta' : ''}`} data-fila={i} data-col={1} inputMode="decimal" aria-label={`Precio por kg de ${nombre}`}
                   placeholder="escribilo" value={r.precioKg} onChange={(e) => onCambiar(r.productoId, { precioKg: e.target.value, deFicha: false })} />
               </td>
               <td className="nb-num nb-sub">{subtotal ? formatCurrency(subtotal) : '—'}</td>

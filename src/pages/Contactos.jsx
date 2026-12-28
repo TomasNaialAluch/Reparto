@@ -45,12 +45,15 @@ const RolPill = ({ children, activo }) => (
   </span>
 );
 
+import { Hashtags } from '../components/Etiquetas';
+
 const Contactos = () => {
   const {
     contactos, loading, error,
     buscarExacto, buscarParecidos,
     crearContacto, actualizarContacto, archivarContacto, reactivarContacto,
   } = useContactos();
+  const etiquetasUsadas = useMemo(() => [...new Set(contactos.flatMap((c) => c.etiquetas || []))].sort((a, b) => a.localeCompare(b, 'es')), [contactos]);
 
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('todos');
@@ -309,6 +312,7 @@ const Contactos = () => {
                         Le debo {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(pendientePorContacto[c.id].pendiente)}
                       </span>
                     )}
+                    <Hashtags etiquetas={c.etiquetas || []} onClick={setBusqueda} />
                     {(c.alias || []).length > 0 && (
                       <span style={{ fontSize: '0.72rem', color: C.faint }}>También: {c.alias.join(', ')}</span>
                     )}
@@ -383,6 +387,7 @@ const Contactos = () => {
       {/* Modal crear / editar */}
       {modal && (
         <ContactoFormModal
+          etiquetasUsadas={etiquetasUsadas}
           contacto={modal.contacto}
           nombreInicial={modal.nombre}
           buscarExacto={buscarExacto}

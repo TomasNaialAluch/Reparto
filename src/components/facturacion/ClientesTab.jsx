@@ -152,6 +152,7 @@ export default function ClientesTab() {
 
       {modal && (
         <ContactoFormModal
+          etiquetasUsadas={[...new Set(activos.flatMap((c) => c.etiquetas || []))]}
           contacto={modal.contacto}
           rolesIniciales={{ proveedor: false, cliente: true }}
           titulo="Nuevo cliente"

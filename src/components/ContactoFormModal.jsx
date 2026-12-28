@@ -2,6 +2,7 @@
 // Se monta solo mientras está abierto, así el formulario siempre arranca con los valores correctos.
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
 import { useMemo, useState } from 'react';
+import { EditorEtiquetas } from './Etiquetas';
 import { IconX } from './gestionSemanal/icons';
 import { normalizarTelefonoAR, telefonosConNombre } from '../utils/whatsapp';
 import { TIPOS_DOC, CONDICIONES_IVA, AYUDA_IVA, fiscalDeContacto, errorFiscal, formatearCuit } from '../utils/datosFiscales';
@@ -37,6 +38,7 @@ const ContactoFormModal = ({
   actualizarContacto,
   onClose,
   onGuardado,
+  etiquetasUsadas = [],
   telefonoObligatorio = false, // los clientes fijos reciben el mensaje por WhatsApp: sin número no hay nada que mandar
   titulo = null,
   variante = null, // 'facturacion': mismo formulario con el estilo sobrio de la zona de Facturación
@@ -49,7 +51,7 @@ const ContactoFormModal = ({
     telefonos: telefonosConNombre(contacto).length ? telefonosConNombre(contacto) : [{ numero: '', nombre: '' }], // el primero es el principal
     direccion: contacto.contacto?.direccion || '',
     alias: (contacto.alias || []).join(', '),
-    etiquetas: (contacto.etiquetas || []).join(', '),
+    etiquetas: contacto.etiquetas || [],
     notas: contacto.notas || '',
     fiscal: fiscalDeContacto(contacto),
   } : {
@@ -59,7 +61,7 @@ const ContactoFormModal = ({
     telefonos: [{ numero: '', nombre: '' }],
     direccion: '',
     alias: '',
-    etiquetas: '',
+    etiquetas: [],
     notas: '',
     fiscal: fiscalDeContacto(null),
   }));
@@ -86,7 +88,7 @@ const ContactoFormModal = ({
     const fiscal = { ...form.fiscal, nroDoc: form.fiscal.tipoDoc === 'DNI' ? form.fiscal.nroDoc : formatearCuit(form.fiscal.nroDoc) };
 
     const alias = form.alias.split(',').map((a) => a.trim()).filter(Boolean);
-    const etiquetas = form.etiquetas.split(',').map((a) => a.trim()).filter(Boolean);
+    const etiquetas = form.etiquetas;
     const roles = { proveedor: form.proveedor, cliente: form.cliente };
     setGuardando(true);
     try {
@@ -298,12 +300,8 @@ const ContactoFormModal = ({
           )}
 
           <div>
-            <Label>Etiquetas (opcional)</Label>
-            <input
-              type="text" style={inputStyle} value={form.etiquetas}
-              onChange={(e) => setForm((f) => ({ ...f, etiquetas: e.target.value }))}
-              placeholder="Separadas por coma. Ej: Saavedra, Carnicería, Grupo Lopez"
-            />
+            <Label>Etiquetas (opcional, como hashtags)</Label>
+            <EditorEtiquetas valor={form.etiquetas} onChange={(v) => setForm((f) => ({ ...f, etiquetas: v }))} sugeridas={etiquetasUsadas} inputStyle={inputStyle} />
           </div>
 
           <div>
