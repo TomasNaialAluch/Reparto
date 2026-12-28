@@ -100,8 +100,10 @@
 .fnb.fnb-open .fnb-panel-inner {
   max-height: 70vh;
   overflow-y: auto;
+  scrollbar-width: none;
   padding: 8px 8px 2px;
 }
+.fnb-panel-inner::-webkit-scrollbar { display: none; }
 /* Las tarjetas entran escalonadas al abrir. */
 .fnb-tile { transform: translateY(8px); opacity: 0; transition: background 0.15s ease, color 0.15s ease, transform 0.25s ease, opacity 0.2s ease; }
 .fnb.fnb-open .fnb-tile { transform: none; opacity: 1; transition-delay: 0s, 0s, calc(var(--i, 0) * 25ms + 80ms), calc(var(--i, 0) * 25ms + 80ms); }
