@@ -38,7 +38,7 @@ const armarRamas = (contactos, criterio, grupos = [], etiquetasExtra = []) => {
 function Tarjeta({ c, debo, dinero, onFicha, onEditar, onEtiqueta, arrastre }) {
   const tel = telefonosConNombre(c).map(textoTelefono)[0];
   return (
-    <div className="ct-card" {...arrastre}>
+    <div className="ct-card" onDoubleClick={() => onEditar(c)} title="Doble clic para editar" {...arrastre}>
       <div className="ct-nombre">{c.nombre}</div>
       <div className="ct-roles">
         {c.roles?.proveedor && <span className="fz-etq fz-etq--info">Proveedor</span>}
@@ -57,9 +57,9 @@ function Tarjeta({ c, debo, dinero, onFicha, onEditar, onEtiqueta, arrastre }) {
 
 const filas = (lista, n) => Array.from({ length: Math.ceil(lista.length / n) }, (_, k) => lista.slice(k * n, k * n + n));
 
-function Mini({ c, debo, dinero, arrastre }) {
+function Mini({ c, debo, dinero, arrastre, onEditar }) {
   return (
-    <div className="ct-mini" {...arrastre}>
+    <div className="ct-mini" onDoubleClick={() => onEditar(c)} title="Doble clic para editar" {...arrastre}>
       <strong>{c.nombre}</strong>
       <span className="fz-suave">{c.roles?.cliente && c.roles?.proveedor ? 'Cliente y proveedor' : c.roles?.proveedor ? 'Proveedor' : 'Cliente'}{debo > 0 ? ` · ${dinero(debo)}` : ''}</span>
     </div>
@@ -119,7 +119,7 @@ export default function ArbolContactos({ contactos, grupos, etiquetasExtra = [],
                     <span className="fz-suave">{resumen(r)}</span>
                   </button>
                   <div className="ct-t__pila">
-                    {r.contactos.slice(0, VISTA_PREVIA).map((c) => <Mini key={c.id} c={c} debo={debo(c)} dinero={dinero} arrastre={arrastre(c, r)} />)}
+                    {r.contactos.slice(0, VISTA_PREVIA).map((c) => <Mini key={c.id} c={c} debo={debo(c)} dinero={dinero} arrastre={arrastre(c, r)} onEditar={onEditar} />)}
                     {onNuevoEn && criterio !== 'tipo' && !sinRama(r) && (
                       <button type="button" className="ct-t__nuevo" onClick={() => onNuevoEn(r)} aria-label={`Crear contacto en ${r.titulo}`} title={`Crear un cliente o proveedor ya con ${r.titulo}`}>+</button>
                     )}
