@@ -1,0 +1,4 @@
+{
+  "_ayuda": "ÚNICO lugar donde se anotan las cuentas de Google que pueden entrar a Mi Reparto. Poné un mail por línea, entre comillas, en minúsculas. Después corré: npm run reglas",
+  "correos": []
+}

@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// ARCHIVO GENERADO por scripts/generar-reglas.mjs. No se edita a mano: se cambia reglas/firestore.plantilla
+// o acceso-correos.json y se corre `npm run reglas`.
+//
+// Solo entra el equipo: cuenta de Google con el mail verificado y anotado en acceso-correos.json.
+// El ingreso anónimo y cualquier otra cuenta quedan afuera. El bot y las funciones del servidor usan
+// permisos de administrador y no pasan por estas reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esEquipo() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [__CORREOS__];
+    }
+
+    // Colecciones que escribe y lee solo el servidor (el asistente): nadie desde el navegador.
+    match /asistente_acciones/{doc=**} { allow read, write: if false; }
+    match /asistente_consumo/{doc=**} { allow read, write: if false; }
+    match /asistente_uso/{doc=**} { allow read, write: if false; }
+
+    // Todo lo demás: solo el equipo. (En reglas los "allow" se suman, por eso lo del servidor se excluye acá.)
+    match /{coleccion}/{doc=**} {
+      allow read, write: if esEquipo()
+        && !(coleccion in ['asistente_acciones', 'asistente_consumo', 'asistente_uso']);
+    }
+  }
+}

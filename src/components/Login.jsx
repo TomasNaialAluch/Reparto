@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GoogleAuthProvider, signInWithPopup, signInAnonymously } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useFirebase } from '../contexts/FirebaseContext';
 
 const Login = () => {
@@ -37,27 +37,12 @@ const Login = () => {
     }
   };
 
-  const handleAnonymousLogin = async () => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const result = await signInAnonymously(auth);
-      console.log('✅ Login anónimo exitoso:', result.user.uid);
-    } catch (error) {
-      console.error('❌ Error en login anónimo:', error);
-      setError('Error al iniciar sesión anónima: ' + error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh', backgroundColor: '#FAFBFF' }}>
       <div className="card p-5" style={{ maxWidth: '400px', width: '100%' }}>
         <div className="text-center mb-4">
           <h2 className="mb-3" style={{ color: '#333' }}>Mi Reparto</h2>
-          <p className="text-muted">Elige cómo quieres acceder</p>
+          <p className="text-muted">Ingresá con tu cuenta de Google</p>
         </div>
         
         {error && (
@@ -97,36 +82,11 @@ const Login = () => {
               </>
             )}
           </button>
-          
-          {/* Botón Anónimo */}
-          <button 
-            onClick={handleAnonymousLogin}
-            disabled={loading}
-            className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-3"
-            style={{ 
-              padding: '12px',
-              fontSize: '16px',
-              fontWeight: '500'
-            }}
-          >
-            {loading ? (
-              <>
-                <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                Conectando...
-              </>
-            ) : (
-              <>
-                <i className="fas fa-user-secret"></i>
-                Acceso Anónimo
-              </>
-            )}
-          </button>
         </div>
         
         <div className="text-center mt-4">
           <small className="text-muted">
-            <strong>Google:</strong> Para administradores<br/>
-            <strong>Anónimo:</strong> Acceso rápido temporal
+            Solo para el equipo de La Trinidad, con una cuenta de Google autorizada.
           </small>
         </div>
       </div>

@@ -7,6 +7,7 @@ import Navbar from './components/Navbar';
 import './styles-rediseno.css';
 import NavbarAI from './components/NavbarAI';
 import Login from './components/Login';
+import { signOut } from 'firebase/auth';
 import FabAsistente from './components/asistente/FabAsistente';
 import { FloatingNavbar } from './components/floatingNavbar';
 
@@ -48,7 +49,7 @@ const PAGE_BOTTOM_PADDING = '96px';
 
 // Componente interno que usa el contexto
 const AppContent = () => {
-  const { user, loading, error } = useFirebase();
+  const { user, loading, error, sinAcceso, auth } = useFirebase();
 
   // Mostrar loading mientras se verifica la autenticación
   if (loading) {
@@ -80,6 +81,21 @@ const AppContent = () => {
           >
             Reintentar
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Cuenta de Google que no está en la lista del equipo
+  if (user && sinAcceso) {
+    return (
+      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh', backgroundColor: '#FAFBFF' }}>
+        <div className="card p-4 text-center" style={{ maxWidth: 400 }}>
+          <h4>Esta cuenta no tiene acceso</h4>
+          <p className="text-muted">
+            {user.email} no está autorizada para entrar a Mi Reparto. Pedile a un gerente que la habilite, o ingresá con otra cuenta.
+          </p>
+          <button className="btn btn-primary" onClick={() => signOut(auth)}>Salir y probar con otra cuenta</button>
         </div>
       </div>
     );
