@@ -8,6 +8,7 @@ const crearDb = (tablas) => {
   return {
     tablas,
     collection: (col) => ({
+      where: (campo, _op, valor) => ({ limit: () => ({ get: async () => { const docs = Object.keys(tablas[col] || {}).filter((id) => tablas[col][id][campo] === valor).map((id) => snap(col, id)); return { docs, size: docs.length, empty: !docs.length }; } }) }),
       limit: () => ({ get: async () => { const docs = Object.keys(tablas[col] || {}).map((id) => snap(col, id)); return { docs, size: docs.length, empty: !docs.length }; } }),
       doc: (id) => ({ id, get: async () => snap(col, id) }),
     }),
@@ -79,7 +80,7 @@ test('factura: tarjeta con las boletas del cliente y el IVA elegido', async () =
   assert.equal(r.respuestaHerramienta.ok, true);
   const a = r.acciones[0];
   assert.equal(a.kind, 'factura');
-  assert.deepEqual(a.datos, { boletaIds: ['b1', 'b2'], clienteId: 'c1', clienteNombre: 'Kiosco Ana', ivaPct: 21 });
+  assert.deepEqual(a.datos, { boletaIds: ['b1', 'b2'], clienteId: 'c1', clienteNombre: 'Kiosco Ana', ivaPct: 21, total: 1500 });
 });
 
 test('factura: rechaza boleta ya facturada, anulada, sin monto, de otro cliente, inexistente o IVA raro', async () => {
@@ -110,4 +111,58 @@ test('el modelo ve las dos herramientas nuevas pero sigue sin proponer_cambio ge
   const nombres = cfg.functionDeclarations.map((d) => d.name);
   assert.ok(nombres.includes('proponer_mercaderia') && nombres.includes('proponer_factura'));
   assert.ok(!nombres.includes('proponer_cambio'));
+});
+
+test('pedido, reparto, deuda, contacto, gasto y cheque: preparan tarjeta, preguntan lo que falta y no escriben', async () => {
+  const db = crearDb({
+    contactos: { ...contactos, c2: { nombre: 'Kiosco Ana Maria', roles: { cliente: true }, activo: true } },
+    pedidos: { q1: { fecha: '2026-12-30', cliente: 'Kiosco Ana', renglones: [] }, q2: { fecha: '2026-12-30', cliente: 'Super Sol', repartoId: 'r1' } },
+    deudaPersonas: { d1: { nombre: 'Luis Pérez' } },
+  });
+  // pedido: "Kiosco Ana" es exacto aunque haya otro parecido
+  const ped = await correr(db, 'proponer_pedido', { cliente: 'kiosco ana', fecha: '2026-12-30', renglones: ['10 kg lomo'] });
+  assert.equal(ped.acciones[0].kind, 'pedido');
+  assert.equal(ped.acciones[0].datos.clienteId, 'c1');
+  assert.match((await correr(db, 'proponer_pedido', { cliente: 'kiosco', renglones: ['x'] })).respuestaHerramienta.error, /varios/);
+  assert.match((await correr(db, 'proponer_pedido', { cliente: 'Kiosco Ana', renglones: [] })).respuestaHerramienta.error, /renglones/);
+  // reparto: solo pedidos sin reparto
+  const rep = await correr(db, 'proponer_reparto', { fecha: '2026-12-30', descripcion: 'Ciudad', clientes: ['Kiosco Ana'] });
+  assert.deepEqual(rep.acciones[0].datos.pedidos, [{ id: 'q1', cliente: 'Kiosco Ana' }]);
+  assert.match((await correr(db, 'proponer_reparto', { fecha: '2026-12-30', clientes: ['Super Sol'] })).respuestaHerramienta.error, /No hay pedidos sin reparto/);
+  // deuda
+  const d = await correr(db, 'proponer_movimiento_deuda', { persona: 'luis perez', tipo: 'resta', monto: 5000 });
+  assert.equal(d.acciones[0].datos.personaId, 'd1');
+  assert.match((await correr(db, 'proponer_movimiento_deuda', { persona: 'Luis', tipo: 'pago', monto: 5 })).respuestaHerramienta.error, /resta/);
+  assert.match((await correr(db, 'proponer_movimiento_deuda', { persona: 'Luis', tipo: 'resta', monto: 0 })).respuestaHerramienta.error, /monto/);
+  // contacto
+  assert.match((await correr(db, 'proponer_contacto', { nombre: 'Kiosco Ana', cliente: true })).respuestaHerramienta.error, /ya existe/);
+  assert.equal((await correr(db, 'proponer_contacto', { nombre: 'Nuevo SA', cliente: true })).acciones[0].datos.existenteId, null);
+  assert.match((await correr(db, 'proponer_contacto', { nombre: 'Nuevo SA' })).respuestaHerramienta.error, /cliente, proveedor/);
+  // gasto y cheque
+  assert.equal((await correr(db, 'proponer_gasto', { descripcion: 'Nafta', monto: 20000, fecha: '2026-12-29' })).acciones[0].kind, 'gasto');
+  assert.match((await correr(db, 'proponer_gasto', { descripcion: 'Nafta', monto: 20000, fecha: '29/12' })).respuestaHerramienta.error, /fecha/);
+  assert.equal((await correr(db, 'proponer_cheque', { librador: 'Ana', importe: 1000 })).acciones[0].kind, 'cheque');
+  assert.match((await correr(db, 'proponer_cheque', { importe: 1000 })).respuestaHerramienta.error, /librador/);
+  assert.deepEqual(Object.keys(db.tablas).sort(), ['contactos', 'deudaPersonas', 'pedidos']);
+});
+
+test('facturar: lista boletas y filas de Mi Reparto sin boleta propia, y prepara la factura de una fila de reparto', async () => {
+  const db = crearDb({
+    contactos: { c1: { nombre: 'Kiosco Ana', roles: { cliente: true }, activo: true } },
+    boletas_venta: {
+      b1: { clienteId: 'c1', clienteNombre: 'Kiosco Ana', fecha: '2026-12-20', total: 1000, factura: null },
+      b2: { clienteId: 'c1', clienteNombre: 'Kiosco Ana', fecha: '2026-12-21', total: 500, factura: { id: 'f' } },
+    },
+    repartos: { r1: { date: '2026-12-22', clientes: [{ id: 'k1', clientName: 'Kiosco Ana', billAmount: 7000 }, { id: 'k2', clientName: 'Otro', billAmount: 10 }] } },
+  });
+  const l = await correr(db, 'listar_ventas_sin_facturar', { cliente: 'ana' });
+  assert.deepEqual(l.respuestaHerramienta.ventas.map((v) => [v.id, v.origen]), [['reparto_r1_k1', 'mi_reparto'], ['b1', 'boleta']]);
+  const f = await correr(db, 'proponer_factura', { boletaIds: ['reparto_r1_k1'], ivaPct: 21 });
+  assert.equal(f.acciones[0].kind, 'factura');
+  assert.equal(f.acciones[0].datos.clienteId, 'c1');
+  assert.equal(f.acciones[0].datos.total, 7000);
+  const malo = await correr(db, 'proponer_factura', { boletaIds: ['reparto_r1_zz'], ivaPct: 21 });
+  assert.match(malo.respuestaHerramienta.error, /No existe/);
+  const ya = await correr(db, 'proponer_factura', { boletaIds: ['b2'], ivaPct: 21 });
+  assert.match(ya.respuestaHerramienta.error, /ya está facturada/);
 });

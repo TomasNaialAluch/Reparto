@@ -3,7 +3,7 @@
 // Las escrituras reales se pasan por `deps` para poder probarlas con datos de mentira.
 import { reconocerCorte } from '../../utils/cortes';
 import { redondearKg } from '../../utils/pesadas';
-import { itemsParaFactura, validarJuntar, estaAnulada } from '../../utils/boletasVenta';
+import { idBoletaReparto, itemsParaFactura, validarJuntar, estaAnulada } from '../../utils/boletasVenta';
 import { faltantesParaFacturar, fiscalDeContacto, tipoFacturaSugerido } from '../../utils/datosFiscales';
 
 const LIMITE_KG = 5000;
@@ -80,4 +80,90 @@ export const prepararFactura = ({ datos, boletas, cliente }) => {
 export const ejecutarFactura = async (preparada, deps) => {
   if (!preparada || preparada.problema) throw new Error(preparada?.problema || 'No hay factura para emitir.');
   return deps.emitirFactura({ boletas: preparada.boletas, facturaBase: preparada.facturaBase });
+};
+
+// ── Pedido, reparto, deuda, contacto, gasto y cheque ────────────────────────
+// Todas validan de nuevo (la tarjeta viaja por el navegador) y escriben solo a través de `deps`.
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const montoOk = (n) => Number.isFinite(Number(n)) && Number(n) > 0 && Number(n) <= 1e10;
+
+export const ejecutarPedido = async (datos, deps) => {
+  const renglones = (datos?.renglones || []).map((r) => String(r || '').trim()).filter(Boolean);
+  if (!String(datos?.cliente || '').trim()) throw new Error('Falta el cliente.');
+  if (!FECHA.test(datos?.fecha || '')) throw new Error('La fecha no es válida.');
+  if (!renglones.length) throw new Error('El pedido no tiene renglones.');
+  const id = await deps.crearPedido({ fecha: datos.fecha, cliente: datos.cliente, clienteId: datos.clienteId || null, renglones, notas: datos.notas || '' });
+  return { pedidoId: id };
+};
+
+export const ejecutarReparto = async (datos, deps) => {
+  if (!FECHA.test(datos?.fecha || '')) throw new Error('La fecha no es válida.');
+  // Los pedidos se miran de nuevo: si alguno ya entró a otro reparto o no existe, no se mueve.
+  const pedidos = [];
+  for (const p of datos.pedidos || []) {
+    const actual = await deps.leerPedido(p.id);
+    if (!actual) throw new Error(`El pedido de ${p.cliente} ya no existe.`);
+    if (actual.repartoId) throw new Error(`El pedido de ${p.cliente} ya está en otro reparto.`);
+    pedidos.push(p.id);
+  }
+  const existentes = await deps.repartosDelDia(datos.fecha);
+  const numero = existentes.reduce((m, r) => Math.max(m, Number(r.numero) || 0), 0) + 1;
+  const repartoId = await deps.crearReparto({ fecha: datos.fecha, numero, descripcion: datos.descripcion || '' });
+  if (pedidos.length) await deps.asignarPedidos(repartoId, pedidos);
+  return { repartoId, numero, pedidos: pedidos.length };
+};
+
+export const ejecutarDeuda = async (datos, deps) => {
+  if (!['suma', 'resta'].includes(datos?.tipo)) throw new Error('El tipo no es válido.');
+  if (!montoOk(datos?.monto)) throw new Error('El monto no es válido.');
+  if (!FECHA.test(datos?.fecha || '')) throw new Error('La fecha no es válida.');
+  if (!(await deps.existePersona(datos.personaId))) throw new Error(`${datos.persona} ya no está en Deudas.`);
+  await deps.agregarMovimiento({ personaId: datos.personaId, tipo: datos.tipo, monto: Number(datos.monto), fecha: datos.fecha, descripcion: datos.descripcion || '' });
+  return {};
+};
+
+export const ejecutarContacto = async (datos, deps) => {
+  const nombre = String(datos?.nombre || '').trim();
+  if (!nombre) throw new Error('Falta el nombre.');
+  if (!datos.roles?.cliente && !datos.roles?.proveedor) throw new Error('Falta el rol (cliente o proveedor).');
+  return deps.guardarContacto({ nombre, roles: datos.roles, telefono: datos.telefono || '', existenteId: datos.existenteId || null });
+};
+
+export const ejecutarGasto = async (datos, deps) => {
+  if (!String(datos?.descripcion || '').trim()) throw new Error('Falta la descripción.');
+  if (!montoOk(datos?.monto)) throw new Error('El monto no es válido.');
+  if (!FECHA.test(datos?.fecha || '')) throw new Error('La fecha no es válida.');
+  await deps.agregarGasto({ fecha: datos.fecha, descripcion: datos.descripcion.trim(), monto: Number(datos.monto) });
+  return {};
+};
+
+export const ejecutarCheque = async (datos, deps) => {
+  if (!String(datos?.librador || '').trim() && !String(datos?.nroCheque || '').trim()) throw new Error('Falta el librador o el número de cheque.');
+  if (!montoOk(datos?.importe)) throw new Error('El importe no es válido.');
+  const siguiente = (await deps.ultimoNumero()) + 1;
+  await deps.agregarCheque({
+    numero: siguiente,
+    numeroInterno: String(siguiente),
+    fechaEntrada: datos.fechaEntrada, librador: datos.librador || '', banco: datos.banco || '', nroCheque: datos.nroCheque || '',
+    fechaCheque: datos.fechaCheque || '', importe: Number(datos.importe), fechaSalida: '', endosadoA: datos.endosadoA || '',
+  });
+  return { numero: siguiente };
+};
+
+/**
+ * Fila de Mi Reparto que todavía no es boleta propia, a partir del reparto guardado (mismo armado que Facturación).
+ * Devuelve null si el id no es de una fila de reparto o el reparto/fila ya no existe.
+ */
+export const filaRepartoDeId = (id, reparto, cliente) => {
+  const m = /^reparto_([^_]+)_(.+)$/.exec(id || '');
+  if (!m || !reparto) return null;
+  const lista = reparto.clientes || reparto.clients || [];
+  const i = lista.findIndex((c, k) => String(c.id ?? `pos${k}`) === m[2]);
+  if (i < 0 || idBoletaReparto(m[1], m[2]) !== id) return null;
+  const c = lista[i];
+  return {
+    id, origen: 'reparto', repartoId: m[1], itemRepartoId: m[2], fecha: reparto.date, clienteNombre: c.clientName || '',
+    clienteId: cliente?.id || null, renglones: [], total: Number(c.billAmount) || 0, factura: null, soloMonto: true,
+  };
 };

@@ -7,7 +7,11 @@ import { emitirFacturaBoletas } from '../../hooks/useBoletasVenta';
 import { formatCurrency } from '../../utils/money';
 import { formatKg } from '../../utils/pesadas';
 import { formatearComprobante } from '../facturacion/constants';
-import { ejecutarFactura, ejecutarMercaderia, prepararFactura, vistaMercaderia } from './accionesApp';
+import {
+  ejecutarCheque, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
+  ejecutarReparto, filaRepartoDeId, prepararFactura, vistaMercaderia,
+} from './accionesApp';
+import * as esc from './escriturasApp';
 
 // Tarjetas de las acciones que el asistente prepara y la persona confirma (mercadería y facturas).
 // Nada se guarda hasta tocar "Confirmar"; antes de guardar se revisa todo de nuevo contra la base.
@@ -101,10 +105,18 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
     let vivo = true;
     (async () => {
       try {
-        const boletas = (await Promise.all(datos.boletaIds.map((id) => getDoc(doc(db, 'boletas_venta', id)))))
-          .filter((s) => s.exists()).map((s) => ({ id: s.id, ...s.data() }));
         const snapCliente = await getDoc(doc(db, 'contactos', datos.clienteId));
         const cliente = snapCliente.exists() ? { id: snapCliente.id, ...snapCliente.data() } : null;
+        const boletas = [];
+        for (const id of datos.boletaIds) {
+          const s = await getDoc(doc(db, 'boletas_venta', id));
+          if (s.exists()) { boletas.push({ id: s.id, ...s.data() }); continue; }
+          // Fila de Mi Reparto que todavía no es boleta propia: se arma desde el reparto, como en Facturación
+          const rid = /^reparto_([^_]+)_/.exec(id)?.[1];
+          const sr = rid ? await getDoc(doc(db, 'repartos', rid)) : null;
+          const fila = sr?.exists() ? filaRepartoDeId(id, sr.data(), cliente) : null;
+          if (fila) boletas.push(fila);
+        }
         if (vivo) setPrep(prepararFactura({ datos, boletas, cliente }));
       } catch (e) {
         console.error(e);
@@ -163,7 +175,70 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
   );
 };
 
+// Acciones simples: se muestra lo que se entendió y se guarda al confirmar.
+const SIMPLES = {
+  pedido: {
+    titulo: 'Pedido',
+    filas: (d) => [['Cliente', d.cliente], ['Para el día', d.fecha], ['Pidió', d.renglones.join(' · ')], ...(d.notas ? [['Notas', d.notas]] : [])],
+    ejecutar: (d) => ejecutarPedido(d, { crearPedido: esc.crearPedidoDoc }),
+    ok: () => '✔ Pedido cargado en Pedidos',
+  },
+  reparto: {
+    titulo: 'Reparto',
+    filas: (d) => [['Día', d.fecha], ['Descripción', d.descripcion || '—'], ['Pedidos', d.pedidos.length ? d.pedidos.map((p) => p.cliente).join(', ') : 'ninguno por ahora']],
+    ejecutar: (d) => ejecutarReparto(d, { leerPedido: esc.leerPedido, repartosDelDia: esc.repartosDelDia, crearReparto: esc.crearRepartoDoc, asignarPedidos: esc.asignarPedidosAReparto }),
+    ok: (r) => `✔ Reparto ${r?.numero} creado`,
+  },
+  deuda: {
+    titulo: 'Deudas',
+    filas: (d) => [['Persona', d.persona], ['Movimiento', d.tipo === 'resta' ? 'Resta (pago)' : 'Suma'], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha], ...(d.descripcion ? [['Detalle', d.descripcion]] : [])],
+    ejecutar: (d) => ejecutarDeuda(d, { existePersona: esc.existePersonaDeuda, agregarMovimiento: esc.agregarMovimientoDeuda }),
+    ok: () => '✔ Movimiento registrado en Deudas',
+  },
+  contacto: {
+    titulo: 'Contacto',
+    filas: (d) => [['Nombre', d.nombre], ['Es', [d.roles.cliente && 'cliente', d.roles.proveedor && 'proveedor'].filter(Boolean).join(' y ')], ...(d.telefono ? [['Teléfono', d.telefono]] : []), ...(d.existenteId ? [['Ya existe', 'se le suma el rol']] : [])],
+    ejecutar: (d) => ejecutarContacto(d, { guardarContacto: esc.guardarContactoDoc }),
+    ok: (r) => (r?.creado ? '✔ Contacto creado' : '✔ Contacto actualizado'),
+  },
+  gasto: {
+    titulo: 'Gasto de la semana',
+    filas: (d) => [['Detalle', d.descripcion], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha]],
+    ejecutar: (d) => ejecutarGasto(d, { agregarGasto: esc.agregarGastoSemana }),
+    ok: () => '✔ Gasto registrado en Gestión semanal',
+  },
+  cheque: {
+    titulo: 'Cheque',
+    filas: (d) => [['Librador', d.librador || '—'], ['Banco', d.banco || '—'], ['N° de cheque', d.nroCheque || '—'], ['Importe', formatCurrency(d.importe)], ['Fecha del cheque', d.fechaCheque || '—'], ['Recibido', d.fechaEntrada], ...(d.endosadoA ? [['Endosado a', d.endosadoA]] : [])],
+    ejecutar: (d) => ejecutarCheque(d, { ultimoNumero: esc.ultimoNumeroCheque, agregarCheque: esc.agregarChequeDoc }),
+    ok: (r) => `✔ Cheque cargado (N° interno ${r?.numero})`,
+  },
+};
+
+const TarjetaSimple = ({ accion, alCambiar, def }) => {
+  const { estado = 'pendiente', datos } = accion;
+  const confirmar = async () => {
+    alCambiar(accion.id, { estado: 'trabajando', error: null });
+    try {
+      const r = await def.ejecutar(datos);
+      alCambiar(accion.id, { estado: 'ejecutada', resultado: r });
+    } catch (e) {
+      console.error(e);
+      alCambiar(accion.id, { estado: 'error', error: e.message || 'Probá de nuevo.' });
+    }
+  };
+  return (
+    <Marco titulo={def.titulo} resumen={accion.resumen} estado={estado} error={accion.error}>
+      {def.filas(datos).map(([k, v]) => <div key={k}><b>{k}:</b> {v}</div>)}
+      {abierta(estado)
+        ? <Botones estado={estado} puede onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
+        : <Final texto={estado === 'ejecutada' ? def.ok(accion.resultado) : 'Cancelado'} />}
+    </Marco>
+  );
+};
+
 const TarjetaAccionApp = ({ accion, alCambiar }) => {
+  if (SIMPLES[accion.kind]) return <TarjetaSimple accion={accion} alCambiar={alCambiar} def={SIMPLES[accion.kind]} />;
   if (accion.kind === 'mercaderia') return <TarjetaMercaderia accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'factura') return <TarjetaFactura accion={accion} alCambiar={alCambiar} />;
   return null;

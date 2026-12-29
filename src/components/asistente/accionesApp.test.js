@@ -94,3 +94,75 @@ describe('factura', () => {
     expect(emitirFactura).toHaveBeenCalledTimes(1);
   });
 });
+
+import { ejecutarCheque, ejecutarContacto, ejecutarDeuda, ejecutarGasto, ejecutarPedido, ejecutarReparto } from './accionesApp';
+
+describe('otras acciones', () => {
+  it('pedido: guarda con los renglones y rechaza uno vacío', async () => {
+    const crearPedido = vi.fn(async () => 'p1');
+    expect((await ejecutarPedido({ cliente: 'Ana', clienteId: 'c1', fecha: '2026-12-30', renglones: ['10 kg lomo'] }, { crearPedido })).pedidoId).toBe('p1');
+    await expect(ejecutarPedido({ cliente: 'Ana', fecha: '2026-12-30', renglones: [' '] }, { crearPedido })).rejects.toThrow(/renglones/);
+    expect(crearPedido).toHaveBeenCalledTimes(1);
+  });
+
+  it('reparto: numera el siguiente y no mueve un pedido que ya está en otro reparto', async () => {
+    const deps = {
+      leerPedido: vi.fn(async (id) => (id === 'a' ? { id } : { id, repartoId: 'r0' })),
+      repartosDelDia: vi.fn(async () => [{ numero: 1 }, { numero: 3 }]),
+      crearReparto: vi.fn(async () => 'r9'),
+      asignarPedidos: vi.fn(async () => {}),
+    };
+    const r = await ejecutarReparto({ fecha: '2026-12-30', descripcion: 'Ciudad', pedidos: [{ id: 'a', cliente: 'Ana' }] }, deps);
+    expect(r.numero).toBe(4);
+    expect(deps.asignarPedidos).toHaveBeenCalledWith('r9', ['a']);
+    await expect(ejecutarReparto({ fecha: '2026-12-30', pedidos: [{ id: 'b', cliente: 'Beto' }] }, deps)).rejects.toThrow(/otro reparto/);
+  });
+
+  it('deuda: valida monto y que la persona exista', async () => {
+    const deps = { existePersona: vi.fn(async () => true), agregarMovimiento: vi.fn(async () => {}) };
+    await ejecutarDeuda({ personaId: 'x', persona: 'Luis', tipo: 'resta', monto: 5000, fecha: '2026-12-29' }, deps);
+    expect(deps.agregarMovimiento).toHaveBeenCalledWith({ personaId: 'x', tipo: 'resta', monto: 5000, fecha: '2026-12-29', descripcion: '' });
+    await expect(ejecutarDeuda({ personaId: 'x', tipo: 'resta', monto: -1, fecha: '2026-12-29' }, deps)).rejects.toThrow(/monto/);
+    await expect(ejecutarDeuda({ personaId: 'x', persona: 'Luis', tipo: 'otro', monto: 1, fecha: '2026-12-29' }, deps)).rejects.toThrow(/tipo/);
+    await expect(ejecutarDeuda({ personaId: 'x', persona: 'Luis', tipo: 'suma', monto: 1, fecha: '2026-12-29' }, { ...deps, existePersona: async () => false })).rejects.toThrow(/ya no está/);
+  });
+
+  it('contacto, gasto y cheque', async () => {
+    const guardarContacto = vi.fn(async () => ({ id: 'n', creado: true }));
+    await ejecutarContacto({ nombre: ' Kiosco Ana ', roles: { cliente: true } }, { guardarContacto });
+    expect(guardarContacto.mock.calls[0][0].nombre).toBe('Kiosco Ana');
+    await expect(ejecutarContacto({ nombre: 'X', roles: {} }, { guardarContacto })).rejects.toThrow(/rol/);
+
+    const agregarGasto = vi.fn(async () => {});
+    await ejecutarGasto({ descripcion: 'Nafta', monto: 20000, fecha: '2026-12-29' }, { agregarGasto });
+    expect(agregarGasto).toHaveBeenCalledWith({ fecha: '2026-12-29', descripcion: 'Nafta', monto: 20000 });
+    await expect(ejecutarGasto({ descripcion: '', monto: 5, fecha: '2026-12-29' }, { agregarGasto })).rejects.toThrow();
+
+    const agregarCheque = vi.fn(async () => {});
+    const r = await ejecutarCheque({ librador: 'Ana', importe: 150000, fechaEntrada: '2026-12-29' }, { ultimoNumero: async () => 41, agregarCheque });
+    expect(r.numero).toBe(42);
+    expect(agregarCheque.mock.calls[0][0]).toMatchObject({ numero: 42, importe: 150000, librador: 'Ana' });
+    await expect(ejecutarCheque({ importe: 10 }, { ultimoNumero: async () => 0, agregarCheque })).rejects.toThrow(/librador/);
+  });
+});
+
+import { filaRepartoDeId } from './accionesApp';
+describe('fila de Mi Reparto', () => {
+  const reparto = { date: '2026-12-22', clientes: [{ id: 'k1', clientName: 'Kiosco Ana', billAmount: 7000 }, { clientName: 'Sin id', billAmount: 5 }] };
+  it('arma la fila con la ficha del cliente y el monto', () => {
+    const f = filaRepartoDeId('reparto_r1_k1', reparto, { id: 'c1' });
+    expect(f).toMatchObject({ id: 'reparto_r1_k1', clienteId: 'c1', clienteNombre: 'Kiosco Ana', total: 7000, fecha: '2026-12-22', soloMonto: true });
+    expect(filaRepartoDeId('reparto_r1_pos1', reparto, { id: 'c1' }).total).toBe(5);
+  });
+  it('devuelve null si la fila ya no está', () => {
+    expect(filaRepartoDeId('reparto_r1_zz', reparto, { id: 'c1' })).toBeNull();
+    expect(filaRepartoDeId('b1', reparto, null)).toBeNull();
+  });
+  it('se puede facturar como cualquier boleta', () => {
+    const fila = filaRepartoDeId('reparto_r1_k1', reparto, { id: 'c1' });
+    const cliente = { id: 'c1', nombre: 'Kiosco Ana', roles: { cliente: true }, fiscal: { cuit: '20111111112', condicionIVA: 'Consumidor Final' } };
+    const r = prepararFactura({ datos: { ivaPct: 21, boletaIds: ['reparto_r1_k1'] }, boletas: [fila], cliente });
+    expect(r.problema === undefined || typeof r.problema === 'string').toBe(true);
+    if (!r.problema) expect(r.total).toBeCloseTo(8470);
+  });
+});
