@@ -173,7 +173,7 @@ const GestionDeudas = () => {
     });
 
     return (
-      <div className="gx-page angosta">
+      <div className="gx-page" style={{ maxWidth: 1000 }}>
         <div className="gx-cabecera">
           <div>
             <button type="button" className="gx-boton ghost chico" onClick={() => { setPersonaActiva(null); setShowFormMov(null); }}>‹ Volver</button>
@@ -228,7 +228,8 @@ const GestionDeudas = () => {
         {movs.length === 0 ? (
           <div className="gx-vacio">{cargandoMovs ? 'Cargando…' : <><b>Sin movimientos todavía</b>Usá “Suma” o “Resta” para cargar el primero.</>}</div>
         ) : (
-          <div className="gx-lista">
+          <>
+          <div className="gx-solo-celular gx-lista">
             {filas.map(({ m, acum }) => (
               <div key={m.id} className={`gx-fila ${esSuma(m) ? 'rojo' : 'verde'}`}>
                 <div className="gx-fila-top">
@@ -243,6 +244,23 @@ const GestionDeudas = () => {
               </div>
             ))}
           </div>
+          <div className="gx-solo-escritorio gx-tabla-scroll">
+            <table className="gx-tabla">
+              <thead><tr><th>Fecha</th><th>Descripción</th><th className="num">Monto</th><th className="num">Saldo después</th><th /></tr></thead>
+              <tbody>
+                {filas.map(({ m, acum }) => (
+                  <tr key={m.id}>
+                    <td className="gx-mono">{m.fecha}</td>
+                    <td><b>{m.descripcion || (esSuma(m) ? 'Suma' : 'Resta')}</b></td>
+                    <td className={`num gx-mono ${esSuma(m) ? 'gx-rojo' : 'gx-verde'}`}><b>{esSuma(m) ? '+' : '−'}{formatCurrency(m.monto)}</b></td>
+                    <td className="num gx-mono">{formatCurrency(Math.abs(acum))} <span className="gx-muted">{acum > 0 ? 'nos debe' : acum < 0 ? 'le debemos' : ''}</span></td>
+                    <td><button type="button" className="gx-icono peligro" onClick={() => eliminarMovimiento(m.id)} aria-label="Eliminar movimiento">×</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          </>
         )}
         <div className="gx-pie-lista">
           {r && <span>Mostrando {movs.length.toLocaleString('es-AR')} de {r.cantidad.toLocaleString('es-AR')} movimientos</span>}
