@@ -10,27 +10,41 @@ import { claveTelefono } from '../utils/whatsapp';
 
 const COLECCION = 'contactos';
 
-export const useContactos = () => {
-  const [contactos, setContactos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+// UNA sola escucha de la colección para toda la app, sin importar cuántas pantallas usen el hook:
+// antes cada pantalla abría la suya y bajaba todos los contactos otra vez.
+const tienda = { contactos: [], loading: true, error: null, oyentes: new Set(), cortar: null };
 
-  useEffect(() => {
-    const unsubscribe = onSnapshot(
+const avisar = () => tienda.oyentes.forEach((fn) => fn());
+
+const suscribir = (fn) => {
+  tienda.oyentes.add(fn);
+  if (!tienda.cortar) {
+    tienda.cortar = onSnapshot(
       collection(db, COLECCION),
       (snap) => {
-        setContactos(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        setLoading(false);
-        setError(null);
+        tienda.contactos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        tienda.loading = false;
+        tienda.error = null;
+        avisar();
       },
       (err) => {
         console.error('Error al cargar contactos:', err);
-        setError(err.message);
-        setLoading(false);
+        tienda.error = err.message;
+        tienda.loading = false;
+        avisar();
       }
     );
-    return () => unsubscribe();
-  }, []);
+  }
+  return () => {
+    tienda.oyentes.delete(fn);
+    if (tienda.oyentes.size === 0 && tienda.cortar) { tienda.cortar(); tienda.cortar = null; }
+  };
+};
+
+export const useContactos = () => {
+  const [, redibujar] = useState(0);
+  useEffect(() => suscribir(() => redibujar((n) => n + 1)), []);
+  const { contactos, loading, error } = tienda;
 
   const activos = useMemo(
     () => contactos

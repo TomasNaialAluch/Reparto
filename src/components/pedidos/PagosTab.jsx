@@ -1,9 +1,13 @@
 // Pagos recibidos: las transferencias que los clientes informan por WhatsApp, con su comprobante.
 // Todas entran "por confirmar": un administrador las compara con el banco y las confirma o rechaza.
 // Confirmar no mueve ningún saldo (todavía).
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { formatCurrency } from '../../utils/money';
+import { filtrarPorTexto, paginar } from '../../utils/paginar';
+import { COLECCION_PAGOS } from '../../hooks/usePagosRecibidos';
+import { useHistorialPaginado } from '../../hooks/useHistorialPaginado';
 import { ETIQUETAS, aviso, chip, tarjeta } from './estilos';
+import { Buscador, FiltroChips, Paginador, Selector } from './ListaControles';
 
 const ESTADOS = {
   por_confirmar: { texto: 'Por confirmar', etiqueta: ETIQUETAS.aviso, acento: '#f59e0b' },
@@ -118,10 +122,39 @@ const FILTROS = [
   ['todos', 'Todos'],
 ];
 
+const PERIODOS = [
+  { clave: '7', texto: 'Últimos 7 días' },
+  { clave: '30', texto: 'Últimos 30 días' },
+  { clave: '90', texto: 'Últimos 90 días' },
+  { clave: '0', texto: 'Todo el historial' },
+];
+
+const POR_PAGINA = 20;
+
+const textoDe = (p) => `${p.cliente || ''} ${p.telefono || ''} ${p.monto ?? ''} ${p.revisadoPor || ''}`;
+
 const PagosTab = ({ datos }) => {
   const [filtro, setFiltro] = useState('por_confirmar');
-  const { pagos, loading, error, confirmar, rechazar, reabrir, urlComprobante } = datos;
-  const visibles = filtro === 'todos' ? pagos : pagos.filter((p) => p.estado === filtro);
+  const [periodo, setPeriodo] = useState('30');
+  const [busqueda, setBusqueda] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const { porConfirmar, totalPorConfirmar, loading, error, confirmar, rechazar, reabrir, urlComprobante } = datos;
+
+  // Lo por confirmar viene en vivo; lo confirmado y lo rechazado es historial y se baja de a lotes.
+  const enHistorial = filtro !== 'por_confirmar';
+  const historial = useHistorialPaginado({
+    coleccion: COLECCION_PAGOS,
+    activo: enHistorial,
+    dias: Number(periodo) || null,
+    acepta: useCallback((p) => (filtro === 'todos' ? p.estado !== 'por_confirmar' : p.estado === filtro), [filtro]),
+  });
+
+  const base = enHistorial ? historial.items : porConfirmar;
+  const filtrados = useMemo(() => filtrarPorTexto(base, busqueda, textoDe), [base, busqueda]);
+  const pag = paginar(filtrados, pagina, POR_PAGINA);
+
+  const reabrirDesdeHistorial = (id) => reabrir(id).then(() => historial.quitar(id));
+  const reiniciar = (fn) => (v) => { fn(v); setPagina(1); };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -130,30 +163,55 @@ const PagosTab = ({ datos }) => {
         Confirmar un pago no modifica ningún saldo.
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {FILTROS.map(([clave, texto]) => (
-          <button key={clave} type="button" style={chip(filtro === clave)} onClick={() => setFiltro(clave)}>
-            {texto}{clave !== 'todos' && ` (${pagos.filter((p) => p.estado === clave).length})`}
-          </button>
-        ))}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <Buscador valor={busqueda} onCambiar={reiniciar(setBusqueda)} placeholder="Buscar por cliente, teléfono o monto" />
+        {enHistorial && <Selector etiqueta="Período" opciones={PERIODOS} valor={periodo} onCambiar={reiniciar(setPeriodo)} />}
       </div>
+      <FiltroChips
+        opciones={FILTROS.map(([clave, texto]) => ({ clave, texto, cantidad: clave === 'por_confirmar' ? totalPorConfirmar : undefined }))}
+        valor={filtro}
+        onCambiar={reiniciar(setFiltro)}
+      />
 
+      {totalPorConfirmar > porConfirmar.length && filtro === 'por_confirmar' && (
+        <div style={{ fontSize: '0.82rem', color: '#6c757d' }}>
+          Hay {totalPorConfirmar.toLocaleString('es-AR')} por confirmar; acá se muestran {porConfirmar.length.toLocaleString('es-AR')}. Al resolver, aparecen las que siguen.
+        </div>
+      )}
       {error && <div style={{ color: '#8b1c26' }}>No se pudieron cargar los pagos: {error}</div>}
-      {loading && <div style={{ color: '#6c757d' }}>Cargando…</div>}
-      {!loading && visibles.length === 0 && <div style={{ color: '#6b7280' }}>No hay pagos en esta lista.</div>}
+      {historial.error && enHistorial && <div style={{ color: '#8b1c26' }}>No se pudo cargar el historial: {historial.error}</div>}
+      {(enHistorial ? historial.cargando && historial.items.length === 0 : loading) && <div style={{ color: '#6c757d' }}>Cargando…</div>}
+      {!(enHistorial ? historial.cargando : loading) && pag.total === 0 && (
+        <div style={{ color: '#6b7280' }}>
+          {enHistorial && historial.items.length ? 'Nada coincide con la búsqueda en lo cargado.' : 'No hay pagos en esta lista.'}
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {visibles.map((p) => (
+        {pag.items.map((p) => (
           <PagoCard
             key={p.id}
             pago={p}
             onConfirmar={confirmar}
             onRechazar={rechazar}
-            onReabrir={reabrir}
+            onReabrir={enHistorial ? reabrirDesdeHistorial : reabrir}
             urlComprobante={urlComprobante}
           />
         ))}
       </div>
+      <Paginador datos={pag} onPagina={setPagina} singular="pago" plural="pagos" />
+
+      {enHistorial && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem', color: '#6c757d' }}>
+          {historial.cargando && <span>Cargando…</span>}
+          {!historial.cargando && historial.hayMas && (
+            <button type="button" className="pedidos-chip" onClick={historial.cargarMas}>
+              Cargar más antiguos{busqueda.trim() ? ' y seguir buscando' : ''}
+            </button>
+          )}
+          {!historial.cargando && !historial.hayMas && historial.items.length > 0 && <span>Esto es todo el período.</span>}
+        </div>
+      )}
     </div>
   );
 };

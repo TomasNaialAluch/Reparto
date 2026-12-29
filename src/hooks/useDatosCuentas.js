@@ -16,14 +16,17 @@ const FUENTES = {
   cheques: 'libroCheques',
 };
 
-export const useDatosCuentas = (activo = true) => {
+// `conFacturas: false` deja afuera las facturas: es la colección que más crece y solo hace falta
+// al abrir una ficha, así que la pantalla la pide recién entonces (ver Contactos).
+export const useDatosCuentas = (activo = true, { conFacturas = true } = {}) => {
   const [datos, setDatos] = useState({});
-  const [pendientes, setPendientes] = useState(Object.keys(FUENTES).length);
+  const fuentes = Object.entries(FUENTES).filter(([clave]) => conFacturas || clave !== 'facturas');
+  const [pendientes, setPendientes] = useState(fuentes.length);
 
   useEffect(() => {
     if (!activo) return undefined;
-    setPendientes(Object.keys(FUENTES).length);
-    const cierres = Object.entries(FUENTES).map(([clave, coleccion]) => {
+    setPendientes(fuentes.length);
+    const cierres = fuentes.map(([clave, coleccion]) => {
       let primera = true;
       const terminar = () => { if (primera) { primera = false; setPendientes((n) => n - 1); } };
       return onSnapshot(
@@ -36,7 +39,7 @@ export const useDatosCuentas = (activo = true) => {
       );
     });
     return () => cierres.forEach((c) => c());
-  }, [activo]);
+  }, [activo, conFacturas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     semanas: datos.semanas || [],

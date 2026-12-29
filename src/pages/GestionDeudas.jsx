@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   collection, addDoc, deleteDoc, doc,
   onSnapshot, orderBy, query, serverTimestamp, where
@@ -6,9 +6,14 @@ import {
 import { db } from '../firebase/config';
 import { formatCurrency } from '../utils/money';
 import { getLocalDateString } from '../utils/date';
+import { coincide, paginar } from '../utils/paginar';
+import { Buscador, Paginador } from '../components/pedidos/ListaControles';
 
 const COL_PERSONAS = 'deudaPersonas';
 const COL_MOVIMIENTOS = 'deudaMovimientos';
+
+const POR_PAGINA = 24;
+const MOVIMIENTOS_VISIBLES = 50;
 
 const GestionDeudas = () => {
   const [personas, setPersonas] = useState([]);
@@ -25,6 +30,11 @@ const GestionDeudas = () => {
   const [showFormMov, setShowFormMov] = useState(null); // 'deuda' | 'pago'
   const [formMov, setFormMov] = useState({ monto: '', fecha: getLocalDateString(), descripcion: '' });
   const [guardandoMov, setGuardandoMov] = useState(false);
+
+  // Lista de personas: buscador y una página por grupo; historial de una persona: se ven los últimos y se piden los anteriores.
+  const [busqueda, setBusqueda] = useState('');
+  const [paginas, setPaginas] = useState({});
+  const [movsVisibles, setMovsVisibles] = useState(MOVIMIENTOS_VISIBLES);
 
   // Cargar personas
   useEffect(() => {
@@ -43,25 +53,28 @@ const GestionDeudas = () => {
     });
   }, []);
 
-  // Calcular saldo de una persona
+  // Saldo, último movimiento y cantidad de cada persona, en UNA sola pasada por los movimientos
+  // (con miles de movimientos, recorrerlos de nuevo por cada tarjeta se traba). Los saldos cuentan TODOS los movimientos.
   // suma → aumenta saldo (nos deben más / le pagamos a ellos)
   // resta → reduce saldo (nos pagaron / les debemos más)
-  const calcularSaldo = (personaId) => {
-    return movimientos
-      .filter(m => m.personaId === personaId)
-      .reduce((acc, m) => {
-        return (m.tipo === 'suma' || m.tipo === 'deuda') ? acc + m.monto : acc - m.monto;
-      }, 0);
-  };
+  const resumen = useMemo(() => {
+    const por = {};
+    movimientos.forEach((m) => {
+      const r = por[m.personaId] || (por[m.personaId] = { saldo: 0, cantidad: 0, ultimo: null });
+      r.saldo += (m.tipo === 'suma' || m.tipo === 'deuda') ? m.monto : -m.monto;
+      r.cantidad += 1;
+      if (!r.ultimo || String(m.fecha) >= String(r.ultimo.fecha)) r.ultimo = m;
+    });
+    return por;
+  }, [movimientos]);
+
+  const calcularSaldo = (personaId) => resumen[personaId]?.saldo || 0;
 
   const movimientosDePersona = (personaId) =>
     movimientos.filter(m => m.personaId === personaId)
       .sort((a, b) => (a.fecha > b.fecha ? 1 : -1));
 
-  const ultimoMovimiento = (personaId) => {
-    const movs = movimientosDePersona(personaId);
-    return movs[movs.length - 1] || null;
-  };
+  const ultimoMovimiento = (personaId) => resumen[personaId]?.ultimo || null;
 
   // Agregar persona
   const agregarPersona = async () => {
@@ -240,6 +253,9 @@ const GestionDeudas = () => {
                 {/* Saldo acumulado running */}
                 {(() => {
                   let acum = 0;
+                  // El saldo acumulado se calcula con TODOS los movimientos; solo se dibujan los últimos.
+                  const acumulados = movs.map((m) => { acum += m.tipo === 'deuda' ? m.monto : -m.monto; return { m, acum }; });
+                  const ocultos = Math.max(0, movs.length - movsVisibles);
                   return (
                     <table className="table table-sm mb-0">
                       <thead className="table-light">
@@ -252,8 +268,16 @@ const GestionDeudas = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {movs.map(m => {
-                          acum += m.tipo === 'deuda' ? m.monto : -m.monto;
+                        {ocultos > 0 && (
+                          <tr>
+                            <td colSpan={5} className="text-center">
+                              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setMovsVisibles((v) => v + MOVIMIENTOS_VISIBLES)}>
+                                Ver {Math.min(MOVIMIENTOS_VISIBLES, ocultos)} anteriores · quedan {ocultos}
+                              </button>
+                            </td>
+                          </tr>
+                        )}
+                        {acumulados.slice(ocultos).map(({ m, acum }) => {
                           return (
                             <tr key={m.id}>
                               <td style={{ whiteSpace: 'nowrap' }}>{m.fecha}</td>
@@ -306,22 +330,26 @@ const GestionDeudas = () => {
   }
 
   // ── VISTA PRINCIPAL: LISTA DE PERSONAS ──────────────────────────────────────
-  const nosDebenPersonas = personas.filter(p => calcularSaldo(p.id) > 0);
-  const debemosPersonas  = personas.filter(p => calcularSaldo(p.id) < 0);
-  const saldadasPersonas = personas.filter(p => calcularSaldo(p.id) === 0);
+  const encontradas = personas.filter(p => coincide(p.nombre, busqueda));
+  const nosDebenPersonas = encontradas.filter(p => calcularSaldo(p.id) > 0);
+  const debemosPersonas  = encontradas.filter(p => calcularSaldo(p.id) < 0);
+  const saldadasPersonas = encontradas.filter(p => calcularSaldo(p.id) === 0);
 
-  const renderCards = (lista, mostrarBotonAgregar = false) => (
+  const renderCards = (listaCompleta, clave, mostrarBotonAgregar = false) => {
+    const pag = paginar(listaCompleta, paginas[clave] || 1, POR_PAGINA);
+    return (
+    <>
     <div className="row g-3">
-      {lista.map(p => {
+      {pag.items.map(p => {
         const saldo = calcularSaldo(p.id);
         const ultimo = ultimoMovimiento(p.id);
-        const cantMovs = movimientos.filter(m => m.personaId === p.id).length;
+        const cantMovs = resumen[p.id]?.cantidad || 0;
         return (
           <div key={p.id} className="col-sm-6 col-md-4">
             <div
               className="card h-100 border-0 shadow-sm"
               style={{ cursor: 'pointer', transition: 'transform 0.15s' }}
-              onClick={() => setPersonaActiva(p)}
+              onClick={() => { setPersonaActiva(p); setMovsVisibles(MOVIMIENTOS_VISIBLES); }}
               onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-3px)'}
               onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
             >
@@ -362,7 +390,10 @@ const GestionDeudas = () => {
         </div>
       )}
     </div>
-  );
+    <Paginador datos={pag} onPagina={(n) => setPaginas((prev) => ({ ...prev, [clave]: n }))} singular="persona" plural="personas" />
+    </>
+    );
+  };
 
   return (
     <div className="container mt-4">
@@ -409,6 +440,10 @@ const GestionDeudas = () => {
         </div>
       )}
 
+      <div className="mb-3" style={{ maxWidth: 420 }}>
+        <Buscador valor={busqueda} onCambiar={(t) => { setBusqueda(t); setPaginas({}); }} placeholder="Buscar persona" />
+      </div>
+
       {loading ? (
         <div className="text-center py-5">
           <div className="spinner-border text-primary" />
@@ -416,13 +451,13 @@ const GestionDeudas = () => {
       ) : (
         <>
           <h5 className="mb-3 text-danger">💰 Nos deben</h5>
-          {renderCards(nosDebenPersonas, true)}
+          {renderCards(nosDebenPersonas, 'nos', true)}
 
           {debemosPersonas.length > 0 && (
             <>
               <hr className="my-4" />
               <h5 className="mb-3 text-warning">⚠️ Les debemos</h5>
-              {renderCards(debemosPersonas)}
+              {renderCards(debemosPersonas, 'debemos')}
             </>
           )}
 
@@ -430,7 +465,7 @@ const GestionDeudas = () => {
             <>
               <hr className="my-4" />
               <h5 className="mb-3 text-success">✓ Saldados</h5>
-              {renderCards(saldadasPersonas)}
+              {renderCards(saldadasPersonas, 'saldadas')}
             </>
           )}
 

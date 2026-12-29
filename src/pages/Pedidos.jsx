@@ -76,7 +76,7 @@ const Pedidos = ({ zona = 'entra' }) => {
 
   // Cuándo escribió el bot por última vez (en cualquier pedido suyo)
   const ultimoDelBot = web.ultimoDelBot;
-  const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.totalNuevos, pagos: pagos.porConfirmar.length };
+  const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.totalNuevos, pagos: pagos.totalPorConfirmar };
 
   const cambiarPestana = (clave) => {
     const nuevo = PESTANAS.findIndex((p) => p.clave === clave);

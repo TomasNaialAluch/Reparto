@@ -1,6 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { collection, getDocs } from 'firebase/firestore';
 import { useContactos } from '../hooks/useContactos';
 import { normalizarNombre } from '../utils/nombres';
+import { paginar } from '../utils/paginar';
+import { Paginador } from '../components/pedidos/ListaControles';
 import { coincideTelefono, telefonosConNombre, textoTelefono } from '../utils/whatsapp';
 import { useDatosCuentas } from '../hooks/useDatosCuentas';
 import { calcularCuenta, nombresSinContacto } from '../utils/cuentaContacto';
@@ -9,9 +12,11 @@ import FichaContactoModal from '../components/FichaContactoModal';
 import ContactoFormModal from '../components/ContactoFormModal';
 import CampanaAvisos from '../components/avisos/CampanaAvisos';
 import LogoTrinidad from '../components/marca/LogoTrinidad';
-import { auth } from '../firebase/config';
+import { auth, db } from '../firebase/config';
 import '../components/facturacion/facturacion.css';
 import './Contactos.css';
+
+const POR_PAGINA = 50;
 
 const FILTROS = [
   ['todos', 'Todos'],
@@ -44,21 +49,19 @@ const Contactos = () => {
   const [aviso, setAviso] = useState('');
   const [fichaId, setFichaId] = useState(null);
   const {
-    semanas, vinculaciones, saldos, facturas, personas, movimientos, cheques, loading: cargandoCuentas,
-  } = useDatosCuentas(true);
+    semanas, vinculaciones, saldos, personas, movimientos, cheques, loading: cargandoCuentas,
+  } = useDatosCuentas(true, { conFacturas: false });
+  // Las facturas (la colección que más crece) se bajan recién cuando se abre una ficha, y una sola vez.
+  const [facturas, setFacturas] = useState(null);
+  useEffect(() => {
+    if (!fichaId || facturas) return;
+    getDocs(collection(db, 'facturacion_facturas'))
+      .then((snap) => setFacturas(snap.docs.map((d) => ({ id: d.id, ...d.data() }))))
+      .catch((e) => { console.error('No se pudieron cargar las facturas:', e); setFacturas([]); });
+  }, [fichaId, facturas]);
   const [panelSinContacto, setPanelSinContacto] = useState(false);
   const [nombreParaAlias, setNombreParaAlias] = useState(null); // nombre suelto a asignar como alias
 
-  // Lo que se le debe a cada contacto (calculado de compras y marcas de pago existentes).
-  const pendientePorContacto = useMemo(() => {
-    const mapa = {};
-    if (cargandoCuentas) return mapa;
-    contactos.forEach((c) => {
-      const { totales } = calcularCuenta(c, semanas, vinculaciones);
-      mapa[c.id] = totales;
-    });
-    return mapa;
-  }, [contactos, semanas, vinculaciones, cargandoCuentas]);
 
   // Nombres que aparecen en saldos pero no son ningún contacto (ej. variantes mal escritas).
   const sinContacto = useMemo(
@@ -91,6 +94,22 @@ const Contactos = () => {
         || coincideTelefono(c, busqueda))
       .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
   }, [contactos, busqueda, filtro]);
+
+  // La lista se muestra de a páginas: con miles de contactos no se dibujan (ni se calculan) todos juntos.
+  const [pagina, setPagina] = useState(1);
+  const pag = paginar(visibles, pagina, POR_PAGINA);
+  const mostrados = vista === 'arbol' ? visibles : pag.items;
+
+  // Lo que se le debe a cada contacto (calculado de compras y marcas de pago existentes), solo de los que se ven.
+  const pendientePorContacto = useMemo(() => {
+    const mapa = {};
+    if (cargandoCuentas) return mapa;
+    mostrados.forEach((c) => {
+      const { totales } = calcularCuenta(c, semanas, vinculaciones);
+      mapa[c.id] = totales;
+    });
+    return mapa;
+  }, [mostrados, semanas, vinculaciones, cargandoCuentas]);
 
   // Árbol: arrastrar un contacto de una rama a otra le cambia la etiqueta (o el grupo de reparto).
   const mismaEt = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -182,7 +201,7 @@ const Contactos = () => {
       <div className="fz-tabs" role="tablist" aria-label="Filtrar contactos">
         {FILTROS.map(([clave, etiqueta]) => (
           <button key={clave} type="button" role="tab" className="fz-tab"
-            aria-selected={filtro === clave} onClick={() => setFiltro(clave)}>
+            aria-selected={filtro === clave} onClick={() => { setFiltro(clave); setPagina(1); }}>
             {etiqueta} <span className="ct-cuenta">{conteos[clave]}</span>
           </button>
         ))}
@@ -193,7 +212,7 @@ const Contactos = () => {
           <div className="fz-barra">
             <input
               className="fz-input ct-buscar" type="search" aria-label="Buscar contacto"
-              value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+              value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }}
               placeholder="Buscar por nombre, alias, #etiqueta o teléfono"
             />
             <span className="fz-suave">{visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}</span>
@@ -258,7 +277,7 @@ const Contactos = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibles.map((c) => {
+                  {pag.items.map((c) => {
                     const archivado = c.activo === false;
                     const debo = pendientePorContacto[c.id]?.pendiente || 0;
                     const tels = telefonosConNombre(c).map(textoTelefono).join(' · ');
@@ -307,6 +326,7 @@ const Contactos = () => {
                   })}
                 </tbody>
               </table>
+              <Paginador datos={pag} onPagina={setPagina} singular="contacto" plural="contactos" />
             </div>
           )}
         </main>
@@ -326,11 +346,11 @@ const Contactos = () => {
           semanas={semanas}
           vinculaciones={vinculaciones}
           saldos={saldos}
-          facturas={facturas}
+          facturas={facturas || []}
           personas={personas}
           movimientos={movimientos}
           cheques={cheques}
-          cargando={cargandoCuentas}
+          cargando={cargandoCuentas || !facturas}
           onClose={() => setFichaId(null)}
           onEditar={() => { const c = contactos.find((x) => x.id === fichaId); setFichaId(null); if (c) abrirEditar(c); }}
         />
