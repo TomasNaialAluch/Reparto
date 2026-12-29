@@ -166,3 +166,28 @@ describe('fila de Mi Reparto', () => {
     if (!r.problema) expect(r.total).toBeCloseTo(8470);
   });
 });
+
+import { ejecutarBoletaNueva, prepararBoletaNueva } from './accionesApp';
+describe('boleta nueva', () => {
+  const cliente = { id: 'c1', nombre: 'Kiosco Ana', roles: { cliente: true }, fiscal: { condicionIVA: 'CONSUMIDOR FINAL' } };
+  const datos = { clienteId: 'c1', fecha: '2026-12-29', facturar: true, ivaPct: 21, renglones: [{ productoId: 'k1', producto: 'Nalga', kg: 10, precioKg: 10000 }] };
+  it('calcula la boleta y la factura con el IVA encima', () => {
+    const p = prepararBoletaNueva({ datos, cliente });
+    expect(p.subtotal).toBe(100000);
+    expect(p.totalFactura).toBeCloseTo(121000);
+    expect(p.facturaBase.items[0].descripcion).toBe('Nalga');
+  });
+  it('rechaza precios inválidos y clientes sin CUIT', () => {
+    expect(prepararBoletaNueva({ datos: { ...datos, renglones: [{ ...datos.renglones[0], precioKg: 0 }] }, cliente }).problema).toMatch(/no son válidos/);
+    expect(prepararBoletaNueva({ datos, cliente: { ...cliente, fiscal: { condicionIVA: 'RESP. INSCRIPTO' } } }).problema).toMatch(/CUIT/);
+    expect(prepararBoletaNueva({ datos: { ...datos, facturar: false }, cliente: { ...cliente, fiscal: { condicionIVA: 'RESP. INSCRIPTO' } } }).problema).toBeUndefined();
+  });
+  it('crea la boleta y emite; si la factura falla avisa que la boleta quedó', async () => {
+    const p = prepararBoletaNueva({ datos, cliente });
+    const deps = { crearBoleta: vi.fn(async () => 'b9'), emitirFactura: vi.fn(async () => ({ numero: 7 })) };
+    expect(await ejecutarBoletaNueva(p, deps)).toEqual({ boletaId: 'b9', numero: 7, tipo: p.tipo });
+    expect(deps.emitirFactura.mock.calls[0][0].boletas[0].id).toBe('b9');
+    await expect(ejecutarBoletaNueva(p, { ...deps, emitirFactura: async () => { throw new Error('x'); } })).rejects.toThrow(/boleta se creó/);
+    expect(await ejecutarBoletaNueva(prepararBoletaNueva({ datos: { ...datos, facturar: false }, cliente }), deps)).toEqual({ boletaId: 'b9' });
+  });
+});

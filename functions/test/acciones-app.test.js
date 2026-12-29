@@ -166,3 +166,23 @@ test('facturar: lista boletas y filas de Mi Reparto sin boleta propia, y prepara
   const ya = await correr(db, 'proponer_factura', { boletaIds: ['b2'], ivaPct: 21 });
   assert.match(ya.respuestaHerramienta.error, /ya está facturada/);
 });
+
+test('boleta nueva: usa el precio de la ficha, pide el que falta y muestra cómo quedaría', async () => {
+  const db = crearDb({
+    contactos: { c1: { nombre: 'Kiosco Ana', roles: { cliente: true }, activo: true, precios: { k1: { precioKg: 10000 } } } },
+    cortes: { k1: { nombre: 'Nalga', activo: true, alias: ['nalga entera'] }, k2: { nombre: 'Peceto', activo: true } },
+  });
+  const ok = await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga entera', kg: 10 }], ivaPct: 21 });
+  assert.equal(ok.acciones[0].kind, 'boleta_nueva');
+  assert.equal(ok.respuestaHerramienta.subtotal, 100000);
+  assert.equal(ok.respuestaHerramienta.total, 121000);
+  assert.equal(ok.acciones[0].datos.facturar, true);
+  const sinPrecio = await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga', kg: 10 }, { producto: 'peceto', kg: 5 }], ivaPct: 21 });
+  assert.equal(sinPrecio.acciones.length, 0);
+  assert.deepEqual(sinPrecio.respuestaHerramienta.faltaPrecio, ['Peceto']);
+  const conPrecio = await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga', kg: 10, precioKg: 11000 }, { producto: 'peceto', kg: 5, precioKg: 13000 }], facturar: false });
+  assert.equal(conPrecio.respuestaHerramienta.total, 175000);
+  assert.equal(conPrecio.acciones[0].datos.facturar, false);
+  assert.match((await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga', kg: 10 }], facturar: true })).respuestaHerramienta.error, /IVA/);
+  assert.match((await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'zzz', kg: 10 }], facturar: false })).respuestaHerramienta.error, /No encuentro/);
+});

@@ -236,6 +236,25 @@ const DECLARACIONES = [
     },
   },
   {
+    name: 'proponer_boleta_nueva',
+    description:
+      'Arma una boleta de venta NUEVA para un cliente (y opcionalmente su factura) con productos, kilos y precios por kg. Los precios salen de la ficha del cliente (su último precio); si el usuario da un precio distinto, usalo. Si falta el precio de algún producto, la herramienta te lo avisa: pedíselo al usuario. NO guarda: muestra una tarjeta con cómo quedaría y el usuario confirma. Si el usuario quiere cambiar algo, volvé a llamarla con TODOS los renglones corregidos (reemplaza la tarjeta anterior).',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        cliente: { type: 'STRING' },
+        fecha: { type: 'STRING', description: 'YYYY-MM-DD. Si no la dijo, hoy.' },
+        renglones: {
+          type: 'ARRAY',
+          items: { type: 'OBJECT', properties: { producto: { type: 'STRING' }, kg: { type: 'NUMBER' }, precioKg: { type: 'NUMBER', description: 'Solo si el usuario lo dijo; si no, se usa el de la ficha.' } }, required: ['producto', 'kg'] },
+        },
+        facturar: { type: 'BOOLEAN', description: 'true si además hay que emitir la factura. Por defecto true si el usuario habló de factura.' },
+        ivaPct: { type: 'NUMBER', description: '0, 10.5 o 21. Obligatorio si facturar; si no lo dijo, preguntalo.' },
+      },
+      required: ['cliente', 'renglones'],
+    },
+  },
+  {
     name: 'listar_ventas_sin_facturar',
     description:
       'Lista lo que todavía no se facturó de un cliente: boletas de venta con factura null y también filas de Mi Reparto que todavía no son boleta propia (origen "mi_reparto"). Devuelve ids para pasar a proponer_factura. Si no das cliente, trae las más recientes.',
@@ -363,9 +382,11 @@ Reglas:
 - Si no conocés una colección, usá describir_coleccion antes de consultar.
 - Para encontrar clientes o proveedores por nombre usá buscar_texto (puede haber nombres parecidos: si hay dudas, preguntá cuál).
 - Los montos están en pesos argentinos: mostralos como $ 1.234.567,50.
-- Para crear o modificar datos usá SIEMPRE las herramientas de proponer (proponer_mercaderia, proponer_factura, proponer_pedido, proponer_reparto, proponer_movimiento_deuda, proponer_contacto, proponer_gasto, proponer_cheque y, si está habilitada, proponer_cambio). Ninguna aplica nada: queda una tarjeta pendiente hasta que el usuario toque "Confirmar". Después de proponerlo, explicá qué se va a hacer y pedile que lo confirme. Nunca digas que algo ya quedó hecho si solo lo propusiste.
+- Para crear o modificar datos usá SIEMPRE las herramientas de proponer (proponer_mercaderia, proponer_factura, proponer_boleta_nueva, proponer_pedido, proponer_reparto, proponer_movimiento_deuda, proponer_contacto, proponer_gasto, proponer_cheque y, si está habilitada, proponer_cambio). Ninguna aplica nada: queda una tarjeta pendiente hasta que el usuario toque "Confirmar". Después de proponerlo, explicá qué se va a hacer y pedile que lo confirme. Nunca digas que algo ya quedó hecho si solo lo propusiste.
 - Nunca inventes lo que falta (proveedor, kilos, cliente, boleta, IVA): preguntalo, de a una cosa por vez y con pocas palabras. Si hay varias opciones parecidas, nombralas y que elija.
 - Mercadería que entró: usá proponer_mercaderia. Eso deja la pesada cargada en Hoy; después hay que ingresarla a Mercadería desde esa pantalla, donde se revisan los cortes que no se reconocieron.
+- Cómo conversar: el usuario te da los datos en cualquier orden y mezclados. Vos identificás cuál es el cliente o proveedor y cuáles son los productos y kilos, y los validás con las herramientas contra las listas reales (si no existe o hay dudas, decilo y preguntá). Antes de dejar la tarjeta, si falta algo, pedilo en el chat, de a poco y nombrando lo que ya entendiste. Cuando todo está, respondé con un resumen prolijo y corto (lista con viñetas) de lo que se va a guardar y pedí que lo confirme en la tarjeta. Esto vale para todas las acciones.
+- Factura o boleta nueva desde cero: pedí cliente, productos y kilos (y si es factura, el IVA). Usá proponer_boleta_nueva. Usa el último precio de la ficha del cliente; si no tiene precio de algún producto, pedíselo. Cuando tengas todos los precios, mostrá cómo quedaría con los precios y preguntá si quiere modificar alguno o todos; si cambia algo, volvé a llamar con los renglones corregidos.
 - Facturar: primero usá listar_ventas_sin_facturar con el nombre del cliente (trae boletas y también montos de Mi Reparto que todavía no son boleta propia; ambos se pueden facturar). Si hay varias, preguntá cuáles. Si el cliente no tiene boletas sin facturar, decilo: no se factura de la nada. Preguntá el IVA si no lo dijo. Después usá proponer_factura; el total y el número los calcula la app, no los des como definitivos.
 - Pedido nuevo: proponer_pedido (cliente y renglones). Reparto del día: proponer_reparto. Pago o movimiento de una persona de Deudas: proponer_movimiento_deuda (un pago es "resta"). Cliente/proveedor nuevo: proponer_contacto. Gasto de la semana: proponer_gasto. Cheque recibido: proponer_cheque. Si el nombre no existe o hay dudas, preguntá; nunca inventes datos.
 - No podés borrar nada. Si te lo piden, explicá que eso hay que hacerlo desde la pantalla correspondiente y ofrecé abrirla con abrir_pantalla.
@@ -532,6 +553,59 @@ function crearHerramientas({ db, uid, FieldValue }) {
         datos: { proveedorId: prov.id, proveedor: prov.nombre, fecha: dia, remito: String(remito || '').trim().slice(0, 40), lineas: limpias },
       });
       return { ok: true, mensaje: 'Quedó una tarjeta para confirmar. Todavía NO se guardó nada. Decile al usuario que la revise y toque Confirmar; después tiene que ingresarla a Mercadería desde la pantalla Hoy.' };
+    },
+
+    async proponer_boleta_nueva({ cliente, fecha, renglones, facturar, ivaPct }) {
+      const dia = diaOHoy(fecha);
+      if (!dia) return { error: 'La fecha no es válida (tiene que ser AAAA-MM-DD).' };
+      if (!Array.isArray(renglones) || !renglones.length) return { error: 'Faltan los productos y los kilos. Preguntaselos al usuario.' };
+      if (renglones.length > MAX_LINEAS_MERCADERIA) return { error: 'Son demasiados renglones; pedile que lo haga en partes.' };
+      const quiereFactura = facturar !== false && (facturar === true || ivaPct !== undefined);
+      let iva = null;
+      if (quiereFactura) {
+        iva = Number(ivaPct);
+        if (![0, 10.5, 21].includes(iva)) return { error: 'Falta el IVA para la factura (0, 10,5 o 21). Preguntaselo al usuario junto con lo que falte.' };
+      }
+      const snapC = await db.collection('contactos').limit(MAX_ESCANEO).get();
+      const fichas = snapC.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.roles?.cliente && c.activo !== false);
+      const rc = elegirPorNombre(fichas, cliente, 'cliente');
+      if (rc.error) return rc;
+      const ficha = rc.item;
+      const snapK = await db.collection('cortes').limit(MAX_ESCANEO).get();
+      const cortes = snapK.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.activo !== false);
+      const lineas = [];
+      const sinPrecio = [];
+      for (const r of renglones) {
+        const kg = Math.round((Number(r?.kg) || 0) * 1000) / 1000;
+        const nombre = String(r?.producto || '').trim();
+        if (!nombre) return { error: 'Hay un renglón sin producto. Preguntá cuál es.' };
+        if (!(kg > 0) || kg > LIMITE_KG) return { error: `Los kilos de "${nombre}" no son válidos (mayores a 0 y hasta ${LIMITE_KG}). Confirmalo con el usuario.` };
+        const rp = elegirPorNombre(cortes, nombre, 'producto');
+        if (rp.error) return { ...rp, error: `${rp.error} Los productos son los de la lista de cortes.` };
+        const corte = rp.item;
+        const indicado = Number(r?.precioKg);
+        const deFicha = Number(ficha.precios?.[corte.id]?.precioKg);
+        const precioKg = indicado > 0 ? indicado : deFicha > 0 ? deFicha : 0;
+        if (!(precioKg > 0)) { sinPrecio.push(corte.nombre); continue; }
+        lineas.push({ productoId: corte.id, producto: corte.nombre, kg, precioKg, fuente: indicado > 0 ? 'indicado' : 'ficha', subtotal: Math.round(kg * precioKg * 100) / 100 });
+      }
+      if (sinPrecio.length) {
+        return { error: `${ficha.nombre} no tiene precio cargado para: ${sinPrecio.join(', ')}. Preguntale al usuario el precio por kg de cada uno y volvé a llamar con precioKg.`, faltaPrecio: sinPrecio };
+      }
+      const subtotal = Math.round(lineas.reduce((a, l) => a + l.subtotal, 0) * 100) / 100;
+      const ivaMonto = iva ? Math.round(subtotal * iva) / 100 : 0;
+      acciones.push({
+        tipo: 'app', kind: 'boleta_nueva', id: idAccion(),
+        resumen: `${quiereFactura ? 'Boleta y factura' : 'Boleta'} nueva para ${ficha.nombre} (${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'})`,
+        datos: { clienteId: ficha.id, cliente: ficha.nombre, fecha: dia, renglones: lineas, facturar: quiereFactura, ivaPct: iva },
+      });
+      return {
+        ok: true,
+        cliente: ficha.nombre,
+        renglones: lineas.map((l) => ({ producto: l.producto, kg: l.kg, precioKg: l.precioKg, subtotal: l.subtotal, precioDe: l.fuente === 'ficha' ? 'ficha del cliente' : 'indicado por el usuario' })),
+        subtotal, iva: ivaMonto, total: Math.round((subtotal + ivaMonto) * 100) / 100,
+        mensaje: 'Quedó una tarjeta para confirmar; todavía NO se guardó ni se emitió nada. Mostrale al usuario, prolijo, cómo quedaría (productos, kilos, precio por kg, subtotal, IVA y total, y de dónde salió cada precio) y preguntale si quiere modificar algún precio o kilo antes de confirmar. Si quiere cambiar algo, volvé a llamar con todos los renglones.',
+      };
     },
 
     async listar_ventas_sin_facturar({ cliente }) {

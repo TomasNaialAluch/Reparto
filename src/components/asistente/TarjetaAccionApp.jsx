@@ -3,12 +3,12 @@ import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firesto
 import { db } from '../../firebase/config';
 import { useCortes } from '../../hooks/useCortes';
 import { agregarItemsPesada, armarItemPesada, crearPesadaDoc } from '../../hooks/usePesadas';
-import { emitirFacturaBoletas } from '../../hooks/useBoletasVenta';
+import { crearBoletaDeVenta, emitirFacturaBoletas } from '../../hooks/useBoletasVenta';
 import { formatCurrency } from '../../utils/money';
 import { formatKg } from '../../utils/pesadas';
 import { formatearComprobante } from '../facturacion/constants';
 import {
-  ejecutarCheque, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
+  ejecutarBoletaNueva, ejecutarCheque, prepararBoletaNueva, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
   ejecutarReparto, filaRepartoDeId, prepararFactura, vistaMercaderia,
 } from './accionesApp';
 import * as esc from './escriturasApp';
@@ -237,7 +237,80 @@ const TarjetaSimple = ({ accion, alCambiar, def }) => {
   );
 };
 
+const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
+  const { estado = 'pendiente', datos } = accion;
+  const [prep, setPrep] = useState(null);
+  const [reviso, setReviso] = useState(false);
+
+  useEffect(() => {
+    if (!abierta(estado) || prep) return undefined;
+    let vivo = true;
+    (async () => {
+      try {
+        const s = await getDoc(doc(db, 'contactos', datos.clienteId));
+        if (vivo) setPrep(prepararBoletaNueva({ datos, cliente: s.exists() ? { id: s.id, ...s.data() } : null }));
+      } catch (e) {
+        console.error(e);
+        if (vivo) setPrep({ problema: 'No pude leer la ficha del cliente. Probá de nuevo.' });
+      }
+    })();
+    return () => { vivo = false; };
+  }, [datos, estado, prep]);
+
+  const confirmar = async () => {
+    alCambiar(accion.id, { estado: 'trabajando', error: null });
+    try {
+      const r = await ejecutarBoletaNueva(prep, { crearBoleta: crearBoletaDeVenta, emitirFactura: emitirFacturaBoletas });
+      alCambiar(accion.id, { estado: 'ejecutada', resultado: r });
+    } catch (e) {
+      console.error(e);
+      alCambiar(accion.id, { estado: 'error', error: e.message || 'No se guardó nada; probá de nuevo.' });
+      setPrep(null);
+    }
+  };
+
+  const listo = prep && !prep.problema;
+  const fuente = (k) => datos.renglones[k]?.fuente === 'indicado' ? ' (precio indicado)' : '';
+  return (
+    <Marco titulo={datos.facturar ? 'Boleta y factura nuevas' : 'Boleta nueva'} resumen={accion.resumen} estado={estado} error={accion.error}>
+      <div><b>Cliente:</b> {datos.cliente} · <b>Fecha:</b> {datos.fecha}</div>
+      {!prep && abierta(estado) && <div>Revisando la ficha del cliente…</div>}
+      {prep?.problema && abierta(estado) && <div style={{ fontWeight: 700, color: '#7a1b13' }}>{prep.problema}</div>}
+      {(listo || !abierta(estado)) && (
+        <table style={{ width: '100%', margin: '6px 0', borderCollapse: 'collapse' }}>
+          <tbody>
+            {datos.renglones.map((r, k) => (
+              <tr key={k}>
+                <td style={{ padding: '2px 0' }}>{r.producto} · {r.kg} kg × {formatCurrency(r.precioKg)}{fuente(k)}</td>
+                <td style={{ textAlign: 'right' }}>{formatCurrency(r.subtotal ?? r.kg * r.precioKg)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {listo && (
+        <>
+          <div>Subtotal: {formatCurrency(prep.subtotal)}</div>
+          {prep.facturar && <div>IVA ({prep.ivaPct}%): {formatCurrency(prep.iva)} · Comprobante {prep.tipo} (el número se asigna al emitir)</div>}
+          <div style={{ fontSize: 16, fontWeight: 700 }}>Total: {formatCurrency(prep.facturar ? prep.totalFactura : prep.total)}</div>
+          <div style={{ marginTop: 4, opacity: 0.85 }}>¿Querés cambiar algún precio o kilo? Escribímelo y armo la tarjeta de nuevo.</div>
+          {prep.facturar && abierta(estado) && (
+            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8, padding: 8, border: '1px solid #7b8794', background: '#f8fafc', borderRadius: 8 }}>
+              <input type="checkbox" checked={reviso} onChange={(e) => setReviso(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1 }} />
+              <span>Revisé el cliente, los kilos, los precios y el total. Una vez emitida la factura no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
+            </label>
+          )}
+        </>
+      )}
+      {abierta(estado)
+        ? <Botones estado={estado} puede={listo && (!prep.facturar || reviso)} textoConfirmar={datos.facturar ? 'Crear boleta y emitir factura' : 'Crear boleta'} onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
+        : <Final texto={estado === 'ejecutada' ? (accion.resultado?.numero ? `✔ Boleta creada y factura ${formatearComprobante(accion.resultado.tipo, accion.resultado.numero)} emitida` : '✔ Boleta creada') : 'Cancelado'} />}
+    </Marco>
+  );
+};
+
 const TarjetaAccionApp = ({ accion, alCambiar }) => {
+  if (accion.kind === 'boleta_nueva') return <TarjetaBoletaNueva accion={accion} alCambiar={alCambiar} />;
   if (SIMPLES[accion.kind]) return <TarjetaSimple accion={accion} alCambiar={alCambiar} def={SIMPLES[accion.kind]} />;
   if (accion.kind === 'mercaderia') return <TarjetaMercaderia accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'factura') return <TarjetaFactura accion={accion} alCambiar={alCambiar} />;

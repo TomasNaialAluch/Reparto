@@ -3,7 +3,7 @@
 // Las escrituras reales se pasan por `deps` para poder probarlas con datos de mentira.
 import { reconocerCorte } from '../../utils/cortes';
 import { redondearKg } from '../../utils/pesadas';
-import { idBoletaReparto, itemsParaFactura, validarJuntar, estaAnulada } from '../../utils/boletasVenta';
+import { idBoletaReparto, itemsParaFactura, nuevaBoleta, validarJuntar, estaAnulada } from '../../utils/boletasVenta';
 import { faltantesParaFacturar, fiscalDeContacto, tipoFacturaSugerido } from '../../utils/datosFiscales';
 
 const LIMITE_KG = 5000;
@@ -166,4 +166,42 @@ export const filaRepartoDeId = (id, reparto, cliente) => {
     id, origen: 'reparto', repartoId: m[1], itemRepartoId: m[2], fecha: reparto.date, clienteNombre: c.clientName || '',
     clienteId: cliente?.id || null, renglones: [], total: Number(c.billAmount) || 0, factura: null, soloMonto: true,
   };
+};
+
+// ── Boleta nueva (y su factura) armada por chat ─────────────────────────────
+
+/** Revisa la ficha del cliente y arma la boleta (y la factura, si se pidió) con los precios de la tarjeta. */
+export const prepararBoletaNueva = ({ datos, cliente }) => {
+  if (!cliente) return { problema: 'No encuentro la ficha del cliente.' };
+  const renglones = (datos?.renglones || []).map((r) => ({ producto: r.producto, productoId: r.productoId, kg: Number(r.kg), precioKg: Number(r.precioKg) }));
+  if (!renglones.length) return { problema: 'No hay productos.' };
+  const malo = renglones.find((r) => !(r.kg > 0) || r.kg > LIMITE_KG || !(r.precioKg > 0));
+  if (malo) return { problema: `Los kilos o el precio de ${malo.producto} no son válidos.` };
+  if (!FECHA.test(datos?.fecha || '')) return { problema: 'La fecha no es válida.' };
+  const boleta = nuevaBoleta({ cliente, fecha: datos.fecha, renglones });
+  const base = { boleta, renglones: boleta.renglones, subtotal: boleta.subtotal, total: boleta.total, facturar: !!datos.facturar, ivaPct: 0, iva: 0, totalFactura: boleta.total };
+  if (!datos.facturar) return base;
+  const ivaPct = Number(datos.ivaPct);
+  if (![0, 10.5, 21].includes(ivaPct)) return { problema: 'El IVA no es válido.' };
+  const faltan = faltantesParaFacturar(cliente);
+  if (faltan.length) return { problema: `A ${cliente.nombre} le falta ${faltan.join(' y ')} en la ficha (Facturación → Clientes y precios). Completalo y volvé a pedírmelo, o pedime solo la boleta.` };
+  const tipo = tipoFacturaSugerido(fiscalDeContacto(cliente).condicionIVA);
+  const calculo = totalesFactura(itemsParaFactura([{ id: 'nueva', ...boleta }], []), ivaPct);
+  return {
+    ...base, tipo, ivaPct, iva: calculo.iva, totalFactura: calculo.total, items: calculo.items,
+    facturaBase: { clienteId: cliente.id, clienteNombre: cliente.nombre, tipo, ivaPct, items: calculo.items, subtotal: calculo.subtotal, total: calculo.total, fecha: new Date().toISOString() },
+  };
+};
+
+/** Crea la boleta y, si corresponde, emite la factura. Si falla la factura, la boleta ya quedó creada (se avisa). */
+export const ejecutarBoletaNueva = async (prep, deps) => {
+  if (!prep || prep.problema) throw new Error(prep?.problema || 'No hay nada para guardar.');
+  const id = await deps.crearBoleta(prep.boleta);
+  if (!prep.facturar) return { boletaId: id };
+  try {
+    const { numero } = await deps.emitirFactura({ boletas: [{ id, ...prep.boleta }], facturaBase: prep.facturaBase });
+    return { boletaId: id, numero, tipo: prep.tipo };
+  } catch (e) {
+    throw new Error(`La boleta se creó, pero no se pudo emitir la factura (${e.message}). Facturala desde Facturación.`);
+  }
 };
