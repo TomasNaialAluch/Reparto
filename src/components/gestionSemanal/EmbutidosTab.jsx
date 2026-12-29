@@ -304,8 +304,8 @@ export default function EmbutidosTab({
           style={{
             cursor: editando ? 'default' : 'pointer',
             border: '1px solid #d3d9de',
-            borderLeft: `3px solid ${costoTotal > 0 ? '#6A8899' : '#FFD166'}`,
-            borderRadius: '12px',
+            borderLeft: `3px solid ${costoTotal > 0 ? '#0f2336' : '#FFD166'}`,
+            borderRadius: '4px',
             boxShadow: 'none',
             background: '#fff',
           }}
@@ -314,7 +314,7 @@ export default function EmbutidosTab({
           {!isExpanded ? (
             <div className="card-body p-2">
               <div className="d-flex justify-content-between align-items-center mb-1">
-                <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '999px' }}>
+                <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
                   {entrada.dia}
                 </span>
                 <button
@@ -346,7 +346,7 @@ export default function EmbutidosTab({
               )}
               <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
                 {entrada.embutidos.slice(0, 3).map((emb) => (
-                  <span key={emb.tipo} style={{ background: 'rgba(106,136,153,0.1)', color: '#3a5060', fontSize: '0.68rem', padding: '1px 7px', borderRadius: '999px' }}>
+                  <span key={emb.tipo} style={{ background: 'rgba(106,136,153,0.1)', color: '#3a5060', fontSize: '0.68rem', padding: '1px 7px', borderRadius: '3px' }}>
                     {emb.tipo}
                   </span>
                 ))}
@@ -372,7 +372,7 @@ export default function EmbutidosTab({
                       ))}
                     </select>
                   ) : (
-                    <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.78rem', padding: '3px 11px', borderRadius: '999px' }}>
+                    <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.78rem', padding: '3px 11px', borderRadius: '3px' }}>
                       {entrada.dia}
                     </span>
                   )}
@@ -512,7 +512,7 @@ export default function EmbutidosTab({
                   </div>
                 </div>
               ) : (
-                <div style={{ background: '#eef1f3', borderRadius: '12px', padding: '14px 10px' }}>
+                <div style={{ background: '#eef1f3', borderRadius: '4px', padding: '14px 10px' }}>
                   <div style={{ maxWidth: '360px', margin: '0 auto' }}>
                     <BoletaTicket
                       acciones
@@ -560,7 +560,7 @@ export default function EmbutidosTab({
     const totalCosto = visibles.reduce((s, { entrada }) => s + costoDe(entrada), 0);
 
     const seg = (activo) => ({
-      flex: '0 0 auto', border: 'none', borderRadius: '8px', padding: '5px 10px', whiteSpace: 'nowrap',
+      flex: '0 0 auto', border: 'none', borderRadius: '4px', padding: '5px 10px', whiteSpace: 'nowrap',
       fontSize: '0.74rem', fontWeight: activo ? 600 : 400, cursor: 'pointer',
       background: activo ? '#fff' : 'transparent',
       boxShadow: activo ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
@@ -570,7 +570,7 @@ export default function EmbutidosTab({
     return (
       <div>
         <div style={{ marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div style={{ display: 'flex', background: '#e9ecef', borderRadius: '10px', padding: '3px', gap: '2px', overflowX: 'auto' }}>
+          <div style={{ display: 'flex', background: '#e9ecef', borderRadius: '4px', padding: '3px', gap: '2px', overflowX: 'auto' }}>
             {['todos', ...diasPresentes].map((d) => (
               <button key={d} type="button" onClick={() => setFiltroDiaEntradas(d)} style={seg(filtroDia === d)}>
                 {d === 'todos' ? 'Todos los días' : d}

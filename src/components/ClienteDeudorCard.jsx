@@ -51,7 +51,7 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
       draggable
       onDragStart={handleDragStart}
       style={{
-        borderRadius: '12px',
+        borderRadius: '4px',
         background: 'white',
         border: '1px solid #d3d9de',
         borderLeft: `3px solid ${accentColor}`,
@@ -83,7 +83,7 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ background: amountBg, color: amountColor, fontWeight: 700, fontSize: '0.8rem', padding: '3px 10px', borderRadius: '999px', marginBottom: '2px' }}>
+            <div style={{ background: amountBg, color: amountColor, fontWeight: 700, fontSize: '0.8rem', padding: '3px 10px', borderRadius: '3px', marginBottom: '2px' }}>
               {formatCurrency(Math.abs(totalDeuda))}
             </div>
             <div style={{ fontSize: '0.67rem', color: '#6c757d', textAlign: 'center' }}>
@@ -106,7 +106,7 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '4px', margin: '12px 0' }}>
             {[
               { label: 'Boletas/Ventas', value: totalBoletas + totalVentas, color: '#e6a817' },
-              { label: 'Pagos',          value: totalPagos,                 color: '#6A8899' },
+              { label: 'Pagos',          value: totalPagos,                 color: '#0f2336' },
               { label: 'Estado',         value: esAFavor ? 'A favor' : 'Debo', color: accentColor },
             ].map(({ label, value, color }, i) => (
               <div key={i} style={{ textAlign: 'center', padding: '6px 0', borderRight: i < 2 ? '1px solid #dde2e6' : 'none' }}>
@@ -116,7 +116,7 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
             ))}
           </div>
 
-          <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '10px 12px', marginBottom: '12px', border: '1px solid #dde2e6' }}>
+          <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '10px 12px', marginBottom: '12px', border: '1px solid #dde2e6' }}>
             <div style={{ display: 'grid', gridTemplateColumns: totalDeudaAmount > 0 ? '1fr 1fr 1fr' : '1fr 1fr', gap: '8px', marginBottom: totalChequeAmount + totalEfectivoAmount + totalTransAmount > 0 ? '8px' : 0 }}>
               <div>
                 <div style={{ fontSize: '0.67rem', color: '#6c757d' }}>Total Boletas</div>
@@ -137,7 +137,7 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', paddingTop: '8px', borderTop: '1px solid #dde2e6' }}>
                 {[
                   { label: 'Cheques',       value: totalChequeAmount,   color: '#17a2b8' },
-                  { label: 'Efectivo',      value: totalEfectivoAmount, color: '#6A8899' },
+                  { label: 'Efectivo',      value: totalEfectivoAmount, color: '#0f2336' },
                   { label: 'Transferencia', value: totalTransAmount,    color: '#6c757d' },
                 ].map(({ label, value, color }) => (
                   <div key={label}>
@@ -195,14 +195,14 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
           </div>
 
           <div style={{ display: 'flex', gap: '6px' }}>
-            <ActionBtn onClick={(e) => { e.stopPropagation(); onEdit(cliente); }} borderColor="#6A8899" color="#3a5060">
+            <ActionBtn onClick={(e) => { e.stopPropagation(); onEdit(cliente); }} borderColor="#0f2336" color="#3a5060">
               <IconEdit size={12} /> Editar
             </ActionBtn>
             <button
               onClick={(e) => { e.stopPropagation(); onPrint(cliente); }}
               title="Imprimir"
               className="d-inline-flex align-items-center justify-content-center"
-              style={{ border: '1px solid #ccd3d9', borderRadius: '8px', padding: '6px 11px', background: 'transparent', color: '#6c757d', fontSize: '0.78rem', cursor: 'pointer', transition: 'all 0.15s' }}
+              style={{ border: '1px solid #ccd3d9', borderRadius: '4px', padding: '6px 11px', background: 'transparent', color: '#6c757d', fontSize: '0.78rem', cursor: 'pointer', transition: 'all 0.15s' }}
             >
               <IconPrinter size={13} />
             </button>
@@ -218,10 +218,10 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
 };
 
 const TransaccionRow = ({ tipo, monto, fecha, bg, color, badge, formatCurrency }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 8px', borderRadius: '6px', background: bg }}>
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 8px', borderRadius: '4px', background: bg }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
       <span style={{ fontSize: '0.7rem', fontWeight: 600, color }}>{tipo}</span>
-      {badge && <span style={{ display: 'inline-flex', color: '#6A8899' }} title="Mercadería">{badge}</span>}
+      {badge && <span style={{ display: 'inline-flex', color: '#0f2336' }} title="Mercadería">{badge}</span>}
     </div>
     <div style={{ textAlign: 'right' }}>
       <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#212529' }}>{formatCurrency(monto)}</div>
@@ -234,7 +234,7 @@ const ActionBtn = ({ onClick, borderColor, color, children }) => (
   <button
     onClick={onClick}
     style={{
-      flex: 1, border: `1px solid ${borderColor}`, borderRadius: '8px', padding: '6px 10px',
+      flex: 1, border: `1px solid ${borderColor}`, borderRadius: '4px', padding: '6px 10px',
       background: 'transparent', color, fontSize: '0.78rem', fontWeight: 600,
       cursor: 'pointer', transition: 'all 0.15s',
       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px'

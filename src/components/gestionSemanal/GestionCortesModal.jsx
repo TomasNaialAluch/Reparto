@@ -121,7 +121,7 @@ export default function GestionCortesModal({
       />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: 'min(520px, 95vw)', maxHeight: '88vh', background: '#fff', borderRadius: '16px',
+        width: 'min(520px, 95vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
         <div style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -149,7 +149,7 @@ export default function GestionCortesModal({
             onChange={(e) => setBusqueda(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && q && !existente) crear(); }}
             placeholder="Buscar o escribir un corte nuevo…"
-            style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '8px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
+            style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '4px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
           />
           {(categorias.length > 0 || hayCortesSinCategoria) && (
             <div className="gs-cortes-chips">
@@ -165,7 +165,7 @@ export default function GestionCortesModal({
                   key={k}
                   type="button"
                   className={`gs-chip${filtroCategoria === k ? ' activo' : ''}`}
-                  style={arrastrando ? { borderStyle: 'dashed', borderColor: '#6A8899', background: sobreCategoria === k ? 'rgba(106,136,153,0.18)' : undefined } : undefined}
+                  style={arrastrando ? { borderStyle: 'dashed', borderColor: '#0f2336', background: sobreCategoria === k ? 'rgba(106,136,153,0.18)' : undefined } : undefined}
                   onClick={() => setFiltroCategoria(filtroCategoria === k ? '' : k)}
                   onDragOver={(e) => { if (arrastrando) { e.preventDefault(); setSobreCategoria(k); } }}
                   onDragLeave={() => setSobreCategoria(null)}
@@ -262,13 +262,13 @@ export default function GestionCortesModal({
         const hayCambios = cambioNombre || cambioCategoria;
         const categoriaEsNueva = !!categoriaNueva && !categorias.includes(categoriaNueva);
         const etiqueta = { fontSize: '0.66rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' };
-        const campo = { width: '100%', border: '1px solid #ced4da', borderRadius: '8px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' };
+        const campo = { width: '100%', border: '1px solid #ced4da', borderRadius: '4px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' };
         const Resumen = ({ titulo, antes, despues }) => (
-          <div style={{ padding: '10px 12px', background: '#f4f7f9', borderRadius: '10px', borderLeft: '3px solid #6A8899', marginBottom: '8px' }}>
+          <div style={{ padding: '10px 12px', background: '#f4f7f9', borderRadius: '4px', borderLeft: '3px solid #0f2336', marginBottom: '8px' }}>
             <div style={etiqueta}>{titulo}</div>
             <div style={{ fontSize: '0.9rem' }}>
               <span style={{ color: '#9ca3af', textDecoration: 'line-through' }}>{antes}</span>
-              <span style={{ margin: '0 8px', color: '#6A8899' }}>→</span>
+              <span style={{ margin: '0 8px', color: '#0f2336' }}>→</span>
               <strong>{despues}</strong>
             </div>
           </div>
@@ -282,7 +282,7 @@ export default function GestionCortesModal({
             />
             <div style={{
               position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-              width: 'min(460px, 94vw)', maxHeight: '88vh', background: '#fff', borderRadius: '16px',
+              width: 'min(460px, 94vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
               boxShadow: '0 24px 48px rgba(0,0,0,0.22)', zIndex: 1061, display: 'flex', flexDirection: 'column', overflow: 'hidden',
             }}>
               <div style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6' }}>
@@ -325,7 +325,7 @@ export default function GestionCortesModal({
                         onDragStart={(e) => { e.dataTransfer.setData('text/plain', corte.nombre); e.dataTransfer.effectAllowed = 'move'; }}
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', marginBottom: '10px',
-                          background: '#fff', border: '1px solid #6A8899', borderRadius: '10px', cursor: 'grab',
+                          background: '#fff', border: '1px solid #0f2336', borderRadius: '4px', cursor: 'grab',
                           fontWeight: 600, fontSize: '0.88rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                         }}
                       >
@@ -341,7 +341,7 @@ export default function GestionCortesModal({
                               key={k}
                               type="button"
                               className={`gs-chip${activa ? ' activo' : ''}`}
-                              style={sobreCategoria === `ed:${k}` ? { background: 'rgba(106,136,153,0.25)', borderColor: '#6A8899' } : undefined}
+                              style={sobreCategoria === `ed:${k}` ? { background: 'rgba(106,136,153,0.25)', borderColor: '#0f2336' } : undefined}
                               onClick={() => setEdicion({ ...edicion, categoria: activa ? '' : k })}
                               onDragOver={(e) => { e.preventDefault(); setSobreCategoria(`ed:${k}`); }}
                               onDragLeave={() => setSobreCategoria(null)}

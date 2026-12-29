@@ -26,7 +26,7 @@ const ModalSection = ({ label, children }) => (
 const ToggleSwitch = ({ id, label, checked, onChange }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer' }}
     onClick={() => onChange(!checked)}>
-    <div style={{ width: '36px', height: '20px', borderRadius: '10px', background: checked ? '#6A8899' : '#dee2e6', position: 'relative', flexShrink: 0, transition: 'background 0.2s' }}>
+    <div style={{ width: '36px', height: '20px', borderRadius: '4px', background: checked ? '#0f2336' : '#dee2e6', position: 'relative', flexShrink: 0, transition: 'background 0.2s' }}>
       <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: checked ? '18px' : '2px', transition: 'left 0.2s cubic-bezier(.4,0,.2,1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
     </div>
     <span style={{ fontSize: '0.85rem', color: '#212529', margin: 0 }}>{label}</span>
@@ -49,7 +49,7 @@ const RemoveBtn = ({ onClick }) => (
 
 const AddBtn = ({ onClick, children }) => (
   <button type="button" onClick={onClick}
-    style={{ border: '1px dashed #dee2e6', borderRadius: '8px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
+    style={{ border: '1px dashed #dee2e6', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
     {children}
   </button>
 );
@@ -219,7 +219,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
         width: 'min(640px, 95vw)',
         maxHeight: '90vh',
         background: 'white',
-        borderRadius: '16px',
+        borderRadius: '4px',
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)',
         zIndex: 1051,
         display: 'flex',
@@ -255,14 +255,14 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <input type="text" className="form-control" value={formData.clientName}
                 onChange={(e) => setFormData(prev => ({ ...prev, clientName: e.target.value }))}
-                style={{ borderRadius: '8px', fontSize: '0.9rem', flex: '2 1 180px', minWidth: 0 }} required />
+                style={{ borderRadius: '4px', fontSize: '0.9rem', flex: '2 1 180px', minWidth: 0 }} required />
               <button type="button" onClick={() => setShowSelectorContacto(true)}
-                style={{ flex: '1 1 130px', minWidth: 0, borderRadius: '8px', fontSize: '0.74rem', fontWeight: 600, border: '1px solid #ccd3d9', background: 'transparent', color: '#506878', padding: '6px 10px', cursor: 'pointer', lineHeight: 1.2 }}>
+                style={{ flex: '1 1 130px', minWidth: 0, borderRadius: '4px', fontSize: '0.74rem', fontWeight: 600, border: '1px solid #ccd3d9', background: 'transparent', color: '#1b3a56', padding: '6px 10px', cursor: 'pointer', lineHeight: 1.2 }}>
                 Seleccionar proveedor o cliente
               </button>
             </div>
             {formData.contactoId && (
-              <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(106,136,153,0.12)', color: '#3a5060', borderRadius: '999px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
+              <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(106,136,153,0.12)', color: '#3a5060', borderRadius: '3px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
                 Vinculado{contactoActual ? ` a ${contactoActual.nombre}` : ''}
                 <button type="button" onClick={() => setFormData(prev => ({ ...prev, contactoId: null }))}
                   title="Quitar vínculo"
@@ -305,7 +305,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
                 <input type="date" className="form-control" value={boleta.date} onChange={(e) => updateItem('boletas', i, 'date', e.target.value)} disabled={boleta.esDeMercaderia} />
                 <CurrencyInput className="form-control" placeholder="Monto (AR$)" value={boleta.amount} onChange={(val) => updateItem('boletas', i, 'amount', val)} disabled={boleta.esDeMercaderia} />
                 {boleta.esDeMercaderia && (
-                  <span style={{ fontSize: '0.72rem', background: 'rgba(23,162,184,0.12)', color: '#17a2b8', padding: '3px 7px', borderRadius: '6px', flexShrink: 0 }}>📦</span>
+                  <span style={{ fontSize: '0.72rem', background: 'rgba(23,162,184,0.12)', color: '#17a2b8', padding: '3px 7px', borderRadius: '4px', flexShrink: 0 }}>📦</span>
                 )}
                 <RemoveBtn onClick={() => removeItem('boletas', i)} />
               </InputRow>
@@ -401,7 +401,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
           </ModalSection>
 
           {/* Balance en tiempo real */}
-          <div style={{ background: '#f8f9fa', borderRadius: '10px', padding: '14px 16px', borderLeft: `3px solid ${esAFavor ? '#28a745' : finalBalance < 0 ? '#dc3545' : '#dee2e6'}` }}>
+          <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '14px 16px', borderLeft: `3px solid ${esAFavor ? '#28a745' : finalBalance < 0 ? '#dc3545' : '#dee2e6'}` }}>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '10px' }}>
               Balance en tiempo real
             </div>
@@ -427,7 +427,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
               </span>
               <span style={{ fontWeight: 700, fontSize: '1rem', color: esAFavor ? '#28a745' : finalBalance < 0 ? '#dc3545' : '#6c757d',
                 background: esAFavor ? 'rgba(40,167,69,0.1)' : finalBalance < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef',
-                padding: '4px 12px', borderRadius: '999px' }}>
+                padding: '4px 12px', borderRadius: '3px' }}>
                 {formatCurrency(Math.abs(finalBalance))}
               </span>
             </div>
@@ -437,11 +437,11 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
         {/* Footer */}
         <div style={{ padding: '14px 22px', borderTop: '1px solid #dde2e6', display: 'flex', gap: '10px', flexShrink: 0 }}>
           <button onClick={onClose}
-            style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
+            style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
             Cancelar
           </button>
           <button onClick={handleSave}
-            style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer', transition: 'background 0.15s' }}>
+            style={{ flex: 2, padding: '10px', borderRadius: '4px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer', transition: 'background 0.15s' }}>
             Guardar Cambios
           </button>
         </div>
@@ -455,7 +455,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
           <div style={{
             position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
             width: 'min(560px, 92vw)', maxHeight: '80vh', background: 'white',
-            borderRadius: '14px', boxShadow: '0 16px 40px rgba(0,0,0,0.16)',
+            borderRadius: '4px', boxShadow: '0 16px 40px rgba(0,0,0,0.16)',
             zIndex: 1061, display: 'flex', flexDirection: 'column', overflow: 'hidden'
           }}>
             <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -468,11 +468,11 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
             </div>
             <div style={{ overflowY: 'auto', padding: '16px 20px', flex: 1 }}>
               {!formData.clientName.trim() ? (
-                <div style={{ background: 'rgba(255,193,7,0.12)', borderLeft: '3px solid #ffc107', borderRadius: '8px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
+                <div style={{ background: 'rgba(255,193,7,0.12)', borderLeft: '3px solid #ffc107', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
                   Ingresá el nombre del proveedor primero
                 </div>
               ) : obtenerBoletasMercaderia().length === 0 ? (
-                <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '10px 14px', fontSize: '0.82rem', color: '#6c757d' }}>
+                <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#6c757d' }}>
                   No hay boletas disponibles para <strong>{formData.clientName}</strong>
                 </div>
               ) : (
@@ -480,10 +480,10 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
                   {obtenerBoletasMercaderia().map((boleta) => {
                     const yaVinculada = formData.boletas.some(b => esMismaBoleta(b, boleta));
                     return (
-                      <div key={boleta.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '10px', background: yaVinculada ? '#f8f9fa' : 'white', border: `1px solid ${yaVinculada ? '#e9ecef' : '#dde2e6'}` }}>
+                      <div key={boleta.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '4px', background: yaVinculada ? '#f8f9fa' : 'white', border: `1px solid ${yaVinculada ? '#e9ecef' : '#dde2e6'}` }}>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
-                            <span style={{ fontSize: '0.7rem', background: 'rgba(106,136,153,0.15)', color: '#3a5060', padding: '2px 7px', borderRadius: '999px', fontWeight: 600 }}>{boleta.dia}</span>
+                            <span style={{ fontSize: '0.7rem', background: 'rgba(106,136,153,0.15)', color: '#3a5060', padding: '2px 7px', borderRadius: '3px', fontWeight: 600 }}>{boleta.dia}</span>
                             <span style={{ fontWeight: 600, fontSize: '0.82rem' }}>{boleta.proveedor}</span>
                             {yaVinculada && <span style={{ fontSize: '0.65rem', background: 'rgba(40,167,69,0.12)', color: '#28a745', padding: '2px 6px', borderRadius: '4px' }}>✓ Vinculada</span>}
                           </div>
@@ -493,7 +493,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
                           <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#28a745', marginBottom: '6px' }}>{formatCurrency(boleta.costoTotal)}</div>
                           {!yaVinculada && (
                             <button onClick={() => vincularBoletaMercaderia(boleta)}
-                              style={{ border: '1px solid #6A8899', borderRadius: '8px', padding: '4px 12px', background: 'transparent', color: '#3a5060', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
+                              style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '4px 12px', background: 'transparent', color: '#3a5060', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
                               Vincular
                             </button>
                           )}
@@ -506,7 +506,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
             </div>
             <div style={{ padding: '12px 20px', borderTop: '1px solid #dde2e6' }}>
               <button onClick={() => setShowMercaderiaModal(false)}
-                style={{ width: '100%', padding: '9px', borderRadius: '10px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
+                style={{ width: '100%', padding: '9px', borderRadius: '4px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
                 Cerrar
               </button>
             </div>

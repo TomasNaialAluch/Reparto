@@ -3,7 +3,10 @@ import { normalizarNombre } from '../utils/nombres';
 import SelectorContactoModal from '../components/SelectorContactoModal';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useClientBalances, useGestionSemanal } from '../firebase/hooks';
+import { useGestionSemanal } from '../firebase/hooks';
+import { useSaldosPeriodo, buscarSaldosDeProveedor } from '../hooks/useSaldosPeriodo';
+import { coincide, paginar } from '../utils/paginar';
+import './Gestion.css';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAutoSavePrint } from '../hooks/useAutoSavePrint';
 import { useFirebase } from '../contexts/FirebaseContext';
@@ -40,7 +43,7 @@ const FormSection = ({ label, children }) => (
 
 const ToggleRow = ({ id, label, checked, onChange }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer' }} onClick={() => onChange({ target: { checked: !checked } })}>
-    <div style={{ width: '36px', height: '20px', borderRadius: '10px', background: checked ? '#6A8899' : '#dee2e6', position: 'relative', flexShrink: 0, transition: 'background 0.2s', cursor: 'pointer' }}>
+    <div style={{ width: '36px', height: '20px', borderRadius: '4px', background: checked ? '#0f2336' : '#dee2e6', position: 'relative', flexShrink: 0, transition: 'background 0.2s', cursor: 'pointer' }}>
       <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: checked ? '18px' : '2px', transition: 'left 0.2s cubic-bezier(.4,0,.2,1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
     </div>
     <label htmlFor={id} style={{ fontSize: '0.85rem', color: '#212529', cursor: 'pointer', margin: 0 }}>{label}</label>
@@ -48,7 +51,7 @@ const ToggleRow = ({ id, label, checked, onChange }) => (
 );
 
 const InputRow = ({ children }) => (
-  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
+  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
     {children}
   </div>
 );
@@ -63,10 +66,46 @@ const RemoveBtn = ({ onClick }) => (
 
 const AddBtn = ({ onClick, children }) => (
   <button type="button" onClick={onClick}
-    style={{ border: '1px dashed #dee2e6', borderRadius: '8px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
+    style={{ border: '1px dashed #dee2e6', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
     {children}
   </button>
 );
+
+const formatearBalance = (balance) => {
+    // Calcular totales si no existen en la base de datos
+    const totalBoletas = balance.totalBoletas || balance.boletas?.reduce((sum, b) => sum + parseCurrencyValue(b.amount), 0) || 0;
+    const totalVentas = balance.totalVentas || balance.ventas?.reduce((sum, v) => sum + parseCurrencyValue(v.amount), 0) || 0;
+    const totalPlata = balance.totalPlata || balance.plataFavor?.reduce((sum, p) => sum + parseCurrencyValue(p.amount), 0) || 0;
+    const totalEfectivo = balance.totalEfectivo || balance.efectivo?.reduce((sum, e) => sum + parseCurrencyValue(e.amount), 0) || 0;
+    const totalCheque = balance.totalCheque || balance.cheques?.reduce((sum, c) => sum + parseCurrencyValue(c.amount), 0) || 0;
+    const totalTransferencia = balance.totalTransferencia || balance.transferencias?.reduce((sum, t) => sum + parseCurrencyValue(t.amount), 0) || 0;
+    const totalDeuda = balance.totalDeuda || balance.deudas?.reduce((sum, d) => sum + parseCurrencyValue(d.amount), 0) || 0;
+    const totalIngresos = balance.totalIngresos || (totalVentas + totalPlata + totalEfectivo + totalCheque + totalTransferencia);
+    const finalBalance = balance.finalBalance ?? (totalIngresos - totalBoletas - totalDeuda);
+
+    return {
+      id: balance.id,
+      nombreCliente: balance.clientName,
+      contactoId: balance.contactoId || null,
+      fecha: balance.date,
+      boletas: balance.boletas || [],
+      ventas: balance.ventas || [],
+      plataFavor: balance.plataFavor || [],
+      deudas: balance.deudas || [],
+      efectivo: balance.efectivo || [],
+      cheques: balance.cheques || [],
+      transferencias: balance.transferencias || [],
+      saldoFinal: balance.finalBalance ?? finalBalance,
+      totalBoletas: balance.totalBoletas || totalBoletas,
+      totalVentas: balance.totalVentas || totalVentas,
+      totalPlata: balance.totalPlata || totalPlata,
+      totalDeuda: balance.totalDeuda || totalDeuda,
+      totalEfectivo: balance.totalEfectivo || totalEfectivo,
+      totalCheque: balance.totalCheque || totalCheque,
+      totalTransferencia: balance.totalTransferencia || totalTransferencia,
+      totalIngresos: balance.totalIngresos || totalIngresos
+    };
+};
 
 const SaldoClientes = () => {
   const { user } = useFirebase();
@@ -92,7 +131,6 @@ const SaldoClientes = () => {
   const [isDragOver, setIsDragOver] = useState(false);
 
   // Firebase hooks
-  const { balances, loading, error, addClientBalance, deleteBalance, updateBalance } = useClientBalances();
   const { semanaActiva } = useGestionSemanal('shared');
 
   // Hook para manejar vinculaciones de saldo proveedor
@@ -110,6 +148,10 @@ const SaldoClientes = () => {
   // Estados para filtros de fecha
   const [dateFilter, setDateFilter] = useState('semana');
   const [customMonth, setCustomMonth] = useState(new Date().toISOString().slice(0, 7)); // YYYY-MM
+  const [busquedaSaldos, setBusquedaSaldos] = useState('');
+  const [paginaSaldos, setPaginaSaldos] = useState(1);
+  // Solo se piden a la base los saldos del período elegido.
+  const { balances, loading, error, addClientBalance, deleteBalance, updateBalance } = useSaldosPeriodo(dateFilter, customMonth);
   const saldoAnchorRef = useRef(null);
   const clientesListRef = useRef(null);
   const [clientesListMaxH, setClientesListMaxH] = useState(undefined);
@@ -132,46 +174,8 @@ const SaldoClientes = () => {
   const [saldoPrevioSeleccion, setSaldoPrevioSeleccion] = useState([]);
 
   // Función para filtrar clientes por fecha
-  const getFilteredClientes = () => {
-    const today = new Date();
-    const todayStr = getLocalDateString();
-    
-    let filtered = [];
-    
-    switch (dateFilter) {
-      case 'hoy':
-        filtered = savedClientes.filter(cliente => cliente.fecha === todayStr);
-        break;
-      case 'semana':
-        const weekStart = new Date(today);
-        weekStart.setDate(today.getDate() - today.getDay());
-        const year = weekStart.getFullYear();
-        const month = String(weekStart.getMonth() + 1).padStart(2, '0');
-        const day = String(weekStart.getDate()).padStart(2, '0');
-        const weekStartStr = `${year}-${month}-${day}`;
-        const weekEnd = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000);
-        const weekEndStr = `${weekEnd.getFullYear()}-${String(weekEnd.getMonth() + 1).padStart(2, '0')}-${String(weekEnd.getDate()).padStart(2, '0')}`;
-        filtered = savedClientes.filter(cliente => 
-          cliente.fecha >= weekStartStr && cliente.fecha <= weekEndStr
-        );
-        break;
-      case 'mes':
-        const currentMonth = today.toISOString().slice(0, 7);
-        filtered = savedClientes.filter(cliente => cliente.fecha.startsWith(currentMonth));
-        break;
-      case 'año':
-        const currentYear = today.getFullYear().toString();
-        filtered = savedClientes.filter(cliente => cliente.fecha.startsWith(currentYear));
-        break;
-      case 'elegir_mes':
-        filtered = savedClientes.filter(cliente => cliente.fecha.startsWith(customMonth));
-        break;
-      default:
-        filtered = [];
-    }
-    
-    return filtered;
-  };
+  // La base ya trae solo el período elegido; acá se aplica el buscador.
+  const getFilteredClientes = () => savedClientes.filter((c) => coincide(c.nombreCliente, busquedaSaldos));
 
   // Eliminar cliente de Firebase y estado local
   const deleteCliente = async (clienteId) => {
@@ -660,18 +664,13 @@ const SaldoClientes = () => {
       return;
     }
 
-    const timer = setTimeout(() => {
-      const nombreBuscado = clientName.trim().toLowerCase();
-      const coincidentes = savedClientes
-        .filter(c => (contactoVinculado?.id && c.contactoId === contactoVinculado.id)
-          || c.nombreCliente?.toLowerCase() === nombreBuscado)
-        .sort((a, b) => {
-          if (a.fecha > b.fecha) return -1;
-          if (a.fecha < b.fecha) return 1;
-          return 0;
-        })
-        .slice(0, 3);
-
+    let vigente = true;
+    const timer = setTimeout(async () => {
+      let coincidentes = [];
+      try {
+        coincidentes = (await buscarSaldosDeProveedor(clientName.trim(), contactoVinculado?.id)).map(formatearBalance);
+      } catch (e) { console.error(e); }
+      if (!vigente) return;
       if (coincidentes.length > 0) {
         setSaldoPrevioData(coincidentes);
         setSaldoPrevioSeleccion(coincidentes.map((_, i) => i)); // todos seleccionados por defecto
@@ -683,48 +682,11 @@ const SaldoClientes = () => {
       }
     }, 500);
 
-    return () => clearTimeout(timer);
-  }, [clientName, savedClientes, saldoPrevioDismissed, contactoVinculado]);
+    return () => { vigente = false; clearTimeout(timer); };
+  }, [clientName, saldoPrevioDismissed, contactoVinculado]);
 
   useEffect(() => {
-    if (balances && balances.length > 0) {
-      const clientesFormateados = balances.map(balance => {
-        // Calcular totales si no existen en la base de datos
-        const totalBoletas = balance.totalBoletas || balance.boletas?.reduce((sum, b) => sum + parseCurrencyValue(b.amount), 0) || 0;
-        const totalVentas = balance.totalVentas || balance.ventas?.reduce((sum, v) => sum + parseCurrencyValue(v.amount), 0) || 0;
-        const totalPlata = balance.totalPlata || balance.plataFavor?.reduce((sum, p) => sum + parseCurrencyValue(p.amount), 0) || 0;
-        const totalEfectivo = balance.totalEfectivo || balance.efectivo?.reduce((sum, e) => sum + parseCurrencyValue(e.amount), 0) || 0;
-        const totalCheque = balance.totalCheque || balance.cheques?.reduce((sum, c) => sum + parseCurrencyValue(c.amount), 0) || 0;
-        const totalTransferencia = balance.totalTransferencia || balance.transferencias?.reduce((sum, t) => sum + parseCurrencyValue(t.amount), 0) || 0;
-        const totalDeuda = balance.totalDeuda || balance.deudas?.reduce((sum, d) => sum + parseCurrencyValue(d.amount), 0) || 0;
-        const totalIngresos = balance.totalIngresos || (totalVentas + totalPlata + totalEfectivo + totalCheque + totalTransferencia);
-        const finalBalance = balance.finalBalance ?? (totalIngresos - totalBoletas - totalDeuda);
-
-        return {
-          id: balance.id,
-          nombreCliente: balance.clientName,
-          contactoId: balance.contactoId || null,
-          fecha: balance.date,
-          boletas: balance.boletas || [],
-          ventas: balance.ventas || [],
-          plataFavor: balance.plataFavor || [],
-          deudas: balance.deudas || [],
-          efectivo: balance.efectivo || [],
-          cheques: balance.cheques || [],
-          transferencias: balance.transferencias || [],
-          saldoFinal: balance.finalBalance ?? finalBalance,
-          totalBoletas: balance.totalBoletas || totalBoletas,
-          totalVentas: balance.totalVentas || totalVentas,
-          totalPlata: balance.totalPlata || totalPlata,
-          totalDeuda: balance.totalDeuda || totalDeuda,
-          totalEfectivo: balance.totalEfectivo || totalEfectivo,
-          totalCheque: balance.totalCheque || totalCheque,
-          totalTransferencia: balance.totalTransferencia || totalTransferencia,
-          totalIngresos: balance.totalIngresos || totalIngresos
-        };
-      });
-      setSavedClientes(clientesFormateados);
-    }
+    setSavedClientes(balances.map(formatearBalance));
   }, [balances]);
 
   const getFilterLabel = () => {
@@ -774,7 +736,7 @@ const SaldoClientes = () => {
   }, [showSummary, summaryData, dateFilter, savedClientes.length, filteredClientesCount, loading, showSaldoPrevio, customMonth, semanaActiva?.clientesCuenta?.length]);
 
   return (
-    <div className="container mt-4 printable saldo-clientes-page">
+    <div className="container mt-4 printable saldo-clientes-page gx-viejo">
       <SelectorContactoModal
         isOpen={showSelectorContacto}
         onClose={() => setShowSelectorContacto(false)}
@@ -796,10 +758,10 @@ const SaldoClientes = () => {
             onDragLeave={() => setIsDragOver(false)}
             onDrop={handleDropCliente}
             style={{
-              borderRadius: '12px',
+              borderRadius: '4px',
               background: isDragOver ? '#f0f8ff' : 'white',
               boxShadow: 'none',
-              border: isDragOver ? '2px dashed #6A8899' : '1px solid #d3d9de',
+              border: isDragOver ? '2px dashed #0f2336' : '1px solid #d3d9de',
               padding: '20px',
               transition: 'border 0.2s',
             }}
@@ -811,7 +773,7 @@ const SaldoClientes = () => {
                   Datos del Proveedor
                 </span>
                 {isDragOver && (
-                  <div style={{ marginTop: '8px', padding: '8px 12px', background: 'rgba(106,136,153,0.12)', borderRadius: '8px', fontSize: '0.8rem', color: '#3a5060', textAlign: 'center' }}>
+                  <div style={{ marginTop: '8px', padding: '8px 12px', background: 'rgba(106,136,153,0.12)', borderRadius: '4px', fontSize: '0.8rem', color: '#3a5060', textAlign: 'center' }}>
                     Soltá para cargar el saldo histórico
                   </div>
                 )}
@@ -842,14 +804,14 @@ const SaldoClientes = () => {
                       }
                     }}
                     required
-                    style={{ borderRadius: '8px', fontSize: '0.95rem', flex: '2 1 0', minWidth: '160px' }}
+                    style={{ borderRadius: '4px', fontSize: '0.95rem', flex: '2 1 0', minWidth: '160px' }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowSelectorContacto(true)}
                     style={{
-                      flex: '1 1 0', minWidth: '130px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 600,
-                      border: '1px solid #ccd3d9', background: 'transparent', color: '#506878',
+                      flex: '1 1 0', minWidth: '130px', borderRadius: '4px', fontSize: '0.78rem', fontWeight: 600,
+                      border: '1px solid #ccd3d9', background: 'transparent', color: '#1b3a56',
                       padding: '6px 10px', cursor: 'pointer', lineHeight: 1.2,
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                     }}
@@ -859,7 +821,7 @@ const SaldoClientes = () => {
                   </button>
                 </div>
                 {contactoVinculado && (
-                  <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(106,136,153,0.12)', color: '#3a5060', borderRadius: '999px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
+                  <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(106,136,153,0.12)', color: '#3a5060', borderRadius: '3px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
                     Vinculado a {contactoVinculado.nombre}
                     <button
                       type="button"
@@ -885,10 +847,10 @@ const SaldoClientes = () => {
                 const btnLabel = hayMezcla
                   ? `Aplicar: ${formatCurrency(totalAFavor)} a favor + ${formatCurrency(totalDeudaHist)} en deuda`
                   : totalAFavor > 0 ? `+ Agregar como Plata a Favor` : `+ Agregar como Deuda`;
-                const btnColor = hayMezcla ? '#6A8899' : totalAFavor > 0 ? '#28a745' : '#dc3545';
+                const btnColor = hayMezcla ? '#0f2336' : totalAFavor > 0 ? '#28a745' : '#dc3545';
 
                 return (
-                  <div style={{ background: '#f8f9fa', borderRadius: '10px', padding: '12px 14px', marginBottom: '20px', borderLeft: '3px solid #6c757d' }}>
+                  <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '12px 14px', marginBottom: '20px', borderLeft: '3px solid #6c757d' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#212529' }}>
                         Saldo histórico con {clientName.trim()}
@@ -905,11 +867,11 @@ const SaldoClientes = () => {
                         const checked = saldoPrevioSeleccion.includes(i);
                         return (
                           <div key={i} onClick={() => setSaldoPrevioSeleccion(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i])}
-                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer',
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', borderRadius: '4px', cursor: 'pointer',
                               background: checked ? (esFavor ? 'rgba(40,167,69,0.08)' : 'rgba(220,53,69,0.08)') : 'white' }}>
                             <input type="checkbox" className="form-check-input mt-0" checked={checked} readOnly style={{ pointerEvents: 'none', flexShrink: 0 }} />
                             <span style={{ fontSize: '0.72rem', color: '#6c757d', flexShrink: 0 }}>{c.fecha || 'Sin fecha'}</span>
-                            <span style={{ marginLeft: 'auto', fontSize: '0.75rem', fontWeight: 700, color: esFavor ? '#28a745' : '#dc3545', background: esFavor ? 'rgba(40,167,69,0.1)' : 'rgba(220,53,69,0.1)', padding: '2px 8px', borderRadius: '999px' }}>
+                            <span style={{ marginLeft: 'auto', fontSize: '0.75rem', fontWeight: 700, color: esFavor ? '#28a745' : '#dc3545', background: esFavor ? 'rgba(40,167,69,0.1)' : 'rgba(220,53,69,0.1)', padding: '2px 8px', borderRadius: '3px' }}>
                               {esFavor ? '+' : ''}{formatCurrency(c.saldoFinal || 0)}
                             </span>
                             <span style={{ fontSize: '0.68rem', color: esFavor ? '#28a745' : '#dc3545', flexShrink: 0 }}>
@@ -926,7 +888,7 @@ const SaldoClientes = () => {
                           {totalDeudaHist > 0 && <span style={{ color: '#dc3545' }}>⚠ {formatCurrency(totalDeudaHist)}</span>}
                         </div>
                         <button type="button"
-                          style={{ border: `1px solid ${btnColor}`, borderRadius: '8px', padding: '5px 12px', background: 'transparent', color: btnColor, fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
+                          style={{ border: `1px solid ${btnColor}`, borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: btnColor, fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
                           onClick={() => {
                             if (itemsAFavor.length > 0) { setShowPlata(true); setPlata(prev => [...prev.filter(p => p.amount), ...itemsAFavor.map(c => ({ date: c.fecha || getLocalDateString(), amount: formatCurrencyNoSymbol(c.saldoFinal) }))]); }
                             if (itemsDeuda.length > 0) { setShowDeuda(true); setDeudas(prev => [...prev.filter(d => d.amount), ...itemsDeuda.map(c => ({ date: c.fecha || getLocalDateString(), amount: formatCurrencyNoSymbol(Math.abs(c.saldoFinal)) }))]); }
@@ -966,9 +928,9 @@ const SaldoClientes = () => {
                     <input type="date" className="form-control" value={boleta.date} onChange={(e) => updateBoleta(index, 'date', e.target.value)} required disabled={boleta.esDeMercaderia} />
                     <CurrencyInput className="form-control" placeholder="Monto (AR$)" value={boleta.amount} onChange={(val) => updateBoleta(index, 'amount', val)} required disabled={boleta.esDeMercaderia} />
                     {boleta.esDeMercaderia
-                      ? <span style={{ fontSize: '0.75rem', background: 'rgba(23,162,184,0.12)', color: '#17a2b8', padding: '3px 7px', borderRadius: '6px', flexShrink: 0 }}>📦</span>
+                      ? <span style={{ fontSize: '0.75rem', background: 'rgba(23,162,184,0.12)', color: '#17a2b8', padding: '3px 7px', borderRadius: '4px', flexShrink: 0 }}>📦</span>
                       : <button type="button" onClick={() => moverBoletaAVentas(index)} title="Pasé mal: era venta mía al cliente"
-                          style={{ border: '1px solid #dee2e6', borderRadius: '6px', padding: '3px 8px', background: 'transparent', color: '#6c757d', fontSize: '0.72rem', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                          style={{ border: '1px solid #dee2e6', borderRadius: '4px', padding: '3px 8px', background: 'transparent', color: '#6c757d', fontSize: '0.72rem', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                           → Ventas
                         </button>
                     }
@@ -1063,11 +1025,11 @@ const SaldoClientes = () => {
               {/* Acciones principales */}
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="button" onClick={calculateSaldo}
-                  style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}>
+                  style={{ flex: 1, padding: '12px', borderRadius: '4px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}>
                   Calcular Saldo
                 </button>
                 <button type="button" onClick={saveCurrentCliente} disabled={!clientName.trim() || !summaryData}
-                  style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: !clientName.trim() || !summaryData ? '#e9ecef' : '#28a745', color: !clientName.trim() || !summaryData ? '#8a939c' : 'white', fontSize: '0.95rem', fontWeight: 700, cursor: !clientName.trim() || !summaryData ? 'not-allowed' : 'pointer', transition: 'all 0.2s' }}>
+                  style={{ flex: 1, padding: '12px', borderRadius: '4px', border: 'none', background: !clientName.trim() || !summaryData ? '#e9ecef' : '#28a745', color: !clientName.trim() || !summaryData ? '#8a939c' : 'white', fontSize: '0.95rem', fontWeight: 700, cursor: !clientName.trim() || !summaryData ? 'not-allowed' : 'pointer', transition: 'all 0.2s' }}>
                   Guardar
                 </button>
               </div>
@@ -1200,7 +1162,7 @@ const SaldoClientes = () => {
           <div
             className={!loading && !error ? 'status-connected-pulse' : ''}
             style={{
-              borderRadius: '12px',
+              borderRadius: '4px',
               background: 'white',
               border: '1px solid #d3d9de',
               padding: '10px 14px',
@@ -1239,7 +1201,7 @@ const SaldoClientes = () => {
                     Firebase conectado
                   </div>
                   <div style={{ fontSize: '0.68rem', color: '#6c757d', marginTop: '1px' }}>
-                    {balances.length} {balances.length === 1 ? 'saldo guardado' : 'saldos guardados'}
+                    {balances.length} {balances.length === 1 ? 'saldo' : 'saldos'} en {getFilterLabel()}
                   </div>
                 </>
               )}
@@ -1248,9 +1210,9 @@ const SaldoClientes = () => {
           
           {/* Panel de Deudas de Gestión Semanal */}
           {semanaActiva && semanaActiva.clientesCuenta && semanaActiva.clientesCuenta.length > 0 && (
-            <div className="mb-3" style={{ background: 'white', borderRadius: '12px', border: '1px solid #d3d9de', padding: '14px 16px' }}>
+            <div className="mb-3" style={{ background: 'white', borderRadius: '4px', border: '1px solid #d3d9de', padding: '14px 16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <span className="d-inline-flex" style={{ color: '#6A8899' }}><IconCalendar size={14} /></span>
+                <span className="d-inline-flex" style={{ color: '#0f2336' }}><IconCalendar size={14} /></span>
                 <h6 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 700, color: '#3a5060' }}>Deudas de Gestión Semanal</h6>
               </div>
               <small style={{ color: '#6c757d', display: 'block', marginBottom: '12px', fontSize: '0.72rem' }}>
@@ -1260,7 +1222,7 @@ const SaldoClientes = () => {
                 {semanaActiva.clientesCuenta.map((cliente, index) => {
                   const deudaTotal = cliente.boletas.reduce((sum, b) => sum + b.monto, 0);
                   return (
-                    <div key={index} style={{ border: '1px solid #dde2e6', borderRadius: '10px', padding: '10px 12px', background: '#f8f9fa' }}>
+                    <div key={index} style={{ border: '1px solid #dde2e6', borderRadius: '4px', padding: '10px 12px', background: '#f8f9fa' }}>
                       <div className="d-flex justify-content-between align-items-start">
                         <div>
                           <strong className="d-block" style={{ fontSize: '0.85rem' }}>{cliente.nombre}</strong>
@@ -1278,7 +1240,7 @@ const SaldoClientes = () => {
                           onClick={() => importarBoletasDesdeGestion(cliente)}
                           title="Importar boletas a Saldo Proveedores"
                           className="d-inline-flex align-items-center gap-1"
-                          style={{ border: '1px solid #6A8899', borderRadius: '8px', padding: '5px 10px', background: 'transparent', color: '#3a5060', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
+                          style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '5px 10px', background: 'transparent', color: '#3a5060', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
                         >
                           <IconDownload size={12} />
                           Importar
@@ -1302,17 +1264,17 @@ const SaldoClientes = () => {
               </span>
             </div>
 
-            <div style={{ background: '#e9ecef', borderRadius: '12px', padding: '4px', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <div style={{ background: '#e9ecef', borderRadius: '4px', padding: '4px', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
               <div style={{ overflowX: 'auto' }}>
                 <div style={{ display: 'flex', gap: '4px', width: 'max-content', minWidth: '100%' }}>
                   {FILTER_OPTIONS.map(([val, label]) => (
                     <button
                       key={val}
                       type="button"
-                      onClick={() => setDateFilter(val)}
+                      onClick={() => { setDateFilter(val); setPaginaSaldos(1); }}
                       style={{
                         position: 'relative', zIndex: 1, flex: '1 0 auto',
-                        border: 'none', borderRadius: '9px',
+                        border: 'none', borderRadius: '4px',
                         padding: '9px 12px', fontSize: '0.75rem',
                         fontWeight: dateFilter === val ? 700 : 400,
                         background: 'transparent', boxShadow: 'none',
@@ -1325,7 +1287,7 @@ const SaldoClientes = () => {
                       {dateFilter === val && (
                         <motion.div
                           layoutId="saldo-filter-indicator"
-                          style={{ position: 'absolute', inset: 0, background: 'white', borderRadius: '9px 9px 0 0', zIndex: 0 }}
+                          style={{ position: 'absolute', inset: 0, background: 'white', borderRadius: '4px 4px 0 0', zIndex: 0 }}
                           transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
                         />
                       )}
@@ -1338,7 +1300,7 @@ const SaldoClientes = () => {
               </div>
 
               <div style={{
-                background: 'white', borderRadius: '0 0 9px 9px',
+                background: 'white', borderRadius: '0 0 4px 4px',
                 padding: '12px', flex: 1, minHeight: 0,
                 display: 'flex', flexDirection: 'column', overflow: 'hidden',
               }}>
@@ -1346,17 +1308,22 @@ const SaldoClientes = () => {
                   <div style={{ marginBottom: '10px' }}>
                     <input type="month" className="form-control form-control-sm"
                       value={customMonth} onChange={(e) => setCustomMonth(e.target.value)}
-                      style={{ borderRadius: '8px', fontSize: '0.8rem' }} />
+                      style={{ borderRadius: '4px', fontSize: '0.8rem' }} />
                   </div>
                 )}
 
+                <input
+                  type="search" className="gx-input" style={{ marginBottom: 10 }} placeholder="Buscar proveedor"
+                  aria-label="Buscar proveedor" value={busquedaSaldos}
+                  onChange={(e) => { setBusquedaSaldos(e.target.value); setPaginaSaldos(1); }}
+                />
                 <div
                   ref={clientesListRef}
                   className="clientes-list-scroll"
                   style={clientesListMaxH != null ? { maxHeight: clientesListMaxH, overflowY: 'auto' } : undefined}
                 >
                   {getFilteredClientes().length > 0 ? (
-                    getFilteredClientes().map((cliente, index) => (
+                    paginar(getFilteredClientes(), paginaSaldos, 10).items.map((cliente, index) => (
                       <ClienteDeudorCard
                         key={cliente.id || index}
                         cliente={cliente}
@@ -1371,13 +1338,29 @@ const SaldoClientes = () => {
                         <IconInbox size={28} />
                       </div>
                       <div style={{ fontSize: '0.8rem', color: '#6c757d', fontWeight: 500 }}>
-                        {savedClientes.length === 0 ? 'Sin proveedores guardados' : `Sin proveedores en ${getFilterLabel()}`}
+                        {savedClientes.length === 0 ? `Sin proveedores guardados en ${getFilterLabel()}` : 'Ningún proveedor coincide con la búsqueda'}
                       </div>
                       <div style={{ fontSize: '0.72rem', color: '#8a939c', marginTop: '3px' }}>
-                        {savedClientes.length === 0 ? 'Calculá y guardá un saldo para verlo acá' : 'Cambiá el filtro para ver más'}
+                        {savedClientes.length === 0 ? 'Cambiá el período o calculá y guardá un saldo' : 'Probá con otro nombre'}
                       </div>
                     </div>
                   )}
+                {(() => {
+                  const pg = paginar(getFilteredClientes(), paginaSaldos, 10);
+                  if (pg.total === 0) return null;
+                  return (
+                    <div className="gx-pie-lista" style={{ marginTop: 8 }}>
+                      <span>{pg.desde}–{pg.hasta} de {pg.total.toLocaleString('es-AR')} proveedores</span>
+                      {pg.paginas > 1 && (
+                        <div className="gx-acciones" style={{ alignItems: 'center' }}>
+                          <button type="button" className="gx-chip" disabled={pg.pagina <= 1} onClick={() => setPaginaSaldos(pg.pagina - 1)}>‹ Anterior</button>
+                          <span>{pg.pagina} / {pg.paginas}</span>
+                          <button type="button" className="gx-chip" disabled={pg.pagina >= pg.paginas} onClick={() => setPaginaSaldos(pg.pagina + 1)}>Siguiente ›</button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
                 </div>
               </div>
             </div>
@@ -1419,7 +1402,7 @@ const SaldoClientes = () => {
             width: 'min(580px, 95vw)',
             maxHeight: '85vh',
             background: 'white',
-            borderRadius: '16px',
+            borderRadius: '4px',
             boxShadow: '0 24px 48px rgba(0,0,0,0.18)',
             zIndex: 1051,
             display: 'flex',
@@ -1447,11 +1430,11 @@ const SaldoClientes = () => {
             {/* Body */}
             <div style={{ overflowY: 'auto', padding: '20px 22px', flex: 1 }}>
               {!clientName.trim() ? (
-                <div style={{ background: 'rgba(255,193,7,0.1)', borderLeft: '3px solid #ffc107', borderRadius: '8px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
+                <div style={{ background: 'rgba(255,193,7,0.1)', borderLeft: '3px solid #ffc107', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
                   Ingresá el nombre del cliente primero
                 </div>
               ) : obtenerBoletasMercaderia().length === 0 ? (
-                <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '10px 14px', fontSize: '0.82rem', color: '#6c757d' }}>
+                <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#6c757d' }}>
                   No hay boletas disponibles para <strong>{clientName}</strong>
                 </div>
               ) : (
@@ -1461,12 +1444,12 @@ const SaldoClientes = () => {
                   </div>
                   {obtenerBoletasMercaderia().map((boleta) => {
                     const yaVinculada = boletas.some(b => esMismaBoleta(b, boleta));
-                    const accentColor = boleta.estaPagada ? '#28a745' : yaVinculada ? '#6A8899' : '#dde2e6';
+                    const accentColor = boleta.estaPagada ? '#28a745' : yaVinculada ? '#0f2336' : '#dde2e6';
 
                     return (
                       <div key={boleta.id} style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '12px 14px', borderRadius: '10px',
+                        padding: '12px 14px', borderRadius: '4px',
                         background: yaVinculada ? '#f8f9fa' : 'white',
                         border: `1px solid ${accentColor}`,
                         borderLeft: `3px solid ${accentColor}`,
@@ -1474,7 +1457,7 @@ const SaldoClientes = () => {
                       }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '0.7rem', background: 'rgba(106,136,153,0.15)', color: '#3a5060', padding: '2px 8px', borderRadius: '999px', fontWeight: 600, flexShrink: 0 }}>
+                            <span style={{ fontSize: '0.7rem', background: 'rgba(106,136,153,0.15)', color: '#3a5060', padding: '2px 8px', borderRadius: '3px', fontWeight: 600, flexShrink: 0 }}>
                               {boleta.dia}
                             </span>
                             <span style={{ fontSize: '0.72rem', color: '#6c757d', flexShrink: 0 }}>
@@ -1502,7 +1485,7 @@ const SaldoClientes = () => {
                           </div>
                           {!yaVinculada && (
                             <button onClick={() => vincularBoletaMercaderia(boleta)}
-                              style={{ border: '1px solid #6A8899', borderRadius: '8px', padding: '5px 12px', background: 'transparent', color: '#3a5060', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
+                              style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#3a5060', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
                               Vincular
                             </button>
                           )}
@@ -1517,7 +1500,7 @@ const SaldoClientes = () => {
             {/* Footer */}
             <div style={{ padding: '14px 22px', borderTop: '1px solid #dde2e6', flexShrink: 0 }}>
               <button onClick={() => setShowMercaderiaModal(false)}
-                style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
+                style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
                 Cerrar
               </button>
             </div>

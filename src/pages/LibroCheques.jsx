@@ -1,16 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
-  collection, addDoc, deleteDoc, doc, onSnapshot,
-  updateDoc, orderBy, query, serverTimestamp, writeBatch
+  collection, addDoc, deleteDoc, doc,
+  updateDoc, serverTimestamp, writeBatch
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { getLocalDateString } from '../utils/date';
 import { ordenarCheques } from '../utils/ordenarCheques';
 import ImportarChequesPlanilla from '../components/ImportarChequesPlanilla';
+import { useChequesPaginados, TAMANO_PAGINA } from '../hooks/useChequesPaginados';
+import { coincide, paginar } from '../utils/paginar';
+import './Gestion.css';
 
 const COLLECTION = 'libroCheques';
 const MAX_BULK_CHEQUES = 2000;
-const PAGINA = 15; // cuántos cheques se muestran de una vez
 
 
 
@@ -90,9 +92,27 @@ const parseImporte = (val) => {
   return parseFloat(String(val).replace(/\./g, '').replace(',', '.')) || 0;
 };
 
+
+/** Cuánto falta para que venza el cheque: { texto, clase } o null. */
+const vencimiento = (fechaCheque) => {
+  if (!fechaCheque) return null;
+  const diff = Math.ceil((new Date(`${fechaCheque}T00:00:00`) - new Date()) / 86400000);
+  if (diff < 0) return { texto: 'vencido', clase: 'gx-rojo' };
+  if (diff === 0) return { texto: 'hoy', clase: 'gx-ambar' };
+  if (diff <= 7) return { texto: `en ${diff} d`, clase: 'gx-ambar' };
+  return null;
+};
+
+const COLUMNAS = [
+  ['numero', '#'], ['fechaEntrada', 'Entrada'], ['librador', 'Librador / Endosante'], ['banco', 'Banco'],
+  ['nroCheque', 'N° cheque'], ['fechaCheque', 'Fecha cheque'], ['importe', 'Importe'], ['fechaSalida', 'Salida'], ['endosadoA', 'Endosado a'],
+];
+
+const Campo = ({ label, clase = '', children }) => (
+  <label className={`gx-campo ${clase}`}><span className="gx-label">{label}</span>{children}</label>
+);
+
 const LibroCheques = () => {
-  const [cheques, setCheques] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm());
   const [showForm, setShowForm] = useState(false);
   const [showBulkForm, setShowBulkForm] = useState(false);
@@ -105,34 +125,25 @@ const LibroCheques = () => {
   const [busqueda, setBusqueda] = useState('');
   const [filtroBanco, setFiltroBanco] = useState('');
   const [filtroEndosado, setFiltroEndosado] = useState('');
+  const [masFiltros, setMasFiltros] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [showImportar, setShowImportar] = useState(false);
   const [orden, setOrden] = useState({ col: 'numero', dir: 'desc' }); // lo más nuevo primero
-  const [visibles, setVisibles] = useState(PAGINA);
+  const [pagTodo, setPagTodo] = useState(1);
 
-  // Escuchar cambios en tiempo real
-  useEffect(() => {
-    const q = query(collection(db, COLLECTION), orderBy('numero', 'asc'));
-    const unsub = onSnapshot(q, (snap) => {
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      setCheques(data);
-      setLoading(false);
-    }, (err) => {
-      console.error(err);
-      setLoading(false);
-    });
-    return () => unsub();
-  }, []);
+  // Lo normal es traer de a una página. Solo se baja todo el libro si hace falta mirarlo entero.
+  const hayBusqueda = busqueda.trim().length >= 2;
+  const ordenNormal = orden.col === 'numero' && orden.dir === 'desc';
+  const todo = hayBusqueda || masFiltros || showImportar || !ordenNormal;
+  const {
+    filas, cargando: loading, pagina, haySiguiente, resumen, maxNumero, siguiente, anterior, recargar,
+  } = useChequesPaginados({ todo });
+  const cheques = filas;
 
-  const siguienteNumero = () => {
-    if (cheques.length === 0) return 1;
-    return Math.max(...cheques.map(c => c.numero || 0)) + 1;
-  };
+  const siguienteNumero = () => Math.max(maxNumero, ...cheques.map((c) => c.numero || 0)) + 1;
 
   const previewBulkNumeros = useMemo(() => {
-    if (bulkModoNumeros === 'rango') {
-      return expandConsecutiveNumbers(bulkPrimerNro, bulkCantidad);
-    }
+    if (bulkModoNumeros === 'rango') return expandConsecutiveNumbers(bulkPrimerNro, bulkCantidad);
     const items = parseListaNumeros(bulkListaTexto);
     if (items.length === 0) return { items: [], error: 'Ingresá al menos un N° de cheque (línea, coma o punto y coma).' };
     return { items, error: null };
@@ -142,31 +153,31 @@ const LibroCheques = () => {
     if (!form.librador.trim() && !form.nroCheque.trim()) return;
     setGuardando(true);
     try {
-      const datos = {
-        ...form,
-        importe: parseImporte(form.importe),
-        updatedAt: serverTimestamp(),
-      };
+      const datos = { ...form, importe: parseImporte(form.importe), updatedAt: serverTimestamp() };
       if (editId) {
-        await updateDoc(doc(db, COLLECTION, editId), {
-          ...datos,
-          numero: parseInt(form.numeroInterno) || 0,
-        });
+        await updateDoc(doc(db, COLLECTION, editId), { ...datos, numero: parseInt(form.numeroInterno) || 0 });
         setEditId(null);
       } else {
-        const siguiente = siguienteNumero();
         await addDoc(collection(db, COLLECTION), {
-          ...datos,
-          numero: parseInt(form.numeroInterno) || siguiente,
-          createdAt: serverTimestamp(),
+          ...datos, numero: parseInt(form.numeroInterno) || siguienteNumero(), createdAt: serverTimestamp(),
         });
       }
       setForm(emptyForm());
       setShowForm(false);
+      recargar();
     } catch (e) {
       console.error(e);
     }
     setGuardando(false);
+  };
+
+  const cancelarBulk = () => {
+    setShowBulkForm(false);
+    setBulkShared(emptyBulkShared());
+    setBulkPrimerNro('');
+    setBulkCantidad('10');
+    setBulkListaTexto('');
+    setBulkModoNumeros('rango');
   };
 
   const guardarMasivo = async () => {
@@ -180,48 +191,31 @@ const LibroCheques = () => {
 
     setGuardando(true);
     try {
-      const importeVal = parseImporte(bulkShared.importe);
       const baseFields = {
         fechaEntrada: bulkShared.fechaEntrada,
         librador: bulkShared.librador,
         banco: bulkShared.banco,
         fechaCheque: bulkShared.fechaCheque || '',
-        importe: importeVal,
+        importe: parseImporte(bulkShared.importe),
         fechaSalida: bulkShared.fechaSalida || '',
         endosadoA: bulkShared.endosadoA || '',
         updatedAt: serverTimestamp(),
       };
-
       let nextInternal = siguienteNumero();
       const batchSize = 450;
       let batch = writeBatch(db);
       let ops = 0;
-
       for (const nroCheque of numeros) {
         const ref = doc(collection(db, COLLECTION));
-        batch.set(ref, {
-          ...baseFields,
-          numeroInterno: String(nextInternal),
-          nroCheque,
-          numero: nextInternal,
-          createdAt: serverTimestamp(),
-        });
+        batch.set(ref, { ...baseFields, numeroInterno: String(nextInternal), nroCheque, numero: nextInternal, createdAt: serverTimestamp() });
         nextInternal += 1;
         ops += 1;
-        if (ops >= batchSize) {
-          await batch.commit();
-          batch = writeBatch(db);
-          ops = 0;
-        }
+        if (ops >= batchSize) { await batch.commit(); batch = writeBatch(db); ops = 0; }
       }
       if (ops > 0) await batch.commit();
 
-      setShowBulkForm(false);
-      setBulkShared(emptyBulkShared());
-      setBulkPrimerNro('');
-      setBulkCantidad('10');
-      setBulkListaTexto('');
-      setBulkModoNumeros('rango');
+      cancelarBulk();
+      recargar();
       window.alert(`Se guardaron ${numeros.length} cheques.`);
     } catch (e) {
       console.error(e);
@@ -233,6 +227,7 @@ const LibroCheques = () => {
   const eliminar = async (id) => {
     if (!window.confirm('¿Eliminar este cheque?')) return;
     await deleteDoc(doc(db, COLLECTION, id));
+    recargar();
   };
 
   const editar = (cheque) => {
@@ -253,463 +248,281 @@ const LibroCheques = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const cancelar = () => {
-    setForm(emptyForm());
-    setEditId(null);
-    setShowForm(false);
-  };
-
-  const cancelarBulk = () => {
-    setShowBulkForm(false);
-    setBulkShared(emptyBulkShared());
-    setBulkPrimerNro('');
-    setBulkCantidad('10');
-    setBulkListaTexto('');
-    setBulkModoNumeros('rango');
-  };
+  const cancelar = () => { setForm(emptyForm()); setEditId(null); setShowForm(false); };
 
   const fb = (campo) => (e) => setBulkShared((p) => ({ ...p, [campo]: e.target.value }));
+  const f = (campo) => (e) => setForm((p) => ({ ...p, [campo]: e.target.value }));
 
-  // Opciones únicas para filtros
-  const bancos = [...new Set(cheques.map(c => c.banco).filter(Boolean))].sort();
-  const endosados = [...new Set(cheques.map(c => c.endosadoA).filter(Boolean))].sort();
+  // Opciones de los filtros: salen de todo el libro, que se baja recién cuando se piden.
+  const bancos = [...new Set(cheques.map((c) => c.banco).filter(Boolean))].sort();
+  const endosados = [...new Set(cheques.map((c) => c.endosadoA).filter(Boolean))].sort();
 
-  // Filtrar
-  const chequesFiltrados = cheques.filter(c => {
-    const texto = busqueda.toLowerCase();
-    const matchBusqueda = !texto ||
-      (c.librador || '').toLowerCase().includes(texto) ||
-      (c.banco || '').toLowerCase().includes(texto) ||
-      (c.nroCheque || '').toString().includes(texto) ||
-      (c.endosadoA || '').toLowerCase().includes(texto);
-    const matchBanco = !filtroBanco || c.banco === filtroBanco;
-    const matchEndosado = !filtroEndosado || c.endosadoA === filtroEndosado;
-    return matchBusqueda && matchBanco && matchEndosado;
-  });
+  // En modo "todo" se filtra acá; en modo página, lo que llega ya es la página pedida.
+  const filtrados = todo
+    ? cheques.filter((c) => (
+      (!hayBusqueda || coincide(`${c.librador || ''} ${c.banco || ''} ${c.nroCheque || ''} ${c.endosadoA || ''}`, busqueda))
+      && (!filtroBanco || c.banco === filtroBanco) && (!filtroEndosado || c.endosadoA === filtroEndosado)
+    ))
+    : cheques;
+  const ordenados = useMemo(() => (todo ? ordenarCheques(filtrados, orden) : filtrados), [todo, filtrados, orden]);
+  const pag = todo ? paginar(ordenados, pagTodo, TAMANO_PAGINA) : null;
+  const visibles = todo ? pag.items : ordenados;
 
-  const totalImporte = chequesFiltrados.reduce((s, c) => s + (c.importe || 0), 0);
-
-  // El orden y el total valen para todos los cheques filtrados; solo se muestran de a PAGINA.
-  const chequesOrdenados = useMemo(() => ordenarCheques(chequesFiltrados, orden), [chequesFiltrados, orden]);
-  const chequesVisibles = chequesOrdenados.slice(0, visibles);
+  const hayFiltro = hayBusqueda || !!filtroBanco || !!filtroEndosado;
+  const totalImporte = todo ? filtrados.reduce((s, c) => s + (c.importe || 0), 0) : resumen.importe;
+  const cantidad = todo ? filtrados.length : resumen.cantidad;
+  const cargandoTodo = todo && loading;
 
   const ordenarPor = (col) => {
-    setOrden((o) => (o.col === col ? { col, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' }));
-    setVisibles(PAGINA);
+    setOrden((o) => (o.col === col ? { col, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: col === 'numero' ? 'desc' : 'asc' }));
+    setPagTodo(1);
   };
+  const limpiar = () => { setBusqueda(''); setFiltroBanco(''); setFiltroEndosado(''); setMasFiltros(false); setOrden({ col: 'numero', dir: 'desc' }); setPagTodo(1); };
+  const flecha = (col) => (orden.col === col ? (orden.dir === 'asc' ? ' ▲' : ' ▼') : '');
 
-  const f = (campo) => (e) => setForm(p => ({ ...p, [campo]: e.target.value }));
+  const acciones = (c) => (
+    <>
+      <button type="button" className="gx-icono" onClick={() => editar(c)} title="Editar" aria-label="Editar cheque">✏️</button>
+      <button type="button" className="gx-icono peligro" onClick={() => eliminar(c.id)} title="Eliminar" aria-label="Eliminar cheque">×</button>
+    </>
+  );
 
   return (
-    <div className="container-fluid mt-3 px-3">
-      <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div className="gx-page">
+      <div className="gx-cabecera">
         <div>
-          <h2 className="mb-0">📒 Libro de Cheques</h2>
-          <small className="text-muted">{cheques.length} cheques registrados</small>
+          <div className="gx-eyebrow">Cheques</div>
+          <h1 className="gx-h1">Libro de cheques</h1>
         </div>
         {!showForm && !showBulkForm && (
-          <div className="d-flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setShowBulkForm(false);
-                setForm(emptyForm(String(siguienteNumero())));
-                setShowForm(true);
-              }}
-            >
-              + Nuevo Cheque
+          <div className="gx-acciones">
+            <button type="button" className="gx-boton" onClick={() => { setShowBulkForm(false); setForm(emptyForm(String(siguienteNumero()))); setShowForm(true); }}>
+              + Nuevo cheque
             </button>
-            <button
-              type="button"
-              className="btn btn-outline-primary"
-              onClick={() => {
-                cancelar();
-                setBulkShared(emptyBulkShared());
-                setBulkPrimerNro('');
-                setBulkCantidad('10');
-                setBulkListaTexto('');
-                setBulkModoNumeros('rango');
-                setShowBulkForm(true);
-              }}
-            >
-              📋 Carga masiva
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-success"
-              onClick={() => { cancelar(); setShowImportar(true); }}
-            >
-              📥 Importar planilla
-            </button>
+            <button type="button" className="gx-boton ghost" onClick={() => { cancelar(); cancelarBulk(); setShowBulkForm(true); }}>Carga masiva</button>
+            <button type="button" className="gx-boton ghost" onClick={() => { cancelar(); setShowImportar(true); }}>Importar planilla</button>
           </div>
         )}
       </div>
 
-      {showImportar && <ImportarChequesPlanilla existentes={cheques} onCerrar={() => setShowImportar(false)} />}
+      {showImportar && <ImportarChequesPlanilla existentes={cheques} onCerrar={() => { setShowImportar(false); recargar(); }} />}
 
-      {/* Formulario */}
-      {showForm && (
-        <div className="card mb-4 border-primary">
-          <div className="card-header bg-primary text-white">
-            <h6 className="mb-0">{editId ? `✏️ Editando cheque` : `+ Nuevo Cheque (N° ${siguienteNumero()})`}</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-2">
-              <div className="col-4 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}># Interno</label>
-                <input
-                  type="number"
-                  className="form-control form-control-sm"
-                  placeholder="Auto"
-                  value={form.numeroInterno}
-                  onChange={f('numeroInterno')}
-                  min="1"
-                />
-              </div>
-              <div className="col-6 col-md-2">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Fecha Entrada</label>
-                <input type="date" className="form-control form-control-sm" value={form.fechaEntrada} onChange={f('fechaEntrada')} />
-              </div>
-              <div className="col-6 col-md-2">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Librador / Endosante</label>
-                <input type="text" className="form-control form-control-sm" placeholder="Ej: Roque" value={form.librador} onChange={f('librador')} />
-              </div>
-              <div className="col-6 col-md-2">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Banco</label>
-                <input type="text" className="form-control form-control-sm" placeholder="Ej: Galicia" value={form.banco} onChange={f('banco')} />
-              </div>
-              <div className="col-6 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>N° Cheque</label>
-                <input type="text" className="form-control form-control-sm" placeholder="Ej: 9579" value={form.nroCheque} onChange={f('nroCheque')} />
-              </div>
-              <div className="col-6 col-md-2">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Fecha de Cheque</label>
-                <input type="date" className="form-control form-control-sm" value={form.fechaCheque} onChange={f('fechaCheque')} />
-              </div>
-              <div className="col-6 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Importe</label>
-                <input type="number" className="form-control form-control-sm" placeholder="0" value={form.importe} onChange={f('importe')} min="0" step="0.01" />
-              </div>
-              <div className="col-6 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Fecha Salida</label>
-                <input type="date" className="form-control form-control-sm" value={form.fechaSalida} onChange={f('fechaSalida')} />
-              </div>
-              <div className="col-6 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Endosado a</label>
-                <input type="text" className="form-control form-control-sm" placeholder="Ej: Tito" value={form.endosadoA} onChange={f('endosadoA')} />
-              </div>
-            </div>
-            <div className="d-flex gap-2 mt-3">
-              <button
-                className="btn btn-success btn-sm"
-                onClick={guardar}
-                disabled={guardando || (!form.librador.trim() && !form.nroCheque.trim())}
-              >
-                {guardando ? 'Guardando...' : editId ? '✓ Actualizar' : '✓ Guardar'}
-              </button>
-              <button className="btn btn-outline-secondary btn-sm" onClick={cancelar}>Cancelar</button>
-            </div>
-          </div>
+      {/* Resumen: lo primero que se mira */}
+      <div className="gx-kpis">
+        <div className="gx-kpi">
+          <b className="gx-mono">{totalImporte == null ? '—' : formatImporte(totalImporte)}</b>
+          <span>{hayFiltro ? 'Importe de la búsqueda' : 'Importe total del libro'}</span>
         </div>
-      )}
-
-      {/* Carga masiva — mismo lote: fecha entrada, librador, banco, importe/fechas compartidas */}
-      {showBulkForm && !editId && (
-        <div className="card mb-4 border-success">
-          <div className="card-header bg-success text-white">
-            <h6 className="mb-0">📋 Carga masiva de cheques</h6>
-          </div>
-          <div className="card-body">
-            <p className="small text-muted mb-3">
-              Completá los datos que comparten todos los cheques. Después indicá los N° con un rango consecutivo o una lista (uno por línea; también podés separar con coma).
-            </p>
-            <div className="row g-2 mb-3">
-              <div className="col-6 col-md-2">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Fecha entrada</label>
-                <input type="date" className="form-control form-control-sm" value={bulkShared.fechaEntrada} onChange={fb('fechaEntrada')} />
-              </div>
-              <div className="col-12 col-md-3">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Librador / Endosante</label>
-                <input type="text" className="form-control form-control-sm" placeholder="Ej: Roque" value={bulkShared.librador} onChange={fb('librador')} />
-              </div>
-              <div className="col-12 col-md-2">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Banco</label>
-                <input type="text" className="form-control form-control-sm" placeholder="Ej: Galicia" value={bulkShared.banco} onChange={fb('banco')} />
-              </div>
-              <div className="col-6 col-md-2">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Fecha de cheque</label>
-                <input type="date" className="form-control form-control-sm" value={bulkShared.fechaCheque} onChange={fb('fechaCheque')} />
-              </div>
-              <div className="col-6 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Importe</label>
-                <input type="number" className="form-control form-control-sm" placeholder="0" value={bulkShared.importe} onChange={fb('importe')} min="0" step="0.01" />
-              </div>
-              <div className="col-6 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Fecha salida</label>
-                <input type="date" className="form-control form-control-sm" value={bulkShared.fechaSalida} onChange={fb('fechaSalida')} />
-              </div>
-              <div className="col-12 col-md-1">
-                <label className="form-label fw-bold" style={{ fontSize: '0.8rem' }}>Endosado a</label>
-                <input type="text" className="form-control form-control-sm" value={bulkShared.endosadoA} onChange={fb('endosadoA')} />
-              </div>
-            </div>
-
-            <div className="btn-group btn-group-sm mb-3" role="group">
-              <button
-                type="button"
-                className={`btn ${bulkModoNumeros === 'rango' ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                onClick={() => setBulkModoNumeros('rango')}
-              >
-                Rango consecutivo
-              </button>
-              <button
-                type="button"
-                className={`btn ${bulkModoNumeros === 'lista' ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                onClick={() => setBulkModoNumeros('lista')}
-              >
-                Lista de números
-              </button>
-            </div>
-
-            {bulkModoNumeros === 'rango' ? (
-              <div className="row g-2 mb-3">
-                <div className="col-6 col-md-3">
-                  <label className="form-label fw-bold small">Primer N° cheque (solo dígitos)</label>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm"
-                    placeholder="Ej: 00012345"
-                    value={bulkPrimerNro}
-                    onChange={(e) => setBulkPrimerNro(e.target.value)}
-                  />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label className="form-label fw-bold small">Cantidad</label>
-                  <input
-                    type="number"
-                    className="form-control form-control-sm"
-                    min="1"
-                    max={MAX_BULK_CHEQUES}
-                    value={bulkCantidad}
-                    onChange={(e) => setBulkCantidad(e.target.value)}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="mb-3">
-                <label className="form-label fw-bold small">Un N° por línea (o separados por coma)</label>
-                <textarea
-                  className="form-control form-control-sm font-monospace"
-                  rows={6}
-                  placeholder={'1234567\n1234570\n1234581'}
-                  value={bulkListaTexto}
-                  onChange={(e) => setBulkListaTexto(e.target.value)}
-                />
-              </div>
-            )}
-
-            {previewBulkNumeros.error && (
-              <div className="alert alert-warning py-2 small mb-2">{previewBulkNumeros.error}</div>
-            )}
-            {!previewBulkNumeros.error && previewBulkNumeros.items.length > 0 && (
-              <div className="border rounded p-2 mb-3 bg-light" style={{ maxHeight: '220px', overflow: 'auto' }}>
-                <div className="small text-muted mb-1">
-                  Vista previa: <strong>{previewBulkNumeros.items.length}</strong> cheques
-                  {previewBulkNumeros.items.length >= MAX_BULK_CHEQUES && (
-                    <span className="text-danger"> (máx. {MAX_BULK_CHEQUES})</span>
-                  )}
-                </div>
-                <table className="table table-sm table-bordered mb-0" style={{ fontSize: '0.75rem' }}>
-                  <thead>
-                    <tr>
-                      <th># int. (asignado al guardar)</th>
-                      <th>N° cheque</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previewBulkNumeros.items.slice(0, 40).map((nro, i) => (
-                      <tr key={`${nro}-${i}`}>
-                        <td className="text-muted">{siguienteNumero() + i}</td>
-                        <td className="fw-bold">{nro}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {previewBulkNumeros.items.length > 40 && (
-                  <small className="text-muted">… y {previewBulkNumeros.items.length - 40} filas más</small>
-                )}
-              </div>
-            )}
-
-            <div className="d-flex gap-2 flex-wrap">
-              <button
-                type="button"
-                className="btn btn-success btn-sm"
-                onClick={guardarMasivo}
-                disabled={
-                  guardando ||
-                  !!previewBulkNumeros.error ||
-                  previewBulkNumeros.items.length === 0
-                }
-              >
-                {guardando ? 'Guardando…' : `✓ Guardar ${previewBulkNumeros.items.length || 0} cheques`}
-              </button>
-              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={cancelarBulk}>
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Filtros */}
-      <div className="card mb-3">
-        <div className="card-body py-2">
-          <div className="row g-2 align-items-end">
-            <div className="col-md-4">
-              <input
-                type="text"
-                className="form-control form-control-sm"
-                placeholder="🔍 Buscar por librador, banco, N° cheque, endosado..."
-                value={busqueda}
-                onChange={e => { setBusqueda(e.target.value); setVisibles(PAGINA); }}
-              />
-            </div>
-            <div className="col-md-3">
-              <select className="form-select form-select-sm" value={filtroBanco} onChange={e => { setFiltroBanco(e.target.value); setVisibles(PAGINA); }}>
-                <option value="">Todos los bancos</option>
-                {bancos.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-            </div>
-            <div className="col-md-3">
-              <select className="form-select form-select-sm" value={filtroEndosado} onChange={e => { setFiltroEndosado(e.target.value); setVisibles(PAGINA); }}>
-                <option value="">Todos los endosados</option>
-                {endosados.map(e => <option key={e} value={e}>{e}</option>)}
-              </select>
-            </div>
-            <div className="col-md-2 text-end">
-              <span className="badge bg-secondary">{chequesFiltrados.length} resultados</span>
-            </div>
-          </div>
+        <div className="gx-kpi">
+          <b className="gx-mono">{cantidad == null ? '—' : cantidad.toLocaleString('es-AR')}</b>
+          <span>{hayFiltro ? 'Cheques encontrados' : 'Cheques registrados'}</span>
         </div>
       </div>
 
-      {/* Total */}
-      {chequesFiltrados.length > 0 && (
-        <div className="alert alert-info py-2 mb-3 d-flex justify-content-between align-items-center">
-          <span>Total importe ({chequesFiltrados.length} cheques):</span>
-          <strong className="fs-5">{formatImporte(totalImporte)}</strong>
+      {showForm && (
+        <div className="gx-card acento">
+          <h2 className="gx-card-titulo">{editId ? 'Editar cheque' : `Nuevo cheque (N° ${siguienteNumero()})`}</h2>
+          <div className="gx-form">
+            <Campo label="# Interno"><input type="number" className="gx-input" placeholder="Auto" value={form.numeroInterno} onChange={f('numeroInterno')} min="1" /></Campo>
+            <Campo label="Fecha entrada"><input type="date" className="gx-input" value={form.fechaEntrada} onChange={f('fechaEntrada')} /></Campo>
+            <Campo label="Librador / Endosante" clase="medio"><input type="text" className="gx-input" placeholder="Ej: Roque" value={form.librador} onChange={f('librador')} /></Campo>
+            <Campo label="Banco"><input type="text" className="gx-input" placeholder="Ej: Galicia" value={form.banco} onChange={f('banco')} /></Campo>
+            <Campo label="N° cheque"><input type="text" className="gx-input" placeholder="Ej: 9579" value={form.nroCheque} onChange={f('nroCheque')} /></Campo>
+            <Campo label="Fecha de cheque"><input type="date" className="gx-input" value={form.fechaCheque} onChange={f('fechaCheque')} /></Campo>
+            <Campo label="Importe"><input type="number" className="gx-input" placeholder="0" value={form.importe} onChange={f('importe')} min="0" step="0.01" inputMode="decimal" /></Campo>
+            <Campo label="Fecha salida"><input type="date" className="gx-input" value={form.fechaSalida} onChange={f('fechaSalida')} /></Campo>
+            <Campo label="Endosado a"><input type="text" className="gx-input" placeholder="Ej: Tito" value={form.endosadoA} onChange={f('endosadoA')} /></Campo>
+          </div>
+          <div className="gx-acciones" style={{ marginTop: 12 }}>
+            <button type="button" className="gx-boton" onClick={guardar} disabled={guardando || (!form.librador.trim() && !form.nroCheque.trim())}>
+              {guardando ? 'Guardando…' : editId ? 'Actualizar' : 'Guardar'}
+            </button>
+            <button type="button" className="gx-boton ghost" onClick={cancelar}>Cancelar</button>
+          </div>
         </div>
       )}
 
-      {/* Tabla */}
-      {loading ? (
-        <div className="text-center py-5">
-          <div className="spinner-border text-primary" role="status" />
-          <p className="mt-2 text-muted">Cargando...</p>
-        </div>
-      ) : chequesFiltrados.length === 0 ? (
-        <div className="text-center py-5 text-muted">
-          <div style={{ fontSize: '3rem' }}>📒</div>
-          <p>{cheques.length === 0 ? 'No hay cheques registrados. Agregá el primero.' : 'No hay resultados para los filtros aplicados.'}</p>
-        </div>
-      ) : (
-        <div className="table-responsive">
-          <table className="table table-sm table-bordered table-hover" style={{ fontSize: '0.82rem' }}>
-            <thead className="table-dark" style={{ position: 'sticky', top: 0 }}>
-              <tr>
-                <th style={{ cursor: 'pointer', userSelect: 'none', width: '45px' }} onClick={() => ordenarPor('numero')} title="Ordenar por #" aria-sort={orden.col === 'numero' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  #{orden.col === 'numero' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none', width: '100px' }} onClick={() => ordenarPor('fechaEntrada')} title="Ordenar por Fecha Entrada" aria-sort={orden.col === 'fechaEntrada' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  Fecha Entrada{orden.col === 'fechaEntrada' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => ordenarPor('librador')} title="Ordenar por Librador / Endosante" aria-sort={orden.col === 'librador' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  Librador / Endosante{orden.col === 'librador' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => ordenarPor('banco')} title="Ordenar por Banco" aria-sort={orden.col === 'banco' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  Banco{orden.col === 'banco' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none', width: '90px' }} onClick={() => ordenarPor('nroCheque')} title="Ordenar por N° Cheque" aria-sort={orden.col === 'nroCheque' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  N° Cheque{orden.col === 'nroCheque' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none', width: '100px' }} onClick={() => ordenarPor('fechaCheque')} title="Ordenar por Fecha Cheque" aria-sort={orden.col === 'fechaCheque' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  Fecha Cheque{orden.col === 'fechaCheque' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none', width: '130px' }} onClick={() => ordenarPor('importe')} title="Ordenar por Importe" aria-sort={orden.col === 'importe' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  Importe{orden.col === 'importe' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none', width: '100px' }} onClick={() => ordenarPor('fechaSalida')} title="Ordenar por Fecha Salida" aria-sort={orden.col === 'fechaSalida' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  Fecha Salida{orden.col === 'fechaSalida' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => ordenarPor('endosadoA')} title="Ordenar por Endosado a Favor De" aria-sort={orden.col === 'endosadoA' ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  Endosado a Favor De{orden.col === 'endosadoA' && <span> {orden.dir === 'asc' ? '▲' : '▼'}</span>}
-                </th>
-                <th style={{ width: '60px' }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {chequesVisibles.map((c) => (
-                <tr key={c.id} className={editId === c.id ? 'table-warning' : ''}>
-                  <td className="text-muted fw-bold text-center">{c.numero}</td>
-                  <td>{c.fechaEntrada || ''}</td>
-                  <td className="fw-bold">{c.librador || ''}</td>
-                  <td>{c.banco || ''}</td>
-                  <td className="text-center">{c.nroCheque || ''}</td>
-                  <td className={(() => {
-                    if (!c.fechaCheque) return '';
-                    const hoy = new Date();
-                    const fecha = new Date(c.fechaCheque + 'T00:00:00');
-                    const diff = Math.ceil((fecha - hoy) / (1000 * 60 * 60 * 24));
-                    if (diff < 0) return 'text-danger';
-                    if (diff <= 7) return 'text-warning fw-bold';
-                    return '';
-                  })()}>
-                    {c.fechaCheque || ''}
-                    {(() => {
-                      if (!c.fechaCheque) return null;
-                      const hoy = new Date();
-                      const fecha = new Date(c.fechaCheque + 'T00:00:00');
-                      const diff = Math.ceil((fecha - hoy) / (1000 * 60 * 60 * 24));
-                      if (diff < 0) return <small className="d-block text-danger">vencido</small>;
-                      if (diff === 0) return <small className="d-block text-warning">hoy</small>;
-                      if (diff <= 7) return <small className="d-block text-warning">{diff}d</small>;
-                      return null;
-                    })()}
-                  </td>
-                  <td className="text-end fw-bold">{c.importe ? formatImporte(c.importe) : ''}</td>
-                  <td>{c.fechaSalida || ''}</td>
-                  <td>{c.endosadoA || ''}</td>
-                  <td>
-                    <div className="d-flex gap-1 justify-content-center">
-                      <button
-                        className="btn btn-xs btn-outline-secondary p-0 px-1"
-                        style={{ fontSize: '0.7rem' }}
-                        onClick={() => editar(c)}
-                        title="Editar"
-                      >✏️</button>
-                      <button
-                        className="btn btn-xs btn-outline-danger p-0 px-1"
-                        style={{ fontSize: '0.7rem' }}
-                        onClick={() => eliminar(c.id)}
-                        title="Eliminar"
-                      >×</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="text-center my-2">
-            <small className="text-muted d-block mb-1">Mostrando {chequesVisibles.length} de {chequesOrdenados.length} cheques</small>
-            {chequesOrdenados.length > chequesVisibles.length && (
-              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setVisibles((v) => v + PAGINA)}>
-                Ver {Math.min(PAGINA, chequesOrdenados.length - chequesVisibles.length)} más
-              </button>
-            )}
+      {showBulkForm && !editId && (
+        <div className="gx-card acento">
+          <h2 className="gx-card-titulo">Carga masiva de cheques</h2>
+          <p className="gx-sub" style={{ marginBottom: 10 }}>
+            Completá los datos que comparten todos los cheques. Después indicá los N° con un rango consecutivo o una lista.
+          </p>
+          <div className="gx-form">
+            <Campo label="Fecha entrada"><input type="date" className="gx-input" value={bulkShared.fechaEntrada} onChange={fb('fechaEntrada')} /></Campo>
+            <Campo label="Librador / Endosante" clase="medio"><input type="text" className="gx-input" placeholder="Ej: Roque" value={bulkShared.librador} onChange={fb('librador')} /></Campo>
+            <Campo label="Banco"><input type="text" className="gx-input" placeholder="Ej: Galicia" value={bulkShared.banco} onChange={fb('banco')} /></Campo>
+            <Campo label="Fecha de cheque"><input type="date" className="gx-input" value={bulkShared.fechaCheque} onChange={fb('fechaCheque')} /></Campo>
+            <Campo label="Importe"><input type="number" className="gx-input" placeholder="0" value={bulkShared.importe} onChange={fb('importe')} min="0" step="0.01" inputMode="decimal" /></Campo>
+            <Campo label="Fecha salida"><input type="date" className="gx-input" value={bulkShared.fechaSalida} onChange={fb('fechaSalida')} /></Campo>
+            <Campo label="Endosado a"><input type="text" className="gx-input" value={bulkShared.endosadoA} onChange={fb('endosadoA')} /></Campo>
+          </div>
+
+          <div className="gx-chips" style={{ margin: '12px 0' }}>
+            <button type="button" className={`gx-chip${bulkModoNumeros === 'rango' ? ' on' : ''}`} onClick={() => setBulkModoNumeros('rango')}>Rango consecutivo</button>
+            <button type="button" className={`gx-chip${bulkModoNumeros === 'lista' ? ' on' : ''}`} onClick={() => setBulkModoNumeros('lista')}>Lista de números</button>
+          </div>
+
+          {bulkModoNumeros === 'rango' ? (
+            <div className="gx-form" style={{ marginBottom: 10 }}>
+              <Campo label="Primer N° (solo dígitos)"><input type="text" className="gx-input" placeholder="Ej: 00012345" value={bulkPrimerNro} onChange={(e) => setBulkPrimerNro(e.target.value)} /></Campo>
+              <Campo label="Cantidad"><input type="number" className="gx-input" min="1" max={MAX_BULK_CHEQUES} value={bulkCantidad} onChange={(e) => setBulkCantidad(e.target.value)} /></Campo>
+            </div>
+          ) : (
+            <Campo label="Un N° por línea (o separados por coma)">
+              <textarea className="gx-input gx-mono" rows={6} placeholder={'1234567\n1234570\n1234581'} value={bulkListaTexto} onChange={(e) => setBulkListaTexto(e.target.value)} />
+            </Campo>
+          )}
+
+          {previewBulkNumeros.error && <div className="gx-aviso" style={{ marginTop: 10 }}>{previewBulkNumeros.error}</div>}
+          {!previewBulkNumeros.error && previewBulkNumeros.items.length > 0 && (
+            <div className="gx-tabla-scroll" style={{ maxHeight: 200, margin: '10px 0' }}>
+              <div className="gx-sub" style={{ padding: '6px 8px' }}>
+                Vista previa: <b>{previewBulkNumeros.items.length}</b> cheques
+                {previewBulkNumeros.items.length >= MAX_BULK_CHEQUES && <span className="gx-rojo"> (máx. {MAX_BULK_CHEQUES})</span>}
+              </div>
+              <table className="gx-tabla">
+                <thead><tr><th># interno (al guardar)</th><th>N° cheque</th></tr></thead>
+                <tbody>
+                  {previewBulkNumeros.items.slice(0, 40).map((nro, i) => (
+                    <tr key={`${nro}-${i}`}><td className="gx-muted gx-mono">{siguienteNumero() + i}</td><td className="gx-mono"><b>{nro}</b></td></tr>
+                  ))}
+                </tbody>
+              </table>
+              {previewBulkNumeros.items.length > 40 && <div className="gx-sub" style={{ padding: 8 }}>… y {previewBulkNumeros.items.length - 40} más</div>}
+            </div>
+          )}
+
+          <div className="gx-acciones" style={{ marginTop: 12 }}>
+            <button type="button" className="gx-boton" onClick={guardarMasivo} disabled={guardando || !!previewBulkNumeros.error || previewBulkNumeros.items.length === 0}>
+              {guardando ? 'Guardando…' : `Guardar ${previewBulkNumeros.items.length || 0} cheques`}
+            </button>
+            <button type="button" className="gx-boton ghost" onClick={cancelarBulk}>Cancelar</button>
           </div>
         </div>
+      )}
+
+      {/* Buscador y filtros */}
+      <div className="gx-filtros">
+        <input
+          type="search" className="gx-input gx-buscar" placeholder="Buscar librador, banco, N° de cheque o endosado"
+          aria-label="Buscar cheques" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagTodo(1); }}
+        />
+        {!masFiltros && <button type="button" className="gx-chip" onClick={() => setMasFiltros(true)}>Filtrar por banco o endosado</button>}
+        {masFiltros && (
+          <>
+            <select className="gx-input" style={{ width: 'auto', flex: '1 1 150px' }} aria-label="Banco" value={filtroBanco} onChange={(e) => { setFiltroBanco(e.target.value); setPagTodo(1); }} disabled={cargandoTodo}>
+              <option value="">Todos los bancos</option>
+              {bancos.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+            <select className="gx-input" style={{ width: 'auto', flex: '1 1 150px' }} aria-label="Endosado a" value={filtroEndosado} onChange={(e) => { setFiltroEndosado(e.target.value); setPagTodo(1); }} disabled={cargandoTodo}>
+              <option value="">Todos los endosados</option>
+              {endosados.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          </>
+        )}
+        {(hayFiltro || masFiltros || !ordenNormal) && <button type="button" className="gx-chip" onClick={limpiar}>Limpiar</button>}
+        {!todo && (
+          <select className="gx-input gx-solo-celular" style={{ width: 'auto' }} aria-label="Ordenar" value="numero" onChange={(e) => ordenarPor(e.target.value)}>
+            <option value="numero">Más nuevos primero</option>
+            {COLUMNAS.slice(1).map(([c, t]) => <option key={c} value={c}>Ordenar por {t}</option>)}
+          </select>
+        )}
+      </div>
+      {todo && <div className="gx-sub" style={{ marginBottom: 8 }}>{cargandoTodo ? 'Buscando en todo el libro…' : 'Mirando todo el libro. Con “Limpiar” volvés a ver de a páginas.'}</div>}
+
+      {loading ? (
+        <div className="gx-vacio">Cargando…</div>
+      ) : visibles.length === 0 ? (
+        <div className="gx-vacio">
+          <b>{(cantidad || 0) === 0 && !hayFiltro ? 'No hay cheques registrados' : 'No hay resultados'}</b>
+          {(cantidad || 0) === 0 && !hayFiltro ? 'Agregá el primero con “Nuevo cheque”.' : 'Probá con otra búsqueda o limpiá los filtros.'}
+        </div>
+      ) : (
+        <>
+          {/* Celular: una tarjeta por cheque */}
+          <div className="gx-solo-celular gx-lista">
+            {visibles.map((c) => {
+              const v = vencimiento(c.fechaCheque);
+              return (
+                <div key={c.id} className={`gx-fila ${v?.texto === 'vencido' ? 'rojo' : v ? 'ambar' : ''}`}>
+                  <div className="gx-fila-top">
+                    <span className="gx-fila-nombre">{c.librador || 'Sin librador'}</span>
+                    <span className="gx-fila-monto gx-mono">{c.importe ? formatImporte(c.importe) : '—'}</span>
+                  </div>
+                  <div className="gx-fila-meta">
+                    <span><b>#</b><span className="gx-mono">{c.numero}</span></span>
+                    {c.banco && <span><b>Banco</b>{c.banco}</span>}
+                    {c.nroCheque && <span><b>N°</b><span className="gx-mono">{c.nroCheque}</span></span>}
+                    {c.fechaCheque && <span><b>Cheque</b><span className="gx-mono">{c.fechaCheque}</span>{v && <span className={v.clase}> · {v.texto}</span>}</span>}
+                    {c.endosadoA && <span><b>Endosado a</b>{c.endosadoA}</span>}
+                    {c.fechaSalida && <span><b>Salida</b><span className="gx-mono">{c.fechaSalida}</span></span>}
+                  </div>
+                  <div className="gx-fila-pie">{acciones(c)}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Escritorio: tabla */}
+          <div className="gx-solo-escritorio gx-tabla-scroll">
+            <table className="gx-tabla">
+              <thead>
+                <tr>
+                  {COLUMNAS.map(([col, titulo]) => (
+                    <th key={col} className={`orden${col === 'importe' ? ' num' : ''}`} onClick={() => ordenarPor(col)} title={`Ordenar por ${titulo}`}
+                      aria-sort={orden.col === col ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                      {titulo}{flecha(col)}
+                    </th>
+                  ))}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((c) => {
+                  const v = vencimiento(c.fechaCheque);
+                  return (
+                    <tr key={c.id} className={editId === c.id ? 'editando' : ''}>
+                      <td className="gx-mono gx-muted"><b>{c.numero}</b></td>
+                      <td className="gx-mono">{c.fechaEntrada || ''}</td>
+                      <td><b>{c.librador || ''}</b></td>
+                      <td>{c.banco || ''}</td>
+                      <td className="gx-mono">{c.nroCheque || ''}</td>
+                      <td className={`gx-mono ${v?.clase || ''}`}>{c.fechaCheque || ''}{v && <small> · {v.texto}</small>}</td>
+                      <td className="num gx-mono"><b>{c.importe ? formatImporte(c.importe) : ''}</b></td>
+                      <td className="gx-mono">{c.fechaSalida || ''}</td>
+                      <td>{c.endosadoA || ''}</td>
+                      <td><div style={{ display: 'flex', gap: 4 }}>{acciones(c)}</div></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="gx-pie-lista">
+            {todo ? (
+              <>
+                <span>{pag.desde}–{pag.hasta} de {pag.total.toLocaleString('es-AR')} cheques</span>
+                {pag.paginas > 1 && (
+                  <div className="gx-acciones" style={{ alignItems: 'center' }}>
+                    <button type="button" className="gx-chip" disabled={pag.pagina <= 1} onClick={() => setPagTodo(pag.pagina - 1)}>‹ Anterior</button>
+                    <span>Página {pag.pagina} de {pag.paginas}</span>
+                    <button type="button" className="gx-chip" disabled={pag.pagina >= pag.paginas} onClick={() => setPagTodo(pag.pagina + 1)}>Siguiente ›</button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <span>Página {pagina + 1}{resumen.cantidad != null ? ` de ${Math.max(1, Math.ceil(resumen.cantidad / TAMANO_PAGINA)).toLocaleString('es-AR')}` : ''}</span>
+                <div className="gx-acciones" style={{ alignItems: 'center' }}>
+                  <button type="button" className="gx-chip" disabled={pagina === 0} onClick={anterior}>‹ Anterior</button>
+                  <button type="button" className="gx-chip" disabled={!haySiguiente} onClick={siguiente}>Siguiente ›</button>
+                </div>
+              </>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

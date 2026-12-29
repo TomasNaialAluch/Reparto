@@ -64,6 +64,13 @@ const ejecutar = (ref) => {
   return { docs: filas, forEach(f) { this.docs.forEach(f); } };
 };
 export const getCountFromServer = async (ref) => ({ data: () => ({ count: ejecutar({ ...ref, __q: (ref.__q || []).filter((c) => c.t === 'w') }).docs.length }) });
+export const count = () => ({ __agg: 'count' }); export const sum = (campo) => ({ __agg: 'sum', campo }); export const average = (campo) => ({ __agg: 'avg', campo });
+export const getAggregateFromServer = async (ref, spec) => {
+  const filas = ejecutar({ ...ref, __q: (ref.__q || []).filter((c) => c.t === 'w') }).docs.map((f) => f.data());
+  const out = {};
+  Object.entries(spec).forEach(([k, a]) => { out[k] = a.__agg === 'count' ? filas.length : filas.reduce((t, f) => t + (Number(leer(f, a.campo)) || 0), 0); });
+  return { data: () => out };
+};
 export const serverTimestamp = () => new Date().toISOString(); export const deleteField = () => BORRAR;
 export const Timestamp = { now: () => new Date(), fromDate: (d) => d };
 export const increment = (n) => n; export const arrayUnion = (...a) => a; export const arrayRemove = (...a) => a;

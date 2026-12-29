@@ -1026,7 +1026,7 @@ export default function MercaderiaTab({
                       <div className="gs-corte-nombre">
                         <span>{corte}</span>
                         {consultaCorte && categoriaDeCorte.get(normalizarNombre(corte)) && (
-                          <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6A8899', background: 'rgba(106,136,153,0.14)', borderRadius: '6px', padding: '1px 7px', flexShrink: 0 }}>
+                          <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#0f2336', background: 'rgba(106,136,153,0.14)', borderRadius: '4px', padding: '1px 7px', flexShrink: 0 }}>
                             {categoriaDeCorte.get(normalizarNombre(corte))}
                           </span>
                         )}
@@ -1136,8 +1136,8 @@ export default function MercaderiaTab({
                         style={{
                           cursor: editingMercaderia === index ? 'default' : 'pointer',
                           border: '1px solid #d3d9de',
-                          borderLeft: `3px solid ${costoTotal > 0 ? '#6A8899' : '#FFD166'}`,
-                          borderRadius: '12px',
+                          borderLeft: `3px solid ${costoTotal > 0 ? '#0f2336' : '#FFD166'}`,
+                          borderRadius: '4px',
                           boxShadow: 'none',
                           background: '#fff',
                         }}
@@ -1146,7 +1146,7 @@ export default function MercaderiaTab({
                         {!isExpanded ? (
                           <div className="card-body p-2">
                             <div className="d-flex justify-content-between align-items-center mb-1">
-                              <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '999px' }}>
+                              <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
                                 {entrada.dia}
                               </span>
                               <button
@@ -1369,7 +1369,7 @@ export default function MercaderiaTab({
                                 </div>
                               </div>
                             ) : (
-                              <div style={{ background: '#eef1f3', borderRadius: '12px', padding: '14px 10px' }}>
+                              <div style={{ background: '#eef1f3', borderRadius: '4px', padding: '14px 10px' }}>
                                 <div style={{ maxWidth: '360px', margin: '0 auto' }}>
                                   <BoletaTicket
                                   acciones
@@ -1462,7 +1462,7 @@ export default function MercaderiaTab({
               const estaAbierto = (clave) => gruposAbiertos[clave] === true;
 
               const seg = (activo) => ({
-                flex: '0 0 auto', border: 'none', borderRadius: '8px', padding: '5px 10px', whiteSpace: 'nowrap',
+                flex: '0 0 auto', border: 'none', borderRadius: '4px', padding: '5px 10px', whiteSpace: 'nowrap',
                 fontSize: '0.74rem', fontWeight: activo ? 600 : 400, cursor: 'pointer',
                 background: activo ? '#fff' : 'transparent',
                 boxShadow: activo ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
@@ -1473,7 +1473,7 @@ export default function MercaderiaTab({
                 <div>
                   {/* Controles: filtro por día, orden y buscador */}
                   <div style={{ marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'flex', background: '#e9ecef', borderRadius: '10px', padding: '3px', gap: '2px', overflowX: 'auto' }}>
+                    <div style={{ display: 'flex', background: '#e9ecef', borderRadius: '4px', padding: '3px', gap: '2px', overflowX: 'auto' }}>
                       {['todos', ...diasPresentes].map((d) => (
                         <button key={d} type="button" onClick={() => setFiltroDiaEntradas(d)} style={seg(filtroDia === d)}>
                           {d === 'todos' ? 'Todos los días' : d}
@@ -1486,9 +1486,9 @@ export default function MercaderiaTab({
                         value={busquedaGrupo}
                         onChange={(e) => setBusquedaGrupo(e.target.value)}
                         placeholder="Buscar proveedor…"
-                        style={{ flex: '1 1 160px', minWidth: 0, border: '1px solid #ced4da', borderRadius: '8px', padding: '6px 10px', fontSize: '0.82rem', outline: 'none' }}
+                        style={{ flex: '1 1 160px', minWidth: 0, border: '1px solid #ced4da', borderRadius: '4px', padding: '6px 10px', fontSize: '0.82rem', outline: 'none' }}
                       />
-                      <div style={{ display: 'flex', background: '#e9ecef', borderRadius: '10px', padding: '3px', gap: '2px' }}>
+                      <div style={{ display: 'flex', background: '#e9ecef', borderRadius: '4px', padding: '3px', gap: '2px' }}>
                         {[['compra', 'Mayor compra'], ['az', 'A–Z'], ['ultimo', 'Último']].map(([k, label]) => (
                           <button key={k} type="button" onClick={() => setOrdenGrupos(k)} style={seg(ordenGrupos === k)}>
                             {label}
@@ -1515,8 +1515,8 @@ export default function MercaderiaTab({
                       <div
                         key={g.clave}
                         style={{
-                          background: '#fff', border: '1px solid #d3d9de', borderLeft: `3px solid ${sinPrecios ? '#FFD166' : '#6A8899'}`,
-                          borderRadius: '12px', marginBottom: '10px', overflow: 'hidden',
+                          background: '#fff', border: '1px solid #d3d9de', borderLeft: `3px solid ${sinPrecios ? '#FFD166' : '#0f2336'}`,
+                          borderRadius: '4px', marginBottom: '10px', overflow: 'hidden',
                         }}
                       >
                         {/* Encabezado del grupo (siempre visible) */}
@@ -1541,17 +1541,17 @@ export default function MercaderiaTab({
 
                           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '6px' }}>
                             {g.costo > 0 ? (
-                              <span style={{ background: 'rgba(40,167,69,0.1)', color: '#1a5c2a', fontWeight: 700, fontSize: '0.74rem', padding: '2px 9px', borderRadius: '999px' }}>
+                              <span style={{ background: 'rgba(40,167,69,0.1)', color: '#1a5c2a', fontWeight: 700, fontSize: '0.74rem', padding: '2px 9px', borderRadius: '3px' }}>
                                 {formatCurrency(g.costo)}
                                 <span style={{ fontWeight: 400, marginLeft: '4px' }}>({formatCurrency(g.promedio)}/kg)</span>
                               </span>
                             ) : (
-                              <span style={{ background: 'rgba(255,209,102,0.2)', color: '#7a5000', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '999px' }}>
+                              <span style={{ background: 'rgba(255,209,102,0.2)', color: '#7a5000', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
                                 Sin precios
                               </span>
                             )}
                             {visibles.map(([corte, kg]) => (
-                              <span key={corte} style={{ background: 'rgba(106,136,153,0.1)', color: '#3a5060', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '999px' }}>
+                              <span key={corte} style={{ background: 'rgba(106,136,153,0.1)', color: '#3a5060', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '3px' }}>
                                 {corte} · {Math.round(kg)} kg
                               </span>
                             ))}
@@ -1649,7 +1649,7 @@ export default function MercaderiaTab({
             />
             <div style={{
               position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-              width: 'min(520px, 95vw)', maxHeight: '88vh', background: '#fff', borderRadius: '16px',
+              width: 'min(520px, 95vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
               boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
             }}>
               {/* Header */}
@@ -1695,7 +1695,7 @@ export default function MercaderiaTab({
                         value={fusionBusqueda}
                         onChange={(e) => setFusionBusqueda(e.target.value)}
                         placeholder="Buscar el proveedor bien escrito…"
-                        style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '8px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
+                        style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '4px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
                       />
                     </div>
                     <div style={{ overflowY: 'auto', flex: 1, minHeight: '120px' }}>
@@ -1717,7 +1717,7 @@ export default function MercaderiaTab({
                           >
                             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nombre}</span>
                             {sugeridos.includes(c) && (
-                              <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#7a5000', background: 'rgba(255,193,7,0.2)', borderRadius: '6px', padding: '2px 8px' }}>
+                              <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#7a5000', background: 'rgba(255,193,7,0.2)', borderRadius: '4px', padding: '2px 8px' }}>
                                 Parecido
                               </span>
                             )}
@@ -1736,7 +1736,7 @@ export default function MercaderiaTab({
                             type="text"
                             value={fusionNombre}
                             onChange={(e) => setFusionNombre(e.target.value)}
-                            style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '8px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none', marginBottom: '8px' }}
+                            style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '4px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none', marginBottom: '8px' }}
                           />
                           <div style={{ fontSize: '0.76rem', color: '#6c757d', marginBottom: '10px' }}>
                             Todas las entradas, pesadas y pagos de «{fusionOrigen.nombre}» pasan a «{fusionNombre.trim() || destino.nombre}».
@@ -1749,7 +1749,7 @@ export default function MercaderiaTab({
                           type="button"
                           onClick={() => setFusionOrigen(null)}
                           disabled={fusionando}
-                          style={{ border: '1px solid #dde2e6', background: 'transparent', color: '#6c757d', borderRadius: '8px', padding: '8px 16px', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
+                          style={{ border: '1px solid #dde2e6', background: 'transparent', color: '#6c757d', borderRadius: '4px', padding: '8px 16px', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
                         >
                           Volver
                         </button>
@@ -1758,8 +1758,8 @@ export default function MercaderiaTab({
                           onClick={confirmarFusion}
                           disabled={!puede}
                           style={{
-                            border: 'none', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.85rem',
-                            background: puede ? '#6A8899' : '#e9ecef',
+                            border: 'none', borderRadius: '4px', padding: '8px 16px', fontWeight: 700, fontSize: '0.85rem',
+                            background: puede ? '#0f2336' : '#e9ecef',
                             color: puede ? '#fff' : '#9ca3af',
                             cursor: puede ? 'pointer' : 'not-allowed',
                           }}
@@ -1780,7 +1780,7 @@ export default function MercaderiaTab({
                   value={busquedaModalProv}
                   onChange={(e) => setBusquedaModalProv(e.target.value)}
                   placeholder={`Buscar entre ${contactosProveedor.length} proveedores…`}
-                  style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '8px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
+                  style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '4px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
                 />
               </div>
 
@@ -1817,7 +1817,7 @@ export default function MercaderiaTab({
                           type="button"
                           onClick={() => iniciarFusion(c)}
                           title="Unir con otro proveedor (por ejemplo si está mal escrito)"
-                          style={{ border: '1px solid #dde2e6', background: 'transparent', color: '#6c757d', borderRadius: '8px', padding: '4px 10px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
+                          style={{ border: '1px solid #dde2e6', background: 'transparent', color: '#6c757d', borderRadius: '4px', padding: '4px 10px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
                         >
                           Fusionar
                         </button>
@@ -1825,7 +1825,7 @@ export default function MercaderiaTab({
                           type="button"
                           onClick={() => eliminarProveedor(c)}
                           title="Archivar (conserva su historial)"
-                          style={{ border: '1px solid #dde2e6', background: 'transparent', color: '#6c757d', borderRadius: '8px', padding: '4px 10px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
+                          style={{ border: '1px solid #dde2e6', background: 'transparent', color: '#6c757d', borderRadius: '4px', padding: '4px 10px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
                         >
                           Archivar
                         </button>
@@ -1847,15 +1847,15 @@ export default function MercaderiaTab({
                     onChange={(e) => setNuevoProveedorInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && agregarProveedor()}
                     placeholder="Nombre del proveedor"
-                    style={{ flex: 1, minWidth: 0, border: '1px solid #ced4da', borderRadius: '8px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
+                    style={{ flex: 1, minWidth: 0, border: '1px solid #ced4da', borderRadius: '4px', padding: '8px 12px', fontSize: '0.9rem', outline: 'none' }}
                   />
                   <button
                     type="button"
                     onClick={agregarProveedor}
                     disabled={!nuevoProveedorInput.trim()}
                     style={{
-                      border: 'none', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.85rem',
-                      background: nuevoProveedorInput.trim() ? '#6A8899' : '#e9ecef',
+                      border: 'none', borderRadius: '4px', padding: '8px 16px', fontWeight: 700, fontSize: '0.85rem',
+                      background: nuevoProveedorInput.trim() ? '#0f2336' : '#e9ecef',
                       color: nuevoProveedorInput.trim() ? '#fff' : '#9ca3af',
                       cursor: nuevoProveedorInput.trim() ? 'pointer' : 'not-allowed',
                     }}
@@ -1884,7 +1884,7 @@ export default function MercaderiaTab({
             aria-modal="true"
             style={{
               position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-              width: 'min(400px, 94vw)', maxHeight: '88vh', overflowY: 'auto', background: '#fff', borderRadius: '16px',
+              width: 'min(400px, 94vw)', maxHeight: '88vh', overflowY: 'auto', background: '#fff', borderRadius: '4px',
               boxShadow: '0 24px 48px rgba(0,0,0,0.25)', zIndex: 1081, borderTop: '4px solid #dc3545',
             }}
           >
@@ -1905,7 +1905,7 @@ export default function MercaderiaTab({
                 const nuevo = parseFloat(preciosCorregidos[it.key]);
                 const valido = nuevo > 0;
                 return (
-                  <div key={it.key} style={{ border: '1px solid #f1c0c5', background: 'rgba(220,53,69,0.05)', borderRadius: '10px', padding: '10px 12px', marginBottom: '10px' }}>
+                  <div key={it.key} style={{ border: '1px solid #f1c0c5', background: 'rgba(220,53,69,0.05)', borderRadius: '4px', padding: '10px 12px', marginBottom: '10px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontWeight: 700, fontSize: '0.9rem' }}>
                       <span>{it.corte}</span>
                       <span style={{ color: '#6c757d', fontWeight: 600 }}>{it.kg} kg</span>
@@ -1943,8 +1943,8 @@ export default function MercaderiaTab({
                 disabled={!controlPrecios.items.every((it) => parseFloat(preciosCorregidos[it.key]) > 0)}
                 onClick={() => confirmarControlPrecios(false)}
                 style={{
-                  border: 'none', borderRadius: '10px', padding: '10px', fontWeight: 700,
-                  background: controlPrecios.items.every((it) => parseFloat(preciosCorregidos[it.key]) > 0) ? '#6A8899' : '#e9ecef',
+                  border: 'none', borderRadius: '4px', padding: '10px', fontWeight: 700,
+                  background: controlPrecios.items.every((it) => parseFloat(preciosCorregidos[it.key]) > 0) ? '#0f2336' : '#e9ecef',
                   color: controlPrecios.items.every((it) => parseFloat(preciosCorregidos[it.key]) > 0) ? '#fff' : '#9ca3af',
                   cursor: controlPrecios.items.every((it) => parseFloat(preciosCorregidos[it.key]) > 0) ? 'pointer' : 'not-allowed',
                 }}
@@ -1955,14 +1955,14 @@ export default function MercaderiaTab({
                 <button
                   type="button"
                   onClick={() => confirmarControlPrecios(true)}
-                  style={{ flex: 1, border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', borderRadius: '10px', padding: '8px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ flex: 1, border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', borderRadius: '4px', padding: '8px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
                 >
                   El precio es correcto
                 </button>
                 <button
                   type="button"
                   onClick={() => setControlPrecios(null)}
-                  style={{ flex: 1, border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', borderRadius: '10px', padding: '8px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ flex: 1, border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', borderRadius: '4px', padding: '8px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Volver
                 </button>

@@ -546,7 +546,7 @@ export default function EmpleadosTab({
                                   backgroundColor: 'rgba(0,0,0,0.8)',
                                   color: 'white',
                                   padding: '8px 12px',
-                                  borderRadius: '6px',
+                                  borderRadius: '4px',
                                   fontSize: '0.8rem',
                                   whiteSpace: 'nowrap',
                                   zIndex: 1000,

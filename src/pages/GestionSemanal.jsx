@@ -12,6 +12,7 @@ import EmpleadosTab from '../components/gestionSemanal/EmpleadosTab';
 import GastosTab from '../components/gestionSemanal/GastosTab';
 import ClientesTab from '../components/gestionSemanal/ClientesTab';
 import PagosProveedoresTab from '../components/gestionSemanal/PagosProveedoresTab';
+import './Gestion.css';
 
 const TAB_KEYS = ['mercaderia', 'embutidos', 'empleados', 'gastos', 'clientes', 'pagos-proveedores'];
 const DEFAULT_TAB = TAB_KEYS[0];
@@ -224,7 +225,7 @@ export default function GestionSemanal() {
   if (loading) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '10px' }}>
-        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6A8899', animation: 'connectedPulse 1.4s infinite' }} />
+        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#0f2336', animation: 'connectedPulse 1.4s infinite' }} />
         <span style={{ fontSize: '0.82rem', color: '#9ca3af', fontWeight: 500 }}>Cargando semana activa…</span>
       </div>
     );
@@ -233,38 +234,30 @@ export default function GestionSemanal() {
   return (
     <>
       <style>{styles}</style>
-      <div className="container-fluid mt-4 px-lg-5" style={{ maxWidth: '1400px', margin: '0 auto', paddingBottom: '48px' }}>
+      <div className="gx-page gx-viejo" style={{ maxWidth: 1400 }}>
 
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div className="gx-cabecera">
           <div>
-            <div style={{ fontSize: '0.65rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '3px' }}>
-              Gestión Semanal
-            </div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#212529' }}>
+            <div className="gx-eyebrow">Gestión semanal</div>
+            <h1 className="gx-h1">
               {semanaActiva
                 ? `Semana iniciada el ${new Date(semanaActiva.fechaInicio).toLocaleDateString('es-AR')}`
                 : 'Sin semana activa'}
-            </div>
+            </h1>
           </div>
-          <button onClick={() => navigate('/balance')}
-            style={{ border: '1px solid #6A8899', borderRadius: '10px', padding: '8px 16px', background: 'transparent', color: '#3a5060', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-            </svg>
-            Ver Balance
-          </button>
+          <button type="button" className="gx-boton ghost" onClick={() => navigate('/balance')}>Ver balance</button>
         </div>
 
         {/* Aviso sin semana activa */}
         {!semanaActiva && (
-          <div style={{ borderLeft: '3px solid #FFD166', background: 'rgba(255,209,102,0.08)', borderRadius: '0 8px 8px 0', padding: '10px 14px', marginBottom: '16px', fontSize: '0.78rem', color: '#6c757d' }}>
+          <div className="gx-aviso" style={{ color: '#6c757d' }}>
             No hay semana activa. Los datos se guardarán automáticamente al agregar la primera entrada.
           </div>
         )}
 
         {/* Segmented tabs + contenido — fondo gris unificado */}
-        <div style={{ background: '#e9ecef', borderRadius: '12px', padding: '4px', marginBottom: '20px' }}>
+        <div style={{ background: '#e9ecef', borderRadius: '4px', padding: '4px', marginBottom: '20px', border: '1px solid #d3d9de' }}>
 
           {/* Tabs row */}
           <div style={{ overflowX: 'auto' }}>
@@ -274,7 +267,7 @@ export default function GestionSemanal() {
                   style={{
                     flex: '1 0 auto',
                     border: 'none',
-                    borderRadius: '9px',
+                    borderRadius: '4px',
                     padding: '9px 14px',
                     background: 'transparent',
                     boxShadow: 'none',
@@ -288,14 +281,14 @@ export default function GestionSemanal() {
                   {activeTab === tab.key && (
                     <motion.div
                       layoutId="tab-indicator"
-                      style={{ position: 'absolute', inset: 0, background: 'white', borderRadius: '9px 9px 0 0', zIndex: 0 }}
+                      style={{ position: 'absolute', inset: 0, background: 'white', borderRadius: '4px 4px 0 0', borderBottom: '2px solid #b7892b', zIndex: 0 }}
                       transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
                     />
                   )}
                   <span style={{ position: 'relative', zIndex: 1 }}>{tab.icon}</span>
                   <span style={{ position: 'relative', zIndex: 1 }}>{tab.label}</span>
                   {tab.badge > 0 && (
-                    <span style={{ position: 'relative', zIndex: 1, background: '#FFD166', color: '#856404', fontSize: '0.62rem', fontWeight: 700, padding: '1px 6px', borderRadius: '999px', lineHeight: 1.4 }}>
+                    <span style={{ position: 'relative', zIndex: 1, background: '#FFD166', color: '#856404', fontSize: '0.62rem', fontWeight: 700, padding: '1px 6px', borderRadius: '3px', lineHeight: 1.4 }}>
                       {tab.badge}
                     </span>
                   )}
@@ -305,7 +298,7 @@ export default function GestionSemanal() {
           </div>
 
           {/* Contenido tabs */}
-          <div className="gs-content" style={{ background: 'white', borderRadius: '0 0 9px 9px', padding: '16px', overflow: 'hidden' }}>
+          <div className="gs-content" style={{ background: 'white', borderRadius: '0 0 4px 4px', padding: '16px', overflow: 'hidden' }}>
           <AnimatePresence mode="wait" custom={tabDirection}>
           <motion.div
             key={activeTab}
@@ -384,9 +377,9 @@ export default function GestionSemanal() {
         {/* Botón balance al pie */}
         <div style={{ marginTop: '32px', display: 'flex', justifyContent: 'center' }}>
           <button onClick={irABalance}
-            style={{ padding: '12px 32px', borderRadius: '12px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.92rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s' }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#506878'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#6A8899'; e.currentTarget.style.transform = 'translateY(0)'; }}>
+            style={{ padding: '12px 32px', borderRadius: '4px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.92rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#1b3a56'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#0f2336'; e.currentTarget.style.transform = 'translateY(0)'; }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
