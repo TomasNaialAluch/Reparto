@@ -2,27 +2,27 @@
 
 export const chip = (activo = false) => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '6px 14px', borderRadius: 999, fontSize: '0.85rem', fontWeight: 600,
-  border: '1px solid var(--color-primary-border)',
-  background: activo ? 'var(--color-primary)' : 'var(--color-primary-soft)',
+  padding: '6px 12px', borderRadius: 4, fontSize: '0.85rem', fontWeight: 600, minHeight: 34,
+  border: `1px solid ${activo ? '#0f2336' : '#c9d3da'}`,
+  background: activo ? '#0f2336' : '#fff',
   color: activo ? '#fff' : '#3a5060',
   cursor: 'pointer', transition: 'background .15s, transform .15s',
 });
 
 export const tarjeta = {
   background: '#fff',
-  border: '1px solid var(--color-primary-border)',
-  borderRadius: 12,
+  border: '1px solid #d3d9de',
+  borderRadius: 4,
   padding: '10px 12px',
 };
 
 export const input = {
-  padding: '6px 10px', borderRadius: 8, fontSize: '0.9rem', outline: 'none',
-  border: '1px solid var(--color-primary-border)', background: '#fff',
+  padding: '6px 10px', borderRadius: 4, fontSize: '0.9rem', outline: 'none',
+  border: '1px solid #d3d9de', background: '#fff',
 };
 
 export const etiqueta = (fondo, color) => ({
-  display: 'inline-block', padding: '2px 8px', borderRadius: 999,
+  display: 'inline-block', padding: '2px 8px', borderRadius: 3,
   fontSize: '0.72rem', fontWeight: 700, background: fondo, color,
 });
 
@@ -34,6 +34,6 @@ export const ETIQUETAS = {
 };
 
 export const aviso = {
-  background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e',
-  borderRadius: 12, padding: '10px 14px', fontSize: '0.88rem',
+  background: '#f6ecd6', border: '1px solid #e3c27a', color: '#6b4200',
+  borderRadius: 4, padding: '10px 14px', fontSize: '0.88rem',
 };

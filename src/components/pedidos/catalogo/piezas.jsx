@@ -5,7 +5,7 @@ import { CAJA_GRIS, ETIQUETA_CAMPO } from './estilosCatalogo';
 
 /** Control segmentado (patrón NEWLOOK): fondo gris, opción activa en blanco. */
 export const Segmentado = ({ opciones, valor, onCambiar }) => (
-  <div role="tablist" style={{ display: 'inline-flex', gap: 2, background: '#e9ecef', borderRadius: 10, padding: 3, flexWrap: 'wrap' }}>
+  <div role="tablist" style={{ display: 'inline-flex', gap: 2, background: '#e9ecef', borderRadius: 4, padding: 3, flexWrap: 'wrap' }}>
     {opciones.map((o) => {
       const on = o.clave === valor;
       return (
@@ -16,7 +16,7 @@ export const Segmentado = ({ opciones, valor, onCambiar }) => (
           aria-selected={on}
           onClick={() => onCambiar(o.clave)}
           style={{
-            border: 'none', borderRadius: 8, padding: '6px 14px', fontSize: '0.8rem', cursor: 'pointer',
+            border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: '0.8rem', cursor: 'pointer',
             fontWeight: on ? 600 : 400, background: on ? '#fff' : 'transparent', color: on ? '#212529' : COLORES.muted,
             boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', transition: 'all 0.15s',
           }}
@@ -61,7 +61,7 @@ export const VistaPrevia = ({ texto, titulo = 'Así lo recibe el cliente' }) => 
     <Eyebrow style={{ marginBottom: 8 }}>{titulo}</Eyebrow>
     <div
       style={{
-        background: '#fff', border: `1px solid ${COLORES.borde}`, borderRadius: '10px 10px 10px 2px',
+        background: '#fff', border: `1px solid ${COLORES.borde}`, borderRadius: 4,
         padding: '8px 10px', fontSize: '0.82rem', color: COLORES.texto, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
       }}
     >
@@ -77,7 +77,7 @@ export const Nota = ({ children, tipo = 'info' }) => {
     error: { borde: 'rgba(220,53,69,0.4)', fondo: 'rgba(220,53,69,0.06)', color: '#8b1c26' },
   }[tipo];
   return (
-    <div style={{ border: `1px solid ${colores.borde}`, background: colores.fondo, color: colores.color, borderRadius: 10, padding: '8px 12px', fontSize: '0.78rem' }}>
+    <div style={{ border: `1px solid ${colores.borde}`, background: colores.fondo, color: colores.color, borderRadius: 4, padding: '8px 12px', fontSize: '0.78rem' }}>
       {children}
     </div>
   );

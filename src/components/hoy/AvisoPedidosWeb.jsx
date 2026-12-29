@@ -37,7 +37,7 @@ const AvisoPedidosWeb = ({ hoy, fecha, onIr }) => {
           type="button"
           onClick={() => onIr(d.fecha)}
           style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderRadius: 10,
+            display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderRadius: 4,
             border: '1px solid #e0b252', background: '#fff6e0', color: '#6b4a00',
             fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', textAlign: 'left',
           }}

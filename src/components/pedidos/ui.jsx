@@ -27,7 +27,7 @@ export const PillEstado = ({ estado, children }) => {
   return (
     <span
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 999,
+        display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 8px', borderRadius: 3,
         fontSize: '0.72rem', fontWeight: 600, background: e.fondo, color: e.color, whiteSpace: 'nowrap',
       }}
     >
@@ -41,7 +41,7 @@ export const PillEstado = ({ estado, children }) => {
 export const Pill = ({ children, fondo = 'rgba(255,209,102,0.35)', color = '#7a5000', style }) => (
   <span
     style={{
-      display: 'inline-flex', alignItems: 'center', padding: '1px 8px', borderRadius: 999,
+      display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: 3,
       fontSize: '0.7rem', fontWeight: 600, background: fondo, color, ...style,
     }}
   >
@@ -50,12 +50,12 @@ export const Pill = ({ children, fondo = 'rgba(255,209,102,0.35)', color = '#7a5
 );
 
 /** Botón de acción dentro de una card: sin relleno, solo borde (regla del NEWLOOK). */
-export const BotonGhost = ({ children, onClick, color = COLORES.aceroOscuro, borde = '#ccd3d9', style }) => (
+export const BotonGhost = ({ children, onClick, color = COLORES.acero, borde = '#0f2336', style }) => (
   <button
     type="button"
     onClick={onClick}
     style={{
-      border: `1px solid ${borde}`, borderRadius: 8, padding: '5px 12px', background: 'transparent', color,
+      border: `1px solid ${borde}`, borderRadius: 4, padding: '5px 12px', background: 'transparent', color,
       fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.15s', ...style,
     }}
   >
@@ -70,7 +70,7 @@ export const BotonPrimario = ({ children, onClick, disabled, style }) => (
     onClick={disabled ? undefined : onClick}
     aria-disabled={disabled}
     style={{
-      border: 'none', borderRadius: 10, padding: '9px 16px', fontWeight: 700, fontSize: '0.85rem',
+      border: 'none', borderRadius: 4, padding: '9px 16px', fontWeight: 700, fontSize: '0.85rem',
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
       background: disabled ? '#e9ecef' : COLORES.acero, color: disabled ? '#9ca3af' : '#fff',
       cursor: disabled ? 'not-allowed' : 'pointer', transition: 'background 0.15s', ...style,
@@ -90,7 +90,7 @@ export const IndicadorConexion = ({ ultimo, onClick }) => {
       onClick={onClick}
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter') onClick(); } : undefined}
       style={{
-        display: 'flex', alignItems: 'center', gap: 8, background: '#fff', borderRadius: 12,
+        display: 'flex', alignItems: 'center', gap: 8, background: '#fff', borderRadius: 4,
         border: `1px solid ${COLORES.borde}`, borderLeft: `3px solid ${acento}`, padding: '7px 14px',
         cursor: onClick ? 'pointer' : 'default',
       }}

@@ -106,7 +106,7 @@ const TotalesRemito = ({ totales, remito, remitoPorCorte, soloLectura, onGuardar
           onClick={() => setMostrar(true)}
           style={{
             border: '1px solid var(--color-primary-border)', background: 'var(--color-primary-soft)', color: '#3a5060',
-            borderRadius: 999, padding: '3px 12px', fontSize: '0.78rem', fontWeight: 600, marginBottom: 8,
+            borderRadius: 3, padding: '3px 12px', fontSize: '0.78rem', fontWeight: 600, marginBottom: 8,
           }}
         >
           Verificar con remito

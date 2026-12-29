@@ -2,7 +2,7 @@
 import { COLORES } from '../colores';
 
 export const INPUT = {
-  width: '100%', padding: '7px 10px', borderRadius: 8, fontSize: '0.88rem', background: '#fff',
+  width: '100%', padding: '7px 10px', borderRadius: 4, fontSize: '0.88rem', background: '#fff',
   border: '1px solid #ccd3d9', color: COLORES.texto,
 };
 
@@ -11,11 +11,11 @@ export const ETIQUETA_CAMPO = { fontSize: '0.74rem', fontWeight: 600, color: COL
 /** Card plana con acento izquierdo del color del estado. */
 export const card = (acento = COLORES.borde) => ({
   background: '#fff', border: `1px solid ${COLORES.borde}`, borderLeft: `3px solid ${acento}`,
-  borderRadius: 12, padding: '10px 14px',
+  borderRadius: 4, padding: '10px 14px',
 });
 
 export const CAJA_GRIS = {
-  background: COLORES.gris, border: `1px solid ${COLORES.borde}`, borderRadius: 12, padding: '12px 14px',
+  background: COLORES.gris, border: `1px solid ${COLORES.borde}`, borderRadius: 4, padding: '12px 14px',
 };
 
 /** Colores de cada estado de promoción (misma gama que la tabla única de estados). */

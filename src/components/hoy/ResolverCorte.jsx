@@ -10,14 +10,14 @@ const etiqueta = {
 };
 
 const toggle = (activo) => ({
-  border: '1px solid var(--color-primary-border)', borderRadius: 999, padding: '4px 12px',
+  border: '1px solid var(--color-primary-border)', borderRadius: 3, padding: '4px 12px',
   fontSize: '0.8rem', fontWeight: 600,
   background: activo ? 'var(--color-primary)' : '#fff',
   color: activo ? '#fff' : '#3a5060',
 });
 
 const chipCategoria = (activo) => ({
-  border: '1px solid var(--color-primary-border)', borderRadius: 999, padding: '2px 10px',
+  border: '1px solid var(--color-primary-border)', borderRadius: 3, padding: '2px 10px',
   fontSize: '0.74rem', fontWeight: 600, whiteSpace: 'nowrap',
   background: activo ? 'var(--color-primary-soft)' : '#fff',
   color: '#3a5060',
@@ -70,7 +70,7 @@ const ResolverCorte = ({
   const esSugerido = (c) => (pendiente.candidatos || []).includes(c.nombre);
 
   return (
-    <div style={{ border: '1px solid var(--color-primary-border)', borderRadius: 12, padding: 12, background: '#fff' }}>
+    <div style={{ border: '1px solid var(--color-primary-border)', borderRadius: 4, padding: 12, background: '#fff' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ fontWeight: 700, color: '#333' }}>«{pendiente.texto}»</div>
         <div style={{ fontSize: '0.82rem', color: '#6c757d' }}>
@@ -94,7 +94,7 @@ const ResolverCorte = ({
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
               border: '1px solid var(--color-primary)', background: 'var(--color-primary-soft)',
-              borderRadius: 10, padding: '8px 12px',
+              borderRadius: 4, padding: '8px 12px',
             }}>
               <span style={{ fontWeight: 700, color: '#3a5060' }}>
                 ✔ {elegido.nombre}
@@ -132,7 +132,7 @@ const ResolverCorte = ({
                       onClick={() => elegir(h.corte)}
                       style={{
                         border: 'none', background: 'var(--color-primary-soft)', color: '#3a5060',
-                        borderRadius: 999, padding: '1px 9px', fontSize: '0.76rem', fontWeight: 600,
+                        borderRadius: 3, padding: '1px 9px', fontSize: '0.76rem', fontWeight: 600,
                       }}
                     >
                       {h.corte.nombre}
@@ -154,7 +154,7 @@ const ResolverCorte = ({
 
               <div style={{
                 marginTop: 8, maxHeight: 170, overflowY: 'auto',
-                border: '1px solid var(--color-primary-soft)', borderRadius: 10,
+                border: '1px solid var(--color-primary-soft)', borderRadius: 4,
               }}>
                 {resultados.map((c) => (
                   <button

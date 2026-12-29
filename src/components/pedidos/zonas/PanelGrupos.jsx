@@ -117,7 +117,7 @@ export default function PanelGrupos({ grupos, clientes, zonas, activo, onActivar
                     <input type="checkbox" checked={miembros.has(c.id)} onChange={() => alternar(c.id)} />
                     <span style={{ flex: 1 }}><strong>{c.nombre}</strong> <span style={{ color: '#566069' }}>{c.direccion}</span>
                       {!tienePunto(c.ubicacion) && <span style={{ color: '#92400e' }}> · sin ubicar en el mapa</span>}
-                      {otros.map((o) => <span key={o.id} style={{ marginLeft: 6, padding: '0 6px', borderRadius: 8, background: o.color, color: '#fff', fontSize: '0.75rem' }}>{o.nombre}</span>)}
+                      {otros.map((o) => <span key={o.id} style={{ marginLeft: 6, padding: '0 6px', borderRadius: 3, background: o.color, color: '#fff', fontSize: '0.75rem' }}>{o.nombre}</span>)}
                     </span>
                   </label>
                 </li>

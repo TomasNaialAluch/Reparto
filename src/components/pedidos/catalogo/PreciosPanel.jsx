@@ -18,7 +18,7 @@ const fechaCorta = (f) => {
 const SIN_CATEGORIA = 'Sin categoría';
 
 const BOTON_CHICO = {
-  border: '1px solid #d3d9de', borderRadius: 8, background: 'transparent', color: COLORES.muted,
+  border: '1px solid #d3d9de', borderRadius: 4, background: 'transparent', color: COLORES.muted,
   padding: '5px 10px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
 };
 

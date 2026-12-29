@@ -15,7 +15,7 @@ const MotionDiv = motion.div;
 const estilos = {
   card: (activa) => ({
     background: '#fff',
-    borderRadius: 14,
+    borderRadius: 4,
     border: `1px solid ${activa ? 'var(--color-primary)' : 'var(--color-primary-border)'}`,
     borderLeft: `4px solid ${activa ? 'var(--color-primary)' : 'var(--color-primary-border)'}`,
     overflow: 'hidden',
@@ -27,11 +27,11 @@ const estilos = {
     cursor: 'pointer', userSelect: 'none', flexWrap: 'wrap',
   },
   pill: {
-    fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999,
+    fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px', borderRadius: 3,
     background: 'var(--color-primary-soft)', color: '#3a5060',
   },
   pillAviso: {
-    fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 999,
+    fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 3,
     background: '#fef3c7', color: '#92400e',
   },
   label: { fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em' },
@@ -40,7 +40,7 @@ const estilos = {
     border: '1px solid var(--color-primary-border)', outline: 'none', background: '#fff',
   },
   chip: {
-    display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 999,
+    display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 3,
     fontSize: '0.85rem', fontWeight: 600, border: '1px solid var(--color-primary-border)',
     background: 'var(--color-primary-soft)', color: '#3a5060',
   },
@@ -295,7 +295,7 @@ const PesadaCard = ({
               <div style={{ marginTop: 12 }}>
                 <div style={estilos.chip}>✔ Ingresada a Mercadería</div>
                 {entradaEliminada && (
-                  <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#92400e', background: '#fffbeb', borderRadius: 8, padding: '6px 10px' }}>
+                  <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#92400e', background: '#fffbeb', borderRadius: 4, padding: '6px 10px' }}>
                     La entrada de Mercadería ya no existe.
                     <button
                       type="button"
@@ -421,7 +421,7 @@ const PesadaCard = ({
             )}
 
             {pendientes.length > 0 && !ingresada && (
-              <div style={{ marginTop: 10, fontSize: '0.82rem', color: '#92400e', background: '#fffbeb', borderRadius: 8, padding: '6px 10px' }}>
+              <div style={{ marginTop: 10, fontSize: '0.82rem', color: '#92400e', background: '#fffbeb', borderRadius: 4, padding: '6px 10px' }}>
                 {pendientes.length} {pendientes.length === 1 ? 'corte sin reconocer' : 'cortes sin reconocer'}.
                 Se revisan al ingresar a Mercadería, o tocá un ⚠ para resolverlo ahora.
               </div>
@@ -476,7 +476,7 @@ const PesadaCard = ({
                         <div
                           key={it.id}
                           style={{
-                            display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8,
+                            display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 4,
                             background: '#fef2f2', borderBottom: '1px solid var(--color-primary-soft)', flexWrap: 'wrap',
                           }}
                         >
@@ -486,14 +486,14 @@ const PesadaCard = ({
                           <button
                             type="button"
                             onClick={() => confirmarQuitar(it)}
-                            style={{ border: 'none', background: '#dc2626', color: '#fff', borderRadius: 999, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 700 }}
+                            style={{ border: 'none', background: '#dc2626', color: '#fff', borderRadius: 3, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 700 }}
                           >
                             Quitar
                           </button>
                           <button
                             type="button"
                             onClick={() => setAQuitar(null)}
-                            style={{ border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060', borderRadius: 999, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 600 }}
+                            style={{ border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060', borderRadius: 3, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 600 }}
                           >
                             Cancelar
                           </button>

@@ -50,7 +50,7 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
                 onClick={() => onElegir(clave)}
                 aria-current={on ? 'page' : undefined}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', borderRadius: 10, border: 'none',
+                  display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', borderRadius: 4, border: 'none',
                   textAlign: 'left', cursor: 'pointer', fontSize: '0.92rem', minHeight: 44,
                   background: on ? 'var(--color-primary-soft)' : 'transparent',
                   color: on ? COLORES.aceroOscuro : '#495057', fontWeight: on ? 700 : 500,

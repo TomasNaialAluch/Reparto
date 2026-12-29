@@ -5,10 +5,10 @@
 export const ORIGENES_CHAT = ['web', 'whatsapp'];
 
 export const TIPOS_WEB = {
-  presupuesto: { texto: 'Solicitud de presupuesto', fondo: '#dbeafe', color: '#1e40af', acento: '#2563eb' },
-  pedido: { texto: 'Pedido', fondo: '#dcfce7', color: '#166534', acento: '#16a34a' },
-  atender: { texto: 'Para atender', fondo: '#fef3c7', color: '#92400e', acento: '#d97706' },
-  descartado: { texto: 'Lo canceló', fondo: '#fee2e2', color: '#b91c1c', acento: '#dc2626' },
+  presupuesto: { texto: 'Solicitud de presupuesto', fondo: '#f6ecd6', color: '#6b4200', acento: '#b7892b' },
+  pedido: { texto: 'Pedido', fondo: '#e4eaf0', color: '#0f2336', acento: '#0f2336' },
+  atender: { texto: 'Para atender', fondo: '#fef3c7', color: '#6b4200', acento: '#b7892b' },
+  descartado: { texto: 'Lo canceló', fondo: '#fee2e2', color: '#8b1c26', acento: '#8b1c26' },
 };
 
 /** { tipo, motivo, renglones, telefono, nombre } de un pedido del chat. */
