@@ -215,3 +215,5 @@ textarea.gx-input { min-height: 120px; }
 :is(.gx-viejo, .modal) .card-header .badge { background: rgba(232,194,119,.18) !important; color: #e8c277 !important; }
 :is(.gx-viejo, .modal) a:not(.btn) { color: #0f2336; }
 .gs-agregar-flotante.btn { background: #0f2336 !important; border: 1px solid #b7892b !important; color: #e8c277 !important; border-radius: 4px !important; box-shadow: 0 6px 18px rgba(15,35,54,.3) !important; font-weight: 700; }
+.gx-banda { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #0f2336; border-bottom: 3px solid #b7892b; padding: 10px 14px; color: #e8c277; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.gx-banda small { color: #e8c277; opacity: .8; font-size: 0.72rem; text-transform: none; letter-spacing: 0; font-weight: 500; }

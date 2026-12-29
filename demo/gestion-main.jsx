@@ -29,7 +29,7 @@ sembrar('clientBalances', Array.from({ length: 27 }, (_, i) => ({
   finalBalance: -(300000 + i * 1000), totalBoletas: 300000 + i * 1000, totalIngresos: 0,
 })));
 
-const cortes = (n) => [{ id: 'k1', nombre: 'Nalga', kg: 120 + n, precioKg: 8400 }, { id: 'k2', nombre: 'Peceto', kg: 60 + n, precioKg: 10300 }, { id: 'k3', nombre: 'Asado', kg: 90, precioKg: 7200 }];
+const cortes = (n) => [{ id: 'k1', corte: 'Nalga', kg: 120 + n, precioKg: 8400 }, { id: 'k2', corte: 'Peceto', kg: 60 + n, precioKg: 10300 }, { id: 'k3', corte: 'Asado', kg: 90, precioKg: 7200 }];
 sembrar('gestion_semanal', [{
   id: 's1', userId: 'shared', cerrada: false, fechaInicio: dia(-4) + 'T10:00:00.000Z',
   mercaderia: ['Lunes', 'Martes', 'Miércoles'].map((d, i) => ({ id: `me${i}`, dia: d, proveedor: ['Frigorífico Norte', 'Frigorífico Sur', 'Don Aníbal'][i], proveedorId: `pv${i}`, cortes: cortes(i), costoTotal: 2400000 + i * 150000, timestamp: new Date().toISOString() })),

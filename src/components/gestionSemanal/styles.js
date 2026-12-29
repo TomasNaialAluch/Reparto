@@ -278,7 +278,7 @@ export const styles = `
   .gs-totales-glow > .card {
     margin: 0 !important;
     border: none !important;
-    border-radius: 11px !important;
+    border-radius: 0 !important;
     position: relative;
     z-index: 1;
   }

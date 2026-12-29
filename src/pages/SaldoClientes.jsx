@@ -770,16 +770,14 @@ const SaldoClientes = () => {
               background: isDragOver ? '#f0f8ff' : 'white',
               boxShadow: 'none',
               border: isDragOver ? '2px dashed #0f2336' : '1px solid #d3d9de',
-              padding: '20px',
+              padding: 0, overflow: 'hidden',
               transition: 'border 0.2s',
             }}
           >
-            <form>
-              {/* Título de sección */}
-              <div style={{ marginBottom: '20px' }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Datos del Proveedor
-                </span>
+            <div className="gx-banda"><span>Datos del proveedor</span></div>
+            <form style={{ padding: '20px' }}>
+              {/* Aviso de arrastre */}
+              <div style={{ marginBottom: isDragOver ? '20px' : 0 }}>
                 {isDragOver && (
                   <div style={{ marginTop: '8px', padding: '8px 12px', background: 'rgba(106,136,153,0.12)', borderRadius: '4px', fontSize: '0.8rem', color: '#3a5060', textAlign: 'center' }}>
                     Soltá para cargar el saldo histórico
@@ -1217,11 +1215,9 @@ const SaldoClientes = () => {
           
           {/* Panel de Deudas de Gestión Semanal */}
           {semanaActiva && semanaActiva.clientesCuenta && semanaActiva.clientesCuenta.length > 0 && (
-            <div className="mb-3" style={{ background: 'white', borderRadius: '4px', border: '1px solid #d3d9de', borderLeft: '3px solid #b7892b', padding: '14px 16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <span className="d-inline-flex" style={{ color: '#0f2336' }}><IconCalendar size={14} /></span>
-                <h6 style={{ margin: 0, fontSize: '0.72rem', fontWeight: 700, color: '#0f2336', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Deudas de Gestión Semanal</h6>
-              </div>
+            <div className="mb-3" style={{ background: 'white', borderRadius: '4px', border: '1px solid #d3d9de', overflow: 'hidden' }}>
+              <div className="gx-banda"><span>Deudas de Gestión Semanal</span></div>
+              <div style={{ padding: '12px 16px 14px' }}>
               <small style={{ color: '#6c757d', display: 'block', marginBottom: '12px', fontSize: '0.72rem' }}>
                 Importá boletas desde la gestión semanal activa
               </small>
@@ -1257,18 +1253,15 @@ const SaldoClientes = () => {
                   );
                 })}
               </div>
+              </div>
             </div>
           )}
 
           <div className="mb-3 clientes-guardados-card" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', padding: '0 2px' }}>
-              <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Proveedores Guardados
-              </span>
-              <span style={{ fontSize: '0.72rem', color: '#6c757d' }}>
-                {getFilteredClientes().length} {getFilteredClientes().length === 1 ? 'proveedor' : 'proveedores'}
-              </span>
+            <div className="gx-banda" style={{ marginBottom: 8 }}>
+              <span>Proveedores guardados</span>
+              <small>{getFilteredClientes().length} {getFilteredClientes().length === 1 ? 'proveedor' : 'proveedores'}</small>
             </div>
 
             <div style={{ background: '#e9ecef', borderRadius: '4px', padding: '4px', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
