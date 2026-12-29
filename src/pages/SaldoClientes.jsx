@@ -7,6 +7,7 @@ import { useGestionSemanal } from '../firebase/hooks';
 import { useSaldosPeriodo, buscarSaldosDeProveedor } from '../hooks/useSaldosPeriodo';
 import { coincide, paginar } from '../utils/paginar';
 import './Gestion.css';
+import { useTemaGestion } from '../hooks/useTemaGestion';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAutoSavePrint } from '../hooks/useAutoSavePrint';
 import { useFirebase } from '../contexts/FirebaseContext';
@@ -43,8 +44,8 @@ const FormSection = ({ label, children }) => (
 
 const ToggleRow = ({ id, label, checked, onChange }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer' }} onClick={() => onChange({ target: { checked: !checked } })}>
-    <div style={{ width: '36px', height: '20px', borderRadius: '4px', background: checked ? '#0f2336' : '#dee2e6', position: 'relative', flexShrink: 0, transition: 'background 0.2s', cursor: 'pointer' }}>
-      <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: checked ? '18px' : '2px', transition: 'left 0.2s cubic-bezier(.4,0,.2,1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+    <div style={{ width: '36px', height: '20px', borderRadius: '4px', background: checked ? '#0f2336' : '#d3d9de', position: 'relative', flexShrink: 0, transition: 'background 0.2s', cursor: 'pointer' }}>
+      <div style={{ width: '16px', height: '16px', borderRadius: '2px', background: checked ? '#e8c277' : 'white', position: 'absolute', top: '2px', left: checked ? '18px' : '2px', transition: 'left 0.2s cubic-bezier(.4,0,.2,1)', boxShadow: 'none' }} />
     </div>
     <label htmlFor={id} style={{ fontSize: '0.85rem', color: '#212529', cursor: 'pointer', margin: 0 }}>{label}</label>
   </div>
@@ -66,7 +67,7 @@ const RemoveBtn = ({ onClick }) => (
 
 const AddBtn = ({ onClick, children }) => (
   <button type="button" onClick={onClick}
-    style={{ border: '1px dashed #dee2e6', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
+    style={{ border: '1px solid #c9d3da', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
     {children}
   </button>
 );
@@ -108,6 +109,7 @@ const formatearBalance = (balance) => {
 };
 
 const SaldoClientes = () => {
+  useTemaGestion();
   const { user } = useFirebase();
   const [clientName, setClientName] = useState('');
   // Contacto elegido con el botón (opcional). Si es null, el nombre es texto libre como siempre.
@@ -748,6 +750,12 @@ const SaldoClientes = () => {
           setSaldoPrevioDismissed('');
         }}
       />
+      <div className="gx-cabecera no-print">
+        <div>
+          <div className="gx-eyebrow">Proveedores</div>
+          <h1 className="gx-h1">Saldo de proveedores</h1>
+        </div>
+      </div>
       <div className="row align-items-stretch">
         {/* Formulario Principal - Izquierda */}
         <div className="col-lg-7 col-md-12 saldo-main-col">
@@ -1160,7 +1168,6 @@ const SaldoClientes = () => {
         <div className="col-lg-5 col-md-4 no-print clientes-sidebar">
           {/* Card de estado de conexión */}
           <div
-            className={!loading && !error ? 'status-connected-pulse' : ''}
             style={{
               borderRadius: '4px',
               background: 'white',
@@ -1178,7 +1185,7 @@ const SaldoClientes = () => {
               background: loading ? '#adb5bd' : error ? '#dc3545' : '#28a745',
               boxShadow: loading ? 'none' : error
                 ? '0 0 0 3px rgba(220,53,69,0.15)'
-                : '0 0 0 3px rgba(40,167,69,0.15)',
+                : 'none',
             }} />
 
             <div style={{ minWidth: 0 }}>
@@ -1210,10 +1217,10 @@ const SaldoClientes = () => {
           
           {/* Panel de Deudas de Gestión Semanal */}
           {semanaActiva && semanaActiva.clientesCuenta && semanaActiva.clientesCuenta.length > 0 && (
-            <div className="mb-3" style={{ background: 'white', borderRadius: '4px', border: '1px solid #d3d9de', padding: '14px 16px' }}>
+            <div className="mb-3" style={{ background: 'white', borderRadius: '4px', border: '1px solid #d3d9de', borderLeft: '3px solid #b7892b', padding: '14px 16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                 <span className="d-inline-flex" style={{ color: '#0f2336' }}><IconCalendar size={14} /></span>
-                <h6 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 700, color: '#3a5060' }}>Deudas de Gestión Semanal</h6>
+                <h6 style={{ margin: 0, fontSize: '0.72rem', fontWeight: 700, color: '#0f2336', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Deudas de Gestión Semanal</h6>
               </div>
               <small style={{ color: '#6c757d', display: 'block', marginBottom: '12px', fontSize: '0.72rem' }}>
                 Importá boletas desde la gestión semanal activa

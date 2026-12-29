@@ -29,6 +29,18 @@ sembrar('clientBalances', Array.from({ length: 27 }, (_, i) => ({
   finalBalance: -(300000 + i * 1000), totalBoletas: 300000 + i * 1000, totalIngresos: 0,
 })));
 
+const cortes = (n) => [{ id: 'k1', nombre: 'Nalga', kg: 120 + n, precioKg: 8400 }, { id: 'k2', nombre: 'Peceto', kg: 60 + n, precioKg: 10300 }, { id: 'k3', nombre: 'Asado', kg: 90, precioKg: 7200 }];
+sembrar('gestion_semanal', [{
+  id: 's1', userId: 'shared', cerrada: false, fechaInicio: dia(-4) + 'T10:00:00.000Z',
+  mercaderia: ['Lunes', 'Martes', 'Miércoles'].map((d, i) => ({ id: `me${i}`, dia: d, proveedor: ['Frigorífico Norte', 'Frigorífico Sur', 'Don Aníbal'][i], proveedorId: `pv${i}`, cortes: cortes(i), costoTotal: 2400000 + i * 150000, timestamp: new Date().toISOString() })),
+  embutidos: ['Lunes', 'Jueves'].map((d, i) => ({ id: `em${i}`, dia: d, embutidos: [{ nombre: 'Chorizo', kg: 40 + i, precioKg: 5200 }, { nombre: 'Morcilla', kg: 20, precioKg: 4300 }], proveedor: 'Fiambres Roma', timestamp: new Date().toISOString() })),
+  empleados: [{ nombre: 'Marcos', sueldoSemanal: 180000, diasTrabajados: ['Lunes','Martes','Miércoles','Jueves','Viernes'] }, { nombre: 'Lucía', sueldoSemanal: 160000, diasTrabajados: ['Lunes','Martes','Jueves','Viernes'] }],
+  adelantos: [{ id: 'ad1', empleado: 'Marcos', monto: 30000, descripcion: 'Adelanto', fecha: dia(-2) }],
+  gastos: [{ descripcion: 'Nafta reparto', monto: 45000, fecha: dia(-1), timestamp: new Date().toISOString() }, { descripcion: 'Bolsas', monto: 12000, fecha: dia(-2), timestamp: new Date().toISOString() }],
+  clientesCuenta: [{ nombre: 'Carnicería Don Julio', boletas: [{ monto: 320000, dia: 'Lunes', timestamp: new Date().toISOString() }, { monto: 180000, dia: 'Martes', timestamp: new Date().toISOString() }] }],
+  pagosProveedores: [],
+}]);
+
 const pantallas = { cheques: <LibroCheques />, deudas: <GestionDeudas />, saldo: <SaldoClientes />, semanal: <GestionSemanal /> };
 const clave = location.hash.slice(1) || 'cheques';
 createRoot(document.getElementById('root')).render(

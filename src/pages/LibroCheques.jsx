@@ -10,6 +10,7 @@ import ImportarChequesPlanilla from '../components/ImportarChequesPlanilla';
 import { useChequesPaginados, TAMANO_PAGINA } from '../hooks/useChequesPaginados';
 import { coincide, paginar } from '../utils/paginar';
 import './Gestion.css';
+import { useTemaGestion } from '../hooks/useTemaGestion';
 
 const COLLECTION = 'libroCheques';
 const MAX_BULK_CHEQUES = 2000;
@@ -113,6 +114,7 @@ const Campo = ({ label, clase = '', children }) => (
 );
 
 const LibroCheques = () => {
+  useTemaGestion();
   const [form, setForm] = useState(emptyForm());
   const [showForm, setShowForm] = useState(false);
   const [showBulkForm, setShowBulkForm] = useState(false);

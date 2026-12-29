@@ -49,7 +49,7 @@ const RemoveBtn = ({ onClick }) => (
 
 const AddBtn = ({ onClick, children }) => (
   <button type="button" onClick={onClick}
-    style={{ border: '1px dashed #dee2e6', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
+    style={{ border: '1px solid #c9d3da', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#6c757d', fontSize: '0.75rem', cursor: 'pointer', marginBottom: '8px', marginRight: '6px', transition: 'all 0.15s' }}>
     {children}
   </button>
 );

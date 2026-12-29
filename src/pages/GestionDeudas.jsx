@@ -8,6 +8,7 @@ import { formatCurrency } from '../utils/money';
 import { getLocalDateString } from '../utils/date';
 import { coincide, paginar } from '../utils/paginar';
 import './Gestion.css';
+import { useTemaGestion } from '../hooks/useTemaGestion';
 
 const COL_PERSONAS = 'deudaPersonas';
 const COL_MOVIMIENTOS = 'deudaMovimientos';
@@ -42,6 +43,7 @@ const clase = (saldo) => (saldo > 0 ? 'rojo' : saldo < 0 ? 'ambar' : 'verde');
 const textoSaldo = (saldo) => (saldo > 0 ? 'Nos debe' : saldo < 0 ? 'Le debemos' : 'Saldado');
 
 const GestionDeudas = () => {
+  useTemaGestion();
   const [personas, setPersonas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [personaActiva, setPersonaActiva] = useState(null);

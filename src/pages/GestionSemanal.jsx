@@ -13,6 +13,7 @@ import GastosTab from '../components/gestionSemanal/GastosTab';
 import ClientesTab from '../components/gestionSemanal/ClientesTab';
 import PagosProveedoresTab from '../components/gestionSemanal/PagosProveedoresTab';
 import './Gestion.css';
+import { useTemaGestion } from '../hooks/useTemaGestion';
 
 const TAB_KEYS = ['mercaderia', 'embutidos', 'empleados', 'gastos', 'clientes', 'pagos-proveedores'];
 const DEFAULT_TAB = TAB_KEYS[0];
@@ -24,6 +25,7 @@ const contentVariants = {
 };
 
 export default function GestionSemanal() {
+  useTemaGestion();
   const navigate = useNavigate();
   const { user } = useFirebase();
   const { addNotification } = useNotifications();

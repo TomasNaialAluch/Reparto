@@ -463,7 +463,7 @@ export default function EmpleadosTab({
                                     style={{ 
                                       cursor: 'pointer', 
                                       textDecoration: 'underline',
-                                      color: '#0d6efd'
+                                      color: '#0f2336'
                                     }}
                                     title="Click para editar sueldo"
                                   >
