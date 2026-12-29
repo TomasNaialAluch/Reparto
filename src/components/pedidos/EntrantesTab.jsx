@@ -1,13 +1,16 @@
 // "Entrantes": lo que los clientes mandaron por el chat de la web (pedidos, solicitudes de presupuesto
 // y pases a una persona). Acá se atienden y se marcan como resueltos.
-import { useState } from 'react';
-import { TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
+import { useMemo, useState } from 'react';
+import { ORIGENES_CHAT, TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
+import { filtrarPorTexto, paginar } from '../../utils/paginar';
+import { useHistorialPaginado } from '../../hooks/useHistorialPaginado';
 import { confirmarPedido } from '../../hooks/usePedidos';
-import { DIAS_RECIENTES, porConfirmar, aAviso } from '../../utils/avisos';
+import { porConfirmar, aAviso } from '../../utils/avisos';
 import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconChat } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
 import { BotonGhost, Eyebrow, Pill, VacioEstado } from './ui';
+import { Buscador, FiltroChips, Paginador, Selector } from './ListaControles';
 
 const cuandoEntro = (creada) => {
   const f = new Date(creada);
@@ -86,28 +89,119 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
   );
 };
 
-const POR_PAGINA = 30;
-const botonVerMas = {
-  marginTop: 10, border: `1px solid ${COLORES.borde}`, background: '#fff', borderRadius: 4, padding: '8px 14px',
-  fontSize: '0.85rem', fontWeight: 600, color: COLORES.aceroOscuro, cursor: 'pointer',
-};
+const POR_PAGINA = 24;
 
 const grilla = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10, alignItems: 'start' };
 
+const PERIODOS = [
+  { clave: '7', texto: 'Últimos 7 días' },
+  { clave: '30', texto: 'Últimos 30 días' },
+  { clave: '90', texto: 'Últimos 90 días' },
+  { clave: '0', texto: 'Todo el historial' },
+];
+
+const textoDe = (p) => {
+  const { nombre, telefono, motivo, renglones } = leerPedidoWeb(p);
+  return [nombre, telefono, motivo, ...renglones.map((r) => r.texto)].join(' ');
+};
+
+const esResueltoDelChat = (p) => p.estado === 'entregado' && ORIGENES_CHAT.includes(p.origen);
+
+const Grilla = ({ lista, onResolver, onBorrar, onVisto }) => (
+  <div style={grilla}>
+    {lista.map((p) => <Tarjeta key={p.id} pedido={p} onResolver={onResolver} onBorrar={onBorrar} onVisto={onVisto} />)}
+  </div>
+);
+
+// Lo resuelto es un historial que puede ser enorme: no se baja hasta que alguien lo abre, y después de a lotes.
+const Resueltos = ({ onResolver, onBorrar, onVisto }) => {
+  const [abierto, setAbierto] = useState(false);
+  const [periodo, setPeriodo] = useState('7');
+  const [busqueda, setBusqueda] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const historial = useHistorialPaginado({
+    coleccion: 'pedidos', activo: abierto, dias: Number(periodo) || null, acepta: esResueltoDelChat,
+  });
+
+  const filtrados = useMemo(() => filtrarPorTexto(historial.items, busqueda, textoDe), [historial.items, busqueda]);
+  const pag = paginar(filtrados, pagina, POR_PAGINA);
+
+  // Reabrir o borrar lo saca del historial (pasa a Sin resolver o desaparece).
+  const resolver = (id, resuelto) => Promise.resolve(onResolver(id, resuelto)).then(() => { if (!resuelto) historial.quitar(id); });
+  const borrar = (id) => Promise.resolve(onBorrar(id)).then(() => historial.quitar(id));
+
+  return (
+    <div style={{ marginTop: 14 }}>
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        style={{ border: 'none', background: 'none', color: COLORES.muted, fontSize: '0.85rem', fontWeight: 600, padding: '6px 0', minHeight: 32, marginBottom: 8 }}
+      >
+        {abierto ? '▾' : '▸'} Ya resueltos (historial)
+      </button>
+      {abierto && (
+        <>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+            <Buscador valor={busqueda} onCambiar={(t) => { setBusqueda(t); setPagina(1); }} placeholder="Buscar por nombre, teléfono o producto" />
+            <Selector etiqueta="Período" opciones={PERIODOS} valor={periodo} onCambiar={(v) => { setPeriodo(v); setPagina(1); }} />
+          </div>
+          {historial.error && <div style={{ color: '#8b1c26', fontSize: '0.85rem' }}>No se pudo cargar: {historial.error}</div>}
+          {!historial.cargando && filtrados.length === 0 && !historial.error && (
+            <div style={{ color: COLORES.muted, fontSize: '0.85rem', padding: '6px 0' }}>
+              {historial.items.length ? 'Nada coincide con la búsqueda en lo cargado.' : 'No hay resueltos en este período.'}
+            </div>
+          )}
+          <Grilla lista={pag.items} onResolver={resolver} onBorrar={borrar} onVisto={onVisto} />
+          <Paginador datos={pag} onPagina={setPagina} singular="resuelto" plural="resueltos" />
+          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem', color: COLORES.muted }}>
+            {historial.cargando && <span>Cargando…</span>}
+            {!historial.cargando && historial.hayMas && (
+              <button type="button" className="pedidos-chip" onClick={historial.cargarMas}>
+                Cargar más antiguos{busqueda.trim() ? ' y seguir buscando' : ''}
+              </button>
+            )}
+            {!historial.cargando && !historial.hayMas && historial.items.length > 0 && <span>Esto es todo el período.</span>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const FILTROS_TIPO = [
+  { clave: 'todos', texto: 'Todos' },
+  { clave: 'nuevos', texto: 'Nuevos' },
+  { clave: 'pedido', texto: 'Pedidos' },
+  { clave: 'presupuesto', texto: 'Presupuestos' },
+  { clave: 'atender', texto: 'Para atender' },
+];
+
 const EntrantesTab = ({ datos }) => {
-  const { pendientes, resueltos, loading, error, marcarResuelto, eliminar, marcarVisto } = datos;
-  const [verResueltos, setVerResueltos] = useState(false);
-  // Los resueltos se dibujan de a POR_PAGINA: con cientos, la página no se traba.
-  const [cuantos, setCuantos] = useState(POR_PAGINA);
+  const { pendientes, loading, error, marcarResuelto, eliminar, marcarVisto } = datos;
+  const [busqueda, setBusqueda] = useState('');
+  const [filtro, setFiltro] = useState('todos');
+  const [pagina, setPagina] = useState(1);
+
+  const contados = useMemo(() => {
+    const c = { todos: pendientes.length, nuevos: 0, pedido: 0, presupuesto: 0, atender: 0 };
+    pendientes.forEach((p) => {
+      if (aAviso(p).estado === 'nueva') c.nuevos += 1;
+      const { tipo } = leerPedidoWeb(p);
+      if (c[tipo] != null) c[tipo] += 1;
+    });
+    return c;
+  }, [pendientes]);
+
+  const filtrados = useMemo(() => {
+    const porTipo = filtro === 'todos' ? pendientes : pendientes.filter((p) => (
+      filtro === 'nuevos' ? aAviso(p).estado === 'nueva' : leerPedidoWeb(p).tipo === filtro
+    ));
+    return filtrarPorTexto(porTipo, busqueda, textoDe);
+  }, [pendientes, filtro, busqueda]);
+  const pag = paginar(filtrados, pagina, POR_PAGINA);
 
   if (loading) return <div style={{ color: COLORES.muted, padding: 12 }}>Cargando…</div>;
   if (error) return <div style={{ color: '#8b1c26', padding: 12 }}>No se pudo cargar lo del chat: {error}</div>;
-
-  const tarjetas = (lista) => (
-    <div style={grilla}>
-      {lista.map((p) => <Tarjeta key={p.id} pedido={p} onResolver={marcarResuelto} onBorrar={eliminar} onVisto={marcarVisto} />)}
-    </div>
-  );
 
   return (
     <div>
@@ -118,25 +212,23 @@ const EntrantesTab = ({ datos }) => {
           titulo="No hay nada sin resolver"
           detalle="Acá aparecen los pedidos y las solicitudes de presupuesto del chat."
         />
-      ) : tarjetas(pendientes)}
-
-      {resueltos.length > 0 && (
-        <div style={{ marginTop: 14 }}>
-          <button
-            type="button"
-            onClick={() => setVerResueltos((v) => !v)}
-            style={{ border: 'none', background: 'none', color: COLORES.muted, fontSize: '0.85rem', fontWeight: 600, padding: '6px 0', minHeight: 32, marginBottom: 8 }}
-          >
-            {verResueltos ? '▾' : '▸'} Resueltos de los últimos {DIAS_RECIENTES} días ({resueltos.length})
-          </button>
-          {verResueltos && tarjetas(resueltos.slice(0, cuantos))}
-          {verResueltos && resueltos.length > cuantos && (
-            <button type="button" style={{ ...botonVerMas }} onClick={() => setCuantos((n) => n + POR_PAGINA)}>
-              Ver {Math.min(POR_PAGINA, resueltos.length - cuantos)} más · quedan {resueltos.length - cuantos}
-            </button>
-          )}
-        </div>
+      ) : (
+        <>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10, alignItems: 'center' }}>
+            <Buscador valor={busqueda} onCambiar={(t) => { setBusqueda(t); setPagina(1); }} placeholder="Buscar por nombre, teléfono o producto" />
+            <FiltroChips
+              opciones={FILTROS_TIPO.map((f) => ({ ...f, cantidad: contados[f.clave] }))}
+              valor={filtro}
+              onCambiar={(f) => { setFiltro(f); setPagina(1); }}
+            />
+          </div>
+          {pag.total === 0 && <div style={{ color: COLORES.muted, fontSize: '0.88rem', padding: '8px 0' }}>Nada coincide con lo que buscaste.</div>}
+          <Grilla lista={pag.items} onResolver={marcarResuelto} onBorrar={eliminar} onVisto={marcarVisto} />
+          <Paginador datos={pag} onPagina={setPagina} singular="sin resolver" plural="sin resolver" />
+        </>
       )}
+
+      <Resueltos onResolver={marcarResuelto} onBorrar={eliminar} onVisto={marcarVisto} />
     </div>
   );
 };

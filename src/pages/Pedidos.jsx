@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { getLocalDateString } from '../utils/date';
-import { aAviso } from '../utils/avisos';
 import { useContactos } from '../hooks/useContactos';
 import { usePedidos } from '../hooks/usePedidos';
 import { usePedidosMensajes } from '../hooks/usePedidosMensajes';
@@ -76,8 +75,8 @@ const Pedidos = ({ zona = 'entra' }) => {
   const whatsapp = useEstadoWhatsApp();
 
   // Cuándo escribió el bot por última vez (en cualquier pedido suyo)
-  const ultimoDelBot = Math.max(0, ...[...web.pendientes, ...web.resueltos].map((p) => aAviso(p).momento));
-  const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.entrantesNuevos.length, pagos: pagos.porConfirmar.length };
+  const ultimoDelBot = web.ultimoDelBot;
+  const contadores = { entrantes: web.pendientes.length, respuestas: mensajes.totalNuevos, pagos: pagos.porConfirmar.length };
 
   const cambiarPestana = (clave) => {
     const nuevo = PESTANAS.findIndex((p) => p.clave === clave);
@@ -206,9 +205,9 @@ const Pedidos = ({ zona = 'entra' }) => {
         {!cargando && pestana === 'respuestas' && (
           <RespuestasTab
             nuevos={mensajes.entrantesNuevos}
-            resueltos={mensajes.entrantesResueltos}
+            totalNuevos={mensajes.totalNuevos}
             onPasarAPedido={pasarAPedido}
-            onDescartar={mensajes.descartar}
+            onDescartarVarios={mensajes.descartarVarios}
           />
         )}
 
