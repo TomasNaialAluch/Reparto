@@ -37,7 +37,7 @@ const IngresoGoogle = ({ cuenta }) => {
         type="button"
         onClick={ingresar}
         disabled={abriendo}
-        style={{ minHeight: 56, border: 'none', borderRadius: 14, background: '#1f6f8b', color: '#fff', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}
+        style={{ minHeight: 56, border: 'none', borderRadius: 4, background: '#0f2336', borderBottom: '3px solid #b7892b', color: '#fff', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}
       >
         {abriendo ? 'Abriendo Google…' : cuenta ? 'Cambiar de cuenta' : 'Ingresar con Google'}
       </button>

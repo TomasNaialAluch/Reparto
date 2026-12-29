@@ -5,12 +5,16 @@ import { useEscritorio } from './EscritorioContext';
 import BarraMotor from '../asistente/BarraMotor';
 import useMotor from '../asistente/useMotor';
 import IngresoGoogle from '../asistente/IngresoGoogle';
+import TarjetaAccionApp from '../asistente/TarjetaAccionApp';
+import { Aviso, Dato, Fila, Tarjeta, TextoRico } from '../asistente/cajas';
+import '../asistente/asistente.css';
 import { useFirebase } from '../../contexts/FirebaseContext';
 
 const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
   '¿Quiénes me deben más plata?',
-  '¿Cómo cargo una entrada de mercadería?',
+  'Anotá mercadería que entró',
+  'Armame una factura nueva',
   '¿Qué tengo anotado en la agenda?',
   'Resumime la semana actual',
 ];
@@ -22,7 +26,7 @@ const BIENVENIDA = {
   id: 'bienvenida',
   rol: 'model',
   texto:
-    '¡Hola! Soy tu asistente de Mi Reparto. Te explico cómo se hace cada cosa, busco clientes, proveedores, saldos y pedidos, y te abro la pantalla que necesites. Por ahora no cambio ningún dato.',
+    '¡Hola! Soy tu asistente de Mi Reparto. Te explico cómo se hace cada cosa, busco clientes, proveedores, saldos y pedidos, y te abro la pantalla que necesites. También puedo anotar mercadería, armar facturas y boletas, cargar pedidos, pagos, gastos y cheques: siempre te muestro lo que entendí en cajitas y recién guardo cuando tocás Confirmar.',
   acciones: [],
 };
 
@@ -57,54 +61,27 @@ const fmt = (v) => {
 const TarjetaCambio = ({ accion, onResolver }) => {
   const { estado = 'pendiente' } = accion;
   const campos = Object.entries(accion.datos || {});
-  const colores = { pendiente: '#BEE3DB', ejecutada: '#c8efc8', cancelada: '#e5e7eb', error: '#f8d7da' };
   return (
-    <div style={{ marginTop: 8, border: '1px solid #6A8899', borderRadius: 12, background: colores[estado] || '#BEE3DB', padding: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.05em', color: '#35525f', textTransform: 'uppercase' }}>
-        {accion.operacion === 'crear' ? 'Nuevo registro' : 'Cambio propuesto'} · {accion.coleccion}
-      </div>
-      <div style={{ fontSize: 15, fontWeight: 600, margin: '4px 0 8px', color: '#1d3442' }}>{accion.resumen}</div>
-      <div style={{ fontSize: 13, color: '#1d3442' }}>
+    <Tarjeta tipo={`${accion.operacion === 'crear' ? 'Nuevo registro' : 'Cambio propuesto'} · ${accion.coleccion}`} resumen={accion.resumen} estado={estado}>
+      <Fila>
         {campos.map(([k, v]) => (
-          <div key={k}>
-            <b>{k}:</b>{' '}
+          <Dato key={k} etiqueta={k}>
             {accion.operacion === 'actualizar' && accion.antes ? (
-              <>
-                <span style={{ textDecoration: 'line-through', opacity: 0.6 }}>{fmt(accion.antes[k])}</span> → {fmt(v)}
-              </>
-            ) : (
-              fmt(v)
-            )}
-          </div>
+              <><span style={{ textDecoration: 'line-through', opacity: 0.6 }}>{fmt(accion.antes[k])}</span> → {fmt(v)}</>
+            ) : fmt(v)}
+          </Dato>
         ))}
-      </div>
-      {estado === 'pendiente' || estado === 'trabajando' ? (
-        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <button
-            type="button"
-            disabled={estado === 'trabajando'}
-            onClick={() => onResolver(accion, true)}
-            style={{ flex: 1, background: '#2f7d4f', color: 'white', border: 'none', borderRadius: 10, padding: '8px 0', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
-          >
-            Confirmar
-          </button>
-          <button
-            type="button"
-            disabled={estado === 'trabajando'}
-            onClick={() => onResolver(accion, false)}
-            style={{ flex: 1, background: 'white', color: '#444', border: '1px solid #aaa', borderRadius: 10, padding: '8px 0', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
-          >
-            Cancelar
-          </button>
+      </Fila>
+      {estado === 'error' && <Aviso rojo>No se pudo aplicar{accion.error ? `: ${accion.error}` : ''}</Aviso>}
+      {estado === 'pendiente' || estado === 'trabajando' || estado === 'error' ? (
+        <div className="as-botones">
+          <button type="button" className="as-btn as-btn--ok" disabled={estado === 'trabajando'} onClick={() => onResolver(accion, true)}>Confirmar</button>
+          <button type="button" className="as-btn as-btn--no" disabled={estado === 'trabajando'} onClick={() => onResolver(accion, false)}>Cancelar</button>
         </div>
       ) : (
-        <div style={{ marginTop: 8, fontSize: 13, fontWeight: 700, color: '#1d3442' }}>
-          {estado === 'ejecutada' && '✔ Aplicado'}
-          {estado === 'cancelada' && 'Cancelado'}
-          {estado === 'error' && `No se pudo aplicar${accion.error ? `: ${accion.error}` : ''}`}
-        </div>
+        <div className="as-final">{estado === 'ejecutada' ? '✔ Aplicado' : 'Cancelado'}</div>
       )}
-    </div>
+    </Tarjeta>
   );
 };
 
@@ -123,7 +100,7 @@ const ChatIA = () => {
     finRef.current?.scrollIntoView({ behavior: 'smooth' });
     try {
       // Las acciones pendientes no se guardan: no tendrían sentido tras recargar
-      const limpio = mensajes.slice(-40).map((m) => ({ ...m, acciones: (m.acciones || []).filter((a) => a.tipo !== 'cambio' || a.estado === 'ejecutada' || a.estado === 'cancelada') }));
+      const limpio = mensajes.slice(-40).map((m) => ({ ...m, acciones: (m.acciones || []).filter((a) => (a.tipo !== 'cambio' && a.tipo !== 'app') || a.estado === 'ejecutada' || a.estado === 'cancelada') }));
       localStorage.setItem(LS_KEY, JSON.stringify(limpio));
     } catch {
       /* ignorar */
@@ -149,9 +126,12 @@ const ChatIA = () => {
           .map((m) => ({ rol: m.rol, texto: m.texto }));
         const pantalla = `${window.location.pathname}${window.location.search}`;
         const { data } = await chatAsistente({ mensajes: payload, pantalla, motor });
-        const acciones = (data.acciones || []).map((a) => (a.tipo === 'cambio' ? { ...a, estado: 'pendiente' } : a));
+        const acciones = (data.acciones || []).map((a) => (a.tipo === 'cambio' || a.tipo === 'app' ? { ...a, estado: 'pendiente' } : a));
         acciones.filter((a) => a.tipo === 'abrir').forEach((a) => abrirRuta(a.ruta));
-        setMensajes((prev) => [...prev, { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones }]);
+        // Una boleta nueva corregida reemplaza a la anterior que seguía pendiente
+        const reemplaza = acciones.some((a) => a.kind === 'boleta_nueva');
+        const soltar = (m) => (reemplaza ? { ...m, acciones: (m.acciones || []).map((a) => (a.kind === 'boleta_nueva' && a.estado === 'pendiente' ? { ...a, estado: 'cancelada' } : a)) } : m);
+        setMensajes((prev) => [...prev.map(soltar), { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones }]);
       } catch (err) {
         setMensajes((prev) => [...prev, { id: `e${Date.now()}`, rol: 'model', texto: mensajeDeError(err), acciones: [], error: true }]);
       } finally {
@@ -181,78 +161,46 @@ const ChatIA = () => {
 
   if (!conGoogle || sinPermiso) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 360, fontFamily: "'Montserrat', sans-serif", background: '#F5F7F9' }}>
+      <div className="as-chat">
         <IngresoGoogle cuenta={conGoogle ? user.email : null} />
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 360, fontFamily: "'Montserrat', sans-serif", background: '#F5F7F9' }}>
+    <div className="as-chat">
       <BarraMotor motor={motor} onElegir={elegirMotor} resumen={resumen} />
-      <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="as-msgs">
         {mensajes.map((m) => (
-          <div key={m.id} style={{ alignSelf: m.rol === 'user' ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>
-            <div
-              style={{
-                background: m.rol === 'user' ? '#6A8899' : m.error ? '#f8d7da' : 'white',
-                color: m.rol === 'user' ? 'white' : '#222',
-                border: m.rol === 'user' ? 'none' : '1px solid #d6dde2',
-                borderRadius: m.rol === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-                padding: '10px 14px',
-                fontSize: 15,
-                lineHeight: 1.4,
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-              }}
-            >
-              {m.texto}
+          <div key={m.id} className={`as-msg ${m.rol === 'user' ? 'as-msg--user' : 'as-msg--bot'}`}>
+            <div className={`as-burbuja ${m.rol === 'user' ? 'as-burbuja--user' : 'as-burbuja--bot'}${m.error ? ' as-burbuja--error' : ''}`}>
+              {m.rol === 'user' ? m.texto : <TextoRico texto={m.texto} />}
             </div>
             {(m.acciones || []).map((a) =>
-              a.tipo === 'cambio' ? (
+              a.tipo === 'app' ? (
+                <TarjetaAccionApp key={a.id} accion={a} alCambiar={actualizarAccion} />
+              ) : a.tipo === 'cambio' ? (
                 <TarjetaCambio key={a.id} accion={a} onResolver={resolver} />
               ) : (
-                <button
-                  key={a.ruta}
-                  type="button"
-                  onClick={() => abrirRuta(a.ruta)}
-                  style={{ marginTop: 6, marginRight: 6, background: 'white', border: '1px solid #6A8899', color: '#35525f', borderRadius: 999, padding: '8px 14px', minHeight: 44, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
-                >
+                <button key={a.ruta} type="button" className="as-abrir" onClick={() => abrirRuta(a.ruta)}>
                   Abrí: {a.titulo}
                 </button>
               )
             )}
           </div>
         ))}
-        {pensando && (
-          <div style={{ alignSelf: 'flex-start', background: 'white', border: '1px solid #d6dde2', borderRadius: 16, padding: '10px 14px', fontSize: 14, color: '#6c757d' }}>
-            Pensando…
-          </div>
-        )}
+        {pensando && <div className="as-pensando">Pensando…</div>}
         {mensajes.length === 1 && !pensando && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+          <div className="as-sugerencias">
             {SUGERENCIAS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => enviar(s)}
-                style={{ background: 'white', border: '1px solid #A9D6E5', color: '#35525f', borderRadius: 999, padding: '10px 14px', minHeight: 44, fontSize: 15, textAlign: 'left', cursor: 'pointer' }}
-              >
-                {s}
-              </button>
+              <button key={s} type="button" onClick={() => enviar(s)}>{s}</button>
             ))}
           </div>
         )}
         <div ref={finRef} />
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          enviar();
-        }}
-        style={{ display: 'flex', gap: 8, padding: 10, borderTop: '1px solid #d6dde2', background: 'white', alignItems: 'flex-end' }}
-      >
+      <form className="as-form" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <textarea
           ref={inputRef}
           value={texto}
@@ -265,23 +213,9 @@ const ChatIA = () => {
               enviar();
             }
           }}
-          style={{ flex: 1, resize: 'none', border: '1px solid #b8c4cc', borderRadius: 12, padding: '9px 12px', fontSize: 15, fontFamily: 'inherit', outline: 'none', maxHeight: 110 }}
         />
-        <button
-          type="submit"
-          disabled={pensando || !texto.trim()}
-          style={{ background: '#6A8899', color: 'white', border: 'none', borderRadius: 12, padding: '10px 16px', fontWeight: 700, fontSize: 14, cursor: 'pointer', opacity: pensando || !texto.trim() ? 0.5 : 1 }}
-        >
-          Enviar
-        </button>
-        <button
-          type="button"
-          onClick={limpiarChat}
-          title="Empezar una conversación nueva"
-          style={{ background: 'transparent', border: '1px solid #b8c4cc', borderRadius: 12, padding: '10px 12px', fontSize: 14, color: '#4b5a63', cursor: 'pointer' }}
-        >
-          Nuevo
-        </button>
+        <button type="submit" className="as-enviar" disabled={pensando || !texto.trim()}>Enviar</button>
+        <button type="button" className="as-nuevo" onClick={limpiarChat} title="Empezar una conversación nueva">Nuevo</button>
       </form>
     </div>
   );

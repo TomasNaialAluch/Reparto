@@ -15,6 +15,44 @@ import { diaDeFecha, estaResuelto, generarIdPesada, horaActual, redondearKg } fr
 
 const COLECCION = 'pesadas';
 
+/** Crea el documento de una pesada (un camión / proveedor). Lo usan la pantalla Hoy y el asistente. */
+export const crearPesadaDoc = async ({ fecha, proveedor, proveedorId = null, remitoNumero = '' }) => {
+  const nombre = String(proveedor || '').trim();
+  if (!nombre) throw new Error('Falta el proveedor');
+  const ref = await addDoc(collection(db, COLECCION), {
+    fecha,
+    dia: diaDeFecha(fecha),
+    proveedor: nombre,
+    proveedorId,
+    remito: { numero: String(remitoNumero || '').trim() },
+    pesadas: [],
+    estado: 'abierta',
+    creada: new Date().toISOString(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+};
+
+/** Arma una pesada individual. Guarda lo escrito (`texto`) y, si se reconoció, el corte del catálogo. */
+export const armarItemPesada = ({ texto, corteId = null, corte = null, kg, match, candidatos = [] }) => {
+  const item = {
+    id: generarIdPesada('kg'),
+    texto: String(texto || '').trim(),
+    corteId,
+    corte,
+    kg: redondearKg(kg),
+    hora: horaActual(),
+    match: match || (corteId ? 'exacto' : 'nuevo'),
+  };
+  if (candidatos.length > 0) item.candidatos = candidatos;
+  return item;
+};
+
+/** Agrega varias pesadas individuales de una vez (arrayUnion: no pisa lo que carguen otros a la vez). */
+export const agregarItemsPesada = (pesadaId, items) =>
+  updateDoc(doc(db, COLECCION, pesadaId), { pesadas: arrayUnion(...items), updatedAt: serverTimestamp() });
+
 export const usePesadas = (fecha) => {
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,43 +84,18 @@ export const usePesadas = (fecha) => {
     [docs]
   );
 
-  const crearPesada = useCallback(async ({ proveedor, proveedorId = null, remitoNumero = '' }) => {
-    const nombre = String(proveedor || '').trim();
-    if (!nombre) throw new Error('Falta el proveedor');
-    const ref = await addDoc(collection(db, COLECCION), {
-      fecha,
-      dia: diaDeFecha(fecha),
-      proveedor: nombre,
-      proveedorId,
-      remito: { numero: String(remitoNumero || '').trim() },
-      pesadas: [],
-      estado: 'abierta',
-      creada: new Date().toISOString(),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return ref.id;
-  }, [fecha]);
+  const crearPesada = useCallback(
+    ({ proveedor, proveedorId = null, remitoNumero = '' }) => crearPesadaDoc({ fecha, proveedor, proveedorId, remitoNumero }),
+    [fecha]
+  );
 
   /**
    * Agrega una pesada individual. Guarda siempre lo que se escribió (`texto`) y, si se
    * reconoció, el corte del catálogo (`corteId` / `corte`).
    */
-  const agregarKg = useCallback(async (pesadaId, { texto, corteId = null, corte = null, kg, match, candidatos = [] }) => {
-    const item = {
-      id: generarIdPesada('kg'),
-      texto: String(texto || '').trim(),
-      corteId,
-      corte,
-      kg: redondearKg(kg),
-      hora: horaActual(),
-      match: match || (corteId ? 'exacto' : 'nuevo'),
-    };
-    if (candidatos.length > 0) item.candidatos = candidatos;
-    await updateDoc(doc(db, COLECCION, pesadaId), {
-      pesadas: arrayUnion(item),
-      updatedAt: serverTimestamp(),
-    });
+  const agregarKg = useCallback(async (pesadaId, datos) => {
+    const item = armarItemPesada(datos);
+    await agregarItemsPesada(pesadaId, [item]);
     return item;
   }, []);
 

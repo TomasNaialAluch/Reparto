@@ -10,9 +10,9 @@
   gap: 8px;
   min-height: 60px;
   padding: 0 22px;
-  border: 3px solid #fff;
-  border-radius: 999px;
-  background: #1f6f8b;
+  border: 3px solid #b7892b;
+  border-radius: 4px;
+  background: #0f2336;
   color: #fff;
   font-family: 'Montserrat', sans-serif;
   font-size: 17px;
@@ -73,7 +73,7 @@
   margin: 0;
   padding: 12px 14px;
   border: 2px solid #ffd166;
-  border-radius: 14px 14px 4px 14px;
+  border-radius: 4px;
   background: #fff;
   color: #1d3442;
   font-family: 'Montserrat', sans-serif;
@@ -101,7 +101,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 8px 8px 16px;
-  background: #35525f;
+  background: #0f2336;
+  border-bottom: 3px solid #b7892b;
   color: #fff;
   font-family: 'Montserrat', sans-serif;
 }

@@ -1,0 +1,86 @@
+/* Estética del asistente: la de Mi Reparto (azul noche, dorado, esquinas casi cuadradas).
+   Todo lo que importa se muestra en cajitas para reconocerlo de un vistazo, no en texto corrido. */
+.as-chat, .as-tarjeta { --as-noche: #0f2336; --as-noche2: #1d3442; --as-dorado: #b7892b; --as-dorado-claro: #e3c27a; --as-borde: #d3d9de; --as-texto: #3a5060; }
+.as-chat {
+  display: flex; flex-direction: column; height: 100%; min-height: 360px; font-family: 'Montserrat', sans-serif; background: #eef1f4; color: var(--as-noche2); }
+.as-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.as-msg { max-width: 94%; min-width: 0; }
+.as-msg--user { align-self: flex-end; max-width: 86%; }
+.as-msg--bot { align-self: flex-start; width: 100%; }
+
+.as-burbuja { padding: 10px 12px; border-radius: 4px; font-size: 14.5px; line-height: 1.4; word-break: break-word; }
+.as-burbuja--user { background: var(--as-noche); color: #fff; white-space: pre-wrap; }
+.as-burbuja--bot { background: #fff; border: 1px solid var(--as-borde); border-left: 4px solid var(--as-dorado); display: flex; flex-direction: column; gap: 8px; }
+.as-burbuja--error { background: #f7e3e5; border-color: #8b1c26; border-left-color: #8b1c26; color: #5c0f17; }
+.as-parrafo { margin: 0; }
+.as-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.as-caja { border: 1px solid var(--as-borde); background: #f5f7f9; border-radius: 3px; padding: 6px 9px; min-width: 0; }
+.as-caja__et { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a6414; }
+.as-caja__val { display: block; font-weight: 700; color: var(--as-noche); overflow-wrap: anywhere; }
+.as-dinero { display: inline-block; background: var(--as-noche); color: #fff; padding: 0 6px; border-radius: 3px; font-weight: 700; white-space: nowrap; }
+
+.as-sugerencias { display: flex; flex-wrap: wrap; gap: 6px; }
+.as-sugerencias button, .as-abrir { background: #fff; border: 1px solid #c9d3da; color: var(--as-texto); border-radius: 4px; padding: 8px 12px; min-height: 44px; font: 600 14px 'Montserrat', sans-serif; text-align: left; cursor: pointer; }
+.as-sugerencias button:hover, .as-abrir:hover { border-color: var(--as-noche); }
+.as-abrir { margin: 6px 6px 0 0; }
+.as-pensando { align-self: flex-start; background: #fff; border: 1px solid var(--as-borde); border-radius: 4px; padding: 9px 12px; font-size: 14px; color: #6c757d; }
+
+.as-form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--as-borde); background: #fff; align-items: flex-end; }
+.as-form textarea { flex: 1; min-width: 0; resize: none; border: 1px solid #b8c4cc; border-radius: 4px; padding: 9px 11px; font: 15px 'Montserrat', sans-serif; outline: none; max-height: 110px; }
+.as-form textarea:focus { border-color: var(--as-noche); }
+.as-enviar { background: var(--as-noche); color: #fff; border: none; border-bottom: 3px solid var(--as-dorado); border-radius: 4px; padding: 10px 14px; min-height: 44px; font: 700 14px 'Montserrat', sans-serif; cursor: pointer; }
+.as-enviar:disabled { opacity: .5; }
+.as-nuevo { background: transparent; border: 1px solid #b8c4cc; border-radius: 4px; padding: 10px 10px; min-height: 44px; font: 600 13px 'Montserrat', sans-serif; color: var(--as-texto); cursor: pointer; }
+
+/* Tarjetas de acciones */
+.as-tarjeta { margin-top: 8px; border: 1px solid var(--as-noche); border-radius: 4px; background: #fff; overflow: hidden; }
+.as-tarjeta--ejecutada { border-color: #1f7a4d; }
+.as-tarjeta--cancelada { border-color: #9aa5ad; opacity: .75; }
+.as-tarjeta--error { border-color: #8b1c26; }
+.as-tarjeta__cab { background: var(--as-noche); color: #fff; padding: 8px 12px; }
+.as-tarjeta--ejecutada .as-tarjeta__cab { background: #1f7a4d; }
+.as-tarjeta--cancelada .as-tarjeta__cab { background: #66737c; }
+.as-tarjeta__tipo { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--as-dorado-claro); }
+.as-tarjeta--ejecutada .as-tarjeta__tipo, .as-tarjeta--cancelada .as-tarjeta__tipo { color: #fff; opacity: .85; }
+.as-tarjeta__res { font-size: 14px; font-weight: 700; margin-top: 2px; }
+.as-tarjeta__cuerpo { padding: 10px; display: flex; flex-direction: column; gap: 8px; background: #f5f7f9; }
+
+.as-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; }
+.as-dato { background: #fff; border: 1px solid var(--as-borde); border-radius: 3px; padding: 6px 9px; min-width: 0; }
+.as-dato__et { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a6414; }
+.as-dato__val { display: block; font-size: 14.5px; font-weight: 700; color: var(--as-noche); overflow-wrap: anywhere; }
+.as-dato--ancho { grid-column: 1 / -1; }
+.as-dato--suma .as-dato__val { color: #8b1c26; } .as-dato--resta .as-dato__val { color: #1f7a4d; }
+
+.as-prods { display: flex; flex-direction: column; gap: 6px; }
+.as-prod { background: #fff; border: 1px solid var(--as-borde); border-left: 4px solid var(--as-dorado); border-radius: 3px; padding: 7px 9px; display: grid; gap: 6px; }
+.as-prod--revisar { border-left-color: #dc2626; background: #fff8f8; }
+.as-prod__nombre { font-weight: 700; font-size: 14.5px; color: var(--as-noche); overflow-wrap: anywhere; }
+.as-prod__datos { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.as-chip { background: #eef1f4; border: 1px solid #c9d3da; border-radius: 3px; padding: 3px 8px; font-size: 13px; font-weight: 600; color: var(--as-texto); white-space: nowrap; }
+.as-chip b { color: var(--as-noche); }
+.as-chip--indicado { background: #f6ecd6; border-color: var(--as-dorado-claro); color: #6b4200; }
+.as-chip--alerta { background: #f7e3e5; border-color: #d99aa1; color: #8b1c26; }
+.as-chip--sub { margin-left: auto; background: var(--as-noche); border-color: var(--as-noche); color: #fff; }
+.as-chip--sub b { color: #fff; }
+
+.as-totales { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.as-total { background: #fff; border: 1px solid var(--as-borde); border-radius: 3px; padding: 6px 9px; }
+.as-total__et { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a6414; }
+.as-total__val { display: block; font-size: 15px; font-weight: 700; color: var(--as-noche); }
+.as-total--fuerte { grid-column: 1 / -1; background: var(--as-noche); border-color: var(--as-noche); border-bottom: 3px solid var(--as-dorado); }
+.as-total--fuerte .as-total__et { color: var(--as-dorado-claro); } .as-total--fuerte .as-total__val { color: #fff; font-size: 17px; }
+
+.as-aviso { background: #f6ecd6; border: 1px solid var(--as-dorado-claro); color: #6b4200; border-radius: 3px; padding: 7px 10px; font-size: 13px; }
+.as-aviso--rojo { background: #f7e3e5; border-color: #d99aa1; color: #8b1c26; font-weight: 700; }
+.as-revise { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid #7b8794; background: #fff; border-radius: 3px; font-size: 13px; }
+.as-revise input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.as-final { font-size: 13.5px; font-weight: 700; color: var(--as-noche); }
+.as-tarjeta--ejecutada .as-final { color: #1f7a4d; }
+.as-botones { display: flex; gap: 6px; }
+.as-btn { flex: 1; min-height: 44px; border-radius: 4px; font: 700 14px 'Montserrat', sans-serif; cursor: pointer; }
+.as-btn--ok { background: var(--as-noche); color: #fff; border: none; border-bottom: 3px solid var(--as-dorado); }
+.as-btn--no { background: #fff; color: var(--as-texto); border: 1px solid #b8c4cc; }
+.as-btn:disabled { opacity: .5; cursor: default; }
+
+@media (max-width: 480px) { .as-msg--bot { max-width: 100%; } .as-lista { grid-template-columns: 1fr 1fr; } }

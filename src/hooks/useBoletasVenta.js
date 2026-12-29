@@ -37,6 +37,43 @@ export const crearBoletaDeVenta = async (datos) => {
   return ref.id;
 };
 
+/**
+ * Emite una factura sobre una o varias boletas en UNA transacción (ver el comentario de `emitirFactura` en el hook).
+ * Está afuera del hook para que también la use el asistente al confirmar una factura.
+ */
+export const emitirFacturaBoletas = async ({ boletas: filas, facturaBase }) => {
+  const minimoNumero = (await ultimoNumeroEmitido()) + 1;
+  return runTransaction(db, async (tx) => {
+    const refs = filas.map((f) => doc(db, COLECCION, f.id));
+    const snaps = await Promise.all(refs.map((r) => tx.get(r)));
+    const contadorRef = doc(db, 'facturacion_config', 'contador');
+    const contadorSnap = await tx.get(contadorRef);
+
+    snaps.forEach((s, i) => {
+      if (s.exists() && estaFacturada(s.data())) throw new BoletaYaFacturadaError({ id: s.id, ...s.data() });
+      if (!s.exists() && estaFacturada(filas[i])) throw new BoletaYaFacturadaError(filas[i]);
+    });
+
+    const numero = Math.max(Number(contadorSnap.data()?.ultimo) || 0, minimoNumero - 1) + 1;
+    const facturaRef = doc(collection(db, 'facturacion_facturas'));
+    const factura = { ...facturaBase, numero, boletaIds: filas.map((f) => f.id), origen: 'boleta', createdAt: serverTimestamp() };
+    tx.set(facturaRef, factura);
+    tx.set(contadorRef, { ultimo: numero }, { merge: true });
+    tx.set(doc(collection(db, ACTIVIDAD)), entradaActividad({ accion: 'factura_emitida', usuario: usuarioActual(), detalle: `${facturaBase.tipo} ${String(numero).padStart(8, '0')} · ${facturaBase.clienteNombre} · $ ${facturaBase.total}`, refId: facturaRef.id }));
+
+    const marca = { id: facturaRef.id, numero, tipo: facturaBase.tipo, fecha: facturaBase.fecha };
+    filas.forEach((f, i) => {
+      if (snaps[i].exists()) tx.update(refs[i], { factura: marca, updatedAt: serverTimestamp() });
+      else {
+        const { soloMonto: _s, ...datos } = f; // fila de Mi Reparto que pasa a ser boleta propia
+        delete datos.id;
+        tx.set(refs[i], { ...datos, factura: marca, createdAt: serverTimestamp() });
+      }
+    });
+    return { id: facturaRef.id, numero };
+  });
+};
+
 export const useBoletasVenta = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -99,38 +136,7 @@ export const useBoletasVenta = () => {
    *  4) crea la factura y marca cada boleta con { id, numero, tipo }.
    * `facturaBase` trae todo menos `numero`; `minimoNumero` es el siguiente según la lista que se ve.
    */
-  const emitirFactura = useCallback(async ({ boletas: filas, facturaBase }) => {
-    const minimoNumero = (await ultimoNumeroEmitido()) + 1;
-    return runTransaction(db, async (tx) => {
-      const refs = filas.map((f) => doc(db, COLECCION, f.id));
-      const snaps = await Promise.all(refs.map((r) => tx.get(r)));
-      const contadorRef = doc(db, 'facturacion_config', 'contador');
-      const contadorSnap = await tx.get(contadorRef);
-
-      snaps.forEach((s, i) => {
-        if (s.exists() && estaFacturada(s.data())) throw new BoletaYaFacturadaError({ id: s.id, ...s.data() });
-        if (!s.exists() && estaFacturada(filas[i])) throw new BoletaYaFacturadaError(filas[i]);
-      });
-
-      const numero = Math.max(Number(contadorSnap.data()?.ultimo) || 0, minimoNumero - 1) + 1;
-      const facturaRef = doc(collection(db, 'facturacion_facturas'));
-      const factura = { ...facturaBase, numero, boletaIds: filas.map((f) => f.id), origen: 'boleta', createdAt: serverTimestamp() };
-      tx.set(facturaRef, factura);
-      tx.set(contadorRef, { ultimo: numero }, { merge: true });
-      tx.set(doc(collection(db, ACTIVIDAD)), entradaActividad({ accion: 'factura_emitida', usuario: usuarioActual(), detalle: `${facturaBase.tipo} ${String(numero).padStart(8, '0')} · ${facturaBase.clienteNombre} · $ ${facturaBase.total}`, refId: facturaRef.id }));
-
-      const marca = { id: facturaRef.id, numero, tipo: facturaBase.tipo, fecha: facturaBase.fecha };
-      filas.forEach((f, i) => {
-        if (snaps[i].exists()) tx.update(refs[i], { factura: marca, updatedAt: serverTimestamp() });
-        else {
-          const { soloMonto: _s, ...datos } = f; // fila de Mi Reparto que pasa a ser boleta propia
-          delete datos.id;
-          tx.set(refs[i], { ...datos, factura: marca, createdAt: serverTimestamp() });
-        }
-      });
-      return { id: facturaRef.id, numero };
-    });
-  }, []);
+  const emitirFactura = useCallback(emitirFacturaBoletas, []);
 
   /**
    * Anula una factura con nota de crédito, en una sola transacción: la marca como anulada (no se borra),

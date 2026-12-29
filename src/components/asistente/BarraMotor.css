@@ -11,14 +11,14 @@
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 3px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #e7ecf0;
 }
 
 .barra-motor__opciones button {
   min-height: 44px;
   border: none;
-  border-radius: 9px;
+  border-radius: 3px;
   background: transparent;
   color: #35525f;
   font-weight: 700;
@@ -26,7 +26,7 @@
 }
 
 .barra-motor__opciones button[aria-checked='true'] {
-  background: #35525f;
+  background: #0f2336;
   color: #fff;
 }
 
