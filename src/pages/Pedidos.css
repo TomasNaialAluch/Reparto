@@ -197,7 +197,7 @@ button.pedidos-tchip { cursor: pointer; }
     background-size: 22px 22px;
   }
   .pedidos-barra::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--pd-verde), var(--pd-turquesa)); }
-  .pedidos-barra.cerebro::after { background: linear-gradient(90deg, var(--pd-turquesa), #38bdf8); }
+  .pedidos-barra.cerebro::after { background: var(--pd-verde); }
   .pedidos-barra h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: .02em; margin: 0; color: #fff; }
   .pedidos-barra p { font-size: 0.8rem; color: #a9bccb; margin: 3px 0 0; }
   .pedidos-barra-inicio { position: absolute; left: 50%; transform: translateX(-50%); }
@@ -261,7 +261,7 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-lado { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .pedidos-fila { cursor: pointer; }
 .pedidos-fila:hover { background: #f6f9fa; }
-.pedidos-fila.on { background: #e8f6f3; box-shadow: inset 3px 0 0 var(--pd-turquesa); }
+.pedidos-fila.on { background: #f6ecd6; box-shadow: inset 3px 0 0 var(--pd-turquesa); }
 .pedidos-avance { white-space: nowrap; }
 .pesaje-barra { display: block; height: 8px; background: #e3e8ec; border-radius: 4px; overflow: hidden; }
 .pesaje-barra > i { display: block; height: 100%; background: linear-gradient(90deg, var(--pd-verde), var(--pd-turquesa)); border-radius: 4px; transition: width .25s; }

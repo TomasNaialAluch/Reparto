@@ -69,7 +69,7 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
           <BotonPrimario onClick={onNuevo} style={{ width: '100%', padding: '11px' }}>
             <IconUserPlus size={16} /> Nuevo cliente
           </BotonPrimario>
-          <Link to={zona === 'sale' ? '/pedidos' : '/bot'} onClick={onCerrar} style={{ textAlign: 'center', fontSize: '0.88rem', color: '#127a70', fontWeight: 600, padding: 6 }}>
+          <Link to={zona === 'sale' ? '/pedidos' : '/bot'} onClick={onCerrar} style={{ textAlign: 'center', fontSize: '0.88rem', color: '#1b3a56', fontWeight: 600, padding: 6 }}>
             {zona === 'sale' ? '← Ir a Pedidos (lo que entra)' : 'Configurar el bot (lo que sale) →'}
           </Link>
         </div>

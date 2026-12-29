@@ -26,3 +26,4 @@
 .rd .hoy-fecha__input { border-color: var(--fz-borde); }
 .rd .reparto-page h1, .rd .reparto-page h2, .rd .reparto-page h3 { color: var(--fz-texto); }
 .rd .reparto-page .table thead th { background: #eef2f6; border-bottom: 2px solid var(--fz-azul); color: #243b53; }
+.rd .fz-zona > div:first-child { text-align: left; }
