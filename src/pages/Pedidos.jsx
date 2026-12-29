@@ -21,6 +21,8 @@ import CatalogoTab from '../components/pedidos/catalogo/CatalogoTab';
 import PedidosEncabezado from '../components/pedidos/PedidosEncabezado';
 import PedidosTabs from '../components/pedidos/PedidosTabs';
 import PedidosMenuLateral from '../components/pedidos/PedidosMenuLateral';
+import NuevoCorteModal from '../components/pedidos/catalogo/NuevoCorteModal';
+import { useCortes } from '../hooks/useCortes';
 import ContactoFormModal from '../components/ContactoFormModal';
 import {
   IconCalendar, IconChat, IconClipboard, IconSettings, IconBox, IconBank, IconReceipt,
@@ -111,8 +113,15 @@ const Pedidos = ({ zona = 'entra' }) => {
     if (!ficha?.paraFijos && roles.cliente && zona === 'sale') cambiarPestana('fijos');
   };
 
+  // En Precios del bot el botón de agregar suma un corte al catálogo; en el resto, un cliente.
+  const [corteNuevo, setCorteNuevo] = useState(false);
+  const { cortes: todosLosCortes, categorias: categoriasCortes, crearCorte } = useCortes();
+  const agregaCorte = zona === 'sale' && pestana === 'catalogo';
+  const etiquetaNuevo = agregaCorte ? 'Nuevo corte' : 'Nuevo cliente';
+
   const abrirAlta = () => {
     setMenuAbierto(false);
+    if (agregaCorte) { setCorteNuevo(true); return; }
     setFicha({ contacto: null, nombreInicial: '', paraFijos: false });
   };
 
@@ -152,6 +161,7 @@ const Pedidos = ({ zona = 'entra' }) => {
         onElegir={cambiarPestana}
         contadores={contadores}
         onNuevo={abrirAlta}
+        etiquetaNuevo={etiquetaNuevo}
         zona={zona}
       />
       <div className="pedidos-contenido">
@@ -167,6 +177,7 @@ const Pedidos = ({ zona = 'entra' }) => {
         ultimo={ultimoDelBot}
         onMenu={() => setMenuAbierto(true)}
         onNuevo={abrirAlta}
+        etiquetaNuevo={etiquetaNuevo}
         onIrAConexion={irAConexion}
       />
 
@@ -236,9 +247,19 @@ const Pedidos = ({ zona = 'entra' }) => {
         contadores={contadores}
         ultimo={ultimoDelBot}
         onNuevo={abrirAlta}
+        etiquetaNuevo={etiquetaNuevo}
         onIrAConexion={irAConexion}
         zona={zona}
       />
+
+      {corteNuevo && (
+        <NuevoCorteModal
+          cortes={todosLosCortes}
+          categorias={categoriasCortes}
+          crearCorte={crearCorte}
+          onClose={() => setCorteNuevo(false)}
+        />
+      )}
 
       {ficha && (
         <ContactoFormModal

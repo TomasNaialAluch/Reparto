@@ -1,6 +1,6 @@
 // Encabezado de Pedidos, igual al de Hoy: línea chica en mayúsculas y título grande.
 // Escritorio: solo el título (el estado de WhatsApp va en la barra de arriba). Celular: hamburguesa a la izquierda y alta de cliente a la derecha.
-import { IconMenu, IconUserPlus } from '../gestionSemanal/icons';
+import { IconMenu, IconPlus, IconUserPlus } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
 import { Eyebrow } from './ui';
 
@@ -25,7 +25,7 @@ const BotonCircular = ({ children, onClick, etiqueta, primario }) => (
   </button>
 );
 
-const PedidosEncabezado = ({ titulo: texto, onMenu, onNuevo, zona = 'entra' }) => (
+const PedidosEncabezado = ({ titulo: texto, onMenu, onNuevo, etiquetaNuevo = 'Nuevo cliente', zona = 'entra' }) => (
   <>
     <div
       className="pedidos-solo-escritorio"
@@ -42,7 +42,7 @@ const PedidosEncabezado = ({ titulo: texto, onMenu, onNuevo, zona = 'entra' }) =
         <Eyebrow>{zona === 'sale' ? 'Bot de WhatsApp · lo que sale' : 'Pedidos · lo que entra'}</Eyebrow>
         <h1 style={titulo({ fontSize: '1.3rem' })}>{texto}</h1>
       </div>
-      <BotonCircular etiqueta="Nuevo cliente" onClick={onNuevo} primario><IconUserPlus size={18} /></BotonCircular>
+      <BotonCircular etiqueta={etiquetaNuevo} onClick={onNuevo} primario>{etiquetaNuevo === 'Nuevo corte' ? <IconPlus size={18} /> : <IconUserPlus size={18} />}</BotonCircular>
     </div>
   </>
 );

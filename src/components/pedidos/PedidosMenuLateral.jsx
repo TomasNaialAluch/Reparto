@@ -3,11 +3,11 @@
 // En escritorio el wrapper se oculta por CSS y las secciones se eligen con las pestañas.
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { IconUserPlus, IconX } from '../gestionSemanal/icons';
+import { IconPlus, IconUserPlus, IconX } from '../gestionSemanal/icons';
 import { COLORES } from './colores';
 import { Eyebrow, Pill, BotonPrimario } from './ui';
 
-const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, onNuevo, zona = 'entra' }) => {
+const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, contadores = {}, onNuevo, etiquetaNuevo = 'Nuevo cliente', zona = 'entra' }) => {
   useEffect(() => {
     if (!abierto) return undefined;
     const alTeclear = (e) => { if (e.key === 'Escape') onCerrar(); };
@@ -67,7 +67,7 @@ const PedidosMenuLateral = ({ abierto, onCerrar, pestanas, activa, onElegir, con
 
         <div style={{ padding: 12, borderTop: '1px solid #f3f4f6', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <BotonPrimario onClick={onNuevo} style={{ width: '100%', padding: '11px' }}>
-            <IconUserPlus size={16} /> Nuevo cliente
+            {etiquetaNuevo === 'Nuevo corte' ? <IconPlus size={16} /> : <IconUserPlus size={16} />} {etiquetaNuevo}
           </BotonPrimario>
           <Link to={zona === 'sale' ? '/pedidos' : '/bot'} onClick={onCerrar} style={{ textAlign: 'center', fontSize: '0.88rem', color: '#1b3a56', fontWeight: 600, padding: 6 }}>
             {zona === 'sale' ? '← Ir a Pedidos (lo que entra)' : 'Configurar el bot (lo que sale) →'}
