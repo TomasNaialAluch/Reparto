@@ -3,16 +3,58 @@ rules_version = '2';
 // ARCHIVO GENERADO por scripts/generar-reglas.mjs. No se edita a mano: se cambia reglas/firestore.plantilla
 // o acceso-correos.json y se corre `npm run reglas`.
 //
-// Solo entra el equipo: cuenta de Google con el mail verificado y anotado en acceso-correos.json.
-// El ingreso anónimo y cualquier otra cuenta quedan afuera. El bot y las funciones del servidor usan
-// permisos de administrador y no pasan por estas reglas.
+// Quién entra:
+//  - Gerentes de Google: los mails de acceso-correos.json (cuenta de Google con el mail verificado). Pueden todo.
+//  - Personas del equipo: un documento en `equipo/{mail}` con sus permisos, si está activo y dentro de su horario.
+//    Los crea y los maneja un gerente (ver functions/src/equipo.js). Pueden usar clave en vez de Google.
+//  - El ingreso anónimo y cualquier otra cuenta quedan afuera.
+// El bot y las funciones del servidor usan permisos de administrador y no pasan por estas reglas.
+//
+// Permisos: gerente (todo), facturar, kilos, reparto. Más abajo se ve qué abre cada uno.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function esEquipo() {
+    function mail() { return request.auth.token.email.lower(); }
+    function conSesion() {
       return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [__CORREOS__];
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function gerenteGoogle() {
+      return conSesion()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && mail() in [__CORREOS__];
+    }
+    function ficha() { return get(/databases/$(database)/documents/equipo/$(mail())).data; }
+    // Argentina no cambia de hora: UTC-3 todo el año. Horas y minutos desde la medianoche.
+    function minutosHoy() { return ((request.time.toMillis() - 10800000) % 86400000) / 60000; }
+    function diaHoy() { return (int((request.time.toMillis() - 10800000) / 86400000) + 4) % 7; } // 0 = domingo
+    function enHorario(f) {
+      return !('horario' in f) || f.horario == null
+        || (minutosHoy() >= f.horario.desdeMin && minutosHoy() < f.horario.hastaMin
+            && f.horario.dias.hasAny([diaHoy()]));
+    }
+    function personaActiva() {
+      return conSesion()
+        && exists(/databases/$(database)/documents/equipo/$(mail()))
+        && ficha().activo == true
+        && enHorario(ficha());
+    }
+    function esGerente() {
+      return gerenteGoogle() || (personaActiva() && 'gerente' in ficha().permisos);
+    }
+    function puede(p) {
+      return gerenteGoogle() || (personaActiva() && ('gerente' in ficha().permisos || p in ficha().permisos));
+    }
+    function esEquipo() { return gerenteGoogle() || personaActiva(); }
+
+    // Pruebas de la página para saber qué mostrar (no guardan nada).
+    match /acceso/prueba { allow read: if esEquipo(); }
+    match /acceso/gerente { allow read: if esGerente(); }
+
+    // Cada persona ve su propia ficha; el resto de las fichas y todos los cambios, solo un gerente.
+    match /equipo/{persona} {
+      allow read: if esGerente() || (conSesion() && mail() == persona);
+      allow write: if esGerente();
     }
 
     // Colecciones que escribe y lee solo el servidor (el asistente): nadie desde el navegador.
@@ -20,9 +62,28 @@ service cloud.firestore {
     match /asistente_consumo/{doc=**} { allow read, write: if false; }
     match /asistente_uso/{doc=**} { allow read, write: if false; }
 
-    // Todo lo demás: solo el equipo. (En reglas los "allow" se suman, por eso lo del servidor se excluye acá.)
+    // Facturación: boletas, facturas y su registro de actividad.
     match /{coleccion}/{doc=**} {
-      allow read, write: if esEquipo()
+      allow read, write: if coleccion in ['facturacion_facturas', 'facturacion_notas_credito', 'facturacion_actividad',
+                                          'facturacion_config', 'boletas_venta'] && puede('facturar');
+    }
+    // Cargar kilos: las pesadas.
+    match /pesadas/{doc=**} { allow read, write: if puede('kilos'); }
+    // Reparto: repartos, recorridos y zonas (lectura); los repartos se pueden anotar.
+    match /{coleccion}/{doc=**} {
+      allow read: if coleccion in ['repartos', 'pedidos_repartos', 'pedidos_recorridos', 'pedidos_zonas', 'pedidos_grupos']
+        && puede('reparto');
+      allow write: if coleccion in ['repartos'] && puede('reparto');
+    }
+    // Lo que casi todos necesitan leer: clientes, pedidos y precios (solo lectura). Pedidos: quien carga kilos también anota.
+    match /{coleccion}/{doc=**} {
+      allow read: if coleccion in ['contactos', 'pedidos', 'listasPrecios', 'pedidos_config']
+        && (puede('facturar') || puede('kilos') || puede('reparto'));
+      allow update: if coleccion == 'pedidos' && puede('kilos');
+    }
+    // Todo lo demás (saldos, proveedores, cheques, gestión, etc.): solo un gerente.
+    match /{coleccion}/{doc=**} {
+      allow read, write: if esGerente()
         && !(coleccion in ['asistente_acciones', 'asistente_consumo', 'asistente_uso']);
     }
   }

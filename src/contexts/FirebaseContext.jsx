@@ -20,6 +20,8 @@ export const FirebaseProvider = ({ children }) => {
   const [error, setError] = useState(null);
   // true si la cuenta entró bien a Google pero no está en la lista del equipo (la base le dice que no).
   const [sinAcceso, setSinAcceso] = useState(false);
+  // Qué puede hacer la persona (lo dicen las reglas de la base, no la página).
+  const [acceso, setAcceso] = useState({ esGerente: false, permisos: [], nombre: '', listo: false });
 
   useEffect(() => {
     let unsubscribe;
@@ -48,9 +50,15 @@ export const FirebaseProvider = ({ children }) => {
               setSinAcceso(false);
               setUser(user);
               // Una lectura de prueba: si la base la rechaza, esta cuenta no es del equipo.
-              getDoc(doc(db, 'acceso', 'prueba')).catch((e) => {
-                if (e?.code === 'permission-denied') setSinAcceso(true);
-              });
+              getDoc(doc(db, 'acceso', 'prueba'))
+                .then(async () => {
+                  const esGerente = await getDoc(doc(db, 'acceso', 'gerente')).then(() => true, () => false);
+                  const ficha = await getDoc(doc(db, 'equipo', (user.email || '').toLowerCase())).then((d) => (d.exists() ? d.data() : null), () => null);
+                  setAcceso({ esGerente, permisos: ficha?.permisos || [], nombre: ficha?.nombre || user.displayName || '', listo: true });
+                })
+                .catch((e) => {
+                  if (e?.code === 'permission-denied') setSinAcceso(true);
+                });
             } else {
               if (process.env.NODE_ENV !== 'production') console.log('❌ Usuario no autenticado en Provider');
               setUser(null);
@@ -86,6 +94,7 @@ export const FirebaseProvider = ({ children }) => {
     firebaseInitialized,
     error,
     sinAcceso,
+    acceso,
     auth
   };
 

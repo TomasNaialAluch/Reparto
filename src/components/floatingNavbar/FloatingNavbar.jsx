@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { NAV_ITEMS } from '../../config/navItems';
 import { NAV_CONTEXTUAL } from '../../config/navContextual';
 import { useActiveRoute } from './useActiveRoute';
+import { useFirebase } from '../../contexts/FirebaseContext';
+import { puedeVerRuta } from '../../utils/permisosRutas';
 import './FloatingNavbar.css';
 
 // Secciones de primer nivel (con path propio) van en el panel.
@@ -36,6 +38,8 @@ const ChevronIcon = () => (
  * (NAV_CONTEXTUAL) el panel suma primero esas pestañas.
  */
 const FloatingNavbar = () => {
+  const { acceso } = useFirebase();
+  const visibles = TOP_LEVEL_ITEMS.filter((item) => !acceso.listo || puedeVerRuta(item.path, acceso));
   const { pathname, isItemActive, isContextualItemActive } = useActiveRoute();
   const navigate = useNavigate();
   const contextual = NAV_CONTEXTUAL[pathname];
@@ -65,7 +69,7 @@ const FloatingNavbar = () => {
 
   if (HIDDEN_ON.includes(pathname) || HIDDEN_PREFIX.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
-  const activeGlobal = TOP_LEVEL_ITEMS.find((item) => isItemActive(item));
+  const activeGlobal = visibles.find((item) => isItemActive(item));
   const activeTab = contextual
     ? contextual.items.find((it) => isContextualItemActive(it, contextual.paramKey, contextual.defaultKey))
     : null;
@@ -125,7 +129,7 @@ const FloatingNavbar = () => {
             <div className="fnb-group-title">Ir a otra sección</div>
           </>
         )}
-        <div className="fnb-grid">{TOP_LEVEL_ITEMS.map(renderGlobal)}</div>
+        <div className="fnb-grid">{visibles.map(renderGlobal)}</div>
       </div></div>
 
       <div className="fnb-row">

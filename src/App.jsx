@@ -8,6 +8,7 @@ import './styles-rediseno.css';
 import NavbarAI from './components/NavbarAI';
 import Login from './components/Login';
 import { signOut } from 'firebase/auth';
+import PuertaPermisos from './components/PuertaPermisos';
 import FabAsistente from './components/asistente/FabAsistente';
 import { FloatingNavbar } from './components/floatingNavbar';
 
@@ -113,6 +114,7 @@ const AppContent = () => {
       <DecisionesProvider>
       <Router>
         <div className="App">
+          <PuertaPermisos>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/home-clasico" element={<Home />} />
@@ -233,6 +235,7 @@ const AppContent = () => {
               </div>
             } />
         </Routes>
+          </PuertaPermisos>
         <FloatingNavbar />
         {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
         {import.meta.env.DEV && <FabAsistente />}

@@ -19,6 +19,19 @@ before(async () => {
   await env.withSecurityRulesDisabled(async (c) => {
     await c.firestore().doc('contactos/c1').set({ nombre: 'X' });
     await c.firestore().doc('asistente_acciones/a1').set({ x: 1 });
+    await c.firestore().doc('facturacion_facturas/f1').set({ numero: 1 });
+    await c.firestore().doc('proveedores/p1').set({ nombre: 'P' });
+    await c.firestore().doc('pesadas/w1').set({ kg: 1 });
+    await c.firestore().doc('repartos/r1').set({ x: 1 });
+    await c.firestore().doc('pedidos/p1').set({ x: 1 });
+    const ficha = (permisos, extra = {}) => ({ activo: true, permisos, ...extra });
+    await c.firestore().doc('equipo/factura@prueba.com').set(ficha(['facturar']));
+    await c.firestore().doc('equipo/operario@prueba.com').set(ficha(['kilos']));
+    await c.firestore().doc('equipo/chofer@prueba.com').set(ficha(['reparto']));
+    await c.firestore().doc('equipo/jefe@prueba.com').set(ficha(['gerente']));
+    await c.firestore().doc('equipo/bloqueado@prueba.com').set(ficha(['gerente'], { activo: false }));
+    await c.firestore().doc('equipo/nunca@prueba.com').set(ficha(['kilos'], { horario: { desdeMin: 0, hastaMin: 1, dias: [] } }));
+    await c.firestore().doc('equipo/siempre@prueba.com').set(ficha(['kilos'], { horario: { desdeMin: 0, hastaMin: 1440, dias: [0, 1, 2, 3, 4, 5, 6] } }));
   });
 });
 after(() => env.cleanup());
@@ -68,4 +81,63 @@ test('archivos: solo el equipo lee, nadie escribe', async () => {
   await assertFails(anon.ref('comprobantes/c1/a.txt').getDownloadURL());
   await assertFails(ok.ref('comprobantes/c1/b.txt').putString('x'));
   await assertFails(ok.ref('otra/cosa.txt').getDownloadURL());
+});
+
+const clave = (email, extra = {}) => env.authenticatedContext('p-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'password' }, ...extra }).firestore();
+
+test('persona con permiso "facturar": factura, no ve proveedores ni escribe pesadas', async () => {
+  const db = clave('factura@prueba.com');
+  await assertSucceeds(db.doc('facturacion_facturas/f1').get());
+  await assertSucceeds(db.doc('facturacion_facturas/f2').set({ numero: 2 }));
+  await assertSucceeds(db.doc('contactos/c1').get());
+  await assertFails(db.doc('contactos/c1').set({ nombre: 'cambio' }));
+  await assertFails(db.doc('proveedores/p1').get());
+  await assertFails(db.doc('pesadas/w1').get());
+  await assertSucceeds(db.doc('acceso/prueba').get());
+  await assertFails(db.doc('acceso/gerente').get());
+});
+test('operario ("kilos"): carga pesadas y anota pedidos, nada de facturación', async () => {
+  const db = clave('operario@prueba.com');
+  await assertSucceeds(db.doc('pesadas/w2').set({ kg: 3 }));
+  await assertSucceeds(db.doc('pedidos/p1').update({ kilos: 3 }));
+  await assertFails(db.doc('pedidos/p1').delete());
+  await assertFails(db.doc('facturacion_facturas/f1').get());
+});
+test('chofer ("reparto"): ve y anota repartos, no pesadas ni facturas', async () => {
+  const db = clave('chofer@prueba.com');
+  await assertSucceeds(db.doc('repartos/r1').get());
+  await assertSucceeds(db.doc('repartos/r1').update({ x: 2 }));
+  await assertFails(db.doc('pesadas/w1').get());
+  await assertFails(db.doc('facturacion_facturas/f1').get());
+  await assertFails(db.doc('proveedores/p1').get());
+});
+test('gerente creado desde la página (ficha con "gerente"): todo, y maneja el equipo', async () => {
+  const db = clave('jefe@prueba.com');
+  await assertSucceeds(db.doc('proveedores/p1').get());
+  await assertSucceeds(db.doc('equipo/nuevo@prueba.com').set({ activo: true, permisos: ['kilos'] }));
+  await assertSucceeds(db.doc('acceso/gerente').get());
+  await assertFails(db.doc('asistente_acciones/a1').get());
+});
+test('nadie se sube los permisos solo ni mira las fichas de otros', async () => {
+  const db = clave('factura@prueba.com');
+  await assertSucceeds(db.doc('equipo/factura@prueba.com').get());
+  await assertFails(db.doc('equipo/jefe@prueba.com').get());
+  await assertFails(db.doc('equipo/factura@prueba.com').update({ permisos: ['gerente'] }));
+});
+test('cuenta bloqueada: nada', async () => {
+  const db = clave('bloqueado@prueba.com');
+  await assertFails(db.doc('contactos/c1').get());
+  await assertFails(db.doc('equipo/bloqueado@prueba.com').update({ activo: true }));
+});
+test('horario: fuera del horario no entra, dentro sí', async () => {
+  await assertFails(clave('nunca@prueba.com').doc('pesadas/w1').get());
+  await assertSucceeds(clave('siempre@prueba.com').doc('pesadas/w1').get());
+});
+test('sin ficha, aunque tenga cuenta de clave: nada', async () => {
+  await assertFails(clave('desconocido@prueba.com').doc('contactos/c1').get());
+});
+test('archivos: gerente con ficha lee, operario no', async () => {
+  const st = (email) => env.authenticatedContext('s-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'password' } }).storage();
+  await assertSucceeds(st('jefe@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
+  await assertFails(st('operario@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
 });
