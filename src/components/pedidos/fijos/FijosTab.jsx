@@ -26,7 +26,7 @@ const ORDEN = Object.keys(ESTADOS);
 
 // Blanco sobre el acero claro no llega a 4.5:1: el elegido va en acero oscuro. 44 px de alto para tocarlo.
 const botonReparto = (activo) => ({
-  display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '8px 16px', borderRadius: 999,
+  display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '8px 16px', borderRadius: 4,
   fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer',
   border: '1px solid #3a5060', background: activo ? '#3a5060' : '#fff', color: activo ? '#fff' : '#3a5060',
 });
@@ -155,7 +155,7 @@ const FijosTab = ({
       {(fallo || error) && <div role="alert" style={{ color: '#991b1b', fontWeight: 600, fontSize: '0.85rem' }}>{fallo || error}</div>}
       <div role="status" aria-live="polite" style={{ position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)', zIndex: 1100, pointerEvents: 'none' }}>
         {guardado && (
-          <span style={{ display: 'inline-block', background: '#166534', color: '#fff', padding: '10px 18px', borderRadius: 999, fontWeight: 700, fontSize: '0.9rem' }}>
+          <span style={{ display: 'inline-block', background: '#0f2336', color: '#fff', padding: '10px 18px', borderRadius: 4, fontWeight: 700, fontSize: '0.9rem' }}>
             Guardado ✓
           </span>
         )}

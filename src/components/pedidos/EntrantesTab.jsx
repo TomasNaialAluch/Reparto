@@ -31,21 +31,21 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
   return (
     <article
       style={{
-        background: '#fff', border: `1px solid ${COLORES.borde}`, borderLeft: `4px solid ${estilo.acento}`,
-        borderRadius: 12, padding: '10px 12px', opacity: resuelto ? 0.6 : 1, minWidth: 0,
+        background: '#fff', border: `1px solid ${COLORES.borde}`, borderLeft: `3px solid ${nuevo ? '#b7892b' : '#c9d3da'}`,
+        borderRadius: 4, padding: '10px 12px', opacity: resuelto ? 0.6 : 1, minWidth: 0,
       }}
     >
       <Pill fondo={estilo.fondo} color={estilo.color}>{estilo.texto}</Pill>
-      {sinConfirmar && <Pill fondo="#fef3c7" color="#92400e" style={{ marginLeft: 6 }}>por confirmar</Pill>}
-      {nuevo && <Pill fondo="#b91c1c" color="#fff" style={{ marginLeft: 6 }}>NUEVO</Pill>}
+      {sinConfirmar && <Pill fondo="#f6ecd6" color="#6b4200" style={{ marginLeft: 6 }}>por confirmar</Pill>}
+      {nuevo && <Pill fondo="#0f2336" color="#e8c277" style={{ marginLeft: 6 }}>NUEVO</Pill>}
       <div style={{ fontWeight: 800, color: COLORES.texto, marginTop: 6, wordBreak: 'break-word' }}>{nombre}</div>
       <div style={{ fontSize: '0.76rem', color: COLORES.muted }}>
         {[telefono, cuandoEntro(pedido.creada)].filter(Boolean).join(' · ')}
       </div>
-      {motivo && <div style={{ fontSize: '0.8rem', color: '#92400e', marginTop: 4 }}>{motivo}</div>}
+      {motivo && <div style={{ fontSize: '0.8rem', color: '#6b4200', marginTop: 4 }}>{motivo}</div>}
       <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0', fontSize: '0.92rem' }}>
         {renglones.map((r) => (
-          <li key={r.id} style={{ padding: '4px 0', borderBottom: '1px solid var(--color-primary-soft)', wordBreak: 'break-word' }}>
+          <li key={r.id} style={{ padding: '4px 0', borderBottom: '1px solid #e9ecef', wordBreak: 'break-word' }}>
             {r.texto}
           </li>
         ))}
@@ -54,8 +54,6 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
         {numero && !resuelto && (
           <BotonGhost
             onClick={() => { onVisto([pedido.id]); window.open(`https://wa.me/${numero.slice(1)}`, '_blank', 'noopener'); }}
-            color="#1a5c2a"
-            borde="#28a745"
           >
             Escribirle
           </BotonGhost>
@@ -72,7 +70,7 @@ const Tarjeta = ({ pedido, onResolver, onBorrar, onVisto }) => {
         {confirmaBorrar ? (
           <>
             <span style={{ fontSize: '0.78rem', color: COLORES.muted }}>¿Borrar?</span>
-            <BotonGhost onClick={() => onBorrar(pedido.id)} color="#8b1c26" borde="#dc3545">Sí</BotonGhost>
+            <BotonGhost onClick={() => onBorrar(pedido.id)} color="#8b1c26" borde="#8b1c26">Sí</BotonGhost>
             <BotonGhost onClick={() => setConfirmaBorrar(false)}>No</BotonGhost>
           </>
         ) : (

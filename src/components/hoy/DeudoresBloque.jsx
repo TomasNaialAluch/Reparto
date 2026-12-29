@@ -61,7 +61,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
           autoComplete="off"
           onChange={(e) => setBusqueda(e.target.value)}
           style={{
-            width: '100%', marginBottom: 6, padding: '4px 9px', borderRadius: 8, fontSize: '0.85rem',
+            width: '100%', marginBottom: 6, padding: '4px 9px', borderRadius: 4, fontSize: '0.85rem',
             border: '1px dashed var(--color-primary-border)', outline: 'none', background: 'transparent',
           }}
         />
@@ -86,7 +86,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
                     {d.partes.map((p) => (
                       <span
                         key={p.origen}
-                        style={{ fontSize: '0.62rem', fontWeight: 700, borderRadius: 999, padding: '0 6px', background: COLOR_ORIGEN[p.origen].fondo, color: COLOR_ORIGEN[p.origen].color }}
+                        style={{ fontSize: '0.62rem', fontWeight: 700, borderRadius: 3, padding: '0 6px', background: COLOR_ORIGEN[p.origen].fondo, color: COLOR_ORIGEN[p.origen].color }}
                       >
                         {ORIGENES[p.origen]}
                       </span>
@@ -99,7 +99,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
                   title="Sumar a «Para cobrar» de hoy"
                   aria-label={`Anotar cobro a ${d.nombre}`}
                   onClick={() => cobrarA(d)}
-                  style={{ border: '1px solid var(--color-primary-border)', background: 'var(--color-primary-soft)', borderRadius: 999, fontSize: '0.7rem', fontWeight: 700, padding: '1px 8px', color: '#3a5060' }}
+                  style={{ border: '1px solid var(--color-primary-border)', background: 'var(--color-primary-soft)', borderRadius: 3, fontSize: '0.7rem', fontWeight: 700, padding: '1px 8px', color: '#3a5060' }}
                 >
                   anotar cobro
                 </button>

@@ -322,7 +322,7 @@ const Hoy = () => {
       </div>
 
       {mostrarForm && (
-        <div style={{ background: 'var(--color-primary-soft)', borderRadius: 12, padding: 14, marginBottom: 12 }}>
+        <div style={{ background: 'var(--color-primary-soft)', borderRadius: 4, padding: 14, marginBottom: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: 10 }}>
             <div>
               <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase' }}>Proveedor</div>

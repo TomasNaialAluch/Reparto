@@ -92,7 +92,7 @@ const AlarmasAgenda = ({ agendaHoy }) => {
           key={t.id}
           style={{
             background: '#fff', border: '1px solid #fcd34d', borderLeft: '4px solid #f59e0b',
-            borderRadius: 12, padding: '10px 12px', boxShadow: '0 10px 28px rgba(0,0,0,0.16)',
+            borderRadius: 4, padding: '10px 12px', boxShadow: '0 10px 28px rgba(0,0,0,0.16)',
           }}
         >
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#92400e' }}>
@@ -103,7 +103,7 @@ const AlarmasAgenda = ({ agendaHoy }) => {
             <button
               type="button"
               className="btn btn-sm"
-              style={{ background: 'var(--color-primary)', color: '#fff', borderRadius: 999, fontWeight: 600 }}
+              style={{ background: 'var(--color-primary)', color: '#fff', borderRadius: 3, fontWeight: 600 }}
               onClick={() => { alternarHecha(t.id, true); quitar(t.id); }}
             >
               Listo
@@ -111,7 +111,7 @@ const AlarmasAgenda = ({ agendaHoy }) => {
             <button
               type="button"
               className="btn btn-sm btn-outline-secondary"
-              style={{ borderRadius: 999 }}
+              style={{ borderRadius: 3 }}
               onClick={() => { posponer(t.id, 10); quitar(t.id); }}
             >
               Posponer 10 min

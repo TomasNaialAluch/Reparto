@@ -101,7 +101,7 @@ const Bloque = ({ pedido, acciones }) => {
     <div
       className={armado ? 'hoy-cuadro hoy-cuadro--armado' : 'hoy-cuadro'}
       style={{
-        background: '#fff', border: '1px solid var(--color-primary-border)', borderRadius: 12,
+        background: '#fff', border: '1px solid var(--color-primary-border)', borderRadius: 4,
         padding: '10px 12px', opacity: entregado ? 0.6 : 1,
         borderLeft: `4px solid ${descartado ? '#dc2626' : pedido.estado === 'armado' ? '#b7892b' : 'var(--color-primary-border)'}`,
       }}
@@ -112,7 +112,7 @@ const Bloque = ({ pedido, acciones }) => {
           {delBot && <span className="hoy-bot" title={pedido.origen === 'whatsapp' ? 'Entró por WhatsApp' : 'Entró por la web'}>bot</span>}
           {leido?.telefono && <div style={{ fontWeight: 500, fontSize: '0.74rem', color: '#6c757d' }}>{leido.telefono}</div>}
         </div>
-        <span style={{ fontSize: '0.68rem', fontWeight: 700, borderRadius: 999, padding: '1px 8px', background: estado.fondo, color: estado.color }}>
+        <span style={{ fontSize: '0.68rem', fontWeight: 700, borderRadius: 3, padding: '1px 8px', background: estado.fondo, color: estado.color }}>
           {estado.texto}
         </span>
       </div>
@@ -127,7 +127,7 @@ const Bloque = ({ pedido, acciones }) => {
           <div
             key={r.id}
             style={{
-              display: 'flex', alignItems: 'center', gap: 6, padding: '5px 6px', borderRadius: 8,
+              display: 'flex', alignItems: 'center', gap: 6, padding: '5px 6px', borderRadius: 4,
               background: '#fef2f2', borderBottom: '1px solid var(--color-primary-soft)', flexWrap: 'wrap',
             }}
           >
@@ -145,14 +145,14 @@ const Bloque = ({ pedido, acciones }) => {
                   setRenglonABorrar(null);
                 }
               }}
-              style={{ border: 'none', background: '#dc2626', color: '#fff', borderRadius: 999, padding: '1px 10px', fontSize: '0.74rem', fontWeight: 700 }}
+              style={{ border: 'none', background: '#dc2626', color: '#fff', borderRadius: 3, padding: '1px 10px', fontSize: '0.74rem', fontWeight: 700 }}
             >
               Borrar
             </button>
             <button
               type="button"
               onClick={() => setRenglonABorrar(null)}
-              style={{ border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060', borderRadius: 999, padding: '1px 10px', fontSize: '0.74rem', fontWeight: 600 }}
+              style={{ border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060', borderRadius: 3, padding: '1px 10px', fontSize: '0.74rem', fontWeight: 600 }}
             >
               Cancelar
             </button>
@@ -209,7 +209,7 @@ const Bloque = ({ pedido, acciones }) => {
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } }}
           style={{
-            width: '100%', marginTop: 8, padding: '5px 9px', borderRadius: 8, fontSize: '0.88rem',
+            width: '100%', marginTop: 8, padding: '5px 9px', borderRadius: 4, fontSize: '0.88rem',
             border: '1px dashed var(--color-primary-border)', outline: 'none', background: 'transparent',
           }}
         />
@@ -370,7 +370,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
       </div>
 
       {mostrarForm && (
-        <div style={{ background: 'var(--color-primary-soft)', borderRadius: 12, padding: 12, marginBottom: 12 }}>
+        <div style={{ background: 'var(--color-primary-soft)', borderRadius: 4, padding: 12, marginBottom: 12 }}>
           <input
             autoFocus
             type="text"

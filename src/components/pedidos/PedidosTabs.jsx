@@ -28,13 +28,13 @@ const PedidosTabs = ({ pestanas, activa, onCambiar, contadores = {}, direccion, 
             style={{
               position: 'relative', flex: 1, border: 'none', background: 'transparent', cursor: 'pointer',
               padding: '9px 6px', fontSize: '0.8rem', fontWeight: on ? 600 : 400, whiteSpace: 'nowrap',
-              color: on ? '#212529' : COLORES.muted, borderRadius: '9px 9px 0 0', transition: 'color 0.2s',
+              color: on ? '#212529' : COLORES.muted, borderRadius: '4px 4px 0 0', transition: 'color 0.2s',
             }}
           >
             {on && (
               <motion.div
                 layoutId="pedidos-tab-indicator"
-                style={{ position: 'absolute', inset: 0, background: '#fff', borderRadius: '9px 9px 0 0', zIndex: 0 }}
+                style={{ position: 'absolute', inset: 0, background: '#fff', borderRadius: '4px 4px 0 0', zIndex: 0 }}
                 transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
               />
             )}

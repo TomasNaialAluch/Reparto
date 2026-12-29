@@ -25,7 +25,7 @@ const rangoTexto = (p) => {
 const PillPromo = ({ estado }) => {
   const e = ESTADOS_PROMO[estado];
   return (
-    <span style={{ padding: '2px 10px', borderRadius: 999, fontSize: '0.7rem', fontWeight: 600, background: e.fondo, color: e.color, whiteSpace: 'nowrap' }}>
+    <span style={{ padding: '2px 8px', borderRadius: 3, fontSize: '0.7rem', fontWeight: 600, background: e.fondo, color: e.color, whiteSpace: 'nowrap' }}>
       {e.texto}
     </span>
   );

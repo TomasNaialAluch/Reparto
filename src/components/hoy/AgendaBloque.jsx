@@ -52,7 +52,7 @@ const Renglon = ({ tarea, onHecha, onAlarma, onEliminar, extra }) => {
     return (
       <div
         style={{
-          display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px', borderRadius: 8,
+          display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px', borderRadius: 4,
           background: '#fef2f2', borderBottom: '1px solid var(--color-primary-soft)',
         }}
       >
@@ -64,7 +64,7 @@ const Renglon = ({ tarea, onHecha, onAlarma, onEliminar, extra }) => {
           disabled={borrando}
           onClick={borrar}
           style={{
-            border: 'none', background: '#dc2626', color: '#fff', borderRadius: 999,
+            border: 'none', background: '#dc2626', color: '#fff', borderRadius: 3,
             padding: '2px 12px', fontSize: '0.78rem', fontWeight: 700,
           }}
         >
@@ -76,7 +76,7 @@ const Renglon = ({ tarea, onHecha, onAlarma, onEliminar, extra }) => {
           onClick={() => setConfirmando(false)}
           style={{
             border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060',
-            borderRadius: 999, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 600,
+            borderRadius: 3, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 600,
           }}
         >
           Cancelar
@@ -194,7 +194,7 @@ const AgendaBloque = ({ agenda, esHoy, hoy }) => {
         onChange={(e) => { setLinea(e.target.value); setError(''); }}
         onKeyDown={onKeyDown}
         style={{
-          width: '100%', padding: '8px 12px', borderRadius: 10, fontSize: '0.92rem',
+          width: '100%', padding: '8px 12px', borderRadius: 4, fontSize: '0.92rem',
           border: '1px solid var(--color-primary-border)', outline: 'none',
         }}
       />
@@ -245,7 +245,7 @@ const AgendaBloque = ({ agenda, esHoy, hoy }) => {
                     onClick={() => moverAFecha(t.id, hoy)}
                     style={{
                       border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060',
-                      borderRadius: 999, padding: '0 8px', fontSize: '0.72rem', fontWeight: 600,
+                      borderRadius: 3, padding: '0 8px', fontSize: '0.72rem', fontWeight: 600,
                     }}
                   >
                     pasar a hoy

@@ -39,7 +39,7 @@ const Mensaje = ({ config, ejemplo, onGuardar }) => {
       {error && <div role="alert" style={{ color: '#991b1b', fontSize: '0.83rem', fontWeight: 600 }}>{error}</div>}
 
       <div style={{ fontSize: '0.8rem', fontWeight: 700, color: COLORES.aceroOscuro }}>Así le llega, por ejemplo, a {ejemplo}</div>
-      <div style={{ background: '#e7f7df', borderRadius: 12, padding: '8px 12px', fontSize: '0.88rem', whiteSpace: 'pre-wrap' }}>
+      <div style={{ background: '#e7f7df', borderRadius: 4, padding: '8px 12px', fontSize: '0.88rem', whiteSpace: 'pre-wrap' }}>
         {textoMensaje(ejemplo, config.repartos[0].dia, texto)}
       </div>
       <div style={{ fontSize: '0.8rem', color: '#566069' }}>

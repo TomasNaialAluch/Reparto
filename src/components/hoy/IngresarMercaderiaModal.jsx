@@ -119,7 +119,7 @@ const IngresarMercaderiaModal = ({
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
         width: 'min(620px, 94vw)', maxHeight: '90vh', display: 'flex', flexDirection: 'column',
-        background: '#fff', borderRadius: 16, boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1061, overflow: 'hidden',
+        background: '#fff', borderRadius: 4, boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1061, overflow: 'hidden',
       }}>
         <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid #f3f4f6' }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
@@ -133,7 +133,7 @@ const IngresarMercaderiaModal = ({
         <div style={{ padding: '14px 20px', overflowY: 'auto' }}>
           {(primeraCompra || listaAvisos.length > 0) && (
             <div style={{
-              background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10,
+              background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 4,
               padding: '10px 12px', marginBottom: 14, fontSize: '0.86rem', color: '#92400e',
             }}>
               <div style={{ fontWeight: 700, marginBottom: 4 }}>⚠ Revisá antes de ingresar</div>
@@ -240,7 +240,7 @@ const IngresarMercaderiaModal = ({
               className="btn btn-sm"
               disabled={guardando || !todasResueltas}
               onClick={confirmar}
-              style={{ background: 'var(--color-primary)', color: '#fff', fontWeight: 600, borderRadius: 8 }}
+              style={{ background: 'var(--color-primary)', color: '#fff', fontWeight: 600, borderRadius: 4 }}
             >
               {guardando ? 'Ingresando…' : (avisado && atipicos.length > 0 ? 'Ingresar igual' : 'Confirmar e ingresar')}
             </button>

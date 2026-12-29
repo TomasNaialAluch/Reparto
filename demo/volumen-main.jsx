@@ -11,6 +11,8 @@ import { DecisionesProvider } from '../src/contexts/DecisionesProvider';
 import Pedidos from '../src/pages/Pedidos.jsx';
 import Contactos from '../src/pages/Contactos.jsx';
 import GestionDeudas from '../src/pages/GestionDeudas.jsx';
+import Hoy from '../src/pages/Hoy.jsx';
+import { FirebaseProvider } from '../src/contexts/FirebaseContext';
 
 const N_PEDIDOS = 5000; const N_MENSAJES = 3000; const N_PAGOS = 800; const N_CONTACTOS = 3000; const N_PERSONAS = 400;
 const NOMBRES = ['Carnicería', 'Restaurante', 'Almacén', 'Pizzería', 'Rotisería', 'Parrilla', 'Hotel', 'Kiosco', 'Comedor', 'Cantina'];
@@ -59,11 +61,12 @@ sembrar('contactos', contactos); sembrar('pedidos', pedidos); sembrar('pedidos_m
 sembrar('deudaPersonas', personas); sembrar('deudaMovimientos', movimientos);
 
 const pantalla = (window.location.hash.replace('#', '') || 'bot').split('?');
-const entradas = { pedidos: '/pedidos', bot: '/bot', contactos: '/contactos', deudas: '/deudas' };
+const entradas = { pedidos: '/pedidos', bot: '/bot', contactos: '/contactos', deudas: '/deudas', hoy: '/hoy' };
 const Contenido = () => {
   const [nombrePantalla, pestana] = pantalla;
   if (nombrePantalla === 'contactos') return <Contactos />;
   if (nombrePantalla === 'deudas') return <GestionDeudas />;
+  if (nombrePantalla === 'hoy') return <Hoy />;
   return <Pedidos zona={nombrePantalla === 'bot' ? 'sale' : 'entra'} />;
 };
 // `?pestana=` se lee de la ruta del router en memoria
@@ -71,6 +74,7 @@ const inicial = `${entradas[pantalla[0]] || '/bot'}${pantalla[1] ? `?${pantalla[
 
 createRoot(document.getElementById('root')).render(
   <MemoryRouter initialEntries={[inicial]}>
+    <FirebaseProvider>
     <AvisosProvider>
       <DecisionesProvider>
         <div style={{ background: '#fff8e1', padding: '6px 20px', fontSize: 14 }}>
@@ -79,5 +83,6 @@ createRoot(document.getElementById('root')).render(
         <Contenido />
       </DecisionesProvider>
     </AvisosProvider>
+    </FirebaseProvider>
   </MemoryRouter>
 );

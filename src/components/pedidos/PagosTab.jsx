@@ -10,7 +10,7 @@ import { ETIQUETAS, aviso, chip, tarjeta } from './estilos';
 import { Buscador, FiltroChips, Paginador, Selector } from './ListaControles';
 
 const ESTADOS = {
-  por_confirmar: { texto: 'Por confirmar', etiqueta: ETIQUETAS.aviso, acento: '#f59e0b' },
+  por_confirmar: { texto: 'Por confirmar', etiqueta: ETIQUETAS.aviso, acento: '#b7892b' },
   confirmado: { texto: 'Confirmado', etiqueta: ETIQUETAS.ok, acento: '#28a745' },
   rechazado: { texto: 'Rechazado', etiqueta: ETIQUETAS.error, acento: '#dc3545' },
 };
@@ -58,7 +58,7 @@ const PagoCard = ({ pago, onConfirmar, onRechazar, onReabrir, urlComprobante }) 
   };
 
   return (
-    <div style={{ ...tarjeta, borderLeft: `4px solid ${estado.acento}` }}>
+    <div style={{ ...tarjeta, borderLeft: `3px solid ${estado.acento}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
         <div style={{ fontWeight: 800, color: '#333', flex: 1 }}>{pago.cliente || 'Sin identificar'}</div>
         {pago.posibleDuplicado && (

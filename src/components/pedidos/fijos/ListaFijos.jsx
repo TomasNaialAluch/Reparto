@@ -16,7 +16,7 @@ const ERROR = '#991b1b';
 
 const dias = (activo) => ({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, minWidth: 84,
-  padding: '8px 14px', borderRadius: 999, fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer',
+  padding: '8px 14px', borderRadius: 4, fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer',
   border: `1px solid ${OSCURO}`, background: activo ? OSCURO : '#fff', color: activo ? '#fff' : OSCURO,
 });
 
@@ -94,7 +94,7 @@ const Agregar = ({ clientes, miembros, todos, onAgregar, onGuardarTelefono, onCr
   };
 
   return (
-    <div style={{ background: COLORES.gris, borderRadius: 12, padding: '12px 14px' }}>
+    <div style={{ background: COLORES.gris, borderRadius: 4, padding: '12px 14px' }}>
       <label htmlFor="fijos-buscar" style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: OSCURO, margin: '0 0 6px' }}>
         Agregar un cliente a la lista
       </label>
