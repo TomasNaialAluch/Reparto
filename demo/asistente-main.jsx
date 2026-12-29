@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import TarjetaAccionApp from '../src/components/asistente/TarjetaAccionApp.jsx';
 import { sembrar } from './firebase-demo.js';
+import { TextoRico } from '../src/components/asistente/cajas.jsx';
 
 const hoy = new Date().toISOString().slice(0, 10);
 sembrar('contactos', [{ id: 'prov1', nombre: 'Frigorífico Sur', nombreNormalizado: 'frigorifico sur', roles: { proveedor: true }, activo: true }]);
@@ -33,6 +34,12 @@ const App = () => {
     <div style={{ background: '#e9edf1', minHeight: '100vh', padding: 16 }}>
       <div style={{ background: '#fff8e1', padding: '6px 12px', fontSize: 14 }}>MODO DEMO: datos de mentira, no toca la base real.</div>
       <div style={{ maxWidth: 440, margin: '0 auto' }}>
+        <div className="as-chat" style={{ height: 'auto', minHeight: 0, marginBottom: 8 }} data-accion="chat">
+          <div className="as-msgs">
+            <div className="as-msg as-msg--user"><div className="as-burbuja as-burbuja--user">facturale a don julio 30 kg de nalga y 12 de peceto, con iva</div></div>
+            <div className="as-msg as-msg--bot"><div className="as-burbuja as-burbuja--bot"><TextoRico texto={'Entendí esto para la factura:\n- Cliente: Carnicería Don Julio\n- Nalga: 30 kg a $ 10.500\n- Peceto: 12 kg a $ 13.500 (precio que me dijiste)\n- IVA: 21%\n\n¿Querés cambiar algún precio o kilo antes de confirmar?'} /></div></div>
+          </div>
+        </div>
         {lista.map((a) => <div key={a.id} data-accion={a.id}><TarjetaAccionApp accion={a} alCambiar={cambiar} /></div>)}
       </div>
     </div>

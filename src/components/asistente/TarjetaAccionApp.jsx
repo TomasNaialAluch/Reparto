@@ -12,11 +12,10 @@ import {
   ejecutarReparto, filaRepartoDeId, prepararFactura, vistaMercaderia,
 } from './accionesApp';
 import * as esc from './escriturasApp';
+import { Aviso, Dato, Fila, Producto, Productos, Tarjeta, Totales } from './cajas';
 
 // Tarjetas de las acciones que el asistente prepara y la persona confirma (mercadería y facturas).
 // Nada se guarda hasta tocar "Confirmar"; antes de guardar se revisa todo de nuevo contra la base.
-
-const COLORES = { pendiente: '#BEE3DB', ejecutada: '#c8efc8', cancelada: '#e5e7eb', error: '#f8d7da' };
 
 const buscarPesadaAbierta = async ({ fecha, proveedorId, proveedor }) => {
   const snap = await getDocs(query(collection(db, 'pesadas'), where('fecha', '==', fecha)));
@@ -24,31 +23,20 @@ const buscarPesadaAbierta = async ({ fecha, proveedorId, proveedor }) => {
   return docs.find((p) => (proveedorId && p.proveedorId === proveedorId) || (!proveedorId && p.proveedor === proveedor)) || null;
 };
 
-const Marco = ({ titulo, resumen, estado, error, children, pie }) => (
-  <div style={{ marginTop: 8, border: '1px solid #6A8899', borderRadius: 12, background: COLORES[estado] || COLORES.pendiente, padding: 12 }}>
-    <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.05em', color: '#35525f', textTransform: 'uppercase' }}>{titulo}</div>
-    <div style={{ fontSize: 15, fontWeight: 600, margin: '4px 0 8px', color: '#1d3442' }}>{resumen}</div>
-    <div style={{ fontSize: 13, color: '#1d3442' }}>{children}</div>
-    {estado === 'error' && <div style={{ marginTop: 8, fontSize: 13, fontWeight: 700, color: '#7a1b13' }}>No se pudo aplicar{error ? `: ${error}` : ''}</div>}
-    {pie}
-  </div>
-);
 
 const Botones = ({ estado, puede, onConfirmar, onCancelar, textoConfirmar = 'Confirmar' }) => (
-  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-    <button type="button" disabled={!puede || estado === 'trabajando'} onClick={onConfirmar}
-      style={{ flex: 1, background: '#2f7d4f', color: 'white', border: 'none', borderRadius: 10, padding: '8px 0', fontWeight: 700, fontSize: 14, cursor: 'pointer', opacity: !puede || estado === 'trabajando' ? 0.5 : 1 }}>
+  <div className="as-botones">
+    <button type="button" className="as-btn as-btn--ok" disabled={!puede || estado === 'trabajando'} onClick={onConfirmar}>
       {estado === 'trabajando' ? 'Guardando…' : textoConfirmar}
     </button>
-    <button type="button" disabled={estado === 'trabajando'} onClick={onCancelar}
-      style={{ flex: 1, background: 'white', color: '#444', border: '1px solid #aaa', borderRadius: 10, padding: '8px 0', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
-      Cancelar
-    </button>
+    <button type="button" className="as-btn as-btn--no" disabled={estado === 'trabajando'} onClick={onCancelar}>Cancelar</button>
   </div>
 );
 
-const Final = ({ texto }) => <div style={{ marginTop: 8, fontSize: 13, fontWeight: 700, color: '#1d3442' }}>{texto}</div>;
+const Final = ({ texto }) => <div className="as-final">{texto}</div>;
 const abierta = (estado) => estado === 'pendiente' || estado === 'trabajando' || estado === 'error';
+const ErrorAccion = ({ estado, error }) => (estado === 'error' ? <Aviso rojo>No se pudo aplicar{error ? `: ${error}` : ''}</Aviso> : null);
+const kg = (n) => `${String(n).replace('.', ',')} kg`;
 
 const TarjetaMercaderia = ({ accion, alCambiar }) => {
   const { estado = 'pendiente', datos } = accion;
@@ -69,30 +57,37 @@ const TarjetaMercaderia = ({ accion, alCambiar }) => {
   };
 
   return (
-    <Marco titulo="Mercadería que entró" resumen={accion.resumen} estado={estado} error={accion.error}>
-      <div><b>Proveedor:</b> {datos.proveedor}</div>
-      <div><b>Día:</b> {datos.fecha}{datos.remito ? ` · remito ${datos.remito}` : ''}</div>
-      <table style={{ width: '100%', margin: '6px 0', borderCollapse: 'collapse' }}>
-        <tbody>
-          {vista.lineas.map((l, i) => (
-            <tr key={i}>
-              <td style={{ padding: '2px 0' }}>{l.reconocido ? l.rec.corte : <>{l.texto} <span title="Se revisa al ingresar a Mercadería">⚠</span></>}</td>
-              <td style={{ textAlign: 'right' }}>{formatKg(l.kg)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div><b>Total:</b> {formatKg(vista.totalKg)}</div>
+    <Tarjeta tipo="Mercadería que entró" resumen={accion.resumen} estado={estado}>
+      <Fila>
+        <Dato etiqueta="Proveedor">{datos.proveedor}</Dato>
+        <Dato etiqueta="Día">{datos.fecha}</Dato>
+        {datos.remito && <Dato etiqueta="Remito">{datos.remito}</Dato>}
+      </Fila>
+      <Productos>
+        {vista.lineas.map((l, i) => (
+          <Producto key={i} nombre={l.reconocido ? l.rec.corte : l.texto} revisar={!l.reconocido}
+            chips={[{ texto: formatKg(l.kg) }, ...(l.reconocido ? [] : [{ texto: 'a revisar al ingresar', tono: 'alerta' }])]} />
+        ))}
+      </Productos>
+      <Totales filas={[{ etiqueta: 'Cortes', valor: vista.lineas.length }, { etiqueta: 'Total', valor: formatKg(vista.totalKg), fuerte: true }]} />
       {!loading && vista.sinReconocer > 0 && (
-        <div style={{ marginTop: 4 }}>⚠ {vista.sinReconocer} {vista.sinReconocer === 1 ? 'corte no se reconoce' : 'cortes no se reconocen'}: se revisan al ingresar a Mercadería, igual que en Hoy.</div>
+        <Aviso>{vista.sinReconocer} {vista.sinReconocer === 1 ? 'corte no se reconoce' : 'cortes no se reconocen'}: se revisan al ingresar a Mercadería, igual que en Hoy.</Aviso>
       )}
-      <div style={{ marginTop: 4, opacity: 0.85 }}>Queda cargada en <b>Hoy</b>. Después hay que ingresarla a Mercadería desde esa pantalla.</div>
+      <Aviso>Queda cargada en <b>Hoy</b>. Después hay que ingresarla a Mercadería desde esa pantalla.</Aviso>
+      <ErrorAccion estado={estado} error={accion.error} />
       {abierta(estado)
         ? <Botones estado={estado} puede={!loading} onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
         : <Final texto={estado === 'ejecutada' ? '✔ Cargado en Hoy' : 'Cancelado'} />}
-    </Marco>
+    </Tarjeta>
   );
 };
+
+const Reviso = ({ reviso, setReviso }) => (
+  <label className="as-revise">
+    <input type="checkbox" checked={reviso} onChange={(e) => setReviso(e.target.checked)} />
+    <span>Revisé el cliente, los kilos, los precios y el total. Una vez emitida la factura no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
+  </label>
+);
 
 const TarjetaFactura = ({ accion, alCambiar }) => {
   const { estado = 'pendiente', datos } = accion;
@@ -140,100 +135,32 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
 
   const listo = prep && !prep.problema;
   return (
-    <Marco titulo="Factura" resumen={accion.resumen} estado={estado} error={accion.error}>
-      {!prep && abierta(estado) && <div>Revisando las boletas y la ficha del cliente…</div>}
-      {prep?.problema && abierta(estado) && <div style={{ fontWeight: 700, color: '#7a1b13' }}>{prep.problema}</div>}
+    <Tarjeta tipo="Factura" resumen={accion.resumen} estado={estado}>
+      {!prep && abierta(estado) && <Aviso>Revisando las boletas y la ficha del cliente…</Aviso>}
+      {prep?.problema && abierta(estado) && <Aviso rojo>{prep.problema}</Aviso>}
       {listo && (
         <>
-          <div><b>Cliente:</b> {prep.cliente.nombre}</div>
-          <div><b>Comprobante:</b> {prep.tipo} (el número se asigna recién al emitir)</div>
-          <table style={{ width: '100%', margin: '6px 0', borderCollapse: 'collapse' }}>
-            <tbody>
-              {prep.items.map((i, k) => (
-                <tr key={k}>
-                  <td style={{ padding: '2px 0' }}>{i.descripcion}{i.unidad === 'kg' ? ` · ${i.cantidad} kg` : ''}</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(i.prTotal)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div>Subtotal: {formatCurrency(prep.subtotal)}</div>
-          <div>IVA ({prep.ivaPct}%): {formatCurrency(prep.iva)}</div>
-          <div style={{ fontSize: 16, fontWeight: 700 }}>Total a facturar: {formatCurrency(prep.total)}</div>
-          {abierta(estado) && (
-            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8, padding: 8, border: '1px solid #7b8794', background: '#f8fafc', borderRadius: 8 }}>
-              <input type="checkbox" checked={reviso} onChange={(e) => setReviso(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1 }} />
-              <span>Revisé el cliente, los kilos, los precios y el total. Una vez emitida no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
-            </label>
-          )}
+          <Fila>
+            <Dato etiqueta="Cliente">{prep.cliente.nombre}</Dato>
+            <Dato etiqueta="Comprobante">{prep.tipo}</Dato>
+          </Fila>
+          <Productos>
+            {prep.items.map((i, k) => (
+              <Producto key={k} nombre={i.descripcion}
+                chips={i.unidad === 'kg' ? [{ texto: kg(i.cantidad) }, { texto: `${formatCurrency(parseFloat(i.precioUnit) || 0)} /kg` }] : [{ texto: 'monto de la boleta' }]}
+                subtotal={formatCurrency(i.prTotal)} />
+            ))}
+          </Productos>
+          <Totales filas={[{ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${prep.ivaPct}%`, valor: formatCurrency(prep.iva) }, { etiqueta: 'Total', valor: formatCurrency(prep.total), fuerte: true }]} />
+          <Aviso>El número de factura se asigna recién al emitir.</Aviso>
+          {abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
         </>
       )}
+      <ErrorAccion estado={estado} error={accion.error} />
       {abierta(estado)
         ? <Botones estado={estado} puede={listo && reviso} textoConfirmar="Emitir factura" onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
         : <Final texto={estado === 'ejecutada' ? `✔ Factura ${formatearComprobante(accion.resultado?.tipo, accion.resultado?.numero)} emitida` : 'Cancelado'} />}
-    </Marco>
-  );
-};
-
-// Acciones simples: se muestra lo que se entendió y se guarda al confirmar.
-const SIMPLES = {
-  pedido: {
-    titulo: 'Pedido',
-    filas: (d) => [['Cliente', d.cliente], ['Para el día', d.fecha], ['Pidió', d.renglones.join(' · ')], ...(d.notas ? [['Notas', d.notas]] : [])],
-    ejecutar: (d) => ejecutarPedido(d, { crearPedido: esc.crearPedidoDoc }),
-    ok: () => '✔ Pedido cargado en Pedidos',
-  },
-  reparto: {
-    titulo: 'Reparto',
-    filas: (d) => [['Día', d.fecha], ['Descripción', d.descripcion || '—'], ['Pedidos', d.pedidos.length ? d.pedidos.map((p) => p.cliente).join(', ') : 'ninguno por ahora']],
-    ejecutar: (d) => ejecutarReparto(d, { leerPedido: esc.leerPedido, repartosDelDia: esc.repartosDelDia, crearReparto: esc.crearRepartoDoc, asignarPedidos: esc.asignarPedidosAReparto }),
-    ok: (r) => `✔ Reparto ${r?.numero} creado`,
-  },
-  deuda: {
-    titulo: 'Deudas',
-    filas: (d) => [['Persona', d.persona], ['Movimiento', d.tipo === 'resta' ? 'Resta (pago)' : 'Suma'], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha], ...(d.descripcion ? [['Detalle', d.descripcion]] : [])],
-    ejecutar: (d) => ejecutarDeuda(d, { existePersona: esc.existePersonaDeuda, agregarMovimiento: esc.agregarMovimientoDeuda }),
-    ok: () => '✔ Movimiento registrado en Deudas',
-  },
-  contacto: {
-    titulo: 'Contacto',
-    filas: (d) => [['Nombre', d.nombre], ['Es', [d.roles.cliente && 'cliente', d.roles.proveedor && 'proveedor'].filter(Boolean).join(' y ')], ...(d.telefono ? [['Teléfono', d.telefono]] : []), ...(d.existenteId ? [['Ya existe', 'se le suma el rol']] : [])],
-    ejecutar: (d) => ejecutarContacto(d, { guardarContacto: esc.guardarContactoDoc }),
-    ok: (r) => (r?.creado ? '✔ Contacto creado' : '✔ Contacto actualizado'),
-  },
-  gasto: {
-    titulo: 'Gasto de la semana',
-    filas: (d) => [['Detalle', d.descripcion], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha]],
-    ejecutar: (d) => ejecutarGasto(d, { agregarGasto: esc.agregarGastoSemana }),
-    ok: () => '✔ Gasto registrado en Gestión semanal',
-  },
-  cheque: {
-    titulo: 'Cheque',
-    filas: (d) => [['Librador', d.librador || '—'], ['Banco', d.banco || '—'], ['N° de cheque', d.nroCheque || '—'], ['Importe', formatCurrency(d.importe)], ['Fecha del cheque', d.fechaCheque || '—'], ['Recibido', d.fechaEntrada], ...(d.endosadoA ? [['Endosado a', d.endosadoA]] : [])],
-    ejecutar: (d) => ejecutarCheque(d, { ultimoNumero: esc.ultimoNumeroCheque, agregarCheque: esc.agregarChequeDoc }),
-    ok: (r) => `✔ Cheque cargado (N° interno ${r?.numero})`,
-  },
-};
-
-const TarjetaSimple = ({ accion, alCambiar, def }) => {
-  const { estado = 'pendiente', datos } = accion;
-  const confirmar = async () => {
-    alCambiar(accion.id, { estado: 'trabajando', error: null });
-    try {
-      const r = await def.ejecutar(datos);
-      alCambiar(accion.id, { estado: 'ejecutada', resultado: r });
-    } catch (e) {
-      console.error(e);
-      alCambiar(accion.id, { estado: 'error', error: e.message || 'Probá de nuevo.' });
-    }
-  };
-  return (
-    <Marco titulo={def.titulo} resumen={accion.resumen} estado={estado} error={accion.error}>
-      {def.filas(datos).map(([k, v]) => <div key={k}><b>{k}:</b> {v}</div>)}
-      {abierta(estado)
-        ? <Botones estado={estado} puede onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
-        : <Final texto={estado === 'ejecutada' ? def.ok(accion.resultado) : 'Cancelado'} />}
-    </Marco>
+    </Tarjeta>
   );
 };
 
@@ -270,42 +197,102 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
   };
 
   const listo = prep && !prep.problema;
-  const fuente = (k) => datos.renglones[k]?.fuente === 'indicado' ? ' (precio indicado)' : '';
+  const filas = [{ etiqueta: 'Subtotal', valor: listo ? formatCurrency(prep.subtotal) : '…' }];
+  if (listo && prep.facturar) filas.push({ etiqueta: `IVA ${prep.ivaPct}%`, valor: formatCurrency(prep.iva) });
+  if (listo) filas.push({ etiqueta: 'Total', valor: formatCurrency(prep.facturar ? prep.totalFactura : prep.total), fuerte: true });
   return (
-    <Marco titulo={datos.facturar ? 'Boleta y factura nuevas' : 'Boleta nueva'} resumen={accion.resumen} estado={estado} error={accion.error}>
-      <div><b>Cliente:</b> {datos.cliente} · <b>Fecha:</b> {datos.fecha}</div>
-      {!prep && abierta(estado) && <div>Revisando la ficha del cliente…</div>}
-      {prep?.problema && abierta(estado) && <div style={{ fontWeight: 700, color: '#7a1b13' }}>{prep.problema}</div>}
-      {(listo || !abierta(estado)) && (
-        <table style={{ width: '100%', margin: '6px 0', borderCollapse: 'collapse' }}>
-          <tbody>
-            {datos.renglones.map((r, k) => (
-              <tr key={k}>
-                <td style={{ padding: '2px 0' }}>{r.producto} · {r.kg} kg × {formatCurrency(r.precioKg)}{fuente(k)}</td>
-                <td style={{ textAlign: 'right' }}>{formatCurrency(r.subtotal ?? r.kg * r.precioKg)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {listo && (
-        <>
-          <div>Subtotal: {formatCurrency(prep.subtotal)}</div>
-          {prep.facturar && <div>IVA ({prep.ivaPct}%): {formatCurrency(prep.iva)} · Comprobante {prep.tipo} (el número se asigna al emitir)</div>}
-          <div style={{ fontSize: 16, fontWeight: 700 }}>Total: {formatCurrency(prep.facturar ? prep.totalFactura : prep.total)}</div>
-          <div style={{ marginTop: 4, opacity: 0.85 }}>¿Querés cambiar algún precio o kilo? Escribímelo y armo la tarjeta de nuevo.</div>
-          {prep.facturar && abierta(estado) && (
-            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8, padding: 8, border: '1px solid #7b8794', background: '#f8fafc', borderRadius: 8 }}>
-              <input type="checkbox" checked={reviso} onChange={(e) => setReviso(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1 }} />
-              <span>Revisé el cliente, los kilos, los precios y el total. Una vez emitida la factura no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
-            </label>
-          )}
-        </>
-      )}
+    <Tarjeta tipo={datos.facturar ? 'Boleta y factura nuevas' : 'Boleta nueva'} resumen={accion.resumen} estado={estado}>
+      <Fila>
+        <Dato etiqueta="Cliente">{datos.cliente}</Dato>
+        <Dato etiqueta="Fecha">{datos.fecha}</Dato>
+        {datos.facturar && <Dato etiqueta="Comprobante">{prep?.tipo || 'Factura'}</Dato>}
+      </Fila>
+      {!prep && abierta(estado) && <Aviso>Revisando la ficha del cliente…</Aviso>}
+      {prep?.problema && abierta(estado) && <Aviso rojo>{prep.problema}</Aviso>}
+      <Productos>
+        {datos.renglones.map((r, k) => (
+          <Producto key={k} nombre={r.producto}
+            chips={[{ texto: kg(r.kg) }, { texto: `${formatCurrency(r.precioKg)} /kg`, tono: r.fuente === 'indicado' ? 'indicado' : undefined }, ...(r.fuente === 'indicado' ? [{ texto: 'precio indicado por vos', tono: 'indicado' }] : [])]}
+            subtotal={formatCurrency(r.subtotal ?? r.kg * r.precioKg)} />
+        ))}
+      </Productos>
+      {listo && <Totales filas={filas} />}
+      {listo && abierta(estado) && <Aviso>¿Querés cambiar algún precio o kilo? Escribímelo y armo la tarjeta de nuevo.</Aviso>}
+      {listo && prep.facturar && abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
+      <ErrorAccion estado={estado} error={accion.error} />
       {abierta(estado)
         ? <Botones estado={estado} puede={listo && (!prep.facturar || reviso)} textoConfirmar={datos.facturar ? 'Crear boleta y emitir factura' : 'Crear boleta'} onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
         : <Final texto={estado === 'ejecutada' ? (accion.resultado?.numero ? `✔ Boleta creada y factura ${formatearComprobante(accion.resultado.tipo, accion.resultado.numero)} emitida` : '✔ Boleta creada') : 'Cancelado'} />}
-    </Marco>
+    </Tarjeta>
+  );
+};
+
+// Acciones simples: se muestra lo que se entendió en cajitas y se guarda al confirmar.
+const SIMPLES = {
+  pedido: {
+    titulo: 'Pedido',
+    cajas: (d) => [['Cliente', d.cliente], ['Para el día', d.fecha], ...(d.notas ? [['Notas', d.notas, { ancho: true }]] : [])],
+    productos: (d) => d.renglones.map((r) => ({ nombre: r })),
+    ejecutar: (d) => ejecutarPedido(d, { crearPedido: esc.crearPedidoDoc }),
+    ok: () => '✔ Pedido cargado en Pedidos',
+  },
+  reparto: {
+    titulo: 'Reparto',
+    cajas: (d) => [['Día', d.fecha], ['Descripción', d.descripcion || '—']],
+    productos: (d) => (d.pedidos.length ? d.pedidos.map((p) => ({ nombre: p.cliente, chips: [{ texto: 'pedido del día' }] })) : [{ nombre: 'Sin pedidos por ahora', chips: [] }]),
+    ejecutar: (d) => ejecutarReparto(d, { leerPedido: esc.leerPedido, repartosDelDia: esc.repartosDelDia, crearReparto: esc.crearRepartoDoc, asignarPedidos: esc.asignarPedidosAReparto }),
+    ok: (r) => `✔ Reparto ${r?.numero} creado`,
+  },
+  deuda: {
+    titulo: 'Deudas',
+    cajas: (d) => [['Persona', d.persona], ['Movimiento', d.tipo === 'resta' ? 'Resta (pago)' : 'Suma', { tono: d.tipo }], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha], ...(d.descripcion ? [['Detalle', d.descripcion, { ancho: true }]] : [])],
+    ejecutar: (d) => ejecutarDeuda(d, { existePersona: esc.existePersonaDeuda, agregarMovimiento: esc.agregarMovimientoDeuda }),
+    ok: () => '✔ Movimiento registrado en Deudas',
+  },
+  contacto: {
+    titulo: 'Contacto',
+    cajas: (d) => [['Nombre', d.nombre, { ancho: true }], ['Es', [d.roles.cliente && 'Cliente', d.roles.proveedor && 'Proveedor'].filter(Boolean).join(' y ')], ...(d.telefono ? [['Teléfono', d.telefono]] : []), ...(d.existenteId ? [['Ya existe', 'se le suma el rol']] : [])],
+    ejecutar: (d) => ejecutarContacto(d, { guardarContacto: esc.guardarContactoDoc }),
+    ok: (r) => (r?.creado ? '✔ Contacto creado' : '✔ Contacto actualizado'),
+  },
+  gasto: {
+    titulo: 'Gasto de la semana',
+    cajas: (d) => [['Detalle', d.descripcion, { ancho: true }], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha]],
+    ejecutar: (d) => ejecutarGasto(d, { agregarGasto: esc.agregarGastoSemana }),
+    ok: () => '✔ Gasto registrado en Gestión semanal',
+  },
+  cheque: {
+    titulo: 'Cheque',
+    cajas: (d) => [['Librador', d.librador || '—'], ['Banco', d.banco || '—'], ['N° de cheque', d.nroCheque || '—'], ['Importe', formatCurrency(d.importe)], ['Fecha del cheque', d.fechaCheque || '—'], ['Recibido', d.fechaEntrada], ...(d.endosadoA ? [['Endosado a', d.endosadoA]] : [])],
+    ejecutar: (d) => ejecutarCheque(d, { ultimoNumero: esc.ultimoNumeroCheque, agregarCheque: esc.agregarChequeDoc }),
+    ok: (r) => `✔ Cheque cargado (N° interno ${r?.numero})`,
+  },
+};
+
+const TarjetaSimple = ({ accion, alCambiar, def }) => {
+  const { estado = 'pendiente', datos } = accion;
+  const confirmar = async () => {
+    alCambiar(accion.id, { estado: 'trabajando', error: null });
+    try {
+      const r = await def.ejecutar(datos);
+      alCambiar(accion.id, { estado: 'ejecutada', resultado: r });
+    } catch (e) {
+      console.error(e);
+      alCambiar(accion.id, { estado: 'error', error: e.message || 'Probá de nuevo.' });
+    }
+  };
+  const productos = def.productos?.(datos);
+  return (
+    <Tarjeta tipo={def.titulo} resumen={accion.resumen} estado={estado}>
+      <Fila>
+        {def.cajas(datos).map(([k, v, o]) => <Dato key={k} etiqueta={k} ancho={o?.ancho} tono={o?.tono}>{v}</Dato>)}
+      </Fila>
+      {productos && <Productos>{productos.map((p, i) => <Producto key={i} nombre={p.nombre} chips={p.chips || []} />)}</Productos>}
+      <ErrorAccion estado={estado} error={accion.error} />
+      {abierta(estado)
+        ? <Botones estado={estado} puede onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
+        : <Final texto={estado === 'ejecutada' ? def.ok(accion.resultado) : 'Cancelado'} />}
+    </Tarjeta>
   );
 };
 
