@@ -198,7 +198,6 @@ const RespuestasTab = ({ nuevos, totalNuevos, onPasarAPedido, onDescartarVarios 
     [clasificadas, grupo, busqueda]
   );
   const pag = paginar(lista, pagina, POR_PAGINA);
-  const abierta = lista.find((m) => m.id === abiertaId) || null;
   const tildadasVisibles = lista.filter((m) => tildadas.has(m.id));
   const paginaTildada = pag.items.length > 0 && pag.items.every((m) => tildadas.has(m.id));
 
@@ -286,44 +285,37 @@ const RespuestasTab = ({ nuevos, totalNuevos, onPasarAPedido, onDescartarVarios 
           )}
           {fallos > 0 && <div style={{ color: '#991b1b', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>No se pudieron pasar {fallos}; siguen en la lista.</div>}
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' }}>
-            <div style={{ flex: '2 1 420px', minWidth: 0 }}>
-              <div className="pedidos-card" style={{ padding: 0 }}>
-                <label style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '7px 10px', borderBottom: `1px solid ${COLORES.borde}`, background: COLORES.gris, fontSize: '0.8rem', color: COLORES.muted }}>
-                  <input type="checkbox" checked={paginaTildada} onChange={tildarPagina} />
-                  Elegir las {pag.items.length} de esta página
-                </label>
-                {pag.items.map((m) => (
-                  <Fila
-                    key={m.id}
-                    mensaje={m}
-                    tildada={tildadas.has(m.id)}
-                    activa={m.id === abiertaId}
-                    onTildar={() => alternar(m.id)}
-                    onAbrir={() => setAbiertaId(m.id)}
-                  />
-                ))}
-                {pag.total === 0 && <div style={{ padding: 12, color: COLORES.muted, fontSize: '0.88rem' }}>No hay nada en esta lista.</div>}
-              </div>
-              <Paginador datos={pag} onPagina={setPagina} singular="respuesta" plural="respuestas" />
-            </div>
-
-            <div style={{ flex: '1 1 320px', minWidth: 0, position: 'sticky', top: 8 }}>
-              {abierta ? (
-                <Detalle
-                  key={abierta.id}
-                  mensaje={abierta}
-                  onPasar={onPasarAPedido}
-                  onDescartar={onDescartarVarios}
-                  onSiguiente={() => irAlSiguiente(abierta.id)}
+          <div className="pedidos-card" style={{ padding: 0 }}>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '7px 10px', borderBottom: `1px solid ${COLORES.borde}`, background: COLORES.gris, fontSize: '0.8rem', color: COLORES.muted }}>
+              <input type="checkbox" checked={paginaTildada} onChange={tildarPagina} />
+              Elegir las {pag.items.length} de esta página
+            </label>
+            {pag.items.map((m) => (
+              <div key={m.id}>
+                <Fila
+                  mensaje={m}
+                  tildada={tildadas.has(m.id)}
+                  activa={m.id === abiertaId}
+                  onTildar={() => alternar(m.id)}
+                  onAbrir={() => setAbiertaId(m.id === abiertaId ? null : m.id)}
                 />
-              ) : (
-                <div className="pedidos-card" style={{ color: COLORES.muted, fontSize: '0.88rem' }}>
-                  Tocá una respuesta para leerla, corregirla y pasarla a pedido. O elegí varias con la casilla y pasalas o descartalas juntas.
-                </div>
-              )}
-            </div>
+                {m.id === abiertaId && (
+                  // La respuesta se abre justo debajo de su fila, así se ve igual de bien en pantalla chica.
+                  <div style={{ padding: 10, background: '#fbf7ec', borderBottom: `1px solid ${COLORES.divisor}` }}>
+                    <Detalle
+                      key={m.id}
+                      mensaje={m}
+                      onPasar={onPasarAPedido}
+                      onDescartar={onDescartarVarios}
+                      onSiguiente={() => irAlSiguiente(m.id)}
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+            {pag.total === 0 && <div style={{ padding: 12, color: COLORES.muted, fontSize: '0.88rem' }}>No hay nada en esta lista.</div>}
           </div>
+          <Paginador datos={pag} onPagina={setPagina} singular="respuesta" plural="respuestas" />
         </>
       )}
 

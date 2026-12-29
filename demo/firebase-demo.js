@@ -50,13 +50,13 @@ const limpiar = (v) => (Array.isArray(v) ? v.map(limpiar) : v && typeof v === 'o
 export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({});
 export const collection = (_db, nombre) => ({ __col: nombre });
 export const doc = (a, nombre, id) => (a && a.__col ? { __col: a.__col, id: `d${Date.now()}${autoId++}` } : { __col: nombre, id: id || `d${Date.now()}${autoId++}` });
-export const query = (c, ...r) => ({ __col: c.__col, __q: r });
+export const query = (c, ...r) => ({ __col: c.__col, __q: [...(c.__q || []), ...r] });
 export const orderBy = (campo, dir = 'asc') => ({ t: 'o', campo, dir }); export const where = (campo, op, valor) => ({ t: 'w', campo, op, valor });
 export const limit = (n) => ({ t: 'l', n }); export const startAfter = (d) => ({ t: 's', d });
 const leer = (o, ruta) => ruta.split('.').reduce((x, p) => (x == null ? undefined : x[p]), o);
 const ejecutar = (ref) => {
   let filas = filasDe(ref.__col); const q = ref.__q || [];
-  q.filter((c) => c.t === 'w').forEach(({ campo, op, valor }) => { filas = filas.filter((f) => { const v = leer(f.data(), campo); if (v === undefined) return false; return op === '==' ? v === valor : op === '>=' ? v >= valor : op === '<=' ? v <= valor : op === '>' ? v > valor : true; }); });
+  q.filter((c) => c.t === 'w').forEach(({ campo, op, valor }) => { filas = filas.filter((f) => { const v = leer(f.data(), campo); if (v === undefined) return false; return op === '==' ? v === valor : op === 'in' ? valor.includes(v) : op === '>=' ? v >= valor : op === '<=' ? v <= valor : op === '>' ? v > valor : true; }); });
   const o = q.find((c) => c.t === 'o');
   if (o) { filas = filas.filter((f) => leer(f.data(), o.campo) !== undefined).sort((a, b) => { const x = leer(a.data(), o.campo); const y = leer(b.data(), o.campo); return (x > y ? 1 : x < y ? -1 : 0) * (o.dir === 'desc' ? -1 : 1); }); }
   const s = q.find((c) => c.t === 's'); if (s) filas = filas.slice(filas.findIndex((f) => f.id === s.d.id) + 1);
@@ -106,4 +106,6 @@ export const signInAnonymously = async () => ({}); export class GoogleAuthProvid
 export const onAuthStateChanged = () => () => {}; export const signOut = async () => {};
 export const getFunctions = () => ({}); export const connectFunctionsEmulator = () => {}; export const httpsCallable = () => async () => ({ data: {} });
 export const getStorage = () => ({}); export const ref = () => ({}); export const uploadBytes = async () => ({}); export const getDownloadURL = async () => '';
+// Para pruebas de mucho volumen: carga filas de golpe y avisa a quienes escuchan.
+export const sembrar = (coleccion, filas) => { const m = (datos[coleccion] ||= new Map()); filas.forEach(({ id, ...r }) => m.set(id, r)); avisar(coleccion); };
 if (typeof window !== 'undefined') window.__demoDatos = datos; // para las pruebas automáticas
