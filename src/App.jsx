@@ -4,6 +4,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 
 // Components
 import Navbar from './components/Navbar';
+import './styles-rediseno.css';
 import NavbarAI from './components/NavbarAI';
 import Login from './components/Login';
 import FabAsistente from './components/asistente/FabAsistente';
@@ -101,13 +102,12 @@ const AppContent = () => {
             <Route path="/home-clasico" element={<Home />} />
             <Route path="/home-ai" element={<HomeAI />} />
             <Route path="/hoy" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Hoy />
               </div>
             } />
             <Route path="/pedidos" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Pedidos />
               </div>
             } />
@@ -118,19 +118,17 @@ const AppContent = () => {
             } />
             <Route path="/pedidos/zonas" element={<Navigate to="/zonas" replace />} />
             <Route path="/bot" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Bot />
               </div>
             } />
             <Route path="/mi-reparto" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <MiReparto />
               </div>
             } />
             <Route path="/reparto" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <MiReparto />
               </div>
             } />

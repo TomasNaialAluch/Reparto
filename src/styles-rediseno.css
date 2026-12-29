@@ -1,0 +1,28 @@
+/* Estética nueva (azul noche, dorado, formas cuadradas) para las pantallas que todavía tenían la vieja.
+   Se prende agregando la clase "rd" al contenedor de la página; no toca la lógica. */
+.rd {
+  --color-primary: #0f2336;
+  --color-primary-dark: #1b3a56;
+  --color-primary-soft: rgba(15, 35, 54, 0.06);
+  --color-primary-border: #c3ccd5;
+  --fz-azul: #0f2336; --fz-dorado: #b7892b; --fz-borde: #c3ccd5; --fz-texto: #14212b; --fz-suave: #3e4c59;
+  background: #e9edf1;
+}
+/* Formas cuadradas: incluye los estilos puestos en línea en el código viejo (menos los círculos del 50%) */
+.rd [style*="border-radius"]:not([style*="50%"]) { border-radius: 4px !important; }
+.rd .form-control, .rd .form-select, .rd .btn, .rd .card, .rd .modal-content, .rd .badge,
+.rd .hoy-zona, .rd .hoy-fecha, .rd .hoy-fecha__input, .rd .hoy-fecha__flecha,
+.rd .pesada-card, .rd .reparto-card, .rd .list-group-item { border-radius: 4px !important; }
+.rd .btn-primary { background-color: var(--fz-azul); border-color: var(--fz-azul); color: #fff; }
+.rd .btn-primary:hover, .rd .btn-primary:focus { background-color: #1b3a56; border-color: #1b3a56; }
+.rd .btn-outline-primary { color: var(--fz-azul); border-color: var(--fz-azul); }
+.rd .btn-outline-primary:hover { background: var(--fz-azul); color: #e8c277; }
+.rd .form-control:focus, .rd .form-select:focus, .rd input:focus, .rd select:focus, .rd textarea:focus {
+  border-color: var(--fz-dorado); box-shadow: 0 0 0 .2rem rgba(183, 137, 43, .25); outline: none;
+}
+.rd :focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 2px; }
+.rd .hoy-zona { border-top: 3px solid var(--fz-azul); border-color: var(--fz-borde); }
+.rd .hoy-zona__titulo, .rd .hoy-pagina h1 { color: var(--fz-texto); }
+.rd .hoy-fecha__input { border-color: var(--fz-borde); }
+.rd .reparto-page h1, .rd .reparto-page h2, .rd .reparto-page h3 { color: var(--fz-texto); }
+.rd .reparto-page .table thead th { background: #eef2f6; border-bottom: 2px solid var(--fz-azul); color: #243b53; }

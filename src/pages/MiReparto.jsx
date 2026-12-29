@@ -10,6 +10,7 @@ import ClienteRow from '../components/ClienteRow';
 import EditRepartoModal from '../components/EditRepartoModal';
 import ReportesGraficos from '../components/ReportesGraficos';
 import PrintDocument from '../components/PrintDocument';
+import EncabezadoZona from '../components/marca/EncabezadoZona';
 import NotificationContainer from '../components/NotificationContainer';
 import { IconSave, IconPrinter, IconPlus, IconClipboard, IconCalendar, IconCheck, IconChevronDown } from '../components/gestionSemanal/icons';
 
@@ -549,6 +550,8 @@ const MiReparto = () => {
   }, [showDebtors, deudores.length, clientes.length, dateFilter, savedRepartos.length, loading]);
 
   return (
+    <>
+    <div className="no-print"><EncabezadoZona titulo="MI REPARTO" subtitulo="Cargá los clientes del reparto, cobrá y guardá cada jornada." /></div>
     <div className="container mt-4 printable reparto-page">
       <div className="row justify-content-start">
         <div className="col-lg-7 col-md-8 reparto-main-col">
@@ -907,6 +910,7 @@ const MiReparto = () => {
         onRemove={removeNotification} 
       />
     </div>
+    </>
   );
 };
 

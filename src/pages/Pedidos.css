@@ -6,17 +6,17 @@
 .pedidos-page {
   margin: 0 auto;
   padding: 16px 14px 24px;
-  --pd-oscuro: #0d1b26;
-  --pd-verde: #25D366;
-  --pd-turquesa: #1fb5a8;
-  --pd-cerebro: #127a70;
+  --pd-oscuro: #0f2336;
+  --pd-verde: #b7892b;
+  --pd-turquesa: #b7892b;
+  --pd-cerebro: #1b3a56;
   --pd-borde: #d3d9de;
   --pd-texto2: #495057;
 }
 
 /* Números, horas y estados: letra de terminal (toque tecnológico) */
 .pedidos-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.pedidos-mono.verde { color: #9fe8bf; }
+.pedidos-mono.verde { color: #e8c277; }
 
 /* Piezas comunes del rediseño (cuadradas, como Facturación) */
 .pedidos-card { background: #fff; border: 1px solid var(--pd-borde); border-radius: 4px; padding: 14px; min-width: 0; }
@@ -82,7 +82,7 @@ button.pedidos-tchip { cursor: pointer; }
   padding: 9px 6px; border-bottom: 1px solid #eef0f2; font-size: 0.9rem; cursor: pointer; color: #212529; min-height: 38px;
 }
 .pedidos-cortes button:hover { background: #f5f8fa; }
-.pedidos-cortes button.on { background: #e3f1ef; font-weight: 700; }
+.pedidos-cortes button.on { background: #f6ecd6; font-weight: 700; }
 .pedidos-cortes .pedidos-mono { font-size: 0.82rem; color: #3a5060; white-space: nowrap; }
 .pedidos-sinreconocer { margin-top: 10px; font-size: 0.85rem; color: #6b4200; }
 .pedidos-sinreconocer ul { margin: 6px 0 0; padding-left: 18px; color: #212529; }
@@ -101,7 +101,7 @@ button.pedidos-tchip { cursor: pointer; }
 .precio-tile-quitar { border: none; background: none; color: #9aa5ae; font-size: 1.1rem; line-height: 1; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; }
 .precio-tile-quitar:hover { background: #fee2e2; color: #8b1c26; }
 .precio-tile-precio { display: flex; align-items: center; border: 1px solid #c9d3da; border-radius: 4px; padding: 0 8px; background: #fff; }
-.precio-tile-precio:focus-within { border-color: #6A8899; box-shadow: 0 0 0 0.2rem rgba(106,136,153,0.15); }
+.precio-tile-precio:focus-within { border-color: #b7892b; box-shadow: 0 0 0 0.2rem rgba(183,137,43,0.25); }
 .precio-tile-precio span { color: var(--pd-texto2); font-size: 0.85rem; }
 .precio-tile-precio input { border: none !important; box-shadow: none !important; outline: none; width: 100%; text-align: right; padding: 6px 0 6px 4px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.95rem; background: transparent; }
 .precio-tile-pie { display: flex; align-items: center; gap: 6px; }
@@ -125,8 +125,8 @@ button.pedidos-tchip { cursor: pointer; }
 .pedidos-page input:focus,
 .pedidos-page textarea:focus,
 .pedidos-page select:focus {
-  border-color: #6A8899;
-  box-shadow: 0 0 0 0.2rem rgba(106, 136, 153, 0.15);
+  border-color: #b7892b;
+  box-shadow: 0 0 0 0.2rem rgba(183, 137, 43, 0.25);
   outline: none;
 }
 

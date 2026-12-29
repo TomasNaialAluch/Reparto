@@ -26,6 +26,7 @@ import AvisoPedidosWeb from '../components/hoy/AvisoPedidosWeb';
 import { useAgenda } from '../hooks/useAgenda';
 import ConfirmModal from '../components/ConfirmModal';
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/gestionSemanal/icons';
+import EncabezadoZona from '../components/marca/EncabezadoZona';
 import './Hoy.css';
 
 const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -242,6 +243,8 @@ const Hoy = () => {
   const pendientesAgenda = agenda.tareas.filter((t) => !t.hecha && !esDeCuentas(t)).length;
 
   return (
+    <>
+    <EncabezadoZona titulo="HOJA DEL DÍA" subtitulo="Pedidos, cuentas, pesadas y deudores de la jornada." />
     <div className="hoy-pagina">
       <AlarmasAgenda agendaHoy={agendaHoy} />
       {/* Encabezado con fecha */}
@@ -471,6 +474,7 @@ const Hoy = () => {
         confirmText="Eliminar"
       />
     </div>
+    </>
   );
 };
 

@@ -4,7 +4,7 @@ export const COLORES = {
   divisor: '#dde2e6',
   muted: '#6c757d',
   texto: '#333',
-  acero: '#6A8899',
-  aceroOscuro: '#3a5060',
+  acero: '#0f2336',
+  aceroOscuro: '#1b3a56',
   gris: '#f8f9fa',
 };
