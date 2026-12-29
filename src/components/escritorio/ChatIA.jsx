@@ -5,12 +5,14 @@ import { useEscritorio } from './EscritorioContext';
 import BarraMotor from '../asistente/BarraMotor';
 import useMotor from '../asistente/useMotor';
 import IngresoGoogle from '../asistente/IngresoGoogle';
+import TarjetaAccionApp from '../asistente/TarjetaAccionApp';
 import { useFirebase } from '../../contexts/FirebaseContext';
 
 const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
   '¿Quiénes me deben más plata?',
-  '¿Cómo cargo una entrada de mercadería?',
+  'Anotá mercadería que entró',
+  'Quiero facturarle a un cliente',
   '¿Qué tengo anotado en la agenda?',
   'Resumime la semana actual',
 ];
@@ -22,7 +24,7 @@ const BIENVENIDA = {
   id: 'bienvenida',
   rol: 'model',
   texto:
-    '¡Hola! Soy tu asistente de Mi Reparto. Te explico cómo se hace cada cosa, busco clientes, proveedores, saldos y pedidos, y te abro la pantalla que necesites. Por ahora no cambio ningún dato.',
+    '¡Hola! Soy tu asistente de Mi Reparto. Te explico cómo se hace cada cosa, busco clientes, proveedores, saldos y pedidos, y te abro la pantalla que necesites. También puedo anotar mercadería que entró y preparar facturas: siempre te muestro lo que entendí y recién guardo cuando tocás Confirmar.',
   acciones: [],
 };
 
@@ -123,7 +125,7 @@ const ChatIA = () => {
     finRef.current?.scrollIntoView({ behavior: 'smooth' });
     try {
       // Las acciones pendientes no se guardan: no tendrían sentido tras recargar
-      const limpio = mensajes.slice(-40).map((m) => ({ ...m, acciones: (m.acciones || []).filter((a) => a.tipo !== 'cambio' || a.estado === 'ejecutada' || a.estado === 'cancelada') }));
+      const limpio = mensajes.slice(-40).map((m) => ({ ...m, acciones: (m.acciones || []).filter((a) => (a.tipo !== 'cambio' && a.tipo !== 'app') || a.estado === 'ejecutada' || a.estado === 'cancelada') }));
       localStorage.setItem(LS_KEY, JSON.stringify(limpio));
     } catch {
       /* ignorar */
@@ -149,7 +151,7 @@ const ChatIA = () => {
           .map((m) => ({ rol: m.rol, texto: m.texto }));
         const pantalla = `${window.location.pathname}${window.location.search}`;
         const { data } = await chatAsistente({ mensajes: payload, pantalla, motor });
-        const acciones = (data.acciones || []).map((a) => (a.tipo === 'cambio' ? { ...a, estado: 'pendiente' } : a));
+        const acciones = (data.acciones || []).map((a) => (a.tipo === 'cambio' || a.tipo === 'app' ? { ...a, estado: 'pendiente' } : a));
         acciones.filter((a) => a.tipo === 'abrir').forEach((a) => abrirRuta(a.ruta));
         setMensajes((prev) => [...prev, { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones }]);
       } catch (err) {
@@ -209,7 +211,9 @@ const ChatIA = () => {
               {m.texto}
             </div>
             {(m.acciones || []).map((a) =>
-              a.tipo === 'cambio' ? (
+              a.tipo === 'app' ? (
+                <TarjetaAccionApp key={a.id} accion={a} alCambiar={actualizarAccion} />
+              ) : a.tipo === 'cambio' ? (
                 <TarjetaCambio key={a.id} accion={a} onResolver={resolver} />
               ) : (
                 <button
