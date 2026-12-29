@@ -1,0 +1,4 @@
+{
+  "_ayuda": "Copiá este archivo como acceso-correos.json (queda fuera de GitHub) y poné los mails de los gerentes de Google, uno por línea, entre comillas. Después: npm run reglas",
+  "correos": ["gerente1@ejemplo.com", "gerente2@ejemplo.com"]
+}

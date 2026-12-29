@@ -26,3 +26,9 @@ dist-ssr/
 *.sln
 *.sw?
 Thumbs.db
+
+# Mails de los gerentes y lo que se genera con ellos (el repo es público): ver scripts/generar-reglas.mjs
+acceso-correos.json
+firestore.rules
+storage.rules
+functions/src/gerentes.json

@@ -7,7 +7,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { readFileSync } from 'node:fs';
 import { db } from './datos.js';
 
-const GERENTES = JSON.parse(readFileSync(new URL('./gerentes.json', import.meta.url), 'utf8')).correos;
+// functions/src/gerentes.json lo arma `npm run reglas` (los mails no están en GitHub). Si falta, no hay gerentes de Google.
+const leerGerentes = () => {
+  try { return JSON.parse(readFileSync(new URL('./gerentes.json', import.meta.url), 'utf8')).correos; } catch { return []; }
+};
+const GERENTES = leerGerentes();
 export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto'];
 export const DOMINIO = 'equipo.latrinidad.app'; // los usuarios sin mail real: "juan" -> juan@equipo.latrinidad.app
 const MIN_CLAVE = 8;

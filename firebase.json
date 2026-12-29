@@ -45,10 +45,12 @@
   },
   "firestore": {
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.indexes.json",
+    "predeploy": "node scripts/generar-reglas.mjs"
   },
   "storage": {
-    "rules": "storage.rules"
+    "rules": "storage.rules",
+    "predeploy": "node scripts/generar-reglas.mjs"
   },
   "functions": [
     {
@@ -62,7 +64,8 @@
         "*.local",
         "test",
         "scripts"
-      ]
+      ],
+      "predeploy": "node \"$RESOURCE_DIR/../scripts/generar-reglas.mjs\""
     }
   ]
 }
