@@ -8,6 +8,8 @@ import { normalizarNombre } from '../../utils/nombres';
 import { ORIGENES_CHAT, TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
 import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconPlus, IconTrash } from '../gestionSemanal/icons';
+import { filtrarPorTexto, paginar } from '../../utils/paginar';
+import { Buscador, Paginador } from '../pedidos/ListaControles';
 
 const chipBase = {
   display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 4,
@@ -295,6 +297,24 @@ const PorConfirmar = ({ pedido, acciones }) => {
   );
 };
 
+const POR_PAGINA = 30;
+
+// Una lista que se dibuja de a páginas: con cientos de pedidos en el día, no se traba.
+const ListaPaginada = ({ items, render, singular = 'pedido', plural = 'pedidos' }) => {
+  const [pagina, setPagina] = useState(1);
+  const pag = paginar(items, pagina, POR_PAGINA);
+  return (
+    <>
+      {pag.items.map(render)}
+      {pag.paginas > 1 && (
+        <div style={{ gridColumn: '1 / -1' }}><Paginador datos={pag} onPagina={setPagina} singular={singular} plural={plural} /></div>
+      )}
+    </>
+  );
+};
+
+const textoDePedido = (p) => `${p.cliente || ''} ${(p.renglones || []).map((r) => (typeof r === 'string' ? r : r?.texto || '')).join(' ')}`;
+
 const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
   const { pedidos, loading, error, crearPedido } = datos;
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -302,8 +322,10 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
   const [errorForm, setErrorForm] = useState('');
   const [verEntregados, setVerEntregados] = useState(false);
 
-  const activos = pedidos.filter((p) => p.estado !== 'entregado');
-  const entregados = pedidos.filter((p) => p.estado === 'entregado');
+  const [busquedaPedidos, setBusquedaPedidos] = useState('');
+  const encontrados = filtrarPorTexto(pedidos, busquedaPedidos, textoDePedido);
+  const activos = encontrados.filter((p) => p.estado !== 'entregado');
+  const entregados = encontrados.filter((p) => p.estado === 'entregado');
   const sinConfirmar = activos.filter(porConfirmar);
   const cuadros = activos.filter((p) => !porConfirmar(p));
   const faltan = cuadros.filter((p) => p.estado === 'pendiente').length;
@@ -387,7 +409,13 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
             <span>Del bot, por confirmar ({sinConfirmar.length})</span>
             <Link className="hoy-mini" to="/pedidos?pestana=entrantes">Ir a Pedidos ›</Link>
           </div>
-          {sinConfirmar.map((p) => <PorConfirmar key={p.id} pedido={p} acciones={datos} />)}
+          <ListaPaginada items={sinConfirmar} render={(p) => <PorConfirmar key={p.id} pedido={p} acciones={datos} />} />
+        </div>
+      )}
+
+      {pedidos.length > 12 && (
+        <div style={{ margin: '8px 0', maxWidth: 360 }}>
+          <Buscador valor={busquedaPedidos} onCambiar={setBusquedaPedidos} placeholder="Buscar cliente o producto" />
         </div>
       )}
 
@@ -399,7 +427,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
         </div>
       ) : (
         <div className="hoy-pedidos">
-          {cuadros.map((p) => <Bloque key={p.id} pedido={p} acciones={datos} />)}
+          <ListaPaginada items={cuadros} render={(p) => <Bloque key={p.id} pedido={p} acciones={datos} />} />
         </div>
       )}
 
@@ -414,7 +442,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
           </button>
           {verEntregados && (
             <div className="hoy-pedidos" style={{ marginTop: 8 }}>
-              {entregados.map((p) => <Bloque key={p.id} pedido={p} acciones={datos} />)}
+              <ListaPaginada items={entregados} render={(p) => <Bloque key={p.id} pedido={p} acciones={datos} />} />
             </div>
           )}
         </div>

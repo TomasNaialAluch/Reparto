@@ -1,12 +1,14 @@
 // Pedidos del día: todos los pedidos de una fecha en una tabla, con filtros y búsqueda, y a la derecha
 // los totales por corte para preparar en la planta. Los datos son los mismos de la página Hoy.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCortes } from '../../../hooks/useCortes';
 import { usePedidos } from '../../../hooks/usePedidos';
 import { getLocalDateString } from '../../../utils/date';
 import { textoCantidades, textoParaPlanta, totalesPorCorte } from '../../../utils/totalesPorCorte';
 import { normalizarNombre } from '../../../utils/nombres';
+import { paginar } from '../../../utils/paginar';
+import { Paginador } from '../ListaControles';
 import { useImpresionTickets } from './useImpresionTickets';
 import BarraImpresion from './BarraImpresion';
 import IconoImpresora from './IconoImpresora';
@@ -19,6 +21,8 @@ import { asignarPedidosAReparto, useRepartosPedidos } from '../../../hooks/useRe
 import { nombreReparto } from '../../../utils/repartosPedidos';
 import { usePasarABoleta } from './usePasarABoleta';
 import { avance, etapaDe, sePuedePasarABoleta, sinKilos } from '../../../utils/avancePedido';
+
+const POR_PAGINA = 40; // filas de la tabla que se dibujan a la vez
 
 const ESTADOS = {
   pendiente: { texto: 'Pendiente', clase: 'pend' },
@@ -67,6 +71,11 @@ const PedidosDiaTab = () => {
       && (!delCorte || delCorte.has(p.id))
       && (!q || normalizarNombre(`${p.cliente} ${(p.renglones || []).map(textoDe).join(' ')}`).includes(q)));
   }, [pedidos, filtro, busqueda, corteElegido, totales, repFiltro, reps.repartos]);
+
+  // La tabla se dibuja de a páginas (con cientos de pedidos en el día no se traba); los totales y la impresión usan todos.
+  const [pagina, setPagina] = useState(1);
+  useEffect(() => { setPagina(1); }, [filtro, busqueda, corteElegido, repFiltro, fecha]);
+  const pag = paginar(visibles, pagina, POR_PAGINA);
 
   const copiar = async () => {
     try {
@@ -152,7 +161,7 @@ const PedidosDiaTab = () => {
               <table className="pedidos-tabla">
                 <thead><tr><th><span className="visually-hidden">Elegir</span></th><th>Cliente</th><th>Pedido</th><th>Origen</th><th>Avance</th><th>Reparto</th><th>Estado</th><th><span className="visually-hidden">Imprimir</span></th></tr></thead>
                 <tbody>
-                  {visibles.map((p) => {
+                  {pag.items.map((p) => {
                     const av = avance(p);
                     const etapa = etapaDe(p);
                     return (
@@ -182,6 +191,7 @@ const PedidosDiaTab = () => {
             </div>
           )}
           <div className="pedidos-pie-tabla">{visibles.length} de {pedidos.length} pedidos</div>
+          <Paginador datos={pag} onPagina={setPagina} singular="pedido" plural="pedidos" />
         </section>
 
         <div className="pedidos-lado">

@@ -48,12 +48,13 @@ export const calcularDeudores = ({ personas = [], movimientos = [], repartos = [
   };
 
   // A mano
-  personas.forEach((p) => {
-    const saldo = movimientos
-      .filter((m) => m.personaId === p.id)
-      .reduce((t, m) => t + ((m.tipo === 'suma' || m.tipo === 'deuda') ? aNumero(m.monto) : -aNumero(m.monto)), 0);
-    sumar(p.nombre, 'mano', saldo);
+  // Los saldos se juntan en una sola pasada: recorrer todos los movimientos por cada persona se vuelve lento con miles.
+  const saldoDe = new Map();
+  movimientos.forEach((m) => {
+    const signo = (m.tipo === 'suma' || m.tipo === 'deuda') ? 1 : -1;
+    saldoDe.set(m.personaId, (saldoDe.get(m.personaId) || 0) + signo * aNumero(m.monto));
   });
+  personas.forEach((p) => sumar(p.nombre, 'mano', saldoDe.get(p.id) || 0));
 
   // Mi Reparto
   repartos.forEach((r) => {
