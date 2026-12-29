@@ -34,10 +34,10 @@ const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 // Chip de acción: pill suave con los tokens de NEWLOOK (no el azul de Bootstrap).
 const chip = (activo = false) => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '6px 14px', borderRadius: 999, fontSize: '0.85rem', fontWeight: 600,
-  border: '1px solid var(--color-primary-border)',
-  background: activo ? 'var(--color-primary)' : 'var(--color-primary-soft)',
-  color: activo ? '#fff' : '#3a5060',
+  padding: '8px 14px', borderRadius: 4, fontSize: '0.88rem', fontWeight: 700,
+  border: '1px solid #0f2336',
+  background: activo ? '#b7892b' : '#0f2336',
+  color: '#fff',
   cursor: 'pointer', transition: 'background .15s, transform .15s',
 });
 
@@ -313,8 +313,8 @@ const Hoy = () => {
             type="button"
             style={chip()}
             onClick={() => setMostrarForm(true)}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-primary-border)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--color-primary-soft)'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = '#1b3a56'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = '#0f2336'; }}
           >
             <IconPlus size={13} /> Nueva pesada
           </button>

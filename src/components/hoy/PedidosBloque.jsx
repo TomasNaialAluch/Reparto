@@ -10,14 +10,17 @@ import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconPlus, IconTrash } from '../gestionSemanal/icons';
 
 const chipBase = {
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 999,
-  fontSize: '0.85rem', fontWeight: 600, border: '1px solid var(--color-primary-border)',
-  background: 'var(--color-primary-soft)', color: '#3a5060', cursor: 'pointer',
+  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 4,
+  fontSize: '0.88rem', fontWeight: 700, border: '1px solid #0f2336',
+  background: '#0f2336', color: '#fff', cursor: 'pointer',
 };
+
+// Botones secundarios: fondo blanco y letra azul noche
+const chipSec = { ...chipBase, background: '#fff', color: '#0f2336' };
 
 const ESTADOS = {
   pendiente: { texto: 'falta armar', fondo: '#fef3c7', color: '#92400e' },
-  armado: { texto: 'armado', fondo: '#dcfce7', color: '#166534' },
+  armado: { texto: 'armado', fondo: '#f6ecd6', color: '#664d03' },
   entregado: { texto: 'entregado', fondo: '#e5e7eb', color: '#4b5563' },
   // El cliente lo descartó en el chat antes de pasar a una persona: hay que contactarlo.
   descartado: { texto: 'lo canceló', fondo: '#fee2e2', color: '#b91c1c' },
@@ -98,7 +101,7 @@ const Bloque = ({ pedido, acciones }) => {
       style={{
         background: '#fff', border: '1px solid var(--color-primary-border)', borderRadius: 12,
         padding: '10px 12px', opacity: entregado ? 0.6 : 1,
-        borderLeft: `4px solid ${descartado ? '#dc2626' : pedido.estado === 'armado' ? '#16a34a' : 'var(--color-primary-border)'}`,
+        borderLeft: `4px solid ${descartado ? '#dc2626' : pedido.estado === 'armado' ? '#b7892b' : 'var(--color-primary-border)'}`,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -234,22 +237,22 @@ const Bloque = ({ pedido, acciones }) => {
           </button>
         )}
         {pedido.estado === 'pendiente' && renglones.length > 0 && (
-          <button type="button" style={{ ...chipBase, background: '#fff', padding: '2px 12px' }} onClick={() => acciones.armarTodo(pedido.id, true)}>
+          <button type="button" style={{ ...chipSec, padding: '2px 12px' }} onClick={() => acciones.armarTodo(pedido.id, true)}>
             ✕ Armado
           </button>
         )}
         {armado && (
-          <button type="button" style={{ ...chipBase, background: '#fff', padding: '2px 12px' }} onClick={() => acciones.armarTodo(pedido.id, false)}>
+          <button type="button" style={{ ...chipSec, padding: '2px 12px' }} onClick={() => acciones.armarTodo(pedido.id, false)}>
             Destachar
           </button>
         )}
         {pedido.estado === 'armado' && (
-          <button type="button" style={{ ...chipBase, background: 'var(--color-primary)', color: '#fff', padding: '2px 12px' }} onClick={() => acciones.marcarEntregado(pedido.id, true)}>
+          <button type="button" style={{ ...chipBase, padding: '2px 12px' }} onClick={() => acciones.marcarEntregado(pedido.id, true)}>
             Marcar entregado
           </button>
         )}
         {entregado && (
-          <button type="button" style={{ ...chipBase, background: '#fff', padding: '2px 12px' }} onClick={() => acciones.marcarEntregado(pedido.id, false)}>
+          <button type="button" style={{ ...chipSec, padding: '2px 12px' }} onClick={() => acciones.marcarEntregado(pedido.id, false)}>
             Reabrir
           </button>
         )}
@@ -361,7 +364,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
           {sugeridos.length > 0 && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
               {sugeridos.map((c) => (
-                <button key={c.id} type="button" style={{ ...chipBase, background: '#fff' }} onClick={() => crear(c.nombre, c.id)}>
+                <button key={c.id} type="button" style={{ ...chipSec }} onClick={() => crear(c.nombre, c.id)}>
                   {c.nombre}
                 </button>
               ))}
@@ -369,7 +372,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
           )}
           {errorForm && <div style={{ color: '#b45309', fontSize: '0.82rem', marginTop: 6 }}>{errorForm}</div>}
           <div style={{ marginTop: 8 }}>
-            <button type="button" style={{ ...chipBase, background: '#fff' }} onClick={() => { setMostrarForm(false); setNombre(''); }}>
+            <button type="button" style={{ ...chipSec }} onClick={() => { setMostrarForm(false); setNombre(''); }}>
               Cancelar
             </button>
           </div>
