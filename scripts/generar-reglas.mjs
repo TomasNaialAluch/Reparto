@@ -20,4 +20,6 @@ const texto = lista.map((c) => `'${c}'`).join(', ');
 for (const [plantilla, salida] of [['firestore.plantilla', 'firestore.rules'], ['storage.plantilla', 'storage.rules']]) {
   writeFileSync(join(raiz, salida), readFileSync(join(raiz, 'reglas', plantilla), 'utf8').replace('__CORREOS__', texto));
 }
-console.log(`Listo: firestore.rules y storage.rules con ${lista.length} mail(s).`);
+// Las funciones del servidor usan la misma lista (para saber quién es gerente) y solo se despliega la carpeta functions.
+writeFileSync(join(raiz, 'functions', 'src', 'gerentes.json'), JSON.stringify({ correos: lista }, null, 2) + '\n');
+console.log(`Listo: firestore.rules, storage.rules y functions/src/gerentes.json con ${lista.length} mail(s).`);

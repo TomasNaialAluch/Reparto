@@ -9,6 +9,8 @@ import Tecla from '../components/home/Tecla';
 import EditorInicio from '../components/home/EditorInicio';
 import { useDisenoHome } from '../components/home/useDisenoHome';
 import '../components/home/home.css';
+import { useAcceso } from '../contexts/FirebaseContext';
+import { puedeVerRuta } from '../utils/permisosRutas';
 
 // Cada opción es una tecla grande, de goma: el ícono arriba y el nombre abajo.
 // Si la opción tiene un submenú, la tecla lo abre en un panel debajo del bloque.
@@ -50,6 +52,7 @@ const Seccion = ({ grupo }) => {
 export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar, editandoInicial = false }) => {
   const [editando, setEditando] = useState(editandoInicial);
   const [aviso, setAviso] = useState(false);
+  const acceso = useAcceso();
   const grupos = agruparHome(CATALOGO, guardado);
   const cerrarDespues = (fn) => async (...a) => { await fn(...a); setEditando(false); };
   return (
@@ -108,7 +111,11 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
             <div className="home-avisos"><PanelAvisos /></div>
             <div className="home-accesos"><MisAccesos /></div>
             <div className="home-secciones">
-              {grupos.map((g) => <Seccion key={g.clave} grupo={g} />)}
+              {grupos
+                .map((g) => ({ ...g, items: g.items.filter((it) => !acceso.listo || !it.path || puedeVerRuta(it.path, acceso)) }))
+                .filter((g) => g.items.length)
+                .map((g) => <Seccion key={g.clave} grupo={g} />)}
+              {acceso.esGerente && <Link className="home-enlace-equipo" to="/equipo" style={{ display: 'block', margin: '16px 4px', fontWeight: 600 }}>Equipo y accesos</Link>}
             </div>
           </div>
         )}

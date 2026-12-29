@@ -13,6 +13,9 @@ export const useFirebase = () => {
   return context;
 };
 
+/** Lo que puede hacer la persona. Sin proveedor (en pruebas) devuelve "todavía no se sabe" y no se oculta nada. */
+export const useAcceso = () => useContext(FirebaseContext)?.acceso || { esGerente: false, permisos: [], nombre: '', listo: false };
+
 export const FirebaseProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);

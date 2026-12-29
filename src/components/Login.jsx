@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from 'firebase/auth';
 import { useFirebase } from '../contexts/FirebaseContext';
 
 const Login = () => {
   const { auth, firebaseInitialized, loading: firebaseLoading } = useFirebase();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const [clave, setClave] = useState('');
 
   // Mostrar loading si Firebase aún no está inicializado
   if (firebaseLoading || !firebaseInitialized) {
@@ -32,6 +34,23 @@ const Login = () => {
     } catch (error) {
       console.error('❌ Error en login con Google:', error);
       setError('Error al iniciar sesión con Google: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Usuario sin @ -> mail del equipo (el mismo que arma el servidor al crear la persona).
+  const handleClave = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    const t = usuario.trim().toLowerCase();
+    try {
+      await signInWithEmailAndPassword(auth, t.includes('@') ? t : `${t}@equipo.latrinidad.app`, clave);
+    } catch (err) {
+      setError(['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(err.code)
+        ? 'Usuario o clave incorrectos.'
+        : err.code === 'auth/user-disabled' ? 'Esta cuenta está bloqueada. Hablá con un gerente.' : 'No se pudo ingresar. Probá de nuevo.');
     } finally {
       setLoading(false);
     }
@@ -84,9 +103,16 @@ const Login = () => {
           </button>
         </div>
         
+        <form onSubmit={handleClave} className="d-grid gap-2 mt-4">
+          <div className="text-muted text-center" style={{ fontSize: 13 }}>o con tu usuario del equipo</div>
+          <input className="form-control" placeholder="Usuario" autoComplete="username" value={usuario} onChange={(e) => setUsuario(e.target.value)} />
+          <input className="form-control" type="password" placeholder="Clave" autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} />
+          <button type="submit" className="btn btn-outline-primary" disabled={loading || !usuario.trim() || !clave}>Ingresar</button>
+        </form>
+
         <div className="text-center mt-4">
           <small className="text-muted">
-            Solo para el equipo de La Trinidad, con una cuenta de Google autorizada.
+            Solo para el equipo de La Trinidad.
           </small>
         </div>
       </div>

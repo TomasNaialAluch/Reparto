@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { NAV_ITEMS } from '../../config/navItems';
 import { NAV_CONTEXTUAL } from '../../config/navContextual';
 import { useActiveRoute } from './useActiveRoute';
-import { useFirebase } from '../../contexts/FirebaseContext';
+import { useAcceso } from '../../contexts/FirebaseContext';
 import { puedeVerRuta } from '../../utils/permisosRutas';
 import './FloatingNavbar.css';
 
@@ -38,7 +38,7 @@ const ChevronIcon = () => (
  * (NAV_CONTEXTUAL) el panel suma primero esas pestañas.
  */
 const FloatingNavbar = () => {
-  const { acceso } = useFirebase();
+  const acceso = useAcceso();
   const visibles = TOP_LEVEL_ITEMS.filter((item) => !acceso.listo || puedeVerRuta(item.path, acceso));
   const { pathname, isItemActive, isContextualItemActive } = useActiveRoute();
   const navigate = useNavigate();

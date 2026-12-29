@@ -8,6 +8,7 @@ vi.mock('../components/avisos/PanelAvisos', () => ({ default: () => <div>avisos<
 vi.mock('../components/home/MisAccesos', () => ({ default: () => <div>accesos</div> }));
 vi.mock('../components/home/home.css', () => ({}));
 vi.mock('../components/home/useDisenoHome', () => ({ useDisenoHome: () => ({ guardado: null, esAdmin: false }) }));
+vi.mock('../contexts/FirebaseContext', () => ({ useAcceso: () => ({ listo: false, permisos: [], esGerente: false }) }));
 
 import Home, { HomeVista } from './Home';
 

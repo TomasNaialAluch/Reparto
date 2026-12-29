@@ -35,6 +35,7 @@ import LibroCheques from './pages/LibroCheques';
 import Facturacion from './pages/Facturacion';
 import TablasPrecios from './pages/TablasPrecios';
 import Contactos from './pages/Contactos';
+import Equipo from './pages/Equipo';
 import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
 import ZonasReparto from './pages/ZonasReparto';
@@ -223,6 +224,7 @@ const AppContent = () => {
                 <Facturacion />
               </div>
             } />
+          <Route path="/equipo" element={<Equipo />} />
           <Route path="/contactos" element={
               <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Contactos />
