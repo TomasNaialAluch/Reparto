@@ -1,89 +1,128 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  collection, addDoc, deleteDoc, doc,
-  onSnapshot, orderBy, query, serverTimestamp, where
+  collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, where,
+  limit, startAfter, getDocs, getAggregateFromServer, sum, count,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { formatCurrency } from '../utils/money';
 import { getLocalDateString } from '../utils/date';
 import { coincide, paginar } from '../utils/paginar';
-import { Buscador, Paginador } from '../components/pedidos/ListaControles';
+import './Gestion.css';
+import { useTemaGestion } from '../hooks/useTemaGestion';
 
 const COL_PERSONAS = 'deudaPersonas';
 const COL_MOVIMIENTOS = 'deudaMovimientos';
+const POR_PAGINA = 12;
+const MOVIMIENTOS_POR_VEZ = 30;
 
-const POR_PAGINA = 24;
-const MOVIMIENTOS_VISIBLES = 50;
+// suma → aumenta el saldo (nos deben más / les pagamos); resta → lo reduce (nos pagaron / les debemos más).
+const TIPOS_SUMA = ['suma', 'deuda'];
+const TIPOS_RESTA = ['resta', 'pago'];
+const esSuma = (m) => TIPOS_SUMA.includes(m.tipo);
+
+/** Saldo y cantidad de movimientos de UNA persona, contados por la base (no se bajan los movimientos). */
+const resumenPersona = async (personaId) => {
+  const por = (tipos) => getAggregateFromServer(
+    query(collection(db, COL_MOVIMIENTOS), where('personaId', '==', personaId), where('tipo', 'in', tipos)),
+    { total: sum('monto'), cantidad: count() },
+  ).then((s) => s.data());
+  const [a, b] = await Promise.all([por(TIPOS_SUMA), por(TIPOS_RESTA)]);
+  return { saldo: (a.total || 0) - (b.total || 0), cantidad: (a.cantidad || 0) + (b.cantidad || 0) };
+};
+
+/** Saldo neto de todas las personas juntas. */
+const resumenGeneral = async () => {
+  const por = (tipos) => getAggregateFromServer(
+    query(collection(db, COL_MOVIMIENTOS), where('tipo', 'in', tipos)), { total: sum('monto') },
+  ).then((s) => s.data().total || 0);
+  const [a, b] = await Promise.all([por(TIPOS_SUMA), por(TIPOS_RESTA)]);
+  return a - b;
+};
+
+const clase = (saldo) => (saldo > 0 ? 'rojo' : saldo < 0 ? 'ambar' : 'verde');
+const textoSaldo = (saldo) => (saldo > 0 ? 'Nos debe' : saldo < 0 ? 'Le debemos' : 'Saldado');
 
 const GestionDeudas = () => {
+  useTemaGestion();
   const [personas, setPersonas] = useState([]);
-  const [movimientos, setMovimientos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [personaActiva, setPersonaActiva] = useState(null); // { id, nombre, tipo }
+  const [personaActiva, setPersonaActiva] = useState(null);
+  const [version, setVersion] = useState(0); // sube cuando se guarda o borra algo: los totales se vuelven a pedir
+  const [resumenes, setResumenes] = useState({}); // personaId → { saldo, cantidad }
+  const [neto, setNeto] = useState(null);
 
-  // Form nueva persona
   const [showFormPersona, setShowFormPersona] = useState(false);
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [guardandoPersona, setGuardandoPersona] = useState(false);
 
-  // Form nuevo movimiento
-  const [showFormMov, setShowFormMov] = useState(null); // 'deuda' | 'pago'
+  const [showFormMov, setShowFormMov] = useState(null); // 'suma' | 'resta'
   const [formMov, setFormMov] = useState({ monto: '', fecha: getLocalDateString(), descripcion: '' });
   const [guardandoMov, setGuardandoMov] = useState(false);
 
-  // Lista de personas: buscador y una página por grupo; historial de una persona: se ven los últimos y se piden los anteriores.
   const [busqueda, setBusqueda] = useState('');
-  const [paginas, setPaginas] = useState({});
-  const [movsVisibles, setMovsVisibles] = useState(MOVIMIENTOS_VISIBLES);
+  const [pagina, setPagina] = useState(1);
 
-  // Cargar personas
+  // Historial de la persona abierta: de a pocos, los más nuevos primero.
+  const [movs, setMovs] = useState([]);
+  const [hayMasMovs, setHayMasMovs] = useState(false);
+  const [cargandoMovs, setCargandoMovs] = useState(false);
+  const [cursor, setCursor] = useState(null);
+
+  // Las personas son pocas: se leen todas. Los movimientos NO se leen por lista.
   useEffect(() => {
     const q = query(collection(db, COL_PERSONAS), orderBy('createdAt', 'asc'));
-    return onSnapshot(q, snap => {
-      setPersonas(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    return onSnapshot(q, (snap) => {
+      setPersonas(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       setLoading(false);
     });
   }, []);
 
-  // Cargar movimientos
+  useEffect(() => { resumenGeneral().then(setNeto).catch(() => setNeto(null)); }, [version]);
+
+  const ordenadas = useMemo(
+    () => [...personas].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')),
+    [personas],
+  );
+  const encontradas = useMemo(() => ordenadas.filter((p) => coincide(p.nombre, busqueda)), [ordenadas, busqueda]);
+  const pag = paginar(encontradas, pagina, POR_PAGINA);
+  const idsPagina = pag.items.map((p) => p.id).join('|');
+
+  // Solo se piden los saldos de las personas que se ven en pantalla.
   useEffect(() => {
-    const q = query(collection(db, COL_MOVIMIENTOS), orderBy('fecha', 'asc'));
-    return onSnapshot(q, snap => {
-      setMovimientos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    let vigente = true;
+    (idsPagina ? idsPagina.split('|') : []).forEach((id) => {
+      resumenPersona(id).then((r) => { if (vigente) setResumenes((prev) => ({ ...prev, [id]: r })); }).catch(() => {});
     });
+    return () => { vigente = false; };
+  }, [idsPagina, version]);
+
+  // Detalle de una persona: saldo exacto + primera tanda de movimientos.
+  const cargarMovs = useCallback(async (personaId, desde) => {
+    setCargandoMovs(true);
+    const q = query(
+      collection(db, COL_MOVIMIENTOS), where('personaId', '==', personaId), orderBy('fecha', 'desc'),
+      ...(desde ? [startAfter(desde)] : []), limit(MOVIMIENTOS_POR_VEZ + 1),
+    );
+    const snap = await getDocs(q);
+    const tanda = snap.docs.slice(0, MOVIMIENTOS_POR_VEZ);
+    setHayMasMovs(snap.docs.length > MOVIMIENTOS_POR_VEZ);
+    setCursor(tanda.length ? tanda[tanda.length - 1] : desde);
+    setMovs((prev) => (desde ? [...prev, ...tanda.map((d) => ({ id: d.id, ...d.data() }))] : tanda.map((d) => ({ id: d.id, ...d.data() }))));
+    setCargandoMovs(false);
   }, []);
 
-  // Saldo, último movimiento y cantidad de cada persona, en UNA sola pasada por los movimientos
-  // (con miles de movimientos, recorrerlos de nuevo por cada tarjeta se traba). Los saldos cuentan TODOS los movimientos.
-  // suma → aumenta saldo (nos deben más / le pagamos a ellos)
-  // resta → reduce saldo (nos pagaron / les debemos más)
-  const resumen = useMemo(() => {
-    const por = {};
-    movimientos.forEach((m) => {
-      const r = por[m.personaId] || (por[m.personaId] = { saldo: 0, cantidad: 0, ultimo: null });
-      r.saldo += (m.tipo === 'suma' || m.tipo === 'deuda') ? m.monto : -m.monto;
-      r.cantidad += 1;
-      if (!r.ultimo || String(m.fecha) >= String(r.ultimo.fecha)) r.ultimo = m;
-    });
-    return por;
-  }, [movimientos]);
+  useEffect(() => {
+    if (!personaActiva) return;
+    setMovs([]); setCursor(null);
+    cargarMovs(personaActiva.id, null).catch((e) => { console.error(e); setCargandoMovs(false); });
+  }, [personaActiva, version, cargarMovs]);
 
-  const calcularSaldo = (personaId) => resumen[personaId]?.saldo || 0;
+  const refrescar = () => setVersion((v) => v + 1);
 
-  const movimientosDePersona = (personaId) =>
-    movimientos.filter(m => m.personaId === personaId)
-      .sort((a, b) => (a.fecha > b.fecha ? 1 : -1));
-
-  const ultimoMovimiento = (personaId) => resumen[personaId]?.ultimo || null;
-
-  // Agregar persona
   const agregarPersona = async () => {
     if (!nombreNuevo.trim()) return;
     setGuardandoPersona(true);
-    await addDoc(collection(db, COL_PERSONAS), {
-      nombre: nombreNuevo.trim(),
-      createdAt: serverTimestamp(),
-    });
+    await addDoc(collection(db, COL_PERSONAS), { nombre: nombreNuevo.trim(), createdAt: serverTimestamp() });
     setNombreNuevo('');
     setShowFormPersona(false);
     setGuardandoPersona(false);
@@ -91,14 +130,13 @@ const GestionDeudas = () => {
 
   const eliminarPersona = async (personaId) => {
     if (!window.confirm('¿Eliminar esta persona y todos sus movimientos?')) return;
-    // Eliminar movimientos
-    const movs = movimientos.filter(m => m.personaId === personaId);
-    await Promise.all(movs.map(m => deleteDoc(doc(db, COL_MOVIMIENTOS, m.id))));
+    const snap = await getDocs(query(collection(db, COL_MOVIMIENTOS), where('personaId', '==', personaId)));
+    await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, COL_MOVIMIENTOS, d.id))));
     await deleteDoc(doc(db, COL_PERSONAS, personaId));
     setPersonaActiva(null);
+    refrescar();
   };
 
-  // Agregar movimiento
   const agregarMovimiento = async () => {
     if (!formMov.monto || !personaActiva) return;
     setGuardandoMov(true);
@@ -113,368 +151,202 @@ const GestionDeudas = () => {
     setFormMov({ monto: '', fecha: getLocalDateString(), descripcion: '' });
     setShowFormMov(null);
     setGuardandoMov(false);
+    refrescar();
   };
 
   const eliminarMovimiento = async (movId) => {
     if (!window.confirm('¿Eliminar este movimiento?')) return;
     await deleteDoc(doc(db, COL_MOVIMIENTOS, movId));
+    refrescar();
   };
 
-  // ── VISTA DETALLE ────────────────────────────────────────────────────────────
+  // ── DETALLE ────────────────────────────────────────────────────────────────
   if (personaActiva) {
-    const saldo = calcularSaldo(personaActiva.id);
-    const movs = movimientosDePersona(personaActiva.id);
-    const esNosDebenTipo = saldo >= 0;
+    const r = resumenes[personaActiva.id];
+    const saldo = r?.saldo ?? null;
+    // Saldo después de cada movimiento, de atrás para adelante: arranca en el saldo total y resta lo más nuevo.
+    let restante = saldo ?? 0;
+    const filas = movs.map((m) => {
+      const fila = { m, acum: restante };
+      restante -= esSuma(m) ? m.monto : -m.monto;
+      return fila;
+    });
 
     return (
-      <div className="container mt-4" style={{ maxWidth: 700 }}>
-        {/* Header */}
-        <div className="d-flex align-items-center gap-3 mb-4">
-          <button className="btn btn-outline-secondary btn-sm" onClick={() => { setPersonaActiva(null); setShowFormMov(null); }}>
-            ← Volver
-          </button>
+      <div className="gx-page" style={{ maxWidth: 1000 }}>
+        <div className="gx-cabecera">
           <div>
-            <h3 className="mb-0">{personaActiva.nombre}</h3>
-            <span className={`badge ${esNosDebenTipo ? 'bg-success' : 'bg-danger'}`}>
-              {esNosDebenTipo ? 'Nos debe' : 'Le debemos'}
-            </span>
+            <button type="button" className="gx-boton ghost chico" onClick={() => { setPersonaActiva(null); setShowFormMov(null); }}>‹ Volver</button>
+            <h1 className="gx-h1" style={{ marginTop: 10 }}>{personaActiva.nombre}</h1>
           </div>
+          {saldo != null && <span className={`gx-tag ${saldo === 0 ? 'ok' : saldo > 0 ? 'error' : 'aviso'}`}>{textoSaldo(saldo)}</span>}
         </div>
 
-        {/* Saldo */}
-        <div className={`card mb-4 border-${saldo === 0 ? 'success' : saldo > 0 ? 'warning' : 'success'}`}>
-          <div className="card-body text-center py-4">
-            <small className="text-muted d-block mb-1">
-              {saldo === 0 ? 'Saldo saldado' : saldo > 0 ? (esNosDebenTipo ? 'Nos debe' : 'Debemos') : 'A favor'}
-            </small>
-            <div className={`display-5 fw-bold ${saldo === 0 ? 'text-success' : saldo > 0 ? 'text-danger' : 'text-success'}`}>
-              {formatCurrency(Math.abs(saldo))}
-            </div>
-            {saldo === 0 && <div className="text-success mt-2">✓ Deuda saldada</div>}
+        <div className="gx-kpis">
+          <div className={`gx-kpi ${saldo == null ? '' : saldo === 0 ? 'verde' : saldo > 0 ? 'rojo' : ''}`}>
+            <b className="gx-mono">{saldo == null ? '…' : saldo === 0 ? 'Saldado' : formatCurrency(Math.abs(saldo))}</b>
+            <span>{saldo == null || saldo === 0 ? 'Saldo' : saldo > 0 ? 'Nos debe' : 'Le debemos'}</span>
           </div>
+          <div className="gx-kpi"><b className="gx-mono">{r ? r.cantidad.toLocaleString('es-AR') : '…'}</b><span>Movimientos</span></div>
         </div>
 
-        {/* Botones acción */}
-        <div className="d-flex gap-2 mb-4">
-          <button
-            className={`btn flex-fill ${showFormMov === 'suma' ? 'btn-danger' : 'btn-outline-danger'}`}
-            onClick={() => setShowFormMov(showFormMov === 'suma' ? null : 'suma')}
-          >
-            ➕ Suma al saldo
-          </button>
-          <button
-            className={`btn flex-fill ${showFormMov === 'resta' ? 'btn-success' : 'btn-outline-success'}`}
-            onClick={() => setShowFormMov(showFormMov === 'resta' ? null : 'resta')}
-          >
-            ➖ Resta del saldo
-          </button>
+        <div className="gx-acciones" style={{ marginBottom: 10 }}>
+          <button type="button" className={`gx-boton ${showFormMov === 'suma' ? '' : 'ghost'}`} style={{ flex: 1 }} onClick={() => setShowFormMov(showFormMov === 'suma' ? null : 'suma')}>+ Suma al saldo</button>
+          <button type="button" className={`gx-boton ${showFormMov === 'resta' ? '' : 'ghost'}`} style={{ flex: 1 }} onClick={() => setShowFormMov(showFormMov === 'resta' ? null : 'resta')}>− Resta del saldo</button>
         </div>
 
-        {/* Ayuda contextual */}
         {!showFormMov && (
-          <div className="alert alert-light py-2 mb-3" style={{ fontSize: '0.8rem' }}>
-            <strong>➕ Suma:</strong> me deben algo nuevo / le pagué algo a ellos &nbsp;·&nbsp;
-            <strong>➖ Resta:</strong> me pagaron / les debo algo nuevo
+          <div className="gx-sub" style={{ marginBottom: 12 }}>
+            <b>Suma:</b> me deben algo nuevo / le pagué algo a ellos. <b>Resta:</b> me pagaron / les debo algo nuevo.
           </div>
         )}
 
-        {/* Form movimiento */}
         {showFormMov && (
-          <div className={`card mb-4 border-${showFormMov === 'suma' ? 'danger' : 'success'}`}>
-            <div className={`card-header ${showFormMov === 'suma' ? 'bg-danger' : 'bg-success'} text-white d-flex justify-content-between align-items-center`}>
-              <h6 className="mb-0">
-                {showFormMov === 'suma' ? '➕ Suma al saldo' : '➖ Resta del saldo'}
-              </h6>
-              <small style={{ opacity: 0.85 }}>
-                {showFormMov === 'suma'
-                  ? 'Ej: me debe algo nuevo, le pagué a él'
-                  : 'Ej: me pagó, les debo algo nuevo'}
-              </small>
+          <div className="gx-card acento">
+            <h2 className="gx-card-titulo">{showFormMov === 'suma' ? 'Suma al saldo' : 'Resta del saldo'}</h2>
+            <div className="gx-form">
+              <label className="gx-campo"><span className="gx-label">Monto</span>
+                <input type="number" className="gx-input" placeholder="0" inputMode="decimal" value={formMov.monto} onChange={(e) => setFormMov((p) => ({ ...p, monto: e.target.value }))} min="0" autoFocus />
+              </label>
+              <label className="gx-campo"><span className="gx-label">Fecha</span>
+                <input type="date" className="gx-input" value={formMov.fecha} onChange={(e) => setFormMov((p) => ({ ...p, fecha: e.target.value }))} />
+              </label>
+              <label className="gx-campo ancho"><span className="gx-label">Descripción (opcional)</span>
+                <input type="text" className="gx-input" placeholder="Ej: Pago parcial, Mercadería, Préstamo…" value={formMov.descripcion}
+                  onChange={(e) => setFormMov((p) => ({ ...p, descripcion: e.target.value }))}
+                  onKeyDown={(e) => e.key === 'Enter' && formMov.monto && agregarMovimiento()} />
+              </label>
             </div>
-            <div className="card-body">
-              <div className="row g-2">
-                <div className="col-5">
-                  <label className="form-label fw-bold" style={{ fontSize: '0.85rem' }}>Monto</label>
-                  <input
-                    type="number"
-                    className="form-control"
-                    placeholder="0"
-                    value={formMov.monto}
-                    onChange={e => setFormMov(p => ({ ...p, monto: e.target.value }))}
-                    min="0"
-                    autoFocus
-                  />
-                </div>
-                <div className="col-4">
-                  <label className="form-label fw-bold" style={{ fontSize: '0.85rem' }}>Fecha</label>
-                  <input
-                    type="date"
-                    className="form-control"
-                    value={formMov.fecha}
-                    onChange={e => setFormMov(p => ({ ...p, fecha: e.target.value }))}
-                  />
-                </div>
-                <div className="col-12">
-                  <label className="form-label fw-bold" style={{ fontSize: '0.85rem' }}>Descripción <span className="text-muted fw-normal">(opcional)</span></label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Ej: Pago parcial, Mercadería, Préstamo..."
-                    value={formMov.descripcion}
-                    onChange={e => setFormMov(p => ({ ...p, descripcion: e.target.value }))}
-                    onKeyDown={e => e.key === 'Enter' && formMov.monto && agregarMovimiento()}
-                  />
-                </div>
-              </div>
-              <div className="d-flex gap-2 mt-3">
-                <button
-                  className={`btn ${showFormMov === 'suma' ? 'btn-danger' : 'btn-success'}`}
-                  onClick={agregarMovimiento}
-                  disabled={guardandoMov || !formMov.monto}
-                >
-                  {guardandoMov ? 'Guardando...' : '✓ Guardar'}
-                </button>
-                <button className="btn btn-outline-secondary" onClick={() => setShowFormMov(null)}>Cancelar</button>
-              </div>
+            <div className="gx-acciones" style={{ marginTop: 12 }}>
+              <button type="button" className="gx-boton" onClick={agregarMovimiento} disabled={guardandoMov || !formMov.monto}>{guardandoMov ? 'Guardando…' : 'Guardar'}</button>
+              <button type="button" className="gx-boton ghost" onClick={() => setShowFormMov(null)}>Cancelar</button>
             </div>
           </div>
         )}
 
-        {/* Historial */}
-        <div className="card">
-          <div className="card-header">
-            <h6 className="mb-0">📋 Historial de movimientos</h6>
+        <div className="gx-grupo">Historial</div>
+        {movs.length === 0 ? (
+          <div className="gx-vacio">{cargandoMovs ? 'Cargando…' : <><b>Sin movimientos todavía</b>Usá “Suma” o “Resta” para cargar el primero.</>}</div>
+        ) : (
+          <>
+          <div className="gx-solo-celular gx-lista">
+            {filas.map(({ m, acum }) => (
+              <div key={m.id} className={`gx-fila ${esSuma(m) ? 'rojo' : 'verde'}`}>
+                <div className="gx-fila-top">
+                  <span className="gx-fila-nombre">{m.descripcion || (esSuma(m) ? 'Suma' : 'Resta')}</span>
+                  <span className={`gx-fila-monto gx-mono ${esSuma(m) ? 'gx-rojo' : 'gx-verde'}`}>{esSuma(m) ? '+' : '−'}{formatCurrency(m.monto)}</span>
+                </div>
+                <div className="gx-fila-meta">
+                  <span className="gx-mono">{m.fecha}</span>
+                  <span><b>Saldo</b><span className="gx-mono">{formatCurrency(Math.abs(acum))}</span> {acum > 0 ? 'nos debe' : acum < 0 ? 'le debemos' : ''}</span>
+                  <button type="button" className="gx-icono peligro" style={{ marginLeft: 'auto', width: 30, height: 30 }} onClick={() => eliminarMovimiento(m.id)} aria-label="Eliminar movimiento">×</button>
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="card-body p-0">
-            {movs.length === 0 ? (
-              <p className="text-muted text-center py-4 mb-0">Sin movimientos aún</p>
-            ) : (
-              <>
-                {/* Saldo acumulado running */}
-                {(() => {
-                  let acum = 0;
-                  // El saldo acumulado se calcula con TODOS los movimientos; solo se dibujan los últimos.
-                  const acumulados = movs.map((m) => { acum += m.tipo === 'deuda' ? m.monto : -m.monto; return { m, acum }; });
-                  const ocultos = Math.max(0, movs.length - movsVisibles);
-                  return (
-                    <table className="table table-sm mb-0">
-                      <thead className="table-light">
-                        <tr>
-                          <th>Fecha</th>
-                          <th>Descripción</th>
-                          <th className="text-end">Monto</th>
-                          <th className="text-end">Saldo</th>
-                          <th style={{ width: 40 }}></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ocultos > 0 && (
-                          <tr>
-                            <td colSpan={5} className="text-center">
-                              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setMovsVisibles((v) => v + MOVIMIENTOS_VISIBLES)}>
-                                Ver {Math.min(MOVIMIENTOS_VISIBLES, ocultos)} anteriores · quedan {ocultos}
-                              </button>
-                            </td>
-                          </tr>
-                        )}
-                        {acumulados.slice(ocultos).map(({ m, acum }) => {
-                          return (
-                            <tr key={m.id}>
-                              <td style={{ whiteSpace: 'nowrap' }}>{m.fecha}</td>
-                              <td className="text-muted" style={{ fontSize: '0.85rem' }}>
-                                {m.descripcion || ((m.tipo === 'suma' || m.tipo === 'deuda') ? 'Suma' : 'Resta')}
-                              </td>
-                              <td className={`text-end fw-bold ${(m.tipo === 'suma' || m.tipo === 'deuda') ? 'text-danger' : 'text-success'}`}>
-                                {(m.tipo === 'suma' || m.tipo === 'deuda') ? '+' : '-'}{formatCurrency(m.monto)}
-                              </td>
-                              <td className={`text-end ${acum > 0 ? 'text-danger' : acum < 0 ? 'text-success' : 'text-muted'}`}
-                                style={{ fontSize: '0.85rem' }}>
-                                {formatCurrency(Math.abs(acum))}
-                              </td>
-                              <td>
-                                <button
-                                  className="btn btn-link text-danger p-0"
-                                  style={{ fontSize: '1rem' }}
-                                  onClick={() => eliminarMovimiento(m.id)}
-                                  title="Eliminar"
-                                >×</button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                      <tfoot className="table-light">
-                        <tr>
-                          <td colSpan={2}><strong>Saldo total</strong></td>
-                          <td colSpan={2} className={`text-end fw-bold fs-6 ${saldo > 0 ? 'text-danger' : saldo < 0 ? 'text-success' : 'text-muted'}`}>
-                            {formatCurrency(Math.abs(saldo))}
-                          </td>
-                          <td></td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  );
-                })()}
-              </>
-            )}
+          <div className="gx-solo-escritorio gx-tabla-scroll">
+            <table className="gx-tabla">
+              <thead><tr><th>Fecha</th><th>Descripción</th><th className="num">Monto</th><th className="num">Saldo después</th><th /></tr></thead>
+              <tbody>
+                {filas.map(({ m, acum }) => (
+                  <tr key={m.id}>
+                    <td className="gx-mono">{m.fecha}</td>
+                    <td><b>{m.descripcion || (esSuma(m) ? 'Suma' : 'Resta')}</b></td>
+                    <td className={`num gx-mono ${esSuma(m) ? 'gx-rojo' : 'gx-verde'}`}><b>{esSuma(m) ? '+' : '−'}{formatCurrency(m.monto)}</b></td>
+                    <td className="num gx-mono">{formatCurrency(Math.abs(acum))} <span className="gx-muted">{acum > 0 ? 'nos debe' : acum < 0 ? 'le debemos' : ''}</span></td>
+                    <td><button type="button" className="gx-icono peligro" onClick={() => eliminarMovimiento(m.id)} aria-label="Eliminar movimiento">×</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+          </>
+        )}
+        <div className="gx-pie-lista">
+          {r && <span>Mostrando {movs.length.toLocaleString('es-AR')} de {r.cantidad.toLocaleString('es-AR')} movimientos</span>}
+          {hayMasMovs && (
+            <button type="button" className="gx-chip" disabled={cargandoMovs} onClick={() => cargarMovs(personaActiva.id, cursor)}>
+              {cargandoMovs ? 'Cargando…' : `Ver ${MOVIMIENTOS_POR_VEZ} anteriores`}
+            </button>
+          )}
         </div>
 
-        <div className="mt-4 text-center">
-          <button className="btn btn-outline-danger btn-sm" onClick={() => eliminarPersona(personaActiva.id)}>
-            🗑 Eliminar a {personaActiva.nombre}
-          </button>
+        <div style={{ marginTop: 24, textAlign: 'center' }}>
+          <button type="button" className="gx-boton peligro chico" onClick={() => eliminarPersona(personaActiva.id)}>Eliminar a {personaActiva.nombre}</button>
         </div>
       </div>
     );
   }
 
-  // ── VISTA PRINCIPAL: LISTA DE PERSONAS ──────────────────────────────────────
-  const encontradas = personas.filter(p => coincide(p.nombre, busqueda));
-  const nosDebenPersonas = encontradas.filter(p => calcularSaldo(p.id) > 0);
-  const debemosPersonas  = encontradas.filter(p => calcularSaldo(p.id) < 0);
-  const saldadasPersonas = encontradas.filter(p => calcularSaldo(p.id) === 0);
-
-  const renderCards = (listaCompleta, clave, mostrarBotonAgregar = false) => {
-    const pag = paginar(listaCompleta, paginas[clave] || 1, POR_PAGINA);
-    return (
-    <>
-    <div className="row g-3">
-      {pag.items.map(p => {
-        const saldo = calcularSaldo(p.id);
-        const ultimo = ultimoMovimiento(p.id);
-        const cantMovs = resumen[p.id]?.cantidad || 0;
-        return (
-          <div key={p.id} className="col-sm-6 col-md-4">
-            <div
-              className="card h-100 border-0 shadow-sm"
-              style={{ cursor: 'pointer', transition: 'transform 0.15s' }}
-              onClick={() => { setPersonaActiva(p); setMovsVisibles(MOVIMIENTOS_VISIBLES); }}
-              onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-3px)'}
-              onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-            >
-              <div style={{ height: 4, background: saldo === 0 ? '#198754' : saldo > 0 ? '#dc3545' : '#ffc107', borderRadius: '8px 8px 0 0' }} />
-              <div className="card-body">
-                <h5 className="card-title mb-1">{p.nombre}</h5>
-                <div className={`fs-4 fw-bold ${saldo === 0 ? 'text-success' : saldo > 0 ? 'text-danger' : 'text-warning'}`}>
-                  {saldo === 0 ? '✓ Saldado' : formatCurrency(Math.abs(saldo))}
-                </div>
-                {ultimo && (
-                  <small className="text-muted d-block mt-1">
-                    Último mov: {ultimo.fecha}
-                    {ultimo.descripcion ? ` · ${ultimo.descripcion}` : ''}
-                  </small>
-                )}
-                <small className="text-muted">{cantMovs} movimiento{cantMovs !== 1 ? 's' : ''}</small>
-              </div>
-              <div className="card-footer bg-transparent border-0 text-end">
-                <small className="text-primary">Ver detalle →</small>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-
-      {mostrarBotonAgregar && (
-        <div className="col-sm-6 col-md-4">
-          <div
-            className="card h-100 d-flex align-items-center justify-content-center"
-            style={{ cursor: 'pointer', minHeight: 120, border: '2px dashed #dee2e6' }}
-            onClick={() => setShowFormPersona(true)}
-          >
-            <div className="text-muted text-center py-3">
-              <div style={{ fontSize: '2rem' }}>+</div>
-              <small>Agregar persona</small>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-    <Paginador datos={pag} onPagina={(n) => setPaginas((prev) => ({ ...prev, [clave]: n }))} singular="persona" plural="personas" />
-    </>
-    );
-  };
-
+  // ── LISTA DE PERSONAS ──────────────────────────────────────────────────────
   return (
-    <div className="container mt-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
+    <div className="gx-page">
+      <div className="gx-cabecera">
         <div>
-          <h2 className="mb-0">📋 Gestión de Deudas</h2>
-          <small className="text-muted">{personas.length} personas registradas</small>
+          <div className="gx-eyebrow">Deudas</div>
+          <h1 className="gx-h1">Gestión de deudas</h1>
+        </div>
+        <button type="button" className="gx-boton" onClick={() => setShowFormPersona(true)}>+ Agregar persona</button>
+      </div>
+
+      <div className="gx-kpis">
+        <div className="gx-kpi"><b className="gx-mono">{personas.length.toLocaleString('es-AR')}</b><span>Personas registradas</span></div>
+        <div className={`gx-kpi ${neto > 0 ? 'rojo' : ''}`}>
+          <b className="gx-mono">{neto == null ? '…' : formatCurrency(Math.abs(neto))}</b>
+          <span>{neto == null || neto === 0 ? 'Saldo neto de todos' : neto > 0 ? 'Nos deben en total (neto)' : 'Les debemos en total (neto)'}</span>
         </div>
       </div>
 
-      {/* Form nueva persona (modal simple) */}
       {showFormPersona && (
-        <div className="card mb-4 border-primary">
-          <div className="card-header bg-primary text-white">
-            <h6 className="mb-0">+ Nueva Persona</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-2 align-items-end">
-              <div className="col-md-7">
-                <label className="form-label fw-bold">Nombre</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Ej: Juan"
-                  value={nombreNuevo}
-                  onChange={e => setNombreNuevo(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && agregarPersona()}
-                  autoFocus
-                />
-                <small className="text-muted">La categoría (nos debe / le debemos) se asigna automáticamente según los movimientos.</small>
-              </div>
-              <div className="col-md-5">
-                <div className="d-flex gap-2">
-                  <button className="btn btn-primary" onClick={agregarPersona} disabled={guardandoPersona || !nombreNuevo.trim()}>
-                    {guardandoPersona ? '...' : '✓ Agregar'}
-                  </button>
-                  <button className="btn btn-outline-secondary" onClick={() => { setShowFormPersona(false); setNombreNuevo(''); }}>
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            </div>
+        <div className="gx-card acento">
+          <h2 className="gx-card-titulo">Nueva persona</h2>
+          <label className="gx-campo"><span className="gx-label">Nombre</span>
+            <input type="text" className="gx-input" placeholder="Ej: Juan" value={nombreNuevo} onChange={(e) => setNombreNuevo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && agregarPersona()} autoFocus />
+          </label>
+          <div className="gx-sub" style={{ margin: '6px 0 10px' }}>Si nos debe o le debemos se ve solo, según los movimientos.</div>
+          <div className="gx-acciones">
+            <button type="button" className="gx-boton" onClick={agregarPersona} disabled={guardandoPersona || !nombreNuevo.trim()}>{guardandoPersona ? 'Guardando…' : 'Agregar'}</button>
+            <button type="button" className="gx-boton ghost" onClick={() => { setShowFormPersona(false); setNombreNuevo(''); }}>Cancelar</button>
           </div>
         </div>
       )}
 
-      <div className="mb-3" style={{ maxWidth: 420 }}>
-        <Buscador valor={busqueda} onCambiar={(t) => { setBusqueda(t); setPaginas({}); }} placeholder="Buscar persona" />
+      <div className="gx-filtros">
+        <input type="search" className="gx-input gx-buscar" placeholder="Buscar persona" aria-label="Buscar persona" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }} />
       </div>
 
       {loading ? (
-        <div className="text-center py-5">
-          <div className="spinner-border text-primary" />
-        </div>
+        <div className="gx-vacio">Cargando…</div>
+      ) : pag.total === 0 ? (
+        <div className="gx-vacio"><b>{personas.length === 0 ? 'No hay personas registradas' : 'No hay resultados'}</b>{personas.length === 0 ? 'Agregá la primera con “Agregar persona”.' : 'Probá con otro nombre.'}</div>
       ) : (
         <>
-          <h5 className="mb-3 text-danger">💰 Nos deben</h5>
-          {renderCards(nosDebenPersonas, 'nos', true)}
-
-          {debemosPersonas.length > 0 && (
-            <>
-              <hr className="my-4" />
-              <h5 className="mb-3 text-warning">⚠️ Les debemos</h5>
-              {renderCards(debemosPersonas, 'debemos')}
-            </>
-          )}
-
-          {saldadasPersonas.length > 0 && (
-            <>
-              <hr className="my-4" />
-              <h5 className="mb-3 text-success">✓ Saldados</h5>
-              {renderCards(saldadasPersonas, 'saldadas')}
-            </>
-          )}
-
-          {personas.length === 0 && (
-            <div className="text-center py-5 text-muted">
-              <div style={{ fontSize: '3rem' }}>📋</div>
-              <p>No hay personas registradas. Agregá la primera.</p>
-            </div>
-          )}
+          <div className="gx-grilla">
+            {pag.items.map((p) => {
+              const r = resumenes[p.id];
+              return (
+                <div key={p.id} className={`gx-fila click ${r ? clase(r.saldo) : ''}`} onClick={() => setPersonaActiva(p)} role="button" tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter') setPersonaActiva(p); }}>
+                  <div className="gx-fila-top">
+                    <span className="gx-fila-nombre">{p.nombre}</span>
+                    {r && <span className={`gx-tag ${r.saldo === 0 ? 'ok' : r.saldo > 0 ? 'error' : 'aviso'}`}>{textoSaldo(r.saldo)}</span>}
+                  </div>
+                  <div className="gx-fila-monto gx-mono">{r ? (r.saldo === 0 ? '—' : formatCurrency(Math.abs(r.saldo))) : '…'}</div>
+                  <div className="gx-fila-meta">{r ? `${r.cantidad.toLocaleString('es-AR')} movimiento${r.cantidad === 1 ? '' : 's'}` : ''}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="gx-pie-lista">
+            <span>{pag.desde}–{pag.hasta} de {pag.total.toLocaleString('es-AR')} personas</span>
+            {pag.paginas > 1 && (
+              <div className="gx-acciones" style={{ alignItems: 'center' }}>
+                <button type="button" className="gx-chip" disabled={pag.pagina <= 1} onClick={() => setPagina(pag.pagina - 1)}>‹ Anterior</button>
+                <span>Página {pag.pagina} de {pag.paginas}</span>
+                <button type="button" className="gx-chip" disabled={pag.pagina >= pag.paginas} onClick={() => setPagina(pag.pagina + 1)}>Siguiente ›</button>
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>
