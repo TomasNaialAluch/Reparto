@@ -1,0 +1,55 @@
+# Operarios y choferes (etapa 4)
+
+Tres pantallas, según el permiso de la persona (se da en "Equipo y accesos"):
+
+| Pantalla | Permiso | Qué hace |
+|---|---|---|
+| `/operario` | `kilos` | Carga los kilos de los pedidos y cuenta el stock real |
+| `/chofer` | `chofer` (nuevo) | Comparte la ubicación, informa entregas y cobros |
+| `/entregas` | `reparto` o gerente | Ve la camioneta, las entregas, el efectivo que tiene que volver, y pasa los cobros a Mi Reparto |
+
+Quien tiene solo `kilos` o solo `chofer` entra directo a su pantalla y no recibe los avisos del bot.
+`chofer` es más angosto que `reparto`: no lee clientes ni la lista de Mi Reparto. Sí lee los pedidos enteros, con el total de su boleta.
+
+## Ubicación del chofer (la va a usar el seguimiento de clientes)
+
+Un solo documento por reparto, que se pisa con la última posición. No hay historial.
+
+`chofer_ubicaciones/{repartoId}`, donde `repartoId` es el id en `pedidos_repartos` y el campo `repartoId` de cada pedido:
+
+| Campo | Qué es |
+|---|---|
+| `repartoId`, `fecha` | A qué reparto y día (`YYYY-MM-DD`) corresponde |
+| `chofer`, `nombre` | Usuario y nombre. **No mostrárselos al cliente** |
+| `lat`, `lng`, `precision` | Punto y margen de error en metros |
+| `velocidad`, `rumbo` | m/s y grados, o `null` |
+| `activo` | `false` cuando deja de compartir |
+| `ts` | Hora del servidor |
+
+- Se manda como mucho cada 20 segundos, y solo si se movió 30 metros o pasaron 90 segundos.
+- Está en vivo si `activo` es verdadero y `ts` tiene menos de 5 minutos: usar `estadoUbicacion` de `src/utils/ubicacionChofer.js`.
+- **Clientes:** la base no los deja leer este documento. Tiene que pasar por una función del servidor que verifique que el pedido es de ese cliente, busque su `repartoId` y devuelva solo `lat`, `lng` y la hora, y solo mientras el pedido no esté entregado.
+
+## Entregas y cobros
+
+En el mismo `pedidos/{id}`:
+- `entrega: { estado: 'por-entregar' | 'entregado' | 'no-entregado', hora, por }`
+- `cobros: [{ id, monto, medio: 'efectivo' | 'transferencia', hora, por }]`. Solo se agrega. Un error se corrige con otro renglón en negativo que apunta al original (`anula`).
+
+`entrega` no cambia el `estado` del pedido. "Pasar a Mi Reparto" completa quién pagó en la lista de ese reparto y no toca las filas con un pago cargado a mano: si no coinciden, avisa.
+
+## Stock real
+
+`stock_conteos` guarda cada conteo (no se edita) y `stock_real/{corte}` el último de cada corte. No toca compras ni ventas.
+
+## Límites de hoy
+
+- El navegador corta la ubicación si se apaga la pantalla o se cambia de app. Para mandarla en segundo plano hace falta una app instalada.
+- Sin señal, entregas y cobros quedan en la memoria de la página y salen al volver. Si se cierra antes, se pierden. Los kilos necesitan señal.
+- Falta comparar el stock real con el que debería haber, y el control de estar en la planta.
+
+## Probar
+
+`npm run demo` y abrir `operarios.html?pantalla=operario`, `chofer` o `entregas` (datos de mentira). Reglas: `npm run test:reglas`.
+
+Para publicar: página, función `equipoCrear`/`equipoActualizar` (conocen el permiso `chofer`) y reglas de la base (`npm run reglas`).

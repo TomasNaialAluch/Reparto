@@ -73,7 +73,7 @@ export const getAggregateFromServer = async (ref, spec) => {
 };
 export const serverTimestamp = () => new Date().toISOString(); export const deleteField = () => BORRAR;
 export const Timestamp = { now: () => new Date(), fromDate: (d) => d };
-export const increment = (n) => n; export const arrayUnion = (...a) => a; export const arrayRemove = (...a) => a;
+export const increment = (n) => n; export const arrayUnion = (...a) => ({ __union: a }); export const arrayRemove = (...a) => a;
 
 export const onSnapshot = (ref, cb) => {
   if (ref.id && !ref.__q) { // un solo documento
@@ -90,7 +90,7 @@ export const getDocs = async (ref) => ejecutar(ref);
 export const getDoc = async (ref) => { const d = (datos[ref.__col] ||= new Map()).get(ref.id); return { id: ref.id, exists: () => !!d, data: () => structuredClone(d) }; };
 export const addDoc = async (ref, d) => { const id = `d${Date.now()}${autoId++}`; (datos[ref.__col] ||= new Map()).set(id, limpiar(d)); avisar(ref.__col); return { id }; };
 export const setDoc = async (ref, d, op) => { const m = (datos[ref.__col] ||= new Map()); m.set(ref.id, op?.merge ? { ...(m.get(ref.id) || {}), ...limpiar(d) } : limpiar(d)); avisar(ref.__col); };
-export const updateDoc = async (ref, cambios) => { const m = datos[ref.__col]; const d = m?.get(ref.id); if (!d) throw new Error('No existe'); Object.entries(cambios).forEach(([k, v]) => ponerRuta(d, k, limpiar(v))); avisar(ref.__col); };
+export const updateDoc = async (ref, cambios) => { const m = datos[ref.__col]; const d = m?.get(ref.id); if (!d) throw new Error('No existe'); Object.entries(cambios).forEach(([k, v]) => ponerRuta(d, k, v?.__union ? [...(leer(d, k) || []), ...limpiar(v.__union)] : limpiar(v))); avisar(ref.__col); };
 export const deleteDoc = async (ref) => { datos[ref.__col]?.delete(ref.id); avisar(ref.__col); };
 export const writeBatch = () => { const ops = []; return { set: (r, d, o) => ops.push(() => setDoc(r, d, o)), update: (r, d) => ops.push(() => updateDoc(r, d)), delete: (r) => ops.push(() => deleteDoc(r)), commit: async () => { for (const f of ops) await f(); } }; };
 export const runTransaction = async (_db, fn) => {

@@ -1,0 +1,55 @@
+/* Pantallas de operarios, choferes y seguimiento de entregas. Estética nueva: azul noche, dorado, esquinas de 4 px.
+   Escritorio primero; en pantallas angostas las filas se apilan (la app de celular va aparte). */
+.oc { --oc-azul: #0f2336; --oc-dorado: #b7892b; --oc-borde: #c3ccd5; --oc-suave: #3e4c59; max-width: 1180px; margin: 0 auto; padding: 18px 16px 24px; color: #14212b; }
+.oc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.oc-kpi { background: #fff; border: 1px solid var(--oc-borde); border-radius: 4px; padding: 10px 14px; }
+.oc-kpi b { display: block; font-size: 1.3rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--oc-azul); }
+.oc-kpi span { font-size: .78rem; color: var(--oc-suave); text-transform: uppercase; letter-spacing: .04em; }
+.oc-kpi.alerta b { color: #8b1c26; }
+.oc-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.oc-barra input[type=search], .oc-barra select, .oc-barra input[type=date] { border: 1px solid var(--oc-borde); border-radius: 4px; padding: 7px 10px; min-height: 38px; background: #fff; }
+.oc-barra input[type=search] { flex: 1 1 220px; min-width: 0; }
+.oc-chip { border: 1px solid var(--oc-borde); background: #fff; color: var(--oc-suave); border-radius: 4px; padding: 6px 12px; min-height: 38px; cursor: pointer; font-size: .88rem; }
+.oc-chip.on { background: var(--oc-azul); border-color: var(--oc-azul); color: #fff; }
+.oc-boton { background: var(--oc-azul); color: #fff; border: 0; border-radius: 4px; padding: 8px 14px; min-height: 38px; font-weight: 600; cursor: pointer; }
+.oc-boton.dorado { background: var(--oc-dorado); }
+.oc-boton.claro { background: #fff; color: var(--oc-azul); border: 1px solid var(--oc-azul); }
+.oc-boton:disabled { opacity: .5; cursor: default; }
+.oc-tarjeta { background: #fff; border: 1px solid var(--oc-borde); border-radius: 4px; padding: 12px 14px; margin: 0 0 10px; }
+.oc-tarjeta h3 { font-size: 1rem; font-weight: 800; margin: 0; }
+.oc-sub { font-size: .82rem; color: var(--oc-suave); }
+.oc-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.oc-etiqueta { font-size: .72rem; font-weight: 700; border-radius: 3px; padding: 2px 8px; white-space: nowrap; background: #e5eaee; color: #1b3a56; }
+.oc-etiqueta.ok { background: #dcfce7; color: #14532d; }
+.oc-etiqueta.falta { background: #fef3c7; color: #6b4200; }
+.oc-etiqueta.mal { background: #fee2e2; color: #8b1c26; }
+.oc-tabla { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--oc-borde); }
+.oc-tabla th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: var(--oc-azul); padding: 8px 10px; font-weight: 600; }
+.oc-tabla td { padding: 8px 10px; border-top: 1px solid #e3e8ec; vertical-align: middle; }
+.oc-tabla th.oc-der { text-align: right; }
+.oc-der { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+.oc-input { border: 1px solid var(--oc-borde); border-radius: 4px; padding: 6px 8px; min-height: 36px; width: 110px; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.oc-renglones { list-style: none; margin: 8px 0 0; padding: 0; }
+.oc-renglones li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid #eef1f3; }
+.oc-renglones li .txt { flex: 1 1 auto; min-width: 0; }
+.oc-renglones li.hecho .txt { color: #6b7782; }
+.oc-pags { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 0 0; font-size: .88rem; }
+.oc-aviso { background: #fff7e0; border: 1px solid #e8c277; color: #5a4300; border-radius: 4px; padding: 9px 12px; margin: 0 0 12px; font-size: .9rem; }
+.oc-aviso.error { background: #fee2e2; border-color: #e7a3a8; color: #8b1c26; }
+.oc-aviso.ok { background: #dcfce7; border-color: #9bd3ac; color: #14532d; }
+.oc-vacio { color: var(--oc-suave); padding: 18px 4px; }
+.oc-cobro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--oc-borde); }
+.oc-mapa { width: 100%; height: 260px; border: 1px solid var(--oc-borde); border-radius: 4px; }
+.oc-dos { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .oc-dos { grid-template-columns: 1fr; } }
+.oc-punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #9aa5ae; margin-right: 6px; }
+.oc-punto.vivo { background: #1f9d55; box-shadow: 0 0 0 3px rgba(31,157,85,.25); }
+/* Tablas en el celular: cada fila pasa a ser un bloque, para que se pueda usar parado en la cámara. */
+@media (max-width: 720px) {
+  .oc-tabla thead { display: none; }
+  .oc-tabla, .oc-tabla tbody { display: block; border: 0; background: none; }
+  .oc-tabla tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; background: #fff; border: 1px solid var(--oc-borde); border-radius: 4px; padding: 10px 12px; margin-bottom: 8px; }
+  .oc-tabla td { border: 0; padding: 0; }
+  .oc-tabla td:first-child { flex: 1 1 100%; font-weight: 700; }
+  .oc-tabla td[data-et]::before { content: attr(data-et) ' '; font: 400 .78rem/1 inherit; color: var(--oc-suave); }
+}

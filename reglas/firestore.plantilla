@@ -10,7 +10,7 @@ rules_version = '2';
 //  - El ingreso anónimo y cualquier otra cuenta quedan afuera.
 // El bot y las funciones del servidor usan permisos de administrador y no pasan por estas reglas.
 //
-// Permisos: gerente (todo), facturar, kilos, reparto. Más abajo se ve qué abre cada uno.
+// Permisos: gerente (todo), facturar, kilos, reparto, chofer. Más abajo se ve qué abre cada uno.
 service cloud.firestore {
   match /databases/{database}/documents {
     function mail() { return request.auth.token.email.lower(); }
@@ -69,17 +69,54 @@ service cloud.firestore {
     }
     // Cargar kilos: las pesadas.
     match /pesadas/{doc=**} { allow read, write: if puede('kilos'); }
+    // El catálogo de cortes (nombres, sin precios), para poder contar el stock y pesar.
+    match /cortes/{corte} { allow read: if puede('kilos'); }
     // Reparto: repartos, recorridos y zonas (lectura); los repartos se pueden anotar.
     match /{coleccion}/{doc=**} {
       allow read: if coleccion in ['repartos', 'pedidos_repartos', 'pedidos_recorridos', 'pedidos_zonas', 'pedidos_grupos']
         && puede('reparto');
       allow write: if coleccion in ['repartos'] && puede('reparto');
     }
+    // Chofer: lee los pedidos, los repartos y los recorridos (direcciones de las paradas), pero NO los clientes ni los precios.
+    // Solo puede informar entregas y cobros (`entrega` y `cobros` del pedido): no carga mercadería ni toca renglones.
+    // Los cobros solo se suman: los anteriores tienen que seguir iguales (un error se corrige anotando la anulación).
+    function cambiosPedido() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    match /{coleccion}/{doc=**} {
+      allow read: if coleccion in ['pedidos', 'pedidos_repartos', 'pedidos_recorridos'] && puede('chofer');
+      allow update: if coleccion == 'pedidos' && puede('chofer')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entrega', 'cobros', 'updatedAt'])
+        && (!('entrega' in cambiosPedido()) || (request.resource.data.entrega.estado in ['entregado', 'no-entregado', 'por-entregar']
+            && request.resource.data.entrega.por == mail()))
+        && (!('cobros' in cambiosPedido()) || (request.resource.data.cobros is list && request.resource.data.cobros.size() <= 30
+            && request.resource.data.cobros.hasAll(resource.data.get('cobros', []))));
+    }
+    // Ubicación en vivo: un documento por reparto con la última posición. Solo la escribe el chofer (a su nombre).
+    match /chofer_ubicaciones/{repartoId} {
+      allow read: if puede('chofer') || puede('reparto');
+      allow create, update: if puede('chofer') && request.resource.data.chofer == mail()
+        && request.resource.data.keys().hasOnly(['repartoId', 'fecha', 'chofer', 'nombre', 'lat', 'lng', 'precision', 'velocidad', 'rumbo', 'activo', 'ts'])
+        && request.resource.data.lat is number && request.resource.data.lng is number;
+      allow delete: if esGerente();
+    }
+    // Stock real que cuenta el operario: cada conteo queda en el historial (no se edita ni se borra) y el último por corte se pisa.
+    match /stock_conteos/{id} {
+      allow read: if puede('kilos');
+      allow create: if puede('kilos') && request.resource.data.por == mail() && request.resource.data.kg is number && request.resource.data.kg >= 0;
+      allow update, delete: if esGerente();
+    }
+    match /stock_real/{corte} {
+      allow read: if puede('kilos');
+      allow create, update: if puede('kilos') && request.resource.data.por == mail() && request.resource.data.kg is number && request.resource.data.kg >= 0;
+      allow delete: if esGerente();
+    }
     // Lo que casi todos necesitan leer: clientes, pedidos y precios (solo lectura). Pedidos: quien carga kilos también anota.
     match /{coleccion}/{doc=**} {
       allow read: if coleccion in ['contactos', 'pedidos', 'listasPrecios', 'pedidos_config']
         && (puede('facturar') || puede('kilos') || puede('reparto'));
-      allow update: if coleccion == 'pedidos' && puede('kilos');
+      // …pero no lo que informa el chofer, ni la boleta (salvo que además facture).
+      allow update: if coleccion == 'pedidos' && puede('kilos')
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['entrega', 'cobros'])
+        && (puede('facturar') || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['boletaId', 'boletaTotal']));
     }
     // Todo lo demás (saldos, proveedores, cheques, gestión, etc.): solo un gerente.
     match /{coleccion}/{doc=**} {
