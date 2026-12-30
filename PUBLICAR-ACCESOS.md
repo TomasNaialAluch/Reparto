@@ -1,8 +1,8 @@
 # Publicar los accesos (etapas 1 a 3): orden y cómo volver atrás
 
-> **Qué versión publicar.** Este instructivo es para la versión marcada **`publicar-accesos`** (commit `2c90cc1`: diseño nuevo y accesos).
+> **Qué versión publicar.** Este instructivo es para el commit **`2c90cc1`** (diseño nuevo y accesos).
 > La rama principal ya tiene más cosas. Para publicar exactamente esa:
-> `git fetch --tags`, `git checkout publicar-accesos`, `npm install`, seguir los pasos de abajo y al terminar `git checkout master`.
+> `git pull`, `git checkout 2c90cc1`, `npm install`, seguir los pasos de abajo y al terminar `git checkout master`.
 > Para publicar todo lo de `master` de una vez, ver "Publicar todo" al final.
 
 Los mails de los gerentes **no están en GitHub** (el repo es público). Viven en `acceso-correos.json` (fuera de git; hay una copia en la carpeta privada del proyecto, `accesos/acceso-correos.json`, y un ejemplo en `acceso-correos.ejemplo.json`). `npm run reglas` arma con ellos `firestore.rules`, `storage.rules` y `functions/src/gerentes.json`. Sin mails no genera nada, para no dejar a todos afuera.

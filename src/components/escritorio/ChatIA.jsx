@@ -9,7 +9,10 @@ import TarjetaAccionApp from '../asistente/TarjetaAccionApp';
 import { Aviso, Dato, Fila, Tarjeta, TextoRico } from '../asistente/cajas';
 import '../asistente/asistente.css';
 import { useFirebase } from '../../contexts/FirebaseContext';
+import { interpretar } from '../../acciones/asistente';
 import { soltarReemplazadas } from '../asistente/vistaArbol';
+import NotaDeVoz, { IconMic } from '../asistente/voz/NotaDeVoz';
+import useNotaDeVoz from '../asistente/voz/useNotaDeVoz';
 
 const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
@@ -141,6 +144,9 @@ const ChatIA = () => {
     [texto, pensando, mensajes, abrirRuta, motor, actualizarResumen]
   );
 
+  // Lo que se entendió del audio queda escrito como mensaje propio y se contesta; si había algo escrito, va adelante.
+  const nota = useNotaDeVoz({ interpretar, alTexto: (t) => enviar([texto.trim(), t].filter(Boolean).join(' ')) });
+
   const actualizarAccion = (accionId, cambios) =>
     setMensajes((prev) => prev.map((m) => ({ ...m, acciones: (m.acciones || []).map((a) => (a.id === accionId ? { ...a, ...cambios } : a)) })));
 
@@ -198,7 +204,9 @@ const ChatIA = () => {
         <div ref={finRef} />
       </div>
 
-      <form className="as-form" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+      {nota.fallo && nota.estado === 'nada' && <p className="voz-fallo" role="alert">{nota.fallo}</p>}
+      {nota.ocupado && <div className="as-form"><NotaDeVoz nota={nota} /></div>}
+      <form className="as-form" hidden={nota.ocupado} onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <textarea
           ref={inputRef}
           value={texto}
@@ -212,6 +220,7 @@ const ChatIA = () => {
             }
           }}
         />
+        {nota.disponible && <button type="button" className="voz-boton" disabled={pensando} onClick={nota.empezar} aria-label="Grabar una nota de audio" title="Grabar una nota de audio"><IconMic /></button>}
         <button type="submit" className="as-enviar" disabled={pensando || !texto.trim()}>Enviar</button>
         <button type="button" className="as-nuevo" onClick={limpiarChat} title="Empezar una conversación nueva">Nuevo</button>
       </form>
