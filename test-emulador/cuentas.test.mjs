@@ -129,6 +129,28 @@ test('repetir un pedido: los renglones tal cual, desde el menú, arman el pedido
   assert.equal((await pedir(f.clienteMiCuenta, 'ana', {})).chatEstado, 'menu');
 });
 
+test('comprobante al chat: a las cuentas de ese cliente, una sola vez, y solo quien factura', async () => {
+  await db.doc('equipo/factura@ejemplo.com').set({ activo: true, permisos: ['facturar'] });
+  const mandar = (data, uid = 'factura') => pedir(f.comprobanteAlChat, uid, data);
+  const enChat = async (uid) => (await pedir(f.clienteMiCuenta, uid, {})).historial.filter((m) => m.comprobanteId);
+  for (const uid of ['ana', 'operario']) await assert.rejects(mandar({ boletaId: 'cA_1', enviar: true }, uid), { code: 'permission-denied' });
+  assert.deepEqual(await mandar({ boletaId: 'cA_1', enviar: false }), { cuentas: [{ nombre: 'Ana Prueba', local: 'Lo de Ana' }], enviado: null });
+  assert.equal((await enChat('ana')).length, 0);
+  const dos = await Promise.all([mandar({ boletaId: 'cA_1', enviar: true }), mandar({ boletaId: 'cA_1', enviar: true })]);
+  assert.deepEqual(dos, [{ ok: true, cuentas: 1 }, { ok: true, cuentas: 1 }]);
+  assert.deepEqual((await enChat('ana')).map((m) => m.comprobanteId), ['cA_1']);
+  assert.equal((await enChat('beto')).length, 0);
+  assert.ok((await mandar({ boletaId: 'cA_1', enviar: false })).enviado);
+  await mandar({ boletaId: 'cA_1', enviar: true, reenviar: true });
+  assert.equal((await enChat('ana')).length, 2);
+  await pedir(f.clienteChat, 'ana', { texto: 'menú' });
+  assert.equal((await enChat('ana')).length, 2); // seguir charlando no lo borra
+  await db.doc('boletas_venta/suelta').set({ clienteId: null, fecha: hoy, total: 1 });
+  await db.doc('boletas_venta/cC_1').set({ clienteId: 'cC', fecha: hoy, total: 1 });
+  for (const boletaId of ['cA_2', 'suelta', 'cC_1']) await assert.rejects(mandar({ boletaId, enviar: true }), { code: 'failed-precondition' });
+  assert.deepEqual((await mandar({ boletaId: 'cC_1', enviar: false })).cuentas, []);
+});
+
 test('desvincular o bloquear corta el acceso y borra la charla', async () => {
   await comoGerente(f.clienteCuentaActualizar, { uid: 'ana', accion: 'desvincular' });
   await assert.rejects(pedir(f.clientePedidos, 'ana', {}), { code: 'permission-denied' });

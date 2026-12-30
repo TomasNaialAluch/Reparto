@@ -17,5 +17,5 @@ export { equipoCrear, equipoActualizar } from './src/equipo.js';
 // y la vinculación a la ficha que hace un gerente.
 export {
   clienteRegistrar, clienteMiCuenta, clienteChat, clientePedidos, clienteSeguimiento, clienteComprobantes, clienteComprobante,
-  clienteCuentasListar, clienteCuentaSugerencias, clienteCuentaActualizar,
+  clienteCuentasListar, clienteCuentaSugerencias, clienteCuentaActualizar, comprobanteAlChat,
 } from './src/cuentasClientes.js';

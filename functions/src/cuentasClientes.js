@@ -17,7 +17,7 @@ import { cargarCatalogo, db } from './datos.js';
 import { ultimosPedidosDe } from './clientes.js';
 import { ultimoPedidoDe } from './compartido/pedidosBot.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
-import { exigirGerente } from './equipo.js';
+import { exigirGerente, exigirPermiso } from './equipo.js';
 import { llm } from './llmBot.js';
 import { AVISO_WHATSAPP, pedidoParaHoy } from './registroWeb.js';
 
@@ -256,7 +256,7 @@ export const clienteMiCuenta = onCall({ region: REGION, maxInstances: 5 }, async
   const base = { registrada: true, estado: c.estado, nombre: c.nombre, local: c.local, direccion: c.direccion, telefono: c.telefono, emailVerificado: verificado };
   if (c.estado === 'bloqueada') return { registrada: true, estado: 'bloqueada', local: c.local };
   const conversacion = (await db.collection('pedidos_conversaciones').doc(`cuenta_${uid}`).get()).data();
-  const historial = (conversacion?.historial || []).map((m) => ({ de: m.de, texto: m.texto, en: m.en }));
+  const historial = (conversacion?.historial || []).map((m) => ({ de: m.de, texto: m.texto, en: m.en, ...(m.comprobanteId ? { comprobanteId: m.comprobanteId } : {}) }));
   const chat = { historial, chatEstado: conversacion?.estado || 'menu' };
   if (c.estado !== 'vinculada' || !c.clienteId) return { ...base, ...chat };
   const ficha = (await db.collection('contactos').doc(c.clienteId).get()).data() || {};
@@ -389,14 +389,17 @@ export const clienteChat = onCall({ region: REGION, memory: '256MiB', timeoutSec
     const anotado = await anotarPedidoDeCuenta({ cuenta, uid, pedido, sumar: confirmado });
     if (!anotado) respuestas.splice(0, respuestas.length, `Por hoy no puedo anotar más desde este chat. ${AVISO_WHATSAPP}`);
   }
-  const historial = [
-    ...(previa.historial || []),
+  const nuevos = [
     { de: 'cliente', texto: texto.trim(), en: ahora.toISOString() },
     ...respuestas.map((r) => ({ de: 'bot', texto: r, en: ahora.toISOString() })),
-  ].slice(-MAX_HISTORIAL);
-  await refConversacion.set({
-    canal: 'cuenta', clienteId: vinculada ? cuenta.clienteId : null, estado: salida.estado, pendiente: salida.pendiente || null,
-    historial, ultimoEntrante: ahora.toISOString(), updatedAt: FieldValue.serverTimestamp(),
+  ];
+  // El historial se vuelve a leer al guardar: mientras el bot pensaba pudo llegar un comprobante a esta misma charla.
+  await db.runTransaction(async (tx) => {
+    const historial = [...((await tx.get(refConversacion)).data()?.historial || []), ...nuevos].slice(-MAX_HISTORIAL);
+    tx.set(refConversacion, {
+      canal: 'cuenta', clienteId: vinculada ? cuenta.clienteId : null, estado: salida.estado, pendiente: salida.pendiente || null,
+      historial, ultimoEntrante: ahora.toISOString(), updatedAt: FieldValue.serverTimestamp(),
+    });
   });
   return { respuestas, estado: salida.estado, ...(salida.lista ? { lista: salida.lista } : {}) };
 });
@@ -504,4 +507,44 @@ export const clienteCuentaActualizar = onCall({ maxInstances: 3 }, async (reques
   }
   logger.info('cuenta de cliente actualizada', { accion, por });
   return { ok: true };
+});
+
+/**
+ * Manda el comprobante de una boleta al chat de las cuentas vinculadas a ese cliente (lo usa el asistente del celular).
+ *  - { boletaId, enviar: false } → { cuentas: [{ nombre, local }], enviado: fecha ISO | null }. No manda nada.
+ *  - { boletaId, enviar: true, reenviar } → { ok: true, cuentas: cantidad }.
+ * El cliente sale de la boleta, no de quien llama. Un doble toque no repite: para mandarlo otra vez va `reenviar: true`.
+ */
+export const comprobanteAlChat = onCall({ maxInstances: 3 }, async (request) => {
+  const por = await exigirPermiso(request, 'facturar');
+  const { boletaId, enviar, reenviar } = request.data || {};
+  const id = String(boletaId || '');
+  if (!id || id.includes('/') || id.length > 120) throw new HttpsError('invalid-argument', 'Boleta no válida.');
+  const refBoleta = db.collection('boletas_venta').doc(id);
+  const refEnvio = db.collection('clientes_envios').doc(id);
+  return db.runTransaction(async (tx) => {
+    const [boleta, envio] = await Promise.all([tx.get(refBoleta), tx.get(refEnvio)]);
+    if (!boleta.exists) throw new HttpsError('not-found', 'No encontramos esa boleta.');
+    const b = boleta.data();
+    if (b.anulada) throw new HttpsError('failed-precondition', 'Esa boleta está anulada.');
+    if (!b.clienteId) throw new HttpsError('failed-precondition', 'Esa boleta no tiene un cliente de la ficha.');
+    const cuentas = (await tx.get(db.collection('clientes_cuentas').where('clienteId', '==', b.clienteId).where('estado', '==', 'vinculada'))).docs;
+    // Si la boleta cambió de cliente, lo mandado al anterior no cuenta.
+    const previo = envio.exists && envio.data().clienteId === b.clienteId ? envio.data() : null;
+    if (enviar !== true) return { cuentas: cuentas.map((c) => ({ nombre: c.data().nombre, local: c.data().local })), enviado: previo?.en || null };
+    if (!cuentas.length) throw new HttpsError('failed-precondition', 'Ese cliente todavía no tiene una cuenta vinculada en la página.');
+    if (previo && reenviar !== true) return { ok: true, cuentas: previo.cuentas };
+
+    const en = new Date().toISOString();
+    const charlas = cuentas.map((c) => db.collection('pedidos_conversaciones').doc(`cuenta_${c.id}`));
+    const previas = await Promise.all(charlas.map((r) => tx.get(r)));
+    const [, m, d] = String(b.fecha || '').split('-');
+    const mensaje = { de: 'bot', texto: `Te mandamos el comprobante${d ? ` del ${Number(d)}/${Number(m)}` : ''}.`, en, comprobanteId: id };
+    charlas.forEach((r, i) => tx.set(r, {
+      canal: 'cuenta', clienteId: b.clienteId, historial: [...(previas[i].data()?.historial || []), mensaje].slice(-MAX_HISTORIAL),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true })); // sin tocar `estado`: si estaba a mitad de un pedido, sigue igual
+    tx.set(refEnvio, { clienteId: b.clienteId, cuentas: cuentas.length, en, por });
+    return { ok: true, cuentas: cuentas.length };
+  });
 });
