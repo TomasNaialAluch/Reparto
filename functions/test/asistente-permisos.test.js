@@ -96,3 +96,13 @@ test('permisosDe: los de la ficha activa; sin ficha o apagada no entra', async (
   assert.deepEqual((await permisosDe(req, con({ activo: true, permisos: ['kilos', 'inventado'] }))).permisos, ['kilos']);
   for (const f of [null, { activo: false, permisos: ['gerente'] }, { activo: true, permisos: [] }]) await assert.rejects(permisosDe(req, con(f)));
 });
+
+test('lo que usa el buscador de la lupita (decir, ir, seBusca) no se le manda a la IA', async () => {
+  const una = ACCIONES.find((a) => a.id === 'cheque_crear');
+  assert.ok(una.decir.length && una.ir.length);
+  for (const rama of [undefined, 'plata', 'cheques', 'cheque_corregir', 'hoy', 'facturacion']) {
+    const r = await correr('ver_mapa', rama ? { rama } : {});
+    assert.ok(!r.contestado.error, rama);
+    assert.doesNotMatch(JSON.stringify([r.contestado, r.config]), /"(decir|ir|seBusca)":|me dieron un cheque|cuánto me debe/, rama);
+  }
+});

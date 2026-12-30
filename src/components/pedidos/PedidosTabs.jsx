@@ -21,6 +21,7 @@ const PedidosTabs = ({ pestanas, activa, onCambiar, contadores = {}, direccion, 
         return (
           <button
             key={clave}
+            data-ir={`pedidos-${clave}`}
             type="button"
             role="tab"
             aria-selected={on}

@@ -5,6 +5,8 @@
 import { DATOS_LA_TRINIDAD } from '../config/datosLaTrinidad';
 import { datosComprobante, pesos } from './comprobanteNoFiscal';
 import { esDeCuenta } from './ajustesBoleta';
+import { kilosHablados, pesosHablados } from './numeroHablado';
+import { CADA_CUANTO, normalizarPartes, partesIniciales } from './presentacion';
 
 export const CANAL = 'pantalla-negocio';
 export const CLAVE_ESTADO = 'pantalla-negocio:estado';
@@ -25,11 +27,16 @@ export const AJUSTES_INICIALES = {
   activas: ['bienvenida', 'trabajamos', 'bot'],
   segundos: 12,
   voz: true,
+  // Modo publicidad: qué partes van, si habla, cada cuánto y con qué volumen (de 0 a 1, vale también para las boletas).
+  partes: partesIniciales(),
+  vozPublicidad: true,
+  cadaMin: 10,
+  volumen: 0.8,
   // Precios que se muestran. Los carga una persona: acá no hay ninguno de ejemplo para no mostrar un número falso.
   precios: [], // [{ id, nombre, precio }]
 };
 
-/** Estado de lo que se ve ahora. `modo`: 'carrusel' (animaciones), 'factura' o 'apagada'. */
+/** Estado de lo que se ve ahora. `modo`: 'carrusel' (publicidad), 'presentacion' (publicidad, arrancando ya y hablando), 'factura' o 'apagada'. */
 export const ESTADO_INICIAL = { modo: 'carrusel', factura: null, enviadoEn: 0 };
 
 /** Deja un número de precio válido o null. Acepta coma decimal ("1.250,50"). */
@@ -56,6 +63,10 @@ export const normalizarAjustes = (guardados) => {
     activas: ids.filter((id) => activas.includes(id)),
     segundos: Number.isFinite(segundos) ? Math.min(60, Math.max(5, Math.round(segundos))) : AJUSTES_INICIALES.segundos,
     voz: g.voz !== false,
+    partes: normalizarPartes(g.partes),
+    vozPublicidad: g.vozPublicidad !== false,
+    cadaMin: CADA_CUANTO.some(([m]) => m === Number(g.cadaMin)) && g.cadaMin !== null ? Number(g.cadaMin) : AJUSTES_INICIALES.cadaMin,
+    volumen: Number.isFinite(g.volumen) ? Math.min(1, Math.max(0, g.volumen)) : AJUSTES_INICIALES.volumen,
     precios,
   };
 };
@@ -85,8 +96,10 @@ export const facturaParaPantalla = (datos) => ({
 /**
  * Boleta → lo que ve el cliente. La pantalla la mira cualquiera que esté en el local: lo de la CUENTA (saldo anterior,
  * saldo a favor) no se muestra ni se dice. Si la boleta lo tiene, el total es el de la compra y se rotula así.
+ * `conSaldo`: solo cuando el gerente lo pide para esa boleta.
  */
-export const boletaParaPantalla = (boleta) => {
+export const boletaParaPantalla = (boleta, { conSaldo = false } = {}) => {
+  if (conSaldo) return { ...facturaParaPantalla(datosComprobante(boleta)), soloCompra: false };
   const ajustes = boleta?.ajustes || [];
   const tieneCuenta = ajustes.some(esDeCuenta);
   const datos = datosComprobante({ ...boleta, ajustes: ajustes.filter((a) => !esDeCuenta(a)), aPagar: tieneCuenta ? null : boleta?.aPagar ?? null });
@@ -97,8 +110,9 @@ export const boletaParaPantalla = (boleta) => {
 export const normalizarEstado = (e) => {
   if (!e || typeof e !== 'object') return ESTADO_INICIAL;
   if (e.modo === 'apagada') return { ...ESTADO_INICIAL, modo: 'apagada', enviadoEn: Number(e.enviadoEn) || 0 };
+  if (e.modo === 'presentacion') return { ...ESTADO_INICIAL, modo: 'presentacion', enviadoEn: Number(e.enviadoEn) || 0 };
   if (e.modo === 'factura' && e.factura && Array.isArray(e.factura.filas) && !e.factura.anulada) {
-    return { modo: 'factura', factura: e.factura, enviadoEn: Number(e.enviadoEn) || 0 };
+    return { modo: 'factura', factura: e.factura, leer: ['todo', 'nada'].includes(e.leer) ? e.leer : 'total', enviadoEn: Number(e.enviadoEn) || 0 };
   }
   return { ...ESTADO_INICIAL, enviadoEn: Number(e.enviadoEn) || 0 };
 };
@@ -107,22 +121,24 @@ export const normalizarEstado = (e) => {
 export const facturaVencida = (estado, ahora = Date.now(), segundos = SEGUNDOS_FACTURA) =>
   estado.modo === 'factura' && ahora - (estado.enviadoEn || 0) >= segundos * 1000;
 
-/** Total para leer en voz alta: pesos enteros y, si hay, centavos. */
-export const totalHablado = (total) => {
-  const enCentavos = Math.round(Math.abs(Number(total) || 0) * 100);
-  const enteros = Math.floor(enCentavos / 100);
-  const centavos = enCentavos % 100;
-  const base = `${enteros.toLocaleString('es-AR')} pesos`;
-  return centavos ? `${base} con ${centavos} centavos` : base;
-};
-
 /** Frase que dice la pantalla en voz alta al mostrar una factura. */
 export const fraseFactura = (factura) => {
   const nombre = String(factura?.cliente || '').trim();
   const rotulo = factura?.soloCompra ? 'El total de la compra es' : 'El total a pagar es';
   const quien = nombre && !/^consumidor final$/i.test(nombre) ? nombre : '';
-  const total = totalHablado(factura?.total);
+  const total = pesosHablados(factura?.total);
   return quien ? `${quien}. ${rotulo} ${total}.` : `${rotulo} ${total}.`;
+};
+
+/** La boleta entera para leerla en voz alta: cliente, cada renglón y el total. */
+export const lecturaCompleta = (factura) => {
+  const nombre = String(factura?.cliente || '').trim();
+  const renglones = (factura?.filas || []).map((f) => {
+    const monto = `${f.importe < 0 ? 'menos ' : ''}${pesosHablados(f.importe)}`;
+    return f.kg === null ? `${f.producto}: ${monto}.` : `${f.producto}, ${kilosHablados(f.kg)}: ${monto}.`;
+  });
+  const rotulo = factura?.soloCompra ? 'El total de la compra es' : 'El total a pagar es';
+  return [nombre && !/^consumidor final$/i.test(nombre) ? `Boleta de ${nombre}.` : 'Tu boleta.', ...renglones, `${rotulo} ${pesosHablados(factura?.total)}.`].join(' ');
 };
 
 /** Textos de las diapositivas fijas. Salen de los datos del negocio, nada inventado. */

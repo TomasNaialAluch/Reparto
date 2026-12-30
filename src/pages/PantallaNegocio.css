@@ -30,11 +30,19 @@
 .pn-total { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; padding: 2.4vh 2.4vw; background: #b7892b; color: #0f2336; border-radius: 4px; }
 .pn-total span { font-size: 4vh; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; } .pn-total b { font-family: 'Oswald', sans-serif; font-size: 11vh; line-height: 1; }
 
-.pn-puntos { position: absolute; bottom: 3.5vh; left: 0; right: 0; display: flex; justify-content: center; gap: 1vw; }
-.pn-puntos span { width: 1.2vh; height: 1.2vh; border-radius: 50%; background: rgba(255,255,255,.28); transition: background-color .4s, transform .4s; } .pn-puntos .on { background: #d8b45a; transform: scale(1.4); }
+/* Fondo vivo: el triángulo de la marca, enorme y muy suave */
+.pn-fondo i { position: absolute; width: 90vh; height: 78vh; opacity: .07; background: #a9c4da; clip-path: polygon(50% 0, 100% 100%, 0 100%, 0 100%, 50% 0, 50% 4%, 3.2% 98%, 96.8% 98%, 50% 4%); animation: pn-deriva 46s ease-in-out infinite alternate; }
+.pn-fondo i:nth-child(1) { left: -20vh; top: 34vh; } .pn-fondo i:nth-child(2) { right: -10vh; top: -22vh; animation-duration: 61s; } .pn-fondo i:nth-child(3) { left: 45vw; top: 48vh; animation-duration: 77s; }
+.pn[data-modo='apagada'] .pn-fondo { display: none; }
+.pn:has(.es--rosita) .pn-logo { display: none; }
+.pn-escena-publicidad { position: absolute; inset: 0; animation: pn-aparece .7s both; }
+@keyframes pn-aparece { from { opacity: 0; } }
+@keyframes pn-deriva { to { transform: translate(8vw, -9vh) rotate(24deg) scale(1.2); } }
+
 .pn-cuenta { position: absolute; top: 3vh; right: 3vw; font-size: 2.4vh; color: #a9bccd; }
 .pn-activar { position: absolute; bottom: 1.5vh; right: 2vw; margin: 0; font-size: 1.8vh; color: #a9bccd; cursor: pointer; }
 .pn:not(:has(.pn-activar)) { cursor: none; } .pn:has(.pn-activar) { cursor: pointer; }
 
 @keyframes pn-entra { from { opacity: 0; transform: translateY(2.4vh); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .pn-escena, .pn-factura, .pn-fila, .pn-pasos li { animation: none; opacity: 1; } .pn-puntos span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pn-escena, .pn-factura, .pn-fila, .pn-pasos li { animation: none; opacity: 1; } .pn-fondo i, .pn:has(.es--rosita) .pn-logo { display: none; }
+.pn-escena-publicidad { animation: none; } }

@@ -6,6 +6,7 @@
 import { ARBOL, buscarAccion, buscarPantalla, DIAS, docRecorrido, numeroDia, puedeHacer, puedeLeer, puedeVer } from './compartido/arbolApp.js';
 import { huella, leerRuta, revisarCampo } from './compartido/camposAccion.js';
 import { idBoleta } from './compartido/boletas.js';
+import { esDeCuenta } from './compartido/ajustesBoleta.js';
 import { avisoYaEnviada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable } from './compartido/boletasVenta.js';
 import { configVigente } from './compartido/clientesFijos.js';
 import { configMapa } from './compartido/mapaReparto.js';
@@ -230,6 +231,7 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
     if (id === 'boleta_anular') return motivoNoAnulableBoleta(docs.boleta);
     if (id === 'boleta_borrar') return motivoNoBorrable(docs.boleta);
     if (id === 'factura_anular' && docs.factura.anulada) return 'Esa factura ya está anulada.';
+    if (id === 'pantalla_boleta' && docs.boleta.anulada) return 'Esa boleta está anulada: no se muestra.';
     if (id === 'pedido_a_boleta' && docs.pedido.boletaId) return 'Ese pedido ya tiene su boleta.';
     if (id === 'cheque_entregar' && docs.cheque.fechaSalida && datos.endosadoA === docs.cheque.endosadoA) return 'Ese cheque ya está anotado como entregado.';
     if (id === 'proveedor_pagar' && docs.semana?.pagosProveedoresEstado?.boletasPagadas?.[idBoleta(docs.entrada, datos.entrada.pos)]) return 'Esa boleta ya está marcada como pagada.';
@@ -243,6 +245,12 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
   const avisosDe = async (id, docs, datos) => {
     const lista = [];
     if (['boleta_corregir', 'boleta_anular', 'boleta_borrar'].includes(id)) lista.push(avisoYaEnviada(docs.boleta));
+    if (id === 'pantalla_boleta') {
+      const { boleta } = docs;
+      const saldo = (boleta.ajustes || []).some(esDeCuenta);
+      lista.push(`En el local se va a ver${datos.leer === false ? '' : ' y escuchar'}: ${boleta.clienteNombre || 'Consumidor final'}, ${saldo && datos.conSaldo ? `a pagar ${plata(boleta.aPagar ?? boleta.total)}, con su saldo anterior` : `total ${plata(boleta.total)}`}. Fijate que sea quien está ahí.`);
+      if (saldo && !datos.conSaldo) lista.push('Tiene saldo anterior: no se muestra ni se lee.');
+    }
     if (id === 'mercaderia_agregar') {
       if ((docs.semana?.mercaderia || []).some((e) => e.proveedorId === datos.proveedor.id && e.dia === datos.dia)) lista.push(`Ya hay una entrada de ${datos.proveedor.nombre} el ${datos.dia}. Fijate que no sea la misma.`);
       datos.cortes.forEach((c) => lista.push(revisarPrecio(c.corte.nombre, c.precioKg, docs.proveedor)));

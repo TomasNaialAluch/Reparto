@@ -265,7 +265,7 @@ export default function GestionSemanal() {
           <div style={{ overflowX: 'auto' }}>
             <div style={{ display: 'flex', gap: '4px', width: 'max-content', minWidth: '100%' }}>
               {TABS.map(tab => (
-                <button key={tab.key} onClick={() => handleTabChange(tab.key)}
+                <button key={tab.key} data-ir={`semana-${tab.key}`} onClick={() => handleTabChange(tab.key)}
                   style={{
                     flex: '1 0 auto',
                     border: 'none',

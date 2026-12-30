@@ -597,7 +597,7 @@ export default function EmbutidosTab({
   return (
     <>
     <div className="row">
-      <div className="col-lg-5" data-tab="embutidos">
+      <div className="col-lg-5" data-tab="embutidos" data-ir="semana-form-embutidos">
         <div className="card">
           <div className="card-header bg-primary text-white">
             <h5 className="mb-0">Agregar Embutidos</h5>

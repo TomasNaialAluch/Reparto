@@ -6,8 +6,7 @@ import EnviarAlChat from './EnviarAlChat';
 import logoNegro from '../../../assets/facturacion/logo-trinidad-negro.png?url';
 import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png?url';
 import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
-import { boletaParaPantalla } from '../../../utils/pantallaNegocio';
-import { mostrarBoletaEnPantalla } from '../../../hooks/usePantallaNegocio';
+import { mostrarBoleta } from '../../../acciones/pantalla';
 import { htmlComprobanteImpreso } from '../../../utils/impresion/htmlComprobante';
 import { htmlComprobanteWhatsapp, htmlComprobanteMail, htmlComprobanteDigital, MEDIDAS } from '../../../utils/impresion/htmlComprobanteColor';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
@@ -122,8 +121,8 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
               </button>
             )}
             {!datos.anulada && (
-              <button type="button" className="vc-bajar vc-bajar--sec" onClick={async () => setEnPantalla((await mostrarBoletaEnPantalla(boletaParaPantalla(boleta))) ? 'si' : 'no')}
-                title="Si la pantalla del cliente está abierta, muestra esta boleta y dice el total">
+              <button type="button" className="vc-bajar vc-bajar--sec" onClick={() => mostrarBoleta(boleta).then(() => setEnPantalla('si'), (e) => { console.error(e); setEnPantalla('no'); })}
+                title="Si la pantalla del cliente está abierta, muestra esta boleta y la lee en voz alta">
                 <span>Mostrar en la pantalla</span>
               </button>
             )}

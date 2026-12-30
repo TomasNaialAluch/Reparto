@@ -47,7 +47,7 @@ export default function GastosTab({
 
   return (
     <div className="row">
-      <div className="col-lg-5" data-tab="gastos">
+      <div className="col-lg-5" data-tab="gastos" data-ir="semana-form-gastos">
         <div className="card">
           <div className="card-header bg-primary text-white">
             <h5 className="mb-0">Registrar Gasto</h5>

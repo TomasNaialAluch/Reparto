@@ -11,6 +11,7 @@ export const Segmentado = ({ opciones, valor, onCambiar }) => (
       return (
         <button
           key={o.clave}
+          data-ir={`bot-${o.clave}`}
           type="button"
           role="tab"
           aria-selected={on}

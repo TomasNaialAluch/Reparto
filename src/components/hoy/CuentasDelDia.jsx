@@ -49,7 +49,7 @@ const Lista = ({ tipo, agenda, esHoy, deudaDe, conocidos }) => {
   };
 
   return (
-    <section className="hoy-zona">
+    <section className="hoy-zona" data-ir={`hoy-${tipo}`}>
       <div className="hoy-titulo">
         <span>{titulo}</span>
         {total > 0 && <small>{formatCurrency(total)}</small>}

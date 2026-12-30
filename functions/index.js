@@ -22,3 +22,5 @@ export {
   clienteRegistrar, clienteMiCuenta, clienteChat, clientePedidos, clienteSeguimiento, clienteComprobantes, clienteComprobante,
   clienteCuentasListar, clienteCuentaSugerencias, clienteCuentaActualizar, comprobanteAlChat,
 } from './src/cuentasClientes.js';
+// Segunda pantalla: clima y noticias del día para el modo publicidad.
+export { publicidadDelDia } from './src/publicidad.js';

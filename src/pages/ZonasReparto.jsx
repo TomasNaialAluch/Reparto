@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import LogoTrinidad from '../components/marca/LogoTrinidad';
 import CampanaAvisos from '../components/avisos/CampanaAvisos';
+import BotonBuscador from '../components/buscador/BotonBuscador';
 import '../components/facturacion/facturacion.css';
 import { CLAVE_MAPS, ubicarDireccion } from '../utils/cargarGoogleMaps';
 import { proximaFechaDeDia, tienePunto, unirBarrios } from '../utils/mapaReparto';
@@ -174,6 +175,7 @@ export default function ZonasReparto() {
         <LogoTrinidad className="fz-zona__inicio" claseImagen="fz-zona__logo" />
         <div className="fz-zona__sp" />
         <Link to="/pedidos" className="fz-pill">Ir a Pedidos</Link>
+        <BotonBuscador />
         <CampanaAvisos />
       </header>
       <main className="pedidos-page zr-cuerpo">
@@ -184,7 +186,7 @@ export default function ZonasReparto() {
         <div className="zr-lado">
           <div role="group" aria-label="Secciones" className="zr-solapas">
             {SOLAPAS.map(([k, t]) => (
-              <button key={k} type="button" aria-current={solapa === k ? 'page' : undefined} className="zr-solapa" onClick={() => { setSolapa(k); setTocando(false); setNuevo(null); if (k !== 'zonas') { setModo('ver'); setZonaEditando(null); } }}>{t}</button>
+              <button key={k} data-ir={`zonas-${k}`} type="button" aria-current={solapa === k ? 'page' : undefined} className="zr-solapa" onClick={() => { setSolapa(k); setTocando(false); setNuevo(null); if (k !== 'zonas') { setModo('ver'); setZonaEditando(null); } }}>{t}</button>
             ))}
           </div>
           {solapa === 'zonas' && (

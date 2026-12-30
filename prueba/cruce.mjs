@@ -93,7 +93,7 @@ await Promise.all([entrarCliente(ana, 'ana'), entrarCliente(beto, 'beto'), entra
 
 const SIN_PERMISO = 'No tenés permiso para esta pantalla';
 const RUTAS = ['/facturacion', '/pedidos', '/hoy', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo'];
-const PUEDE = { operario: ['/hoy', '/operario'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
+const PUEDE = { operario: ['/hoy', '/operario', '/pantalla'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
 // No depende de lo demás: va en paralelo para esperar menos.
 const porRoles = paso('cada persona del equipo abre solo sus pantallas en Mi Reparto', async () => {
   await Promise.all(Object.entries(PUEDE).map(async ([quien, puede]) => {
@@ -259,6 +259,28 @@ await paso('pantalla del negocio: se muestra la boleta desde el asistente, sin b
   await monitor.getByText(/264\.500/).first().waitFor();
   assert.equal(await monitor.locator('.fab-asistente').count(), 0);
   await foto(monitor, '11-pantalla');
+});
+
+await paso('gerente en el celular: completa los kilos de un pedido y muestra la boleta en el monitor', async () => {
+  const p = await abrir('gerente-planta'); await entrarEquipo(p, 'gerente');
+  const boleta = (await leer('pedidos/p-ana')).boletaId;
+  const antes = JSON.stringify(await leer('pantallas/monitor'));
+  const pedir = async (texto, accion, datos) => {
+    await p.unroute('**/chatAsistente').catch(() => {});
+    await conGuion(p, ['gerente'], () => ({ texto: 'Dale.', llamadas: [{ name: 'preparar_accion', args: { accion, datos_json: JSON.stringify(datos) } }] }));
+    await tocar(p.getByRole('button', { name: /escribir/i }));
+    await p.locator('form textarea, form input').first().fill(texto);
+    await tocar(p.getByRole('button', { name: 'Mandar', exact: true }));
+    await tocar(p.getByRole('button', { name: 'Confirmar' }));
+  };
+  const hasta = async (listo) => { for (let i = 0; i < 40 && !(await listo()); i += 1) await p.waitForTimeout(200); assert.ok(await listo()); };
+  await pedir('Completá lo de Almacén: carré 8,2', 'pedido_completar_kilos', { pedido: 'p-sin', kilos: [{ renglon: 'Carré', kg: 8.2 }] });
+  await hasta(async () => Number(String((await leer('pedidos/p-sin')).renglones[0].kg).replace(',', '.')) === 8.2);
+  await foto(p, '12-gerente-kilos');
+  await tocar(p.getByRole('button', { name: 'Volver al inicio' }));
+  await pedir('Mostrá la boleta de Ana en la pantalla', 'pantalla_boleta', { boleta });
+  await hasta(async () => JSON.stringify(await leer('pantallas/monitor')) !== antes);
+  await foto(p, '12-gerente-pantalla');
 });
 
 await paso('en el celular cada uno recibe solo su parte, y un cliente no baja nada del equipo', async () => {
