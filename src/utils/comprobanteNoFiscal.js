@@ -22,21 +22,22 @@ export const datosComprobante = (boleta, { saldo = null, direccionCliente = '' }
     : [{ producto: 'Venta', kg: null, precioKg: null, importe: Number(boleta?.total) || 0 }]; // Mi Reparto guarda solo el monto
   if (renglones.length) {
     const aj = boleta?.ajustes || [];
-    aj.filter((a) => !esDeCuenta(a)).forEach((a) => filas.push({ producto: rotuloAjuste(a), kg: null, precioKg: null, importe: Number(a.monto) || 0, ajuste: true }));
+    aj.filter((a) => !esDeCuenta(a)).forEach((a) => filas.push({ producto: rotuloAjuste(a), kg: null, precioKg: null, importe: Number(a.monto) || 0, ajuste: true, ...(a.tipo === 'redondeo' ? { redondeo: true } : {}) }));
     const cuenta = aj.filter(esDeCuenta);
     if (cuenta.length) {
       filas.push({ producto: 'Total de la venta', kg: null, precioKg: null, importe: Number(boleta?.total) || 0, ajuste: true });
       cuenta.forEach((a) => filas.push({ producto: rotuloAjuste(a), kg: null, precioKg: null, importe: Number(a.monto) || 0, ajuste: true }));
     }
   }
+  const suma = filas.reduce((s, f) => s + f.importe, 0);
   return {
     cliente: boleta?.clienteNombre || '',
     direccionCliente,
     numero: numeroDeBoleta(boleta),
     fecha: fechaCorta(boleta?.fecha),
-    total: Number.isFinite(Number(boleta?.aPagar)) && boleta?.aPagar !== null ? Number(boleta.aPagar) : (Number(boleta?.total) || filas.reduce((s, f) => s + f.importe, 0)), // un 0 a pagar es válido
+    total: Number.isFinite(Number(boleta?.aPagar)) && boleta?.aPagar !== null ? Number(boleta.aPagar) : (Number(boleta?.total) || suma), // un 0 a pagar es válido
     saldo: saldo && Number.isFinite(saldo.anterior) && Number.isFinite(saldo.actual) ? saldo : null,
-    filas,
+    filas: filas.filter((f) => !f.redondeo), // el redondeo ya está en el total: al cliente no se le muestra como renglón
     anulada: Boolean(boleta?.anulada),
   };
 };
