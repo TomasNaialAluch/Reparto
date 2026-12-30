@@ -124,7 +124,7 @@ function Publicidad({ ajustes, desdeYa, conVoz, t }) {
       if (hablando.current) ultimaVoz.current = Date.now();
     }
     const minimo = new Promise((ok) => { reloj = setTimeout(ok, segundos * 1000); });
-    if (hablando.current && item.texto) {
+    if (hablando.current && a.vozPublicidad && item.texto) {
       decir(item.texto, { id: item.id, volumen: a.volumen }).then((dicho) => {
         if (dicho) reloj = setTimeout(pasar, 900);
         else minimo.then(pasar); // no se pudo hablar: queda el tiempo de lectura
@@ -134,6 +134,9 @@ function Publicidad({ ajustes, desdeYa, conVoz, t }) {
     // Solo arranca de nuevo al cambiar de escena.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vuelta]);
+
+  // Si la apagan desde el panel, se calla en el momento.
+  useEffect(() => { if (!ajustes.vozPublicidad) callar(); }, [ajustes.vozPublicidad]);
 
   useEffect(() => { precargar(armarPresentacion(ajustes.partes)); }, [ajustes.partes]);
 

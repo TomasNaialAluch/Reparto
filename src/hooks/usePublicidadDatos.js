@@ -1,7 +1,7 @@
 // Lo que cambia cada día en el modo publicidad. Clima y noticias: un solo documento, que prepara el servidor
 // (functions/src/publicidad.js). Dólar: de DolarApi, cada media hora. Si algo falla, esa parte no aparece.
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
 const HOY = ['pantalla_publicidad', 'hoy'];
@@ -24,9 +24,6 @@ export const useClimaYNoticias = (activo = true) => {
   const ocultas = useDocumento(OCULTAS, activo);
   return { clima: hoy?.clima || null, noticias: hoy?.noticias || null, ocultas: ocultas?.ids || [] };
 };
-
-/** Saca (o vuelve a poner) una noticia. Se guardan solo las últimas 40. */
-export const guardarOcultas = (ids) => setDoc(doc(db, ...OCULTAS), { ids: ids.slice(-40) });
 
 export const useDolarPantalla = (activo = true) => {
   const [dolar, setDolar] = useState(null);

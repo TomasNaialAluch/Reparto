@@ -1,7 +1,8 @@
 // La parte del panel que maneja el modo publicidad: voz, volumen, qué partes van y qué noticias.
 import { useState } from 'react';
 import { CADA_CUANTO, PARTES } from '../../utils/presentacion';
-import { guardarOcultas, useClimaYNoticias } from '../../hooks/usePublicidadDatos';
+import { guardarNoticiasSacadas } from '../../acciones/pantalla';
+import { useClimaYNoticias } from '../../hooks/usePublicidadDatos';
 import { callar, decir } from './voz';
 
 export default function PanelPublicidad({ ajustes, cambiar }) {
@@ -9,7 +10,7 @@ export default function PanelPublicidad({ ajustes, cambiar }) {
   const [error, setError] = useState('');
   const alternarNoticia = (id) => {
     setError('');
-    guardarOcultas(ocultas.includes(id) ? ocultas.filter((x) => x !== id) : [...ocultas, id])
+    guardarNoticiasSacadas(ocultas.includes(id) ? ocultas.filter((x) => x !== id) : [...ocultas, id])
       .catch(() => setError('No se pudo guardar. Probá de nuevo.'));
   };
   const volumen = Math.round(ajustes.volumen * 100);
@@ -22,7 +23,7 @@ export default function PanelPublicidad({ ajustes, cambiar }) {
           {CADA_CUANTO.map(([m, texto]) => <option key={m} value={m}>{texto}</option>)}
         </select>
       </label>
-      <p className="pc-nota">Entre una vez y otra se sigue viendo todo, en silencio y con el texto en pantalla.</p>
+      <p className="pc-nota">Entre una vez y otra se sigue viendo todo, en silencio y con el texto en pantalla. Estos ajustes quedan en esta compu: cambialos en la que está conectada al monitor.</p>
       <label className="pc-campo">Volumen
         <input className="pc-volumen" type="range" min="0" max="100" step="5" value={volumen} onChange={(e) => cambiar({ volumen: Number(e.target.value) / 100 })} /> {volumen}%
         <button type="button" className="pc-btn pc-btn--sec" onClick={() => { callar(); decir('¡Gracias por venir!', { id: 'prueba', volumen: ajustes.volumen }); }}>Probar</button>
