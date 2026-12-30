@@ -51,7 +51,7 @@ export default function ClientesTab() {
 
   return (
     <div className="fz-ancho-split">
-      <div className="fz-barra">
+      <div className="fz-barra" data-ir="fz-clientes-buscar">
         <input className="fz-input" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente o CUIT"
           value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
         <span className="fz-suave">{clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'} en la ficha de Proveedores y Clientes</span>

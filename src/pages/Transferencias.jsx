@@ -309,7 +309,7 @@ const Transferencias = () => {
     <div className="container mt-4 transferencias-page">
       <div className="row align-items-stretch">
         <div className="col-lg-7 col-md-8 transferencias-main-col">
-          <div ref={transferenciasAnchorRef}>
+          <div ref={transferenciasAnchorRef} data-ir="transferencia-nueva">
 
           <div className="no-print mb-3" style={{ background: 'white', borderRadius: '12px', border: '1px solid #d3d9de', boxShadow: 'none', padding: '20px' }}>
 

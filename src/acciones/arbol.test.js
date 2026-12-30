@@ -31,11 +31,12 @@ const APARTE = {
   'entregas.guardarPosicion': 'la manda sola la pantalla del chofer', 'entregas.cortarPosicion': 'la corta sola la pantalla del chofer',
   'mensajes.descartar': 'es mensaje_descartar con uno solo', 'mensajes.registrarMensaje': 'lo anota el envío de mensajes',
   'miReparto.clienteNuevo': 'arma una fila', 'miReparto.conCobro': 'cuenta', 'miReparto.conMonto': 'cuenta', 'miReparto.clientesDeLista': 'arma filas',
+  'pantalla.estaAbierta': 'lectura', 'pantalla.avisarPresencia': 'lo manda solo el monitor', 'pantalla.guardarNoticiasSacadas': 'se elige en el panel, viendo cada noticia',
   'pedidos.alternarRenglon': 'es pedido_tildar', 'pedidos.fijarKgRenglon': 'es pedido_pesar', 'pedidos.marcarResuelto': 'es pedido_entregado', 'pedidos.vincularBoleta': 'parte de pedido_a_boleta',
   'pedidos.marcarListaArmada': 'parte de reparto_dia_a_lista', 'pesadas.agregarItemsPesada': 'parte de pesada_cargar', 'pesadas.armarItemPesada': 'arma un renglón', 'pesadas.marcarIngresada': 'parte de pesada_ingresar',
   'saldos.calcularSaldo': 'cuenta', 'saldos.calcularTransferencia': 'cuenta', 'saldos.guardarVinculacion': 'parte de saldo_crear',
   'semana.semanaAbierta': 'lectura', 'semana.cerrarSemana': 'parte de semana_cerrar', 'semana.agregarPagoProveedor': 'parte de proveedor_pagar', 'semana.guardarEstadoPagosProveedores': 'parte de dinero_disponible',
-  'asistente.preguntar': 'el chat: no guarda nada', 'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
+  'asistente.preguntar': 'el chat: no guarda nada', 'asistente.interpretar': 'pasa un audio a texto: no guarda nada', 'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
   // Se hacen a mano (dicho en `aMano` de su pantalla)
   'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
@@ -53,7 +54,7 @@ Object.entries(import.meta.glob(['./*.js', '!./*.test.js'], { eager: true })).fo
   const nombre = f.slice(2, -3);
   if (!SIN_ESCRITURAS.includes(nombre)) modulos[nombre] = m;
 });
-const HERRAMIENTAS = [...readFileSync(join(SRC, '../functions/agente.js'), 'utf8').matchAll(/name: '(\w+)'/g)].map((m) => m[1]);
+const HERRAMIENTAS = ['agente.js', 'src/pantallaAsistente.js'].flatMap((f) => [...readFileSync(join(SRC, '../functions', f), 'utf8').matchAll(/name: '(\w+)'/g)].map((m) => m[1]));
 
 describe('árbol de la app', () => {
   it('tiene todas las pantallas', () => {

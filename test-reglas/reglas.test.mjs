@@ -3,6 +3,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/firestore';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 
 const MAILS = ["'equipo@prueba.com'", "'otro@prueba.com'"].join(', ');
@@ -260,4 +262,32 @@ test('cuentas de clientes: solo un gerente las lee', async () => {
   await assertSucceeds(clave('jefe@prueba.com').doc('clientes_cuentas/u-cliente').get());
   await assertFails(clave('operario@prueba.com').doc('clientes_cuentas/u-cliente').get());
   await assertFails(clave('factura@prueba.com').doc('clientes_cuentas/u-cliente').get());
+});
+
+test('monitor del negocio: el gerente manda; quien factura solo una boleta o publicidad; quien carga kilos mira', async () => {
+  const persona = (mail) => env.authenticatedContext('p-' + mail, { email: mail, email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
+  const jefe = persona('jefe@prueba.com'); const kilos = persona('operario@prueba.com'); const factura = persona('factura@prueba.com');
+  const chofer = persona('reparto2@prueba.com');
+  await assertSucceeds(jefe.doc('pantallas/monitor').set({ modo: 'planta', vista: 'pedidos', fecha: '2026-12-30' }));
+  await assertSucceeds(kilos.doc('pantallas/monitor').get());
+  await assertFails(kilos.doc('pantallas/monitor').set({ modo: 'publicidad' }));
+  await assertFails(factura.doc('pantallas/monitor').set({ modo: 'planta' }));
+  await assertSucceeds(factura.doc('pantallas/monitor').set({ modo: 'boleta', factura: { filas: [] } }));
+  await assertFails(chofer.doc('pantallas/monitor').get());
+  await assertFails(env.unauthenticatedContext().firestore().doc('pantallas/monitor').get());
+  const ahora = firebase.firestore.FieldValue.serverTimestamp;
+  await assertSucceeds(kilos.doc('pantallas/presencia').set({ vistaEn: ahora() }));
+  await assertFails(kilos.doc('pantallas/presencia').set({ vistaEn: new Date(2030, 1, 1) }));
+  await assertFails(kilos.doc('pantallas/presencia').set({ vistaEn: ahora(), x: 1 }));
+  await assertSucceeds(factura.doc('pantallas/presencia').get());
+  await assertFails(factura.doc('pantallas/presencia').set({ vistaEn: ahora() }));
+  await assertSucceeds(kilos.collection('pedidos_repartos').where('fecha', '==', '2026-12-30').get());
+  await assertFails(kilos.doc('pedidos_repartos/r').set({ numero: 1 }));
+});
+
+test('publicidad del monitor: la lee el equipo; el clima y las noticias los escribe el servidor y sacar una, el gerente', async () => {
+  await assertSucceeds(clave('jefe@prueba.com').doc('pantalla_publicidad/ocultas').set({ ids: ['a'] }));
+  await assertSucceeds(clave('operario@prueba.com').doc('pantalla_publicidad/hoy').get());
+  await assertFails(clave('operario@prueba.com').doc('pantalla_publicidad/ocultas').set({ ids: [] }));
+  await assertFails(env.unauthenticatedContext().firestore().doc('pantalla_publicidad/hoy').get());
 });

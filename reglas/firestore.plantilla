@@ -90,6 +90,18 @@ service cloud.firestore {
         && (!('cobros' in cambiosPedido()) || (request.resource.data.cobros is list && request.resource.data.cobros.size() <= 30
             && request.resource.data.cobros.hasAll(resource.data.get('cobros', []))));
     }
+    // El monitor del negocio. `monitor`: qué se muestra; lo decide un gerente (quien factura puede mostrar una boleta o
+    // volver a publicidad, nada más). `presencia`: el monitor avisa que está abierto, con la hora de la base.
+    match /pantallas/monitor {
+      allow read: if puede('kilos') || puede('facturar');
+      allow create, update: if puede('facturar') && (esGerente() || request.resource.data.modo in ['boleta', 'publicidad']);
+    }
+    match /pantallas/presencia {
+      allow read: if puede('kilos') || puede('facturar');
+      allow create, update: if puede('kilos') && request.resource.data.keys().hasOnly(['vistaEn']) && request.resource.data.vistaEn == request.time;
+    }
+    // Los repartos del día (número y descripción): también para quien prepara y pesa.
+    match /pedidos_repartos/{reparto} { allow read: if puede('kilos'); }
     // Ubicación en vivo: un documento por reparto con la última posición. Solo la escribe el chofer (a su nombre).
     match /chofer_ubicaciones/{repartoId} {
       allow read: if puede('chofer') || puede('reparto');
@@ -118,6 +130,8 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['entrega', 'cobros'])
         && (puede('facturar') || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['boletaId', 'boletaTotal']));
     }
+    // Segunda pantalla: clima y noticias del día, sin nada del negocio. Los escribe el servidor; sacar una noticia, un gerente (regla de abajo).
+    match /pantalla_publicidad/{doc} { allow read: if esEquipo(); }
     // Todo lo demás (saldos, proveedores, cheques, gestión, etc.): solo un gerente.
     match /{coleccion}/{doc=**} {
       allow read, write: if esGerente()

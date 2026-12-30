@@ -140,7 +140,7 @@ export default function ClientesTab({
 
   return (
     <div className="row">
-      <div className="col-lg-5" data-tab="clientes">
+      <div className="col-lg-5" data-tab="clientes" data-ir="semana-form-clientes">
         <div className="card">
           <div className="card-header bg-primary text-white">
             <h5 className="mb-0">Registrar Boleta</h5>

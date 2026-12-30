@@ -108,6 +108,12 @@ export const pesarRenglon = (pedidoId, renglonId, kg) => editarRenglones(pedidoI
   return { ...x, kg: limpio, hecha: limpio && leerPrecio(limpio) > 0 ? true : x.hecha };
 }));
 
+/** Pesar varios renglones de una vez. `pesos`: [{ id, kg }]. */
+export const pesarRenglones = (pedidoId, pesos) => editarRenglones(pedidoId, (r) => r.map((x) => {
+  const p = pesos.find((y) => y.id === x.id);
+  return p ? { ...x, kg: String(p.kg).trim(), hecha: true } : x;
+}));
+
 export const quitarRenglon = (pedidoId, renglonId) => editarRenglones(pedidoId, (r) => r.filter((x) => x.id !== renglonId));
 
 export const marcarEntregado = async (pedidoId, entregado) => {

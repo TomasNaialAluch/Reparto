@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconSparkles } from '../components/gestionSemanal/icons';
 import { NAV_ITEMS } from '../config/navItems';
+import BotonBuscador from '../components/buscador/BotonBuscador';
 import PanelAvisos from '../components/avisos/PanelAvisos';
 import MisAccesos from '../components/home/MisAccesos';
 import { agruparHome, idDe, CON_CANDADO } from '../config/homeSecciones';
@@ -72,6 +73,8 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
       padding: '40px 20px 96px',
     }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(15, 24, 32, 0.58)', backdropFilter: 'blur(1.5px)' }} />
+
+      {!editando && <BotonBuscador className="buscador-en-inicio" texto="Buscar qué hacer" />}
 
       <main className="home-contenido" style={{ position: 'relative', zIndex: 1, width: '100%' }}>
         <div style={{ textAlign: 'center', marginBottom: '36px' }}>
