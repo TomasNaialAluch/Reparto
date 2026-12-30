@@ -70,7 +70,7 @@ const ejecutar = (ref) => {
   if (o) { filas = filas.filter((f) => leer(f.data(), o.campo) !== undefined).sort((a, b) => { const x = leer(a.data(), o.campo); const y = leer(b.data(), o.campo); return (x > y ? 1 : x < y ? -1 : 0) * (o.dir === 'desc' ? -1 : 1); }); }
   const s = q.find((c) => c.t === 's'); if (s) filas = filas.slice(filas.findIndex((f) => f.id === s.d.id) + 1);
   const l = q.find((c) => c.t === 'l'); if (l) filas = filas.slice(0, l.n);
-  return { docs: filas, forEach(f) { this.docs.forEach(f); } };
+  return { docs: filas, empty: !filas.length, forEach(f) { this.docs.forEach(f); } };
 };
 export const getCountFromServer = async (ref) => ({ data: () => ({ count: ejecutar({ ...ref, __q: (ref.__q || []).filter((c) => c.t === 'w') }).docs.length }) });
 export const count = () => ({ __agg: 'count' }); export const sum = (campo) => ({ __agg: 'sum', campo }); export const average = (campo) => ({ __agg: 'avg', campo });

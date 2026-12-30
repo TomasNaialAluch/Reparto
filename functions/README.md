@@ -13,18 +13,23 @@ No hay clave de Gemini: el servidor usa la identidad del proyecto.
 
 ## Cómo funciona la seguridad
 
-- Solo usuarios con sesión iniciada pueden llamar a las funciones.
-- La IA **lee** únicamente las colecciones de `LEIBLES` (`agente.js`).
-- La IA **no escribe nunca directo**: `proponer_cambio` guarda un pendiente en `asistente_acciones` y recién `confirmarAccion` lo aplica, solo si lo confirma el mismo usuario que lo originó y una sola vez.
-- Solo se puede crear/actualizar en `ESCRIBIBLES` (`agenda`, `pedidos`, `contactos`, `pesadas`). **No se puede borrar.** Para habilitar o quitar colecciones, editá esa lista.
+- Entra solo el equipo: los gerentes de Google de la lista y las personas con ficha activa en `equipo`, dentro de su horario (`permisosDe` en `src/equipo.js`).
+- Cada uno ve y prepara solo lo que sus permisos dejan. Los permisos salen del mismo lugar que las acciones: el árbol de la app.
+- La IA **no escribe nunca**: arma una tarjeta. La persona confirma y guarda la página con su propia cuenta, así también valen las reglas de Firestore.
+
+## De dónde salen las acciones
+
+- **El árbol** (`src/utils/arbolApp.js`) es la única fuente: secciones, pantallas, qué hace cada una, a dónde lleva, qué datos pide y con qué permiso. La IA lo recorre con `ver_mapa` y arma las tarjetas con `preparar_accion` (`src/accionesArbol.js`).
+- **Quién guarda**: `src/acciones/ejecutores.js` en la página, con las mismas funciones que usan las pantallas.
+- Para agregar una acción: la función en `src/acciones/`, su línea en el árbol, su línea en `ejecutores.js`, su caso en `src/acciones/asistente.test.js` y `npm run sync` en esta carpeta. Si falta algo, las pruebas avisan.
+- Las cuentas (quién debe, saldos, balance, sumas y dólar) están en `src/consultasAsistente.js`.
 
 ## Puesta en marcha
 
-1. En `functions/.env`: `ASISTENTE_CORREOS=uno@gmail.com,otro@gmail.com`. Vacía = no entra nadie.
+1. Los gerentes de Google van en `src/gerentes.json` (no está en el repositorio, que es público); el resto se da de alta en Equipo.
 2. Publicar: `firebase deploy --only functions:chatAsistente,functions:confirmarAccion,functions:consumoAsistente`.
 
-Usa Gemini por Vertex AI con la identidad del proyecto: no hay clave. Por ahora es de solo lectura
-(`soloLectura: true` en `src/asistente.js`), con tope de 100 consultas por día.
+Usa Gemini por Vertex AI con la identidad del proyecto: no hay clave. Tiene un tope de 100 consultas por día.
 
 ## Probar la lógica sin desplegar
 
@@ -40,4 +45,3 @@ Las pruebas usan una base y un modelo falsos: no gastan la API ni tocan datos re
 - Motores y precios: `src/motores.js`. El gasto del mes queda en `asistente_consumo/AAAA-MM`.
 - Región: `us-central1` (la que usa por defecto el cliente). El bot de Pedidos usa `southamerica-east1`.
 - Las consultas de la IA envían a Gemini los datos que lee (clientes, saldos, etc.) para poder responder.
-- Las reglas de Firestore actuales permiten leer y escribir a cualquier usuario con sesión; eso incluye `asistente_acciones`. Un usuario con acceso a la consola del navegador podría alterar esa colección, aunque las funciones validan dueño, estado y colección antes de aplicar nada.

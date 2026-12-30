@@ -56,3 +56,13 @@ export const vistaAccion = (accion, datos, antes = {}) => {
 
 /** La tarjeta todavía espera a la persona. */
 export const abierta = (estado) => estado === 'pendiente' || estado === 'trabajando' || estado === 'error';
+
+/** ¿`nueva` es la misma tarjeta que `vieja`, corregida? Una boleta nueva, o la misma acción del árbol sobre lo mismo. */
+const reemplaza = (nueva, vieja) => (vieja.kind === 'boleta_nueva' && nueva.kind === 'boleta_nueva')
+  || (vieja.kind === 'arbol' && nueva.kind === 'arbol' && nueva.accion === vieja.accion && nueva.resumen === vieja.resumen);
+
+/** Los mensajes con las tarjetas sin confirmar que `nuevas` corrige ya canceladas: así no se confirma la vieja por error. */
+export const soltarReemplazadas = (mensajes, nuevas) => mensajes.map((m) => ({
+  ...m,
+  acciones: (m.acciones || []).map((a) => (['pendiente', 'error'].includes(a.estado) && nuevas.some((n) => reemplaza(n, a)) ? { ...a, estado: 'cancelada' } : a)),
+}));

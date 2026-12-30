@@ -87,7 +87,8 @@ export const chatAsistente = onCall(
 );
 
 export const confirmarAccion = onCall({ timeoutSeconds: 30, maxInstances: 5 }, async (request) => {
-  const { uid } = await exigirAcceso(request);
+  const { uid, permisos } = await exigirAcceso(request);
+  if (!permisos.includes('gerente')) throw new HttpsError('permission-denied', 'Eso lo confirma un gerente.');
   const { accionId, aceptar } = request.data || {};
   if (typeof accionId !== 'string' || !accionId) throw new HttpsError('invalid-argument', 'Falta el cambio.');
   try {
