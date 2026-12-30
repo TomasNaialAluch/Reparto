@@ -235,9 +235,10 @@ export const clienteMiCuenta = onCall({ region: REGION, maxInstances: 5 }, async
   if (c.estado === 'bloqueada') return { registrada: true, estado: 'bloqueada', local: c.local };
   const conversacion = (await db.collection('pedidos_conversaciones').doc(`cuenta_${uid}`).get()).data();
   const historial = (conversacion?.historial || []).map((m) => ({ de: m.de, texto: m.texto, en: m.en }));
-  if (c.estado !== 'vinculada' || !c.clienteId) return { ...base, historial };
+  const chat = { historial, chatEstado: conversacion?.estado || 'menu' };
+  if (c.estado !== 'vinculada' || !c.clienteId) return { ...base, ...chat };
   const ficha = (await db.collection('contactos').doc(c.clienteId).get()).data() || {};
-  return { ...base, cliente: ficha.nombre || c.local, resumen: await resumenDe(c.clienteId), historial };
+  return { ...base, cliente: ficha.nombre || c.local, resumen: await resumenDe(c.clienteId), ...chat };
 });
 
 export const clientePedidos = onCall({ region: REGION, maxInstances: 5 }, async (request) => {

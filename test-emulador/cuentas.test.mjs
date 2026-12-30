@@ -102,6 +102,14 @@ test('chat: el pedido queda a nombre de su cliente y con origen web', async () =
   assert.ok(nuevos.every((p) => p.clienteId === 'cA' && p.origen === 'web'));
 });
 
+test('repetir un pedido: los renglones tal cual, desde el menú, arman el pedido', async () => {
+  const r = await pedir(f.clienteChat, 'ana', { texto: '10 kg Bondiola\n5 kg Pechito' });
+  assert.equal(r.estado, 'completar');
+  assert.match(r.respuestas.join(' '), /Bondiola[\s\S]*Pechito/);
+  assert.equal((await pedir(f.clienteChat, 'ana', { texto: 'menú' })).estado, 'menu');
+  assert.equal((await pedir(f.clienteMiCuenta, 'ana', {})).chatEstado, 'menu');
+});
+
 test('desvincular o bloquear corta el acceso y borra la charla', async () => {
   await comoGerente(f.clienteCuentaActualizar, { uid: 'ana', accion: 'desvincular' });
   await assert.rejects(pedir(f.clientePedidos, 'ana', {}), { code: 'permission-denied' });
