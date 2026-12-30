@@ -78,7 +78,7 @@ export default function ProductosTab() {
       {vista === 'lista' && (
         <div style={{ marginBottom: 12 }}>
           <button type="button" className="fz-btn fz-btn--sec" onClick={() => setCargandoVarios((v) => !v)} aria-expanded={cargandoVarios}>Cargar varios a la vez</button>
-          <button type="button" className="fz-btn fz-btn--sec" style={{ marginLeft: 8 }} onClick={() => setUnificando((v) => !v)} aria-expanded={unificando}>Unificar repetidos</button>
+          <button type="button" data-ir="productos-unir" className="fz-btn fz-btn--sec" style={{ marginLeft: 8 }} onClick={() => setUnificando((v) => !v)} aria-expanded={unificando}>Unificar repetidos</button>
           {sinNumero > 0 && <button type="button" className="fz-btn" style={{ marginLeft: 8 }} onClick={() => setOrdenando((v) => !v)} aria-expanded={ordenando}>Ordenar los {sinNumero} sin número</button>}
         </div>
       )}
