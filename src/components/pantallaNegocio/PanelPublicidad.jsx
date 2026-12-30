@@ -15,7 +15,7 @@ export default function PanelPublicidad({ ajustes, cambiar }) {
   };
   const volumen = Math.round(ajustes.volumen * 100);
   return (
-    <section className="pc-caja">
+    <section className="pc-caja" data-ir="pantalla-publicidad">
       <h2>3. Publicidad con voz</h2>
       <label className="pc-campo"><input type="checkbox" checked={ajustes.vozPublicidad} onChange={(e) => cambiar({ vozPublicidad: e.target.checked })} /> Que hable</label>
       <label className="pc-campo">Cada cuánto habla

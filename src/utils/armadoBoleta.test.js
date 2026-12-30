@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  renglonesDeBoleta,
+  preciosParaFicha, renglonesDeBoleta,
   agregarProducto, aplicarPreciosDeFicha, boletaDesdeTexto, calcular, faltaParaGuardar,
   quitarProducto, renglonesParaGuardar, sumarKilos,
 } from './armadoBoleta';
@@ -57,5 +57,19 @@ describe('renglonesDeBoleta', () => {
       { productoId: 'bondiola', kg: '15,5', precioKg: '8700', deFicha: false },
     ]);
     expect(perdidos).toEqual(['Pechito raro']);
+  });
+});
+
+describe('preciosParaFicha', () => {
+  const cliente = { nombre: 'Ana', precios: { a: { precioKg: 100 }, b: { precioKg: 200 } } };
+  const r = (productoId, precioKg) => ({ productoId, kg: '1', precioKg });
+  it('separa los que faltan de los que cambian, y saltea los iguales o vacíos', () => {
+    expect(preciosParaFicha([r('a', '100'), r('b', '250,5'), r('c', '1.300'), r('d', '')], cliente)).toEqual({
+      nuevos: [{ productoId: 'c', precioKg: 1300 }], distintos: [{ productoId: 'b', precioKg: 250.5, antes: 200 }],
+    });
+  });
+  it('no ofrece nada si no hay ficha', () => {
+    expect(preciosParaFicha([r('c', '10')], null)).toEqual({ nuevos: [], distintos: [] });
+    expect(preciosParaFicha([r('c', '10')], { virtual: true })).toEqual({ nuevos: [], distintos: [] });
   });
 });

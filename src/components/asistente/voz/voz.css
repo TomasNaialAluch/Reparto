@@ -1,0 +1,32 @@
+/* Nota de audio: misma estética del asistente (azul noche, dorado, esquinas casi cuadradas). */
+.voz { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-family: 'Montserrat', sans-serif; color: #0f2336; }
+.voz__info { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; }
+.voz__texto { flex: 1; min-width: 0; }
+.voz__luz { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #9aa5ad; }
+.voz__luz--viva { background: #b3202d; animation: voz-luz 1.2s ease-in-out infinite; }
+.voz__reloj { flex: none; font-variant-numeric: tabular-nums; }
+.voz__max { font-weight: 500; color: #4f5d68; }
+.voz__barra { height: 8px; background: #dfe5ea; border-radius: 3px; overflow: hidden; }
+.voz__barra span { display: block; height: 100%; background: #b7892b; transform-origin: left; transition: transform .1s linear; }
+.voz__barra--espera span { width: 35%; animation: voz-espera 1.1s ease-in-out infinite alternate; }
+.voz__botones { display: flex; gap: 8px; }
+.voz__botones button { flex: 1; min-height: 44px; padding: 8px 12px; border-radius: 4px; font: 700 14px 'Montserrat', sans-serif; cursor: pointer; }
+.voz__si { background: #0f2336; color: #fff; border: none; border-bottom: 3px solid #b7892b; }
+.voz__no { background: #fff; color: #0f2336; border: 1px solid #b8c4cc; }
+.voz button:focus-visible, .voz-boton:focus-visible { outline: 3px solid #b7892b; outline-offset: 2px; }
+.voz-boton { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: #fff; color: #0f2336; border: 1px solid #b8c4cc; border-radius: 4px; cursor: pointer; }
+.voz-boton:hover { border-color: #0f2336; }
+.voz-boton:disabled { opacity: .5; cursor: default; }
+.voz-fallo { margin: 0; padding: 8px 12px; background: #f7e3e5; border-top: 1px solid #d99aa1; color: #8b1c26; font: 600 14px/1.4 'Montserrat', sans-serif; }
+
+.voz--grande { gap: 12px; }
+.voz--grande .voz__info { font-size: 21px; gap: 10px; }
+.voz--grande .voz__luz { width: 18px; height: 18px; }
+.voz--grande .voz__barra { height: 14px; }
+.voz--grande .voz__botones { flex-direction: column-reverse; gap: 10px; }
+.voz--grande .voz__si { flex: none; min-height: 68px; font-size: 23px; border-bottom-width: 4px; }
+.voz--grande .voz__no { flex: none; min-height: 56px; font-size: 19px; border-width: 2px; }
+
+@keyframes voz-luz { 50% { opacity: .35; } }
+@keyframes voz-espera { to { transform: translateX(186%); } }
+@media (prefers-reduced-motion: reduce) { .voz__luz--viva, .voz__barra--espera span { animation: none; } }

@@ -83,6 +83,9 @@
   pointer-events: none;
 }
 
+/* Con una boleta abierta, detrás de la ventana: si no, tapa el botón de guardar. */
+body:has(.nb) .fab-asistente, body:has(.nb) .fab-asistente__globo { z-index: 900; }
+
 .panel-asistente {
   position: fixed;
   top: 0;

@@ -11,6 +11,7 @@ import { signOut } from 'firebase/auth';
 import PuertaPermisos from './components/PuertaPermisos';
 import FabAsistente from './components/asistente/FabAsistente';
 import { FloatingNavbar } from './components/floatingNavbar';
+import BuscadorAcciones from './components/buscador/BuscadorAcciones';
 
 import { AvisosProvider } from './contexts/AvisosProvider';
 import { DecisionesProvider } from './contexts/DecisionesProvider';
@@ -280,6 +281,7 @@ const AppContent = () => {
         {/* Corriendo en esta compu pero contra la base de verdad: que se vea, para no confundirla con la de prueba */}
         {!ES_PRUEBA && import.meta.env.DEV && <div className="cinta-prueba cinta-real" role="note">Base real: lo que cargues queda</div>}
         <FloatingNavbar />
+        <BuscadorAcciones />
         {/* Usa la función chatAsistente: se publican las funciones primero y después la página */}
         {conAsistente && <FabAsistente />}
         <AlertaAviso />

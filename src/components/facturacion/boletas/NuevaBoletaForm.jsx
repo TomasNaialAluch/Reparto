@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { nuevaBoleta } from '../../../utils/boletasVenta';
 import { getLocalDateString } from '../../../utils/date';
 import {
-  agregarProducto, aplicarPreciosDeFicha, calcular, cambiarRenglon, faltaParaGuardar,
+  preciosParaFicha, agregarProducto, aplicarPreciosDeFicha, calcular, cambiarRenglon, faltaParaGuardar,
   quitarProducto, renglonesParaGuardar, sumarKilos, tieneProducto,
 } from '../../../utils/armadoBoleta';
 import { BuscarCliente, TarjetaCliente } from './nueva/ElegirCliente';
@@ -14,6 +14,7 @@ import AgregarProducto from './nueva/AgregarProducto';
 import VistaPreviaBoleta from './nueva/VistaPreviaBoleta';
 import AjustesBoleta from './nueva/AjustesBoleta';
 import { aplicarAjustes } from '../../../utils/ajustesBoleta';
+import PreciosEnFicha from './nueva/PreciosEnFicha';
 import PieBoleta from './nueva/PieBoleta';
 import { cuandoEs } from './nueva/formato';
 import { consumidorFinalDe, NOMBRE_CONSUMIDOR_FINAL } from '../../../utils/consumidorFinal';
@@ -33,6 +34,8 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
   const [redondeo, setRedondeo] = useState(() => inicial?.redondeo || null);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  // Los precios que la ficha no tiene se guardan salvo que se destilde; pisar uno que ya está hay que pedirlo.
+  const [guardarPrecios, setGuardarPrecios] = useState({ nuevos: true, distintos: false });
   const [enfocar, setEnfocar] = useState(null);
   const tabla = useRef(null);
 
@@ -44,6 +47,8 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
   const nombreDe = (id) => porId.get(id)?.descripcion || 'Producto';
   const calculo = useMemo(() => calcular(renglones), [renglones]);
   const resultado = useMemo(() => aplicarAjustes(calculo.total, ajustes, redondeo), [calculo.total, ajustes, redondeo]);
+  // Al Consumidor final no se le guardan precios: es gente distinta cada vez.
+  const precios = useMemo(() => preciosParaFicha(renglones, efectivo?.nombre === NOMBRE_CONSUMIDOR_FINAL ? null : efectivo), [renglones, efectivo]);
   const falta = faltaParaGuardar(renglones, efectivo, nombreDe) || resultado.problema;
 
   // Al sumar un producto, el cursor va a sus kilos.
@@ -75,7 +80,10 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
     try {
       // Consumidor final sin ficha todavía: se crea ahora, al guardar (y no por abrir la ventana).
       const quien = efectivo.virtual && onCrearCliente ? await onCrearCliente(NOMBRE_CONSUMIDOR_FINAL) : efectivo;
-      await onGuardar(nuevaBoleta({ cliente: quien, fecha, renglones: renglonesParaGuardar(renglones, nombreDe), ajustes: resultado.items }));
+      await onGuardar(nuevaBoleta({ cliente: quien, fecha, renglones: renglonesParaGuardar(renglones, nombreDe), ajustes: resultado.items }), {
+        clienteId: quien.id,
+        precios: ['nuevos', 'distintos'].flatMap((k) => (guardarPrecios[k] ? precios[k] : [])).map((p) => ({ ...p, producto: nombreDe(p.productoId) })),
+      });
     } catch (e) {
       console.error(e); setError('No se pudo guardar la boleta. Probá de nuevo.'); setGuardando(false);
     }
@@ -115,6 +123,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
                 onCambiar={(id, cambios) => setRenglones((rs) => cambiarRenglon(rs, id, cambios))}
                 onQuitar={(id) => setRenglones((rs) => quitarProducto(rs, id))} />
               <AgregarProducto productos={productos} cliente={efectivo} hayRenglones={renglones.length > 0} onElegir={sumar} />
+              <PreciosEnFicha precios={precios} cliente={efectivo} nombreDe={nombreDe} elegido={guardarPrecios} onElegir={setGuardarPrecios} />
               {renglones.length > 0 && <AjustesBoleta ajustes={ajustes} redondeo={redondeo} resultado={resultado} onAjustes={setAjustes} onRedondeo={setRedondeo} />}
             </>
           )}

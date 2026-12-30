@@ -4,7 +4,7 @@ export { chatWeb } from './src/chatWeb.js';
 // WhatsApp: descomentar cuando estén cargados sus tres secretos (ver src/webhookWhatsApp.js).
 // Mientras falten, exportarlo frena cualquier publicación de funciones.
 export { webhookWhatsApp } from './src/webhookWhatsApp.js';
-export { chatAsistente, confirmarAccion, consumoAsistente } from './src/asistente.js';
+export { chatAsistente, interpretarAudio, confirmarAccion, consumoAsistente } from './src/asistente.js';
 // Clientes fijos: escribe antes de cada reparto. Arranca apagado (Pedidos > Clientes fijos).
 export { enviarClientesFijos } from './src/enviarFijos.js';
 // Estado real del número del bot en Meta, para el indicador de la página Pedidos.

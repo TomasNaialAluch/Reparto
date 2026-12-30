@@ -20,7 +20,7 @@ export default function ControlMonitor() {
   return (
     <section className="pc-caja">
       <h2>Qué se ve ahora</h2>
-      <div className="pc-fila">
+      <div className="pc-fila" data-ir="pantalla-modo">
         {BOTONES.map(([id, nombre]) => <button key={id} type="button" className="pc-btn pc-btn--sec" onClick={() => mandar(id, nombre)}>{nombre}</button>)}
       </div>
       {aviso && <p className="pc-aviso" role="status">{aviso}</p>}

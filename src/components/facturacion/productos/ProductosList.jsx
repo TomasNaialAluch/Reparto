@@ -45,6 +45,7 @@ export default function ProductosList({ productos, loading, onSelectProducto, on
           />
         </div>
         <button
+          data-ir="producto-nuevo"
           onClick={onAddNew}
           className="d-inline-flex align-items-center gap-2"
           style={{

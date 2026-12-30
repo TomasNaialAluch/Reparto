@@ -231,7 +231,7 @@ export default function EmpleadosTab({
     <>
       <div className="row">
         <div className="col-lg-5">
-          <div className="card mb-3">
+          <div className="card mb-3" data-ir="empleado-sueldo">
             <div className="card-header bg-primary text-white">
               <h5 className="mb-0">Configurar Empleado</h5>
             </div>
@@ -282,7 +282,7 @@ export default function EmpleadosTab({
             </div>
           </div>
 
-          <div className="card">
+          <div className="card" data-ir="empleado-adelanto">
             <div className="card-header bg-warning">
               <h5 className="mb-0">Registrar Adelanto</h5>
             </div>
@@ -353,7 +353,7 @@ export default function EmpleadosTab({
         </div>
 
         <div className="col-lg-7">
-          <div className="card mb-3" data-section="resumen-empleados">
+          <div className="card mb-3" data-section="resumen-empleados" data-ir="empleados-resumen">
             <div className="card-header bg-success text-white">
               <h5 className="mb-0">Resumen de Empleados</h5>
             </div>

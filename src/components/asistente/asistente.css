@@ -26,6 +26,7 @@
 .as-pensando { align-self: flex-start; background: #fff; border: 1px solid var(--as-borde); border-radius: 4px; padding: 9px 12px; font-size: 14px; color: #6c757d; }
 
 .as-form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--as-borde); background: #fff; align-items: flex-end; }
+.as-form[hidden] { display: none; }
 .as-form textarea { flex: 1; min-width: 0; resize: none; border: 1px solid #b8c4cc; border-radius: 4px; padding: 9px 11px; font: 15px 'Montserrat', sans-serif; outline: none; max-height: 110px; }
 .as-form textarea:focus { border-color: var(--as-noche); }
 .as-enviar { background: var(--as-noche); color: #fff; border: none; border-bottom: 3px solid var(--as-dorado); border-radius: 4px; padding: 10px 14px; min-height: 44px; font: 700 14px 'Montserrat', sans-serif; cursor: pointer; }
