@@ -46,6 +46,8 @@ Mi Reparto es una aplicación web desarrollada en React para la gestión eficien
 
 ## 🚀 **Instalación y Uso Local**
 
+**Para abrirlo en otra compu con la base real: [README-OTRA-COMPU.md](README-OTRA-COMPU.md).** Para probar sin tocarla: [README-VERSION-DE-PRUEBA.md](README-VERSION-DE-PRUEBA.md).
+
 ### **Prerrequisitos**
 - Node.js 16+ 
 - npm o yarn

@@ -91,6 +91,23 @@ const [ana, beto, operario, chofer, celu, compu] = await Promise.all([
 ]);
 await Promise.all([entrarCliente(ana, 'ana'), entrarCliente(beto, 'beto'), entrarEquipo(operario, 'operario'), entrarEquipo(chofer, 'chofer'), entrarEquipo(celu, 'gerente'), entrar(compu, 'gerente')]);
 
+const SIN_PERMISO = 'No tenés permiso para esta pantalla';
+const RUTAS = ['/facturacion', '/pedidos', '/hoy', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo'];
+const PUEDE = { operario: ['/hoy', '/operario'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
+// No depende de lo demás: va en paralelo para esperar menos.
+const porRoles = paso('cada persona del equipo abre solo sus pantallas en Mi Reparto', async () => {
+  await Promise.all(Object.entries(PUEDE).map(async ([quien, puede]) => {
+    const p = await abrir(`${quien}-compu`, COMPU);
+    await entrar(p, quien);
+    for (const r of RUTAS) {
+      await p.goto(REPARTO + r); await p.waitForTimeout(1500);
+      assert.equal(await p.getByText(SIN_PERMISO).count() === 0, puede.includes(r), `${quien} en ${r}`);
+      if (['/operario', '/chofer'].includes(r) && puede.includes(r)) await p.getByRole('link', { name: 'Abrir mi pantalla' }).waitFor();
+      if (['/facturacion', '/hoy'].includes(r) && puede.includes(r)) await p.getByRole('button', { name: 'Asistente' }).waitFor();
+      if (['/operario', '/chofer'].includes(r)) assert.equal(await p.locator('.fab-asistente').count(), 0, `${quien}: botón del asistente en ${r}`);
+    }
+  }));
+});
 await paso('operario: entra directo a lo suyo, pesa el pedido de Ana y cuenta la cámara', async () => {
   await operario.getByRole('button', { name: 'Cargar los kilos de los pedidos' }).click();
   await foto(operario, '1-operario');
@@ -221,22 +238,6 @@ await paso('pantalla del negocio: se muestra la boleta desde el asistente, sin b
   await foto(monitor, '11-pantalla');
 });
 
-const SIN_PERMISO = 'No tenés permiso para esta pantalla';
-const RUTAS = ['/facturacion', '/pedidos', '/hoy', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo'];
-const PUEDE = { operario: ['/hoy', '/operario'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
-await paso('cada persona del equipo abre solo sus pantallas en Mi Reparto', async () => {
-  await Promise.all(Object.entries(PUEDE).map(async ([quien, puede]) => {
-    const p = await abrir(`${quien}-compu`, COMPU);
-    await entrar(p, quien);
-    for (const r of RUTAS) {
-      await p.goto(REPARTO + r); await p.waitForTimeout(1500);
-      assert.equal(await p.getByText(SIN_PERMISO).count() === 0, puede.includes(r), `${quien} en ${r}`);
-      if (['/operario', '/chofer'].includes(r) && puede.includes(r)) await p.getByRole('link', { name: 'Abrir mi pantalla' }).waitFor();
-      if (['/facturacion', '/hoy'].includes(r) && puede.includes(r)) await p.getByRole('button', { name: 'Asistente' }).waitFor();
-      if (['/operario', '/chofer'].includes(r)) assert.equal(await p.locator('.fab-asistente').count(), 0, `${quien}: botón del asistente en ${r}`);
-    }
-  }));
-});
 await paso('en el celular cada uno recibe solo su parte, y un cliente no baja nada del equipo', async () => {
   const deEquipo = (nombre) => bajados[nombre].filter((u) => /mireparto-react|\/src\/equipo\/|\/equipo/.test(u));
   assert.deepEqual([...deEquipo('ana'), ...deEquipo('beto')], []);
@@ -256,6 +257,7 @@ await paso('un cliente no entra a Mi Reparto', async () => {
   await p.getByText('Esta cuenta no tiene acceso').waitFor();
 });
 
+await porRoles;
 if (errores.length) console.log(`Errores de página:\n  ${[...new Set(errores)].join('\n  ')}`);
 console.log(mal ? `\n${mal} paso(s) fallaron. Día: ${hoy}. Capturas en ${CAPTURAS}` : `\nTodo bien. Capturas en ${CAPTURAS}`);
 await navegador.close();
