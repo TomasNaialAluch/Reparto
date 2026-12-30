@@ -21,9 +21,9 @@ export const leerKg = (texto) => {
   return { kg: Math.round(kg * 1000) / 1000, error: '' };
 };
 
-/** Diferencia con el conteo anterior de ese corte: { dif, texto } (dif null si no había). */
-export const diferencia = (anterior, nuevoKg) => {
-  if (anterior == null || !Number.isFinite(Number(anterior))) return { dif: null, texto: 'Primer conteo' };
-  const dif = Math.round((nuevoKg - Number(anterior)) * 1000) / 1000;
-  return { dif, texto: dif === 0 ? 'Igual que antes' : `${dif > 0 ? '+' : ''}${dif.toLocaleString('es-AR')} kg` };
+/** ¿Parece un error de dedo? Más del doble o menos de la mitad de lo esperado (285 en vez de 28,5). Sin referencia, no se sabe: no. */
+export const pareceRaro = (kg, esperado) => {
+  const e = Number(esperado);
+  if (!(e > 0) || !(kg > 0)) return false;
+  return kg > e * 2 || kg < e / 2;
 };

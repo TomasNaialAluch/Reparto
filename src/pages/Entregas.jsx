@@ -13,7 +13,7 @@ import { NOMBRE_MEDIO, aCobrarDe, aplicarCobrosALista, cobradoDe, estadoCobro, e
 import { enlaceMapa, estadoUbicacion } from '../utils/ubicacionChofer';
 import { CLAVE_MAPS, MAP_ID, cargarGoogleMaps } from '../utils/cargarGoogleMaps';
 import { formatCurrency } from '../utils/money';
-import './OperariosChoferes.css';
+import './Entregas.css';
 
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
 const FILTROS = [['todos', 'Todos'], ['por-entregar', 'Por entregar'], ['visitados', 'Ya visitados'], ['deben', 'Entregados y sin cobrar']];

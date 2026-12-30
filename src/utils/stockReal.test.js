@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { claveCorte, leerKg, diferencia } from './stockReal';
+import { claveCorte, leerKg, pareceRaro } from './stockReal';
 
 describe('stock real', () => {
   it('clave del corte sin tildes ni espacios', () => expect(claveCorte('Asado Tira')).toBe('asado-tira'));
@@ -14,9 +14,11 @@ describe('stock real', () => {
     expect(leerKg('-3').error).toBeTruthy();
     expect(leerKg('99999').error).toBeTruthy();
   });
-  it('compara con el conteo anterior', () => {
-    expect(diferencia(null, 10).dif).toBeNull();
-    expect(diferencia(10, 8.5)).toMatchObject({ dif: -1.5 });
-    expect(diferencia(10, 10).texto).toBe('Igual que antes');
+  it('duda de los errores de dedo, no de lo normal', () => {
+    expect(pareceRaro(285, 28)).toBe(true);
+    expect(pareceRaro(2.8, 28)).toBe(true);
+    expect(pareceRaro(31.5, 28)).toBe(false);
+    expect(pareceRaro(285, null)).toBe(false);
+    expect(pareceRaro(0, 28)).toBe(false);
   });
 });

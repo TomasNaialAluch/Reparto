@@ -11,6 +11,10 @@ Tres pantallas, según el permiso de la persona (se da en "Equipo y accesos"):
 Quien tiene solo `kilos` o solo `chofer` entra directo a su pantalla y no recibe los avisos del bot.
 `chofer` es más angosto que `reparto`: no lee clientes ni la lista de Mi Reparto. Sí lee los pedidos enteros, con el total de su boleta.
 
+## Cómo están pensadas
+
+`/operario` y `/chofer` son **primero para el celular** y para gente grande, poco acostumbrada a la tecnología: letra de 20 px o más, botones de 56 px o más de alto, una pregunta por pantalla y pocas opciones. El botón "atrás" del celular vuelve un paso. Piezas en `src/components/celu/`. El detalle va en `/entregas`, que es de escritorio.
+
 ## Ubicación del chofer (la va a usar el seguimiento de clientes)
 
 Un solo documento por reparto, que se pisa con la última posición. No hay historial.
@@ -44,7 +48,7 @@ En el mismo `pedidos/{id}`:
 
 ## Límites de hoy
 
-- El navegador corta la ubicación si se apaga la pantalla o se cambia de app. Para mandarla en segundo plano hace falta una app instalada.
+- El navegador corta la ubicación si se apaga la pantalla o se cambia de app, también mientras el chofer mira "Cómo llegar" en Google Maps. Al volver, sigue sola. Para mandarla en segundo plano hace falta una app instalada.
 - Sin señal, entregas y cobros quedan en la memoria de la página y salen al volver. Si se cierra antes, se pierden. Los kilos necesitan señal.
 - Falta comparar el stock real con el que debería haber, y el control de estar en la planta.
 

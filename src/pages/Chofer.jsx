@@ -1,95 +1,20 @@
+// Pantalla del chofer. Pensada para el celular y para gente poco acostumbrada a la tecnología: una pregunta por pantalla.
+// Lista de clientes → cliente (llegar, entregar) → ¿te pagó? → ¿cómo te pagó? → vuelve a la lista.
 import { useEffect, useMemo, useState } from 'react';
-import EncabezadoZona from '../components/marca/EncabezadoZona';
+import { Boton, Dos, Numero, Pantalla, VerMas } from '../components/celu/ui';
+import { usePaso } from '../hooks/usePaso';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { usePedidos } from '../hooks/usePedidos';
 import { useRepartosPedidos } from '../hooks/useRepartosPedidos';
 import { anularCobro, informarCobro, informarEntrega, useCompartirUbicacion, useParadasDelDia } from '../hooks/useChofer';
 import { getLocalDateString } from '../utils/date';
-import { fechaLarga } from '../utils/pesadas';
 import { nombreReparto } from '../utils/repartosPedidos';
-import { filtrarPorTexto, paginar } from '../utils/paginar';
-import { NOMBRE_MEDIO, aCobrarDe, armarCobro, cobradoDe, cobrosVigentes, estadoCobro, estadoEntrega, faltaCobrar, resumenReparto } from '../utils/entregas';
-import { formatCurrency } from '../utils/money';
-import './OperariosChoferes.css';
+import { filtrarPorTexto } from '../utils/paginar';
+import { NOMBRE_MEDIO, aCobrarDe, armarCobro, cobradoDe, cobrosVigentes, estadoEntrega, faltaCobrar, resumenReparto } from '../utils/entregas';
 
-const POR_PAGINA = 8;
-const FILTROS = [['por-entregar', 'Por entregar'], ['visitados', 'Ya visitados'], ['todos', 'Todos']];
+const DE_A = 8;
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
-
-function Cobro({ pedido, por, alTerminar, alFallar }) {
-  const [monto, setMonto] = useState(() => (faltaCobrar(pedido) ? faltaCobrar(pedido).toLocaleString('es-AR') : ''));
-  const [medio, setMedio] = useState('efectivo');
-  const [error, setError] = useState('');
-  const guardar = () => {
-    let cobro;
-    try { cobro = armarCobro({ monto, medio, por }); } catch (e) { setError(e.message); return; }
-    informarCobro(pedido.id, cobro).catch(() => alFallar('No se pudo anotar el cobro. Probá de nuevo.'));
-    alTerminar();
-  };
-  return (
-    <div className="oc-cobro">
-      <label className="oc-sub">Cobré $
-        <input className="oc-input" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} aria-label="Monto cobrado" style={{ marginLeft: 6 }} />
-      </label>
-      {Object.entries(NOMBRE_MEDIO).map(([k, t]) => (
-        <button key={k} type="button" className={`oc-chip ${medio === k ? 'on' : ''}`} onClick={() => setMedio(k)}>{t}</button>
-      ))}
-      <button type="button" className="oc-boton dorado" onClick={guardar}>Anotar cobro</button>
-      <button type="button" className="oc-boton claro" onClick={alTerminar}>Cancelar</button>
-      {error && <span className="oc-etiqueta mal" role="alert">{error}</span>}
-    </div>
-  );
-}
-
-function Parada({ pedido, parada, por }) {
-  const [cobrando, setCobrando] = useState(false);
-  const [anulando, setAnulando] = useState('');
-  const [error, setError] = useState('');
-  const estado = estadoEntrega(pedido);
-  const cobro = estadoCobro(pedido);
-  const aCobrar = aCobrarDe(pedido);
-  const informar = (e) => { setError(''); informarEntrega(pedido.id, e, por).catch(() => setError('No se pudo guardar. Probá de nuevo.')); };
-  const mapa = parada?.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${parada.lat},${parada.lng}` : '';
-  return (
-    <section className="oc-tarjeta" aria-label={`Entrega a ${nombreCliente(pedido.cliente)}`}>
-      <div className="oc-fila">
-        <div>
-          <h3>{nombreCliente(pedido.cliente)}</h3>
-          <div className="oc-sub">{parada?.detalle || 'Sin dirección cargada en el recorrido'}{mapa && <> · <a href={mapa} target="_blank" rel="noreferrer">Cómo llegar</a></>}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <span className={`oc-etiqueta ${estado === 'entregado' ? 'ok' : estado === 'no-entregado' ? 'mal' : 'falta'}`}>{estado === 'entregado' ? 'Entregado' : estado === 'no-entregado' ? 'No se entregó' : 'Por entregar'}</span>
-          {cobro !== 'sin-boleta' && <span className={`oc-etiqueta ${cobro === 'cobrado' ? 'ok' : cobro === 'parcial' ? 'falta' : ''}`}>{cobro === 'cobrado' ? 'Cobrado' : cobro === 'parcial' ? 'Cobro parcial' : 'Sin cobrar'}</span>}
-        </div>
-      </div>
-      <div className="oc-fila" style={{ marginTop: 8 }}>
-        <span className="oc-sub">
-          {aCobrar > 0 ? <>A cobrar <b>{formatCurrency(aCobrar)}</b> · cobrado <b>{formatCurrency(cobradoDe(pedido))}</b>{faltaCobrar(pedido) > 0 && <> · falta <b>{formatCurrency(faltaCobrar(pedido))}</b></>}</> : 'Todavía no tiene boleta: el total lo ve el gerente.'}
-        </span>
-        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {estado !== 'entregado' && <button type="button" className="oc-boton" onClick={() => informar('entregado')}>Entregado</button>}
-          {estado === 'por-entregar' && <button type="button" className="oc-boton claro" onClick={() => informar('no-entregado')}>No se pudo entregar</button>}
-          {estado !== 'por-entregar' && <button type="button" className="oc-boton claro" onClick={() => informar('por-entregar')}>Deshacer</button>}
-          {faltaCobrar(pedido) > 0 && !cobrando && <button type="button" className="oc-boton dorado" onClick={() => { setError(''); setCobrando(true); }}>Cobré</button>}
-        </span>
-      </div>
-      {cobrando && <Cobro pedido={pedido} por={por} alTerminar={() => setCobrando(false)} alFallar={setError} />}
-      {cobrosVigentes(pedido).length > 0 && (
-        <ul className="oc-renglones">
-          {cobrosVigentes(pedido).map((c) => (
-            <li key={c.id}>
-              <span className="txt oc-sub">{NOMBRE_MEDIO[c.medio]} · {formatCurrency(c.monto)}</span>
-              {anulando === c.id
-                ? <><span className="oc-sub">¿Lo anotaste mal?</span><button type="button" className="oc-chip" onClick={() => { setAnulando(''); anularCobro(pedido.id, c, por).catch(() => setError('No se pudo anular.')); }}>Sí, anular</button><button type="button" className="oc-chip" onClick={() => setAnulando('')}>No</button></>
-                : <button type="button" className="oc-chip" onClick={() => setAnulando(c.id)}>Anular</button>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {error && <div className="oc-aviso error" role="alert" style={{ marginTop: 8 }}>{error}</div>}
-    </section>
-  );
-}
+const pesos = (n) => `$\u00a0${Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
 
 const useSinSenal = () => {
   const [sin, setSin] = useState(() => navigator.onLine === false);
@@ -101,81 +26,174 @@ const useSinSenal = () => {
   return sin;
 };
 
+function Cliente({ pedido, parada, irA, volver }) {
+  const estado = estadoEntrega(pedido);
+  const falta = faltaCobrar(pedido);
+  const mapa = parada?.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${parada.lat},${parada.lng}` : '';
+  return (
+    <Pantalla titulo="Cliente" alVolver={volver}>
+      <h2 className="ce-titulo">{nombreCliente(pedido.cliente)}</h2>
+      <p className="ce-texto">{parada?.detalle || 'No tiene dirección cargada.'}</p>
+      {mapa && <a className="ce-boton" href={mapa} target="_blank" rel="noreferrer">Cómo llegar</a>}
+      {estado === 'por-entregar' ? (
+        <>
+          {aCobrarDe(pedido) > 0 && <p className="ce-texto">Tiene que pagar <b className="ce-plata" style={{ display: 'block', color: '#14212b' }}>{pesos(falta)}</b></p>}
+          <Boton clase="fuerte alto" onClick={() => irA.entregado()}>Ya lo entregué</Boton>
+          <Boton onClick={() => irA.noEntregado()}>No pude entregar</Boton>
+        </>
+      ) : (
+        <>
+          <div className={`ce-aviso ${estado === 'entregado' ? 'bien' : 'mal'}`}>{estado === 'entregado' ? 'Ya está entregado.' : 'Anotaste que no se pudo entregar.'}</div>
+          {cobradoDe(pedido) > 0 && <p className="ce-texto">Te pagó <b>{pesos(cobradoDe(pedido))}</b>{falta > 0 && <> y debe <b>{pesos(falta)}</b></>}</p>}
+          {cobradoDe(pedido) <= 0 && falta > 0 && <p className="ce-texto">Debe <b>{pesos(falta)}</b></p>}
+          {estado === 'entregado' && (falta > 0 || !aCobrarDe(pedido)) && <Boton clase="fuerte" onClick={irA.cobrar}>Me pagó</Boton>}
+          <Boton clase="chico" onClick={irA.corregir}>Me equivoqué</Boton>
+        </>
+      )}
+    </Pantalla>
+  );
+}
+
+function Pago({ pedido, por, volver, listo, fallo }) {
+  const falta = faltaCobrar(pedido);
+  const [monto, setMonto] = useState(null); // null = todavía no dijo cuánto
+  const [otro, setOtro] = useState(!falta);
+  const [texto, setTexto] = useState('');
+  const [error, setError] = useState('');
+  const seguir = () => {
+    try { setMonto(armarCobro({ monto: texto, medio: 'efectivo', por }).monto); setError(''); } catch (e) { setError(e.message); }
+  };
+  const anotar = (medio) => {
+    informarCobro(pedido.id, armarCobro({ monto, medio, por })).catch(fallo);
+    listo();
+  };
+  const atras = () => { if (monto != null) setMonto(null); else if (otro && falta) setOtro(false); else volver(); };
+
+  if (monto != null) {
+    return (
+      <Pantalla titulo="El pago" alVolver={atras}>
+        <h2 className="ce-titulo">¿Cómo te pagó?</h2>
+        <p className="ce-plata">{pesos(monto)}</p>
+        {falta > 0 && monto > falta && <div className="ce-aviso mal">Es más de lo que debe ({pesos(falta)}). Si está mal, tocá Volver.</div>}
+        <Boton clase="fuerte alto" onClick={() => anotar('efectivo')}>En efectivo</Boton>
+        <Boton clase="fuerte alto" onClick={() => anotar('transferencia')}>Por transferencia</Boton>
+      </Pantalla>
+    );
+  }
+  if (otro) {
+    return (
+      <Pantalla titulo="El pago" alVolver={atras}>
+        <h2 className="ce-titulo">¿Cuánto te pagó?</h2>
+        <Numero etiqueta="Cuánto te pagó" antes="$" valor={texto} alCambiar={(t) => { setTexto(t); setError(''); }} alAceptar={seguir} />
+        {error && <div className="ce-aviso mal" role="alert">{error}</div>}
+        <Boton clase="fuerte" onClick={seguir}>Seguir</Boton>
+        {!falta && <Boton onClick={listo}>No me pagó</Boton>}
+      </Pantalla>
+    );
+  }
+  return (
+    <Pantalla titulo="El pago" alVolver={atras}>
+      <h2 className="ce-titulo">¿Te pagó {nombreCliente(pedido.cliente)}?</h2>
+      <p className="ce-plata">{pesos(falta)}</p>
+      <Boton clase="fuerte alto" onClick={() => setMonto(falta)}>Sí, pagó todo</Boton>
+      <Boton onClick={() => setOtro(true)}>Pagó una parte</Boton>
+      <Boton onClick={listo}>No me pagó</Boton>
+    </Pantalla>
+  );
+}
+
+function Corregir({ pedido, por, volver, listo, fallo }) {
+  const cobros = cobrosVigentes(pedido);
+  return (
+    <Pantalla titulo="Corregir" alVolver={volver}>
+      <h2 className="ce-titulo">¿Qué anotaste mal?</h2>
+      {cobros.map((c) => (
+        <Boton key={c.id} onClick={() => { anularCobro(pedido.id, c, por).catch(fallo); listo(); }}>Borrar el pago de {pesos(c.monto)} ({NOMBRE_MEDIO[c.medio].toLowerCase()})</Boton>
+      ))}
+      <Boton onClick={() => { informarEntrega(pedido.id, 'por-entregar', por).catch(fallo); listo(); }}>Todavía no pasé por este cliente</Boton>
+      <Boton clase="chico" onClick={volver}>Nada, está bien</Boton>
+    </Pantalla>
+  );
+}
+
 export default function Chofer() {
-  const sinSenal = useSinSenal();
   const { user, acceso } = useFirebase();
+  const sinSenal = useSinSenal();
   const fecha = getLocalDateString();
   const { repartos } = useRepartosPedidos(fecha);
   const { pedidos, loading } = usePedidos(fecha);
   const paradas = useParadasDelDia(fecha);
+  const { paso, ir, cambiar, volver } = usePaso();
   const [elegido, setElegido] = useState('');
-  const [filtro, setFiltro] = useState('por-entregar');
+  const [ver, setVer] = useState('faltan');
   const [q, setQ] = useState('');
-  const [pagina, setPagina] = useState(1);
+  const [cuantos, setCuantos] = useState(DE_A);
+  const [error, setError] = useState('');
 
-  const reparto = repartos.find((r) => r.id === elegido) || repartos[0] || null;
+  const reparto = repartos.find((r) => r.id === elegido) || (repartos.length === 1 ? repartos[0] : null);
   const mail = (user?.email || '').toLowerCase();
   const ubicacion = useCompartirUbicacion({ repartoId: reparto?.id, fecha, chofer: mail, nombre: acceso.nombre });
 
-  const delReparto = useMemo(() => pedidos.filter((p) => reparto && p.repartoId === reparto.id), [pedidos, reparto]);
-  const resumen = useMemo(() => resumenReparto(delReparto), [delReparto]);
-  const lista = useMemo(() => {
-    const porEstado = delReparto.filter((p) => filtro === 'todos' || (filtro === 'visitados' ? estadoEntrega(p) !== 'por-entregar' : estadoEntrega(p) === 'por-entregar'));
+  const mios = useMemo(() => {
     const lugar = (p) => paradas[p.clienteId]?.orden ?? 1e6; // en el orden del recorrido; lo que no está, al final
-    return filtrarPorTexto([...porEstado].sort((a, b) => lugar(a) - lugar(b)), q, (p) => `${p.cliente} ${paradas[p.clienteId]?.detalle || ''}`);
-  }, [delReparto, filtro, q, paradas]);
-  const pag = paginar(lista, pagina, POR_PAGINA);
+    return pedidos.filter((p) => reparto && p.repartoId === reparto.id).sort((a, b) => lugar(a) - lugar(b));
+  }, [pedidos, reparto, paradas]);
+  const resumen = useMemo(() => resumenReparto(mios), [mios]);
 
+  const pedido = mios.find((p) => p.id === paso.cliente);
+  if (pedido) {
+    const fallo = () => setError(`No se guardó lo de ${nombreCliente(pedido.cliente)}. Entrá y anotalo de nuevo.`);
+    const aLaLista = () => { setQ(''); cambiar({}); };
+    const comunes = { pedido, por: mail, fallo, volver };
+    if (paso.hacer === 'pago') return <Pago key={pedido.id} {...comunes} listo={aLaLista} />;
+    if (paso.hacer === 'corregir') return <Corregir {...comunes} listo={volver} />;
+    return (
+      <Cliente pedido={pedido} parada={paradas[pedido.clienteId]} volver={volver} irA={{
+        entregado: () => { setError(''); informarEntrega(pedido.id, 'entregado', mail).catch(fallo); if (faltaCobrar(pedido) > 0 || !aCobrarDe(pedido)) cambiar({ cliente: pedido.id, hacer: 'pago' }); else aLaLista(); },
+        noEntregado: () => { setError(''); informarEntrega(pedido.id, 'no-entregado', mail).catch(fallo); aLaLista(); },
+        cobrar: () => ir({ cliente: pedido.id, hacer: 'pago' }),
+        corregir: () => ir({ cliente: pedido.id, hacer: 'corregir' }),
+      }} />
+    );
+  }
+
+  if (!reparto) {
+    return (
+      <Pantalla titulo="Mis entregas">
+        {repartos.length === 0
+          ? <p className="ce-titulo">{loading ? 'Cargando…' : 'Hoy todavía no hay reparto. Cuando esté, aparece acá.'}</p>
+          : <><h2 className="ce-titulo">¿Cuál es tu reparto?</h2>{repartos.map((r) => <Boton key={r.id} clase="fuerte" onClick={() => setElegido(r.id)}>{nombreReparto(r)}</Boton>)}</>}
+      </Pantalla>
+    );
+  }
+
+  const deEstado = mios.filter((p) => (estadoEntrega(p) === 'por-entregar') === (ver === 'faltan'));
+  const lista = filtrarPorTexto(deEstado, q, (p) => `${p.cliente} ${paradas[p.clienteId]?.detalle || ''}`);
+  const hechas = resumen.total - resumen.porEntregar;
+  const termino = resumen.total > 0 && resumen.porEntregar === 0;
   return (
-    <div className="rd" style={{ minHeight: '100vh', paddingBottom: 40 }}>
-      <EncabezadoZona titulo="Mis entregas" subtitulo={fechaLarga(fecha)} />
-      <main className="oc">
-        {repartos.length === 0 ? (
-          <p className="oc-vacio">Todavía no hay un reparto armado para hoy. Cuando el gerente lo arme, aparece acá.</p>
-        ) : (
-          <>
-            <div className="oc-barra">
-              {repartos.length > 1 && (
-                <select value={reparto?.id || ''} onChange={(e) => { setElegido(e.target.value); setPagina(1); }} aria-label="Reparto">
-                  {repartos.map((r) => <option key={r.id} value={r.id}>{nombreReparto(r)}</option>)}
-                </select>
-              )}
-              {repartos.length === 1 && <b>{nombreReparto(reparto)}</b>}
-              <span style={{ flex: 1 }} />
-              {ubicacion.activa
-                ? <button type="button" className="oc-boton claro" onClick={ubicacion.detener}><span className="oc-punto vivo" />Compartiendo ubicación · dejar de compartir</button>
-                : <button type="button" className="oc-boton dorado" onClick={ubicacion.iniciar}>Compartir mi ubicación</button>}
-            </div>
-            {sinSenal && <div className="oc-aviso" role="status">Estás sin señal. Podés seguir anotando: se manda solo cuando vuelva. No cierres esta pantalla.</div>}
-            {ubicacion.error && <div className="oc-aviso error" role="alert">{ubicacion.error}</div>}
-            {ubicacion.activa && !ubicacion.error && <div className="oc-aviso ok">El gerente ve por dónde vas. Dejá esta pantalla abierta: si la cerrás o se apaga, se corta.</div>}
-
-            <div className="oc-kpis">
-              <div className="oc-kpi"><b>{resumen.entregados} de {resumen.total}</b><span>Entregas hechas</span></div>
-              <div className="oc-kpi"><b>{formatCurrency(resumen.efectivo)}</b><span>Efectivo cobrado</span></div>
-              <div className="oc-kpi"><b>{formatCurrency(resumen.transferencias)}</b><span>Transferencias</span></div>
-              <div className={`oc-kpi ${resumen.falta > 0 ? 'alerta' : ''}`}><b>{formatCurrency(resumen.falta)}</b><span>Entregado y sin cobrar</span></div>
-            </div>
-
-            <div className="oc-barra">
-              <input type="search" placeholder="Buscar cliente o dirección" value={q} onChange={(e) => { setQ(e.target.value); setPagina(1); }} aria-label="Buscar" />
-              {FILTROS.map(([k, t]) => <button key={k} type="button" className={`oc-chip ${filtro === k ? 'on' : ''}`} onClick={() => { setFiltro(k); setPagina(1); }}>{t}</button>)}
-            </div>
-
-            {loading ? <p className="oc-vacio">Cargando…</p> : pag.items.length === 0
-              ? <p className="oc-vacio">{delReparto.length === 0 ? 'Este reparto no tiene pedidos.' : 'No hay entregas con ese filtro.'}</p>
-              : pag.items.map((p) => <Parada key={p.id} pedido={p} parada={paradas[p.clienteId]} por={mail} />)}
-
-            {pag.paginas > 1 && (
-              <div className="oc-pags">
-                <button type="button" className="oc-chip" disabled={pag.pagina <= 1} onClick={() => setPagina(pag.pagina - 1)}>Anterior</button>
-                <span>{pag.desde}–{pag.hasta} de {pag.total}</span>
-                <button type="button" className="oc-chip" disabled={pag.pagina >= pag.paginas} onClick={() => setPagina(pag.pagina + 1)}>Siguiente</button>
-              </div>
-            )}
-          </>
-        )}
-      </main>
-    </div>
+    <Pantalla titulo="Mis entregas">
+      {sinSenal && <div className="ce-aviso" role="status">No hay señal. Seguí anotando, pero <b>no cierres esta pantalla</b>.</div>}
+      {error && <div className="ce-aviso mal" role="alert">{error}</div>}
+      {ubicacion.error && <div className="ce-aviso mal" role="alert">{ubicacion.error}</div>}
+      {termino && <div className="ce-aviso bien"><b>Terminaste.</b> Tenés que traer <b>{pesos(resumen.efectivo)}</b> en efectivo.</div>}
+      {ubicacion.activa
+        ? (termino ? <Boton clase="fuerte" onClick={ubicacion.detener}>Terminar el reparto</Boton> : <div className="ce-aviso bien">Se ve por dónde vas. Dejá esta pantalla abierta.</div>)
+        : !termino && resumen.total > 0 && <Boton clase="fuerte" onClick={ubicacion.iniciar}>Empezar el reparto</Boton>}
+      <Dos valor={ver} alElegir={(v) => { setVer(v); setCuantos(DE_A); }} opciones={[['faltan', `Faltan ${resumen.porEntregar}`], ['hechas', `Hechas ${hechas}`]]} />
+      {(deEstado.length > DE_A || q) && <input type="search" className="ce-buscar" placeholder="Buscar cliente" aria-label="Buscar cliente" value={q} onChange={(e) => { setQ(e.target.value); setCuantos(DE_A); }} />}
+      {lista.slice(0, cuantos).map((p) => (
+        <button key={p.id} type="button" className="ce-fila" onClick={() => ir({ cliente: p.id })}>
+          <b>{nombreCliente(p.cliente)}</b>
+          {ver === 'faltan' ? <span>{paradas[p.clienteId]?.detalle || 'Sin dirección cargada'}</span>
+            : estadoEntrega(p) === 'no-entregado' ? <span className="falta">No se entregó</span>
+              : faltaCobrar(p) > 0 ? <span className="falta">Debe {pesos(faltaCobrar(p))}</span> : <span className="bien">{cobradoDe(p) > 0 ? `Pagó ${pesos(cobradoDe(p))}` : 'Entregado'}</span>}
+        </button>
+      ))}
+      {lista.length === 0 && !termino && <p className="ce-texto">{loading ? 'Cargando…' : q ? 'No hay ninguno con ese nombre.' : resumen.total === 0 ? 'Este reparto todavía no tiene pedidos.' : 'Todavía ninguna.'}</p>}
+      <VerMas quedan={lista.length - cuantos} alVer={() => setCuantos(cuantos + DE_A)} />
+      {ubicacion.activa && !termino && <Boton clase="chico" onClick={ubicacion.detener}>Dejar de mostrar por dónde voy</Boton>}
+      {repartos.length > 1 && <Boton clase="chico" onClick={() => setElegido('')}>Elegir otro reparto</Boton>}
+    </Pantalla>
   );
 }

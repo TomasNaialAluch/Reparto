@@ -35,6 +35,7 @@ export const useCompartirUbicacion = ({ repartoId, fecha, chofer, nombre }) => {
     sesion.current = null;
     navigator.geolocation.clearWatch(s.vigilante);
     clearInterval(s.reloj);
+    document.removeEventListener('visibilitychange', s.alVolver);
     s.pantalla?.release?.().catch(() => {});
     setActiva(false);
     if (s.ultima) updateDoc(doc(db, 'chofer_ubicaciones', s.id), { activo: false, ts: serverTimestamp() }).catch(() => {});
@@ -66,7 +67,14 @@ export const useCompartirUbicacion = ({ repartoId, fecha, chofer, nombre }) => {
     // Parado, el navegador puede no avisar nada: se pregunta cada tanto para que no figure "sin señal".
     s.reloj = setInterval(() => navigator.geolocation.getCurrentPosition(recibir, () => {}, opciones), 60000);
     // Que no se apague la pantalla (si el aparato lo permite): apagada, deja de mandar.
-    navigator.wakeLock?.request('screen').then((p) => { if (sesion.current === s) s.pantalla = p; else p.release(); }).catch(() => {});
+    // El navegador suelta este pedido al salir de la pantalla, así que se repite al volver (por ejemplo, de Google Maps).
+    s.alVolver = () => {
+      if (document.visibilityState !== 'visible') return;
+      navigator.wakeLock?.request('screen').then((p) => { if (sesion.current === s) s.pantalla = p; else p.release(); }).catch(() => {});
+      navigator.geolocation.getCurrentPosition(recibir, () => {}, opciones);
+    };
+    document.addEventListener('visibilitychange', s.alVolver);
+    s.alVolver();
   }, [repartoId, fecha, chofer, nombre, detener]);
 
   useEffect(() => detener, [repartoId, detener]); // al cambiar de reparto o cerrar la pantalla
