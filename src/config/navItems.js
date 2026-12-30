@@ -90,6 +90,7 @@ export const NAV_ITEMS = [
       { path: '/contador',        label: 'Contador' },
       { path: '/lista-precios',   label: 'Lista de Precios' },
       { path: '/precios-clientes',label: 'Precios Clientes' },
+      { path: '/pantalla-control', label: 'Pantalla del negocio' },
     ],
   },
   {

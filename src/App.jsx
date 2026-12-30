@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 // Components
@@ -40,6 +40,8 @@ import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
 import ZonasReparto from './pages/ZonasReparto';
 import Bot from './pages/Bot';
+import PantallaNegocio from './pages/PantallaNegocio';
+import PantallaControl from './pages/PantallaControl';
 
 // Firebase Provider
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
@@ -48,6 +50,9 @@ import { PagosProveedoresProvider } from './contexts/PagosProveedoresContext';
 // Espacio libre abajo para que el contenido no quede tapado por la FloatingNavbar
 // (que es fixed + bottom). Ver src/components/floatingNavbar/.
 const PAGE_BOTTOM_PADDING = '96px';
+
+// Oculta lo de la barra, avisos y ventanas cuando se muestra la segunda pantalla (la que mira el cliente).
+const SoloFueraDePantalla = ({ children }) => (useLocation().pathname === '/pantalla' ? null : children);
 
 // Componente interno que usa el contexto
 const AppContent = () => {
@@ -225,6 +230,12 @@ const AppContent = () => {
               </div>
             } />
           <Route path="/equipo" element={<Equipo />} />
+          <Route path="/pantalla" element={<PantallaNegocio />} />
+          <Route path="/pantalla-control" element={
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <PantallaControl />
+              </div>
+            } />
           <Route path="/contactos" element={
               <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Contactos />
@@ -238,11 +249,14 @@ const AppContent = () => {
             } />
         </Routes>
           </PuertaPermisos>
+        {/* La pantalla del cliente va limpia: sin barra, avisos ni ventanas de decisión */}
+        <SoloFueraDePantalla>
         <FloatingNavbar />
         {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
         {import.meta.env.DEV && <FabAsistente />}
         <AlertaAviso />
         <VentanaDecision />
+        </SoloFueraDePantalla>
         </div>
       </Router>
       </DecisionesProvider>

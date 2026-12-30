@@ -9,6 +9,8 @@ import { telefonosConNombre, textoTelefono, normalizarTelefonoAR } from '../../.
 import logoNegro from '../../../assets/facturacion/logo-trinidad-negro.png';
 import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
 import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
+import { facturaParaPantalla } from '../../../utils/pantallaNegocio';
+import { enviarEstadoPantalla } from '../../../hooks/usePantallaNegocio';
 import { htmlComprobanteImpreso } from '../../../utils/impresion/htmlComprobante';
 import { htmlComprobanteWhatsapp, htmlComprobanteMail, htmlComprobanteDigital, MEDIDAS } from '../../../utils/impresion/htmlComprobanteColor';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
@@ -168,6 +170,12 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
               <button type="button" className="vc-bajar vc-bajar--sec" disabled={bajando} onClick={descargarComoImagen}>
                 <svg className="vc-bajar-ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 16h12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 <span>Descargar imagen</span>
+              </button>
+            )}
+            {!datos.anulada && (
+              <button type="button" className="vc-bajar vc-bajar--sec" onClick={() => enviarEstadoPantalla({ modo: 'factura', factura: facturaParaPantalla(datos) })}
+                title="Si la pantalla del cliente está abierta, muestra esta boleta y dice el total">
+                <span>Mostrar en la pantalla</span>
               </button>
             )}
             <button type="button" className="fz-btn fz-btn--sec" onClick={onCerrar}>Cerrar</button>
