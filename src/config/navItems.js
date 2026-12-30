@@ -10,6 +10,8 @@ import {
   IconInbox,
   IconChat,
   IconMap,
+  IconLock,
+  IconUserCheck,
 } from '../components/gestionSemanal/icons';
 
 export const NAV_ITEMS = [
@@ -96,6 +98,21 @@ export const NAV_ITEMS = [
     label: 'Facturación',
     desc: 'Generá y gestioná tus facturas',
     Icon: IconReceipt,
+  },
+  {
+    // Las dos de acá, solo un gerente (lo decide permisosRutas.js) y solo en el Inicio.
+    path: '/equipo',
+    soloInicio: true,
+    label: 'Equipo y accesos',
+    desc: 'Quién entra a la app, qué puede hacer y desde qué aparatos',
+    Icon: IconLock,
+  },
+  {
+    path: '/cuentas-clientes',
+    soloInicio: true,
+    label: 'Cuentas de clientes',
+    desc: 'Los clientes que se registraron en la página',
+    Icon: IconUserCheck,
   },
   {
     key: 'herramientas',

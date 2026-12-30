@@ -54,7 +54,7 @@ describe('Home editable', () => {
   it('muestra el diseño guardado: títulos nuevos, botones ocultos y filas vacías fuera', () => {
     const guardado = {
       bloques: [
-        { clave: 'a', titulo: 'Lo que más usan', ids: ['/pedidos', '/bot', '/hoy', '/saldo-proveedores', '/contactos', '/zonas', '/entregas', '/operario', '/chofer', '/transferencias', 'gestion-semanal', '/facturacion', 'herramientas', 'gestion', 'home-ai'] },
+        { clave: 'a', titulo: 'Lo que más usan', ids: ['/pedidos', '/bot', '/hoy', '/saldo-proveedores', '/contactos', '/zonas', '/entregas', '/operario', '/chofer', '/equipo', '/cuentas-clientes', '/transferencias', 'gestion-semanal', '/facturacion', 'herramientas', 'gestion', 'home-ai'] },
         { clave: 'b', titulo: 'Fila vacía', ids: [] },
       ],
       ocultos: ['/reparto'],
