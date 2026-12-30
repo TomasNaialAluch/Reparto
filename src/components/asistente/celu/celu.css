@@ -1,6 +1,6 @@
 /* Asistente para el celular: pantalla completa, botones grandes para tocar con una mano. Misma estética de Mi Reparto. */
 .celu { --as-noche: #0f2336; --as-noche2: #1d3442; --as-dorado: #b7892b; --as-dorado-claro: #e3c27a; --as-borde: #d3d9de; --as-texto: #3a5060;
-  display: flex; flex-direction: column; height: 100dvh; min-height: 100vh; background: #eef1f4; font-family: 'Montserrat', sans-serif; color: var(--as-noche2); }
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: #eef1f4; font-family: 'Montserrat', sans-serif; color: var(--as-noche2); }
 .celu__cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top));
   background: var(--as-noche); color: #fff; border-bottom: 3px solid var(--as-dorado); }
 .celu__marca { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--as-dorado-claro); }
