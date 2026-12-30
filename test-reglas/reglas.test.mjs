@@ -217,3 +217,27 @@ test('persona con "kilos" y "chofer" tiene las dos cosas', async () => {
   await assertSucceeds(db.doc('pesadas/w1').get());
   await assertSucceeds(db.doc('pedidos/p2').update({ cobros: [{ id: 'a', monto: 100, medio: 'efectivo' }, { id: 'b', monto: 900, medio: 'transferencia' }, { id: 'z', monto: 1, medio: 'efectivo' }] }));
 });
+
+// ── Cuentas de clientes (página de La Trinidad): nunca tocan la base directo, ni vinculadas ni pendientes ──
+test('cliente con cuenta (Google o clave, mail verificado): no lee ni escribe nada de la base', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await c.firestore().doc('clientes_cuentas/u-cliente').set({ estado: 'vinculada', clienteId: 'c1' });
+    await c.firestore().doc('boletas_venta/b1').set({ clienteId: 'c1', total: 1 });
+    await c.firestore().doc('pedidos_conversaciones/cuenta_u-cliente').set({ historial: [] });
+  });
+  for (const proveedor of ['google.com', 'password']) {
+    const db = env.authenticatedContext('u-cliente', { email: 'cliente@ejemplo.com', email_verified: true, firebase: { sign_in_provider: proveedor } }).firestore();
+    for (const ruta of ['clientes_cuentas/u-cliente', 'pedidos/p1', 'boletas_venta/b1', 'contactos/c1', 'pedidos_conversaciones/cuenta_u-cliente', 'facturacion_facturas/f1']) {
+      await assertFails(db.doc(ruta).get());
+    }
+    // Tampoco puede escribirse a sí mismo una cuenta vinculada ni cambiar de cliente.
+    await assertFails(db.doc('clientes_cuentas/u-cliente').update({ clienteId: 'c2' }));
+    await assertFails(db.doc('clientes_cuentas/u-nueva').set({ estado: 'vinculada', clienteId: 'c1' }));
+    await assertFails(db.doc('pedidos/nuevo').set({ clienteId: 'c1', renglones: [] }));
+  }
+});
+test('cuentas de clientes: solo un gerente las lee', async () => {
+  await assertSucceeds(clave('jefe@prueba.com').doc('clientes_cuentas/u-cliente').get());
+  await assertFails(clave('operario@prueba.com').doc('clientes_cuentas/u-cliente').get());
+  await assertFails(clave('factura@prueba.com').doc('clientes_cuentas/u-cliente').get());
+});
