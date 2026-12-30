@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boletaIdDeAccion, enlaceMail, opcionesDeEnvio, sumarDictado } from './comprobanteCelu';
+import { boletaIdDeAccion, destinoDelChat, enlaceMail, errorDelChat, invitacion, mailDeFicha, sumarDictado } from './comprobanteCelu';
 
 const ok = { tipo: 'app', estado: 'ejecutada' };
 
@@ -20,16 +20,26 @@ describe('boletaIdDeAccion', () => {
   });
 });
 
-describe('opcionesDeEnvio', () => {
-  it('junta los teléfonos sin repetir y valida el mail', () => {
-    const ficha = { contacto: { telefono: '11 5555-1234', telefonosExtra: [] }, fiscal: { email: 'don@julio.com' } };
-    const { telefonos, mail } = opcionesDeEnvio(ficha, '11 5555 1234');
-    expect(telefonos).toHaveLength(1);
-    expect(telefonos[0].nombre).toBe('del pedido');
-    expect(mail).toBe('don@julio.com');
+describe('chat de La Trinidad', () => {
+  it('nombra a quién le llegó', () => {
+    expect(destinoDelChat([{ nombre: 'Julio' }])).toBe('Julio');
+    expect(destinoDelChat([{ nombre: 'Julio' }, { nombre: 'Ana' }, { nombre: 'Leo' }])).toBe('Julio y 2 más');
   });
-  it('un mail mal escrito no cuenta', () => {
-    expect(opcionesDeEnvio({ fiscal: { email: 'no-es-mail' } }).mail).toBe('');
+  it('la invitación termina con el link de la cuenta', () => {
+    expect(invitacion('Don Julio').split(' ').at(-1)).toBe('https://frigorificolatrinidad.com.ar/cuenta');
+  });
+  it('si se corta la conexión no afirma que no se mandó', () => {
+    expect(errorDelChat({ code: 'functions/unavailable' })).toMatch(/ver si llegó/);
+    expect(errorDelChat({ code: 'functions/not-found' })).toMatch(/todavía no está disponible/);
+    expect(errorDelChat({ code: 'functions/failed-precondition', message: 'La boleta está anulada.' })).toBe('La boleta está anulada.');
+  });
+});
+
+describe('mailDeFicha', () => {
+  it('toma el mail de la ficha y descarta uno mal escrito', () => {
+    expect(mailDeFicha({ fiscal: { email: 'don@julio.com' } })).toBe('don@julio.com');
+    expect(mailDeFicha({ fiscal: { email: 'no-es-mail' } })).toBe('');
+    expect(mailDeFicha(null)).toBe('');
   });
 });
 

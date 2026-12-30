@@ -11,6 +11,17 @@ sembrar('contactos', [{ id: 'k1', nombre: 'Carnicería Don Julio', nombreNormali
 
 sembrar('boletas_venta', [{ id: 'b1', clienteId: 'k1', clienteNombre: 'Carnicería Don Julio', fecha: hoy, origen: 'facturacion', renglones: [{ producto: 'Nalga', productoId: 'p1', kg: 10, precioKg: 10500, subtotal: 105000 }], subtotal: 105000, total: 105000, factura: null }]);
 
+// El chat de La Trinidad, de mentira. Con ?sincuenta el cliente todavía no se registró.
+let enviado = null;
+window.__llamadas = [];
+window.__demoFunciones = { comprobanteAlChat: async (d) => {
+  window.__llamadas.push(d);
+  if (window.__fallo) throw window.__fallo;
+  if (!d.enviar) return { cuentas: location.search.includes('sincuenta') ? [] : [{ nombre: 'Julio Pérez', local: 'Carnicería Don Julio' }], enviado };
+  enviado = new Date().toISOString();
+  return { ok: true, cuentas: 1 };
+} };
+
 // Respuestas de mentira: "sin facturar" arma la factura de la boleta b1; "factura" arma boleta y factura; lo demás, solo boleta.
 let n = 0;
 const chat = async ({ mensajes }) => {

@@ -1,5 +1,6 @@
 // Lógica sin pantalla de "¿Qué hacemos con el comprobante?": qué boleta es y por dónde se puede mandar.
-import { telefonosConNombre, normalizarTelefonoAR } from '../../../utils/whatsapp';
+
+const PAGINA_CUENTA = 'https://frigorificolatrinidad.com.ar/cuenta';
 
 /**
  * Id de la boleta propia sobre la que se puede armar el comprobante, a partir de una acción ya ejecutada del asistente.
@@ -18,16 +19,25 @@ export const boletaIdDeAccion = (accion) => {
 /** Suma lo dictado a lo que ya estaba escrito (por ejemplo, un atajo), con un solo espacio en el medio. */
 export const sumarDictado = (escrito, dictado) => [String(escrito || '').trim(), String(dictado || '').trim()].filter(Boolean).join(' ');
 
-/** Teléfonos (sin repetir, ya normalizados) y mail con los que se puede mandar el comprobante. */
-export const opcionesDeEnvio = (ficha, telefonoDelPedido = '') => {
-  const lista = [
-    ...(telefonoDelPedido ? [{ numero: telefonoDelPedido, nombre: 'del pedido' }] : []),
-    ...telefonosConNombre(ficha),
-  ].map((t) => ({ ...t, normal: normalizarTelefonoAR(t.numero) })).filter((t) => t.normal);
-  const vistos = new Set();
-  const telefonos = lista.filter((t) => !vistos.has(t.normal) && vistos.add(t.normal));
+/** Mail de la ficha, o '' si no hay o está mal escrito. */
+export const mailDeFicha = (ficha) => {
   const mail = String(ficha?.fiscal?.email || ficha?.contacto?.email || '').trim();
-  return { telefonos, mail: /^\S+@\S+\.\S+$/.test(mail) ? mail : '' };
+  return /^\S+@\S+\.\S+$/.test(mail) ? mail : '';
+};
+
+/** "Julio" o "Julio y 2 más": quién recibió el comprobante. */
+export const destinoDelChat = (cuentas) => `${cuentas[0]?.nombre || 'el cliente'}${cuentas.length > 1 ? ` y ${cuentas.length - 1} más` : ''}`;
+
+/** Texto para invitar a un cliente sin cuenta. El link va al final. */
+export const invitacion = (cliente) => `Hola ${cliente}, ahora podés ver tus comprobantes y hacer pedidos en la página de La Trinidad. Creá tu cuenta acá: ${PAGINA_CUENTA}`;
+
+/** Qué decir si falla la consulta o el envío al chat. */
+export const errorDelChat = (e) => {
+  const code = String(e?.code || '');
+  if (code.endsWith('not-found') || code.endsWith('internal')) return 'El envío al chat de La Trinidad todavía no está disponible. Usá Imprimir o Mail.';
+  if (code.endsWith('permission-denied')) return 'Tu usuario no puede mandar comprobantes.';
+  if (code.endsWith('unavailable') || code.endsWith('deadline-exceeded')) return 'Se cortó la conexión. Tocá de nuevo el chat para ver si llegó a mandarse.';
+  return e?.message || 'No se pudo mandar. Probá de nuevo.';
 };
 
 /** Enlace para abrir el correo del celular con el asunto y el texto armados (el PDF se adjunta a mano). */
