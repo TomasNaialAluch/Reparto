@@ -68,6 +68,7 @@ test('el mapa se abre por ramas: primero lo grande, después solo lo pedido', as
 test('en el celular contesta corto y no ofrece abrir pantallas', async () => {
   const r = await correr('ver_mapa', {}, { pantalla: '/celu' });
   assert.ok(!r.ofrecidas.includes('abrir_pantalla'));
+  assert.ok(!r.ofrecidas.includes('proponer_cambio'));
   assert.match(r.config.systemInstruction, /celular/);
 });
 

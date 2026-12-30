@@ -895,10 +895,12 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
   if (!ultimo || ultimo.rol !== 'user') throw new Error('Falta el mensaje del usuario.');
 
   const { handlers, acciones } = crearHerramientas({ db, uid, FieldValue, permisos, pantalla, buscarDolar });
-  if (soloLectura) delete handlers.proponer_cambio;
+  // En el celular tampoco: ese cambio suelto muestra los campos crudos de la base. Ahí todo va con las acciones del mapa.
+  const sinCambioSuelto = soloLectura || pantalla === '/celu';
+  if (sinCambioSuelto) delete handlers.proponer_cambio;
   const modelo = crearModelo({
     systemInstruction: instrucciones({ guia, pantalla, permisos }),
-    functionDeclarations: DECLARACIONES.filter((d) => puedeUsar(d.name, permisos) && !(soloLectura && d.name === 'proponer_cambio') && !(pantalla === '/celu' && d.name === 'abrir_pantalla')),
+    functionDeclarations: DECLARACIONES.filter((d) => puedeUsar(d.name, permisos) && !(sinCambioSuelto && d.name === 'proponer_cambio') && !(pantalla === '/celu' && d.name === 'abrir_pantalla')),
   });
   const chat = modelo.startChat({
     history: limpio.slice(0, -1).map((m) => ({ role: m.rol, parts: [{ text: m.texto }] })),

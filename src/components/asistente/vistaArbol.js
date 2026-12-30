@@ -12,7 +12,7 @@ export const escribir = (c, v) => {
   if (c.tipo === 'kg') return Number.isFinite(Number(String(v).replace(',', '.'))) ? formatKg(String(v).replace(',', '.')) : String(v);
   if (c.tipo === 'fecha') return fecha(v);
   if (c.tipo === 'si_no') return v ? 'Sí' : 'No';
-  if (c.tipo === 'opcion') return String(v).replace(/_/g, ' ');
+  if (c.tipo === 'opcion') return v === 'plataFavor' ? 'plata a favor' : String(v).replace(/_/g, ' ');
   if (c.tipo === 'varias') return Array.isArray(v) ? v.join(', ') : String(v);
   if (c.tipo === 'ref') return v.nombre;
   if (c.tipo === 'item') return v.texto;

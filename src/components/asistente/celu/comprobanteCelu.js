@@ -8,6 +8,8 @@ const PAGINA_CUENTA = 'https://frigorificolatrinidad.com.ar/cuenta';
  */
 export const boletaIdDeAccion = (accion) => {
   if (!accion || accion.tipo !== 'app' || accion.estado !== 'ejecutada') return null;
+  // Una acción general que dejó una boleta (pasar un pedido a boleta, corregirla, cargarle los kilos). Si ya era mandarla, no se ofrece de nuevo.
+  if (accion.kind === 'arbol') return (accion.accion !== 'boleta_al_chat' && accion.resultado?.boletaId) || null;
   if (accion.kind === 'boleta_nueva') return accion.resultado?.boletaId || null;
   if (accion.kind === 'factura') {
     const ids = accion.datos?.boletaIds || [];

@@ -12,10 +12,9 @@ import { abierta, vistaAccion } from './vistaArbol';
 
 const TarjetaArbol = ({ accion, alCambiar }) => {
   const { estado = 'pendiente', datos, antes, avisos = [], resultado } = accion;
-  const def = buscarAccion(accion.accion);
+  const def = buscarAccion(accion.accion); // siempre existe: si la página no la conoce, TarjetaAccionApp lo avisa antes
   const [reviso, setReviso] = useState(false);
   const enCurso = useRef(false); // dos toques seguidos no guardan dos veces
-  if (!def) return <Tarjeta tipo="Acción" resumen={accion.resumen} estado="error"><Aviso rojo>Actualizá la página para poder hacer esto.</Aviso></Tarjeta>;
 
   const confirmar = async () => {
     if (enCurso.current) return;
@@ -32,8 +31,10 @@ const TarjetaArbol = ({ accion, alCambiar }) => {
 
   const { cajas, listas } = vistaAccion(def, datos, antes);
   const viva = abierta(estado);
+  // El nombre ya va arriba, en dorado: abajo va solo sobre qué es ("Carnicería Don Julio").
+  const sobre = String(accion.resumen || '').replace(`${def.nombre}: `, '');
   return (
-    <Tarjeta tipo={def.nombre} resumen={accion.resumen} estado={estado}>
+    <Tarjeta tipo={sobre === def.nombre ? '' : def.nombre} resumen={sobre} estado={estado}>
       {cajas.length > 0 && (
         <Fila>
           {cajas.map((c) => (

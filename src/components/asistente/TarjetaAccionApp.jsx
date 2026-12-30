@@ -4,6 +4,7 @@ import { leerUno } from '../../acciones/lecturas';
 import { useCortes } from '../../hooks/useCortes';
 import { formatCurrency } from '../../utils/money';
 import { formatKg } from '../../utils/pesadas';
+import { buscarAccion } from '../../utils/arbolApp';
 import { formatearComprobante } from '../facturacion/constants';
 import {
   ejecutarBoletaNueva, ejecutarCheque, prepararBoletaNueva, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
@@ -285,7 +286,7 @@ const TarjetaSimple = ({ accion, alCambiar, def }) => {
 };
 
 const TarjetaAccionApp = ({ accion, alCambiar }) => {
-  if (accion.kind === 'arbol') return <TarjetaArbol accion={accion} alCambiar={alCambiar} />;
+  if (accion.kind === 'arbol' && buscarAccion(accion.accion)) return <TarjetaArbol accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'boleta_nueva') return <TarjetaBoletaNueva accion={accion} alCambiar={alCambiar} />;
   if (SIMPLES[accion.kind]) return <TarjetaSimple accion={accion} alCambiar={alCambiar} def={SIMPLES[accion.kind]} />;
   if (accion.kind === 'mercaderia') return <TarjetaMercaderia accion={accion} alCambiar={alCambiar} />;

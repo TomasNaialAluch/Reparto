@@ -15,6 +15,11 @@ describe('boletaIdDeAccion', () => {
     expect(boletaIdDeAccion({ ...ok, kind: 'factura', datos: { boletaIds: ['b1', 'b2'] } })).toBeNull();
     expect(boletaIdDeAccion({ ...ok, kind: 'factura', datos: { boletaIds: ['reparto_r1_b'] } })).toBeNull();
   });
+  it('toma la boleta que dejó una acción general, salvo que ya fuera mandarla', () => {
+    expect(boletaIdDeAccion({ ...ok, kind: 'arbol', accion: 'boleta_corregir', resultado: { boletaId: 'b1' } })).toBe('b1');
+    expect(boletaIdDeAccion({ ...ok, kind: 'arbol', accion: 'boleta_al_chat', resultado: { boletaId: 'b1' } })).toBeNull();
+    expect(boletaIdDeAccion({ ...ok, kind: 'arbol', accion: 'boleta_borrar', resultado: {} })).toBeNull();
+  });
   it('no ofrece nada mientras no se confirmó', () => {
     expect(boletaIdDeAccion({ tipo: 'app', estado: 'pendiente', kind: 'boleta_nueva', resultado: { boletaId: 'b9' } })).toBeNull();
     expect(boletaIdDeAccion({ ...ok, kind: 'gasto' })).toBeNull();
