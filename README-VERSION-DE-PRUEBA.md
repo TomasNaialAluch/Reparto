@@ -6,7 +6,8 @@ datos apuntan al proyecto real la página no arranca, y el cargador de datos se 
 
 ## En la compu (y en un celular con el mismo wifi)
 
-Hace falta Node 22, Java 21 y los dos repositorios uno al lado del otro, los dos en la rama de prueba.
+Hace falta Node 22, Java 21 y los dos repositorios. La Trinidad instala lo que comparte con Mi Reparto como paquete, fijado a un
+commit: si se cambió algo compartido, correr ahí `npm run compartido -- <rama>`.
 La primera vez: `npm install` en Reparto, en `Reparto/functions` y en Latrinidadcortes, y tener `acceso-correos.json` (o la variable
 `GERENTES_CORREOS`) como para publicar las reglas.
 
@@ -25,14 +26,14 @@ firewall de la compu tiene que dejar pasar los puertos 4321, 5001, 5173, 8080 y 
 
 | Quién | Dónde | Usuario |
 |---|---|---|
-| Gerente | `:5173` en la compu, `:5173/celu` en el celular | `gerente` |
-| Operario, chofer | `:5173` (caen solos en su pantalla) | `operario`, `chofer` |
+| Gerente | `:5173` en la compu, `:4321/cuenta` en el celular | `gerente` |
+| Operario, chofer | `:4321/cuenta`, en el celular | `operario`, `chofer` |
 | Solo facturación, solo reparto | `:5173` | `factura`, `reparto` |
 | Clientes | `:4321/cuenta`, con mail y clave | `ana@ejemplo.com`, `beto@ejemplo.com`, `nueva@ejemplo.com` (sin vincular) |
 
 La clave de todos es `prueba1234`.
 
-**Lo que así no anda en el celular:** la ubicación del chofer y el dictado por voz (el navegador los permite solo con `https`), y el
+**Lo que así no anda en el celular:** la ubicación del chofer y las notas de voz (el navegador los permite solo con `https`), y el
 asistente de IA (la base de la compu no llega a la IA de Google). WhatsApp y las facturas electrónicas tampoco se prueban acá.
 
 ## En un celular de verdad, completo

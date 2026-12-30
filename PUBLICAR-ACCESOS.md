@@ -1,5 +1,10 @@
 # Publicar los accesos (etapas 1 a 3): orden y cómo volver atrás
 
+> **Qué versión publicar.** Este instructivo es para la versión marcada **`publicar-accesos`** (commit `2c90cc1`: diseño nuevo y accesos).
+> La rama principal ya tiene más cosas. Para publicar exactamente esa:
+> `git fetch --tags`, `git checkout publicar-accesos`, `npm install`, seguir los pasos de abajo y al terminar `git checkout master`.
+> Para publicar todo lo de `master` de una vez, ver "Publicar todo" al final.
+
 Los mails de los gerentes **no están en GitHub** (el repo es público). Viven en `acceso-correos.json` (fuera de git; hay una copia en la carpeta privada del proyecto, `accesos/acceso-correos.json`, y un ejemplo en `acceso-correos.ejemplo.json`). `npm run reglas` arma con ellos `firestore.rules`, `storage.rules` y `functions/src/gerentes.json`. Sin mails no genera nada, para no dejar a todos afuera.
 
 ## Antes de empezar
@@ -24,3 +29,21 @@ Por qué en ese orden: si las reglas salieran antes que la página, la página v
 - **Página**: Firebase > Hosting > *Historial de versiones* > revertir a la anterior.
 - **Funciones**: son nuevas y nadie las usa aún; si molestan, `firebase functions:delete equipoCrear equipoActualizar`.
 - Si un gerente quedó afuera por un mail mal escrito: corregir `acceso-correos.json`, `npm run reglas` y volver a publicar solo las reglas.
+
+## Publicar todo (lo que está en `master`)
+Los mismos pasos, con estas diferencias:
+1. **Índices**, igual.
+2. **Funciones, siempre antes que las páginas**: `firebase deploy --only functions`. Suma las cuentas de clientes, el envío de
+   comprobantes, el seguimiento, las acciones del asistente (`chatAsistente`, `confirmarAccion`) y las notas de voz (`interpretarAudio`).
+   Las páginas nuevas las llaman: publicadas al revés, dan error.
+3. **Mi Reparto** (hosting), como arriba.
+4. **Reglas** de la base y de archivos (`npm run reglas` antes). Sin estas reglas no andan las cuentas de clientes ni la entrada del
+   equipo por La Trinidad, así que van **antes** que esa página.
+5. **La Trinidad**, al final, desde Latrinidadcortes: `npm install` y `npx firebase deploy --only hosting --project mireparto-14d64`. El
+   operario y el chofer pasan a entrar por `/cuenta`: avisarles ese día.
+
+Antes de esto, avisar a quien ya use `/operario` o `/chofer` en Mi Reparto: esas direcciones pasan a mostrar el enlace nuevo.
+
+**Desde qué compu.** `npm install` de Latrinidadcortes baja Reparto con git. Si Reparto es privado, esa compu tiene que haber entrado a
+GitHub con una cuenta que lo vea: si `git pull` anda en la carpeta de Reparto, alcanza. Lo mismo si algún día publica un servicio
+automático: va a necesitar su propia llave de lectura.

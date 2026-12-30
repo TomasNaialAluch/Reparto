@@ -1,5 +1,9 @@
 # Operarios y choferes (etapa 4)
 
+> **Las pantallas del celular se mudaron a la página de La Trinidad** (repo Latrinidadcortes, `src/equipo/`). Operarios, choferes y
+> gerentes entran por la misma dirección que los clientes, `/cuenta`, y ahí cada uno recibe solo su parte. En Mi Reparto, `/operario`,
+> `/chofer` y `/celu` muestran el enlace. Acá quedan la lógica (`src/acciones`, `src/hooks`, `src/compartido`), las reglas y `/entregas`.
+
 Tres pantallas, según el permiso de la persona (se da en "Equipo y accesos"):
 
 | Pantalla | Permiso | Qué hace |
@@ -13,7 +17,7 @@ Quien tiene solo `kilos` o solo `chofer` entra directo a su pantalla y no recibe
 
 ## Cómo están pensadas
 
-`/operario` y `/chofer` son **primero para el celular** y para gente grande, poco acostumbrada a la tecnología: letra de 20 px o más, botones de 56 px o más de alto, una pregunta por pantalla y pocas opciones. El botón "atrás" del celular vuelve un paso. Piezas en `src/components/celu/`. El detalle va en `/entregas`, que es de escritorio.
+`/operario` y `/chofer` son **primero para el celular** y para gente grande, poco acostumbrada a la tecnología: letra de 20 px o más, botones de 56 px o más de alto, una pregunta por pantalla y pocas opciones. El botón "atrás" del celular vuelve un paso. Piezas en `src/equipo/` de Latrinidadcortes. El detalle va en `/entregas`, que es de escritorio.
 
 ## Ubicación del chofer (la va a usar el seguimiento de clientes)
 
@@ -54,6 +58,6 @@ En el mismo `pedidos/{id}`:
 
 ## Probar
 
-`npm run demo` y abrir `operarios.html?pantalla=operario`, `chofer` o `entregas` (datos de mentira). Reglas: `npm run test:reglas`.
+`npm run demo` y abrir `operarios.html?pantalla=entregas` (datos de mentira). Las del celular, con la [versión de prueba](README-VERSION-DE-PRUEBA.md). Reglas: `npm run test:reglas`.
 
 Para publicar: página, función `equipoCrear`/`equipoActualizar` (conocen el permiso `chofer`) y reglas de la base (`npm run reglas`).
