@@ -4,7 +4,7 @@
 //  - de la CUENTA (saldo a favor, saldo anterior): solo cambian lo que el cliente paga hoy → `boleta.aPagar`.
 //    NO tocan `total` (así la cuenta del cliente no los cuenta dos veces) y NUNCA van a la factura.
 // En armado: ajuste = { id, tipo: 'descuento'|'saldo'|'aumento', motivo, modo: 'pesos'|'porcentaje', valor: texto }
-//            redondeo = null | { modo: 'multiplo'|'total', valor: texto }
+//            redondeo = null | { modo: 'multiplo'|'total', valor: texto } ('multiplo' redondea siempre para arriba)
 // Guardado en la boleta: ajustes = [{ tipo, motivo, monto }] con monto CON signo (descuento y saldo restan, aumento suma);
 // el redondeo va al final como { tipo: 'redondeo', motivo: 'Redondeo', monto }. `subtotal` es la suma de los renglones.
 import { leerPrecio } from './datosFiscales.js';
@@ -49,8 +49,9 @@ export const aplicarAjustes = (subtotal, ajustes = [], redondeo = null) => {
   });
   let total = c2(subtotal + sumaVenta(items));
   const r = leerPrecio(redondeo?.valor) || 0;
-  if (redondeo && r > 0) {
-    const objetivo = redondeo.modo === 'total' ? r : Math.round(total / r) * r;
+  if (redondeo && r > 0 && (redondeo.modo === 'total' || total > 0)) {
+    // Siempre para arriba. En centavos enteros, para que un total justo no salte al siguiente por los decimales.
+    const objetivo = redondeo.modo === 'total' ? r : Math.ceil(Math.round(total * 100) / Math.round(r * 100)) * r;
     const dif = c2(objetivo - total);
     if (dif) { items.push({ tipo: 'redondeo', motivo: 'Redondeo', monto: dif }); total = c2(total + dif); }
   }

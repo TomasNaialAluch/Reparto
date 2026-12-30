@@ -12,6 +12,18 @@ describe('ajustes de boleta', () => {
     expect(r.total).toBe(10000); // 9700 → 10000
     expect(r.items.at(-1)).toMatchObject({ tipo: 'redondeo', monto: 300 });
   });
+  it('el redondeo al múltiplo va siempre para arriba, y un total justo queda igual', () => {
+    const redondear = (total, valor) => aplicarAjustes(total, [], { modo: 'multiplo', valor });
+    expect(redondear(46400, '1000').total).toBe(47000);
+    expect(redondear(46000.01, '1000').total).toBe(47000);
+    expect(redondear(46000, '1000')).toMatchObject({ total: 46000, items: [] });
+    expect(redondear(46410, '500').total).toBe(46500);
+    expect(redondear(0.3, '0,1')).toMatchObject({ total: 0.3, items: [] });
+    expect(redondear(0, '1000').items).toEqual([]);
+  });
+  it('redondear no tapa el aviso de que el descuento supera la venta', () => {
+    expect(aplicarAjustes(1000, [aj('descuento', '1400')], { modo: 'multiplo', valor: '1000' }).problema).not.toBe('');
+  });
   it('dejar el total en un valor', () => {
     expect(aplicarAjustes(10432, [], { modo: 'total', valor: '10000' }).total).toBe(10000);
   });

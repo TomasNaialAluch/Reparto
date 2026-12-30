@@ -36,7 +36,7 @@ export default function AjustesBoleta({ ajustes, redondeo, resultado, onAjustes,
         <select className="nb-in" aria-label="Cómo redondear" value={redondeo?.modo || ''}
           onChange={(e) => onRedondeo(e.target.value ? { modo: e.target.value, valor: '' } : null)}>
           <option value="">No redondear</option>
-          <option value="multiplo">Al múltiplo más cercano de…</option>
+          <option value="multiplo">Para arriba, de a…</option>
           <option value="total">Dejar el total en…</option>
         </select>
         {redondeo && (
