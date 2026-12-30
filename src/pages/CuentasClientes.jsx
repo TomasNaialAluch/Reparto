@@ -1,14 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '../firebase/config';
+import { actualizarCuenta as actualizar, listarCuentas as listar, sugerirFichas as sugerencias } from '../acciones/cuentasClientes';
 import './Equipo.css';
 
 // Pantalla del gerente: cuentas que los clientes se crearon en la página de La Trinidad.
 // Una cuenta nueva ve solo su chat hasta que un gerente la vincula a la ficha de un cliente (acá).
 // Las listas se piden de a páginas al servidor, con buscador y filtro de estado.
-const listar = httpsCallable(functions, 'clienteCuentasListar');
-const sugerencias = httpsCallable(functions, 'clienteCuentaSugerencias');
-const actualizar = httpsCallable(functions, 'clienteCuentaActualizar');
 
 const ESTADOS = { pendiente: 'Sin vincular', vinculada: 'Vinculada', bloqueada: 'Bloqueada' };
 const mensaje = (e) => e?.message?.replace(/^.*?:\s*/, '') || 'No se pudo.';

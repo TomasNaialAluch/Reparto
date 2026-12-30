@@ -12,13 +12,15 @@ const { alternarHecha, alternarAlarma, marcarAvisada, posponer, moverAFecha, eli
 /**
  * @param {string} fecha  día a mostrar (YYYY-MM-DD)
  * @param {{ anteriores?: boolean }} opciones  `anteriores`: también trae las pendientes de días previos
+ *   `activo`: en false no pide nada (a quien no es gerente la base se la niega)
  */
-export const useAgenda = (fecha, { anteriores = false } = {}) => {
+export const useAgenda = (fecha, { anteriores = false, activo = true } = {}) => {
   const [delDia, setDelDia] = useState([]);
   const [sinHacer, setSinHacer] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!activo) return undefined;
     setLoading(true);
     const q = query(collection(db, COLECCION), where('fecha', '==', fecha));
     const unsub = onSnapshot(
@@ -33,11 +35,11 @@ export const useAgenda = (fecha, { anteriores = false } = {}) => {
       }
     );
     return () => unsub();
-  }, [fecha]);
+  }, [fecha, activo]);
 
   // Pendientes de cualquier día: un solo filtro de igualdad (sin índice); lo anterior se filtra acá.
   useEffect(() => {
-    if (!anteriores) return undefined;
+    if (!anteriores || !activo) return undefined;
     const q = query(collection(db, COLECCION), where('hecha', '==', false));
     const unsub = onSnapshot(
       q,
@@ -45,7 +47,7 @@ export const useAgenda = (fecha, { anteriores = false } = {}) => {
       (err) => console.error('Error al cargar pendientes anteriores:', err)
     );
     return () => unsub();
-  }, [anteriores]);
+  }, [anteriores, activo]);
 
   const tareas = useMemo(() => ordenarTareas(delDia), [delDia]);
   const pendientesAnteriores = useMemo(

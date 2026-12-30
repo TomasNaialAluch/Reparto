@@ -6,14 +6,15 @@ import { db } from '../firebase/config';
 
 export const DIAS_REPARTOS = 45;
 
-export const useRepartosRecientes = (dias = DIAS_REPARTOS) => {
+export const useRepartosRecientes = (dias = DIAS_REPARTOS, { activo = true } = {}) => {
   const [repartos, setRepartos] = useState([]);
   useEffect(() => {
+    if (!activo) return undefined;
     const d = new Date(); d.setDate(d.getDate() - dias);
     const desde = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     return onSnapshot(query(collection(db, 'repartos'), where('date', '>=', desde)),
       (snap) => setRepartos(snap.docs.map((x) => ({ id: x.id, ...x.data() }))),
       (e) => console.error('Error al cargar repartos recientes:', e));
-  }, [dias]);
+  }, [dias, activo]);
   return { repartos };
 };

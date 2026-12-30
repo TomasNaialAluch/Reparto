@@ -120,6 +120,7 @@ export const initializeApp = () => ({});
 export const getAuth = () => ({ currentUser: { displayName: 'Tomás (demo)', email: 'demo@local' }, settings: {}, languageCode: 'es' });
 export const signInAnonymously = async () => ({}); export class GoogleAuthProvider {} export const signInWithPopup = async () => ({});
 export const onAuthStateChanged = () => () => {}; export const signOut = async () => {};
+export const connectFirestoreEmulator = () => {}; export const connectAuthEmulator = () => {};
 export const getFunctions = () => ({}); export const connectFunctionsEmulator = () => {}; // Una demo puede contestar por el servidor con window.__demoFunciones = { nombre: (datos) => respuesta }.
 export const httpsCallable = (_f, nombre) => async (d) => ({ data: (await (globalThis.__demoFunciones?.[nombre] || globalThis.__funciones?.[nombre])?.(d || {})) ?? {} });
 export const getStorage = () => ({}); export const ref = () => ({}); export const uploadBytes = async () => ({}); export const getDownloadURL = async () => '';

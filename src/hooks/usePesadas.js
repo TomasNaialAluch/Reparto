@@ -20,12 +20,13 @@ const agregarKg = async (pesadaId, datos) => {
   return item;
 };
 
-export const usePesadas = (fecha) => {
+export const usePesadas = (fecha, { activo = true } = {}) => {
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!activo) return undefined; // sin permiso de kilos la base las niega
     setLoading(true);
     // Un solo filtro de igualdad: no necesita índice compuesto.
     const q = query(collection(db, COLECCION), where('fecha', '==', fecha));
@@ -43,7 +44,7 @@ export const usePesadas = (fecha) => {
       }
     );
     return () => unsubscribe();
-  }, [fecha]);
+  }, [fecha, activo]);
 
   // Orden estable: por orden de creación (la más vieja primero).
   const pesadas = useMemo(

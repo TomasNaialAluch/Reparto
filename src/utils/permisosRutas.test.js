@@ -35,6 +35,11 @@ describe('operario y chofer', () => {
     expect(puedeVerRuta('/pedidos', { permisos: ['chofer'] })).toBe(false);
     expect(puedeVerRuta('/entregas', { permisos: ['chofer'] })).toBe(false);
   });
+  it('Pedidos es solo del gerente: el operario tiene su pantalla y la Hoja del día', () => {
+    expect(puedeVerRuta('/pedidos', { permisos: ['kilos'] })).toBe(false);
+    expect(puedeVerRuta('/hoy', { permisos: ['kilos'] })).toBe(true);
+    expect(puedeVerRuta('/pedidos', { esGerente: true })).toBe(true);
+  });
   it('el seguimiento de entregas lo ve quien maneja el reparto', () => {
     expect(puedeVerRuta('/entregas', { permisos: ['reparto'] })).toBe(true);
   });

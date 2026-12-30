@@ -61,6 +61,7 @@ export const docRecorrido = (dia, uniones = {}) => `semana-${Number(uniones[nume
 const dia = (k = 'dia', nombre = 'Día', mas = {}) => opcion(k, nombre, DIAS, mas);
 const opcional = { opcional: true };
 const motivo = texto('motivo', 'Motivo', { minimo: 5 });
+const cuentaCliente = ref('clientes_cuentas', ['local', 'nombre'], { porNombre: true });
 const PERMISOS = ['facturar', 'kilos', 'reparto'];
 
 /** Una acción: id, nombre corto, qué hace, y lo demás. Sin `permiso`, solo la hace un gerente. */
@@ -87,6 +88,16 @@ export const ARBOL = [
         id: 'asistente', nombre: 'Asistente de mensajes', ruta: '/asistente', que: 'Escribe mensajes para clientes y proveedores con el tono que uno elige.',
         lleva: [], colecciones: [], consultas: ['Redactar un mensaje para un cliente o proveedor (el asistente también lo escribe en el chat)'],
         aMano: ['Guardar los mensajes favoritos y corregirlos para que aprenda tu forma de escribir'], acciones: [],
+      },
+      {
+        id: 'pantalla_negocio', nombre: 'Pantalla del negocio', ruta: '/pantalla-control', otras: ['/pantalla'],
+        que: 'El monitor que miran los clientes en el local: animaciones, precios del día y la boleta con su total. Esta pantalla la maneja; /pantalla es la que se ve en el monitor.',
+        lleva: ['facturacion'], colecciones: [], consultas: ['Qué se puede mostrar y cómo se abre'],
+        aMano: ['Abrir la pantalla y pasarla al monitor', 'Elegir las animaciones, la voz y los precios del día: quedan guardados en esa computadora'],
+        acciones: [
+          accion('pantalla_boleta', 'Mostrar una boleta en la pantalla', 'La ve el cliente en el monitor y se dice el total en voz alta. Se va sola a los 45 segundos.', { permiso: ['facturar'], funcion: 'pantalla.mostrarBoleta', campos: [boleta('boleta', 'Boleta')], aviso: 'Anda solo si la pantalla está abierta en esta misma computadora.' }),
+          accion('pantalla_modo', 'Volver a las animaciones o apagar la pantalla', 'Saca la boleta que se esté viendo, o deja el monitor en negro.', { funcion: 'pantalla.cambiarPantalla', campos: [opcion('modo', 'Queda', ['animaciones', 'apagada'])], aviso: 'Anda solo si la pantalla está abierta en esta misma computadora.' }),
+        ],
       },
       {
         id: 'celu', nombre: 'Asistente en el celular', ruta: '/celu', que: 'La app de los gerentes: el mismo asistente, para el teléfono.',
@@ -121,7 +132,7 @@ export const ARBOL = [
         ],
       },
       {
-        id: 'pedidos', nombre: 'Pedidos', ruta: '/pedidos', permiso: ['kilos'], solapas: ['dia', 'entrantes', 'respuestas', 'pagos'],
+        id: 'pedidos', nombre: 'Pedidos', ruta: '/pedidos', solapas: ['dia', 'entrantes', 'respuestas', 'pagos'],
         que: 'Los pedidos del día para armar y pesar, lo que entró por el bot, las respuestas de WhatsApp y los pagos informados.',
         lleva: ['mi_reparto', 'facturacion', 'zonas', 'bot'], colecciones: ['pedidos', 'pedidos_repartos', 'pedidos_mensajes', 'pagos_recibidos'],
         consultas: ['Pedidos de un día y cómo van', 'Qué falta pesar', 'Mensajes sin revisar', 'Pagos por confirmar'], aMano: ['Imprimir las listas y los comprobantes', 'Ver la foto del comprobante de un pago'],
@@ -205,6 +216,31 @@ export const ARBOL = [
           accion('lista_borrar', 'Borrar una lista de reparto', 'La saca entera.', { permiso: ['reparto'], funcion: 'miReparto.eliminarReparto', irreversible: 'Se borra la lista con todos sus clientes y cobros. Las boletas ya hechas quedan.', campos: [listaDia('lista', 'Lista')] }),
         ],
       },
+      {
+        id: 'entregas', nombre: 'Entregas y cobros', ruta: '/entregas', permiso: ['reparto'],
+        que: 'Cómo va el reparto: dónde está la camioneta, qué entregó y cobró el chofer, y cuánto efectivo tiene que traer.',
+        lleva: ['mi_reparto', 'pedidos'], colecciones: ['pedidos', 'pedidos_repartos', 'chofer_ubicaciones', 'repartos'],
+        consultas: ['Qué se entregó y qué falta (en cada pedido: entrega.estado)', 'Cuánto cobró el chofer, en efectivo y por transferencia (en cada pedido: cobros)', 'Quién quedó debiendo', 'Dónde está la camioneta'], aMano: ['Ver la camioneta moverse en el mapa'],
+        acciones: [
+          accion('cobros_a_lista', 'Pasar los cobros del chofer a Mi Reparto', 'La lista queda con quién pagó y quién debe. No toca lo que se cargó a mano.', { permiso: ['reparto'], funcion: 'entregas.pasarCobrosALista', campos: [repartoDia('reparto', 'Reparto')] }),
+        ],
+      },
+      {
+        id: 'chofer', nombre: 'Mis entregas', ruta: '/chofer', permiso: ['chofer'], que: 'La pantalla del chofer en el celular: sus clientes en orden, entregar, cobrar y compartir por dónde va.',
+        lleva: ['entregas'], colecciones: ['pedidos', 'pedidos_repartos', 'pedidos_recorridos'], consultas: ['Qué clientes faltan', 'Cuánto tiene que pagar cada uno'], aMano: ['Compartir por dónde va: lo hace el celular del chofer con la pantalla abierta'],
+        acciones: [
+          accion('entrega_informar', 'Anotar una entrega', 'Lo que pasó en la puerta del cliente: se entregó, no se pudo, o todavía falta. El cliente lo ve en su cuenta.', { permiso: ['chofer'], funcion: 'entregas.informarEntrega', campos: [pedido('pedido', 'Pedido'), opcion('estado', 'Queda', ['entregado', 'no-entregado', 'por-entregar'], { antes: 'pedido.entrega.estado' }), texto('nota', 'Nota', opcional)] }),
+          accion('cobro_anotar', 'Anotar un cobro del reparto', 'Lo que pagó el cliente al recibir, en efectivo o por transferencia. Se suma a lo anterior.', { permiso: ['chofer'], funcion: 'entregas.informarCobro', campos: [pedido('pedido', 'Pedido'), monto('monto', 'Pagó'), opcion('medio', 'Cómo pagó', ['efectivo', 'transferencia'])] }),
+          accion('cobro_anular', 'Anular un cobro del reparto', 'Para corregir uno mal anotado.', { permiso: ['chofer'], funcion: 'entregas.anularCobro', irreversible: 'Ese cobro deja de contar. Queda anotado que se anuló.', campos: [pedido('pedido', 'Pedido'), item('cobro', 'Cobro', 'pedido.cobros', ['monto', 'medio'])] }),
+        ],
+      },
+      {
+        id: 'operario', nombre: 'Kilos y stock', ruta: '/operario', permiso: ['kilos'], que: 'La pantalla del operario en el celular: los kilos de cada pedido y lo que hay en la cámara.',
+        lleva: ['pedidos'], colecciones: ['pedidos', 'cortes', 'stock_real', 'stock_conteos'], consultas: ['Cuánto hay de cada corte según el último conteo', 'Quién contó y cuándo', 'Qué pedidos falta pesar'], aMano: [],
+        acciones: [
+          accion('stock_contar', 'Anotar lo que hay en la cámara', 'Los kilos contados de un corte. Queda en el historial; no cambia ningún otro dato.', { permiso: ['kilos'], funcion: 'stock.contarStock', campos: [corte('corte', 'Corte'), kg('kg', 'Hay', { cero: true, maximo: 50000 }), texto('nota', 'Nota', opcional)] }),
+        ],
+      },
     ],
   },
   {
@@ -279,11 +315,20 @@ export const ARBOL = [
         ],
       },
       {
+        id: 'cuentas_clientes', nombre: 'Cuentas de clientes', ruta: '/cuentas-clientes', que: 'Las cuentas que los clientes se crean en la página de La Trinidad. Hasta que un gerente las vincula a su ficha, no ven ningún dato.',
+        lleva: ['contactos'], colecciones: ['clientes_cuentas', 'clientes_envios'], consultas: ['Quién se registró y falta vincular', 'Si un cliente tiene cuenta', 'Qué comprobantes se mandaron al chat'], aMano: [],
+        acciones: [
+          accion('cuenta_vincular', 'Vincular una cuenta a su ficha', 'Desde ahí ve sus pedidos y comprobantes, y solo los suyos.', { funcion: 'cuentasClientes.actualizarCuenta', campos: [cuentaCliente('cuenta', 'Cuenta'), cliente('cliente', 'Es este cliente')], aviso: 'Antes confirmá por teléfono que es quien dice ser. Si tenía otra ficha, se borra su charla.' }),
+          accion('cuenta_desvincular', 'Desvincular una cuenta', 'Deja de ver pedidos y comprobantes.', { funcion: 'cuentasClientes.actualizarCuenta', irreversible: 'Se borra la charla de esa cuenta.', campos: [cuentaCliente('cuenta', 'Cuenta')] }),
+          accion('cuenta_bloquear', 'Bloquear o habilitar una cuenta', 'Bloqueada no puede entrar.', { funcion: 'cuentasClientes.actualizarCuenta', campos: [cuentaCliente('cuenta', 'Cuenta'), siNo('bloqueada', 'Bloqueada')] }),
+        ],
+      },
+      {
         id: 'equipo', nombre: 'Equipo y accesos', ruta: '/equipo', que: 'Quién entra a la app, qué puede hacer y en qué horario. Solo gerentes.',
         lleva: [], colecciones: ['equipo'], consultas: ['Quién tiene acceso y con qué permisos'],
         aMano: ['Agregar una persona o cambiarle la clave: las claves no se escriben en el chat, quedarían guardadas en la charla'],
         acciones: [
-          accion('equipo_permisos', 'Cambiar los permisos de una persona', 'Qué puede hacer en la app.', { funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona'), varias('permisos', 'Permisos', ['gerente', 'facturar', 'kilos', 'reparto'], { antes: 'persona.permisos' })], aviso: 'Con "gerente" puede ver y cambiar todo.' }),
+          accion('equipo_permisos', 'Cambiar los permisos de una persona', 'Qué puede hacer en la app.', { funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona'), varias('permisos', 'Permisos', ['gerente', 'facturar', 'kilos', 'reparto', 'chofer'], { antes: 'persona.permisos' })], aviso: 'Con "gerente" puede ver y cambiar todo.' }),
           accion('equipo_horario', 'Cambiar el horario de una persona', 'Fuera de su horario no puede entrar.', { funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona'), hora('desde', 'Desde'), hora('hasta', 'Hasta'), varias('dias', 'Días', ['Domingo', ...DIAS], { numeros: true, desde: 0 })] }),
           accion('equipo_sin_horario', 'Sacarle el horario a una persona', 'Puede entrar a cualquier hora.', { funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona')] }),
           accion('equipo_bloquear', 'Bloquear o habilitar a una persona', 'Bloqueada no puede entrar y se le cierra la sesión.', { funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona'), siNo('activo', 'Puede entrar', { antes: 'persona.activo' })] }),
@@ -421,9 +466,9 @@ export const ARBOL = [
 const FACTURA = ['facturar'];
 const LEEN = {
   facturacion_facturas: FACTURA, facturacion_notas_credito: FACTURA, facturacion_actividad: FACTURA, facturacion_config: FACTURA, boletas_venta: FACTURA,
-  pesadas: ['kilos'],
-  repartos: ['reparto'], pedidos_repartos: ['reparto'], pedidos_recorridos: ['reparto'], pedidos_zonas: ['reparto'], pedidos_grupos: ['reparto'],
-  contactos: PERMISOS, pedidos: PERMISOS, listasPrecios: PERMISOS, pedidos_config: PERMISOS,
+  pesadas: ['kilos'], cortes: ['kilos', 'facturar'], stock_real: ['kilos'], stock_conteos: ['kilos'], chofer_ubicaciones: ['chofer', 'reparto'],
+  repartos: ['reparto'], pedidos_repartos: ['reparto', 'chofer'], pedidos_recorridos: ['reparto', 'chofer'], pedidos_zonas: ['reparto'], pedidos_grupos: ['reparto'],
+  contactos: PERMISOS, pedidos: [...PERMISOS, 'chofer'], listasPrecios: PERMISOS, pedidos_config: PERMISOS,
 };
 
 const alguno = (pide, tiene = []) => tiene.includes('gerente') || pide.includes('todos') || pide.some((p) => tiene.includes(p));

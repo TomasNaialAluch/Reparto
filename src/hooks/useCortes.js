@@ -8,11 +8,12 @@ import * as acciones from '../acciones/cortes';
 const COLECCION = 'cortes';
 const { cambiarCategoria, archivarCorte, reactivarCorte } = acciones;
 
-export const useCortes = () => {
+export const useCortes = ({ activo = true } = {}) => {
   const [cortes, setCortes] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!activo) return undefined;
     const unsubscribe = onSnapshot(
       collection(db, COLECCION),
       (snap) => {
@@ -25,7 +26,7 @@ export const useCortes = () => {
       }
     );
     return () => unsubscribe();
-  }, []);
+  }, [activo]);
 
   // Orden estable: primero los base (en su orden), después el resto por nombre.
   const ordenados = useMemo(

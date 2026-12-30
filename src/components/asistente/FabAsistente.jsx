@@ -58,8 +58,8 @@ const FabAsistente = () => {
     return () => window.removeEventListener('keydown', alTeclear);
   }, [abierto, cerrar]);
 
-  // La pantalla del celu ya es el asistente: no lleva el botón flotante.
-  if (pathname === '/celu') return null;
+  // La pantalla del celu ya es el asistente, y las del operario y el chofer van sin otros botones que confundan.
+  if (['/celu', '/operario', '/chofer'].includes(pathname)) return null;
 
   if (!abierto) {
     return (

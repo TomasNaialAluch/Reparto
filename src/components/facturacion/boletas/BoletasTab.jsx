@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBoletasVenta } from '../../../hooks/useBoletasVenta';
 import { BoletaYaFacturadaError } from '../../../acciones/boletas';
+import { usePuede } from '../../../contexts/FirebaseContext';
 import { useRepartosRecientes } from '../../../hooks/useRepartosRecientes';
 import { useProductosFacturacion } from '../../../firebase/hooks';
 import { useContactos } from '../../../hooks/useContactos';
@@ -35,7 +36,7 @@ const POR_TANDA = 15;
 
 export default function BoletasTab() {
   const { boletas, loading, crearBoleta, cargarKilos, emitirFactura, hayMasFacturadas, verMasFacturadas, editarBoleta, anularBoleta, borrarBoleta } = useBoletasVenta();
-  const { repartos } = useRepartosRecientes();
+  const { repartos } = useRepartosRecientes(undefined, { activo: usePuede()('reparto') });
   const { productos } = useProductosFacturacion();
   const contactosApi = useContactos();
   const { notifications, removeNotification, showError, showSuccess } = useNotifications();
