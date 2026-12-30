@@ -16,6 +16,12 @@ export const useFirebase = () => {
 /** Lo que puede hacer la persona. Sin proveedor (en pruebas) devuelve "todavía no se sabe" y no se oculta nada. */
 const SIN_REVISAR = { esGerente: false, permisos: [], nombre: '', listo: false };
 
+/** ¿Tiene este permiso? El gerente tiene todos. Si no se pudo revisar (sin conexión), sí: la base decide igual. */
+export const usePuede = () => {
+  const { listo, esGerente, permisos } = useAcceso();
+  return (permiso) => !listo || esGerente || permisos.includes(permiso);
+};
+
 export const useAcceso = () => useContext(FirebaseContext)?.acceso || SIN_REVISAR;
 
 export const FirebaseProvider = ({ children }) => {

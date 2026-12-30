@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import logo from '../../assets/facturacion/logo-trinidad-blanco.png';
+import logo from '../../assets/facturacion/logo-trinidad-blanco.png?url';
 import { useCantidadNuevos } from '../../contexts/avisosContext';
 import './LogoTrinidad.css';
 

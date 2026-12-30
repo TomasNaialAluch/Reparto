@@ -1,12 +1,10 @@
-// Demo de operarios y choferes con datos de mentira (no toca la base real). Abrir operarios.html?pantalla=operario|chofer|entregas
+// Demo del seguimiento de entregas con datos de mentira (no toca la base real). Las pantallas del operario y del chofer están en Latrinidadcortes.
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '../src/styles-rediseno.css';
 import { FirebaseContext } from '../src/contexts/FirebaseContext.jsx';
 import { sembrar } from './firebase-demo.js';
-import Operario from '../src/pages/Operario.jsx';
-import Chofer from '../src/pages/Chofer.jsx';
 import Entregas from '../src/pages/Entregas.jsx';
 import { AvisosContext } from '../src/contexts/avisosContext';
 
@@ -43,14 +41,12 @@ sembrar('stock_real', [
   { id: 'peceto', corte: 'Peceto', kg: 95.2, fecha: '2026-12-28', por: 'op@demo', nombre: 'Luis' },
 ]);
 
-const pantalla = new URLSearchParams(window.location.search).get('pantalla') || 'operario';
-const Pagina = { operario: Operario, chofer: Chofer, entregas: Entregas }[pantalla];
 const valor = { user: { email: 'chofer@demo' }, acceso: { esGerente: false, permisos: ['chofer'], nombre: 'Marcelo', listo: true } };
 
 createRoot(document.getElementById('root')).render(
   <FirebaseContext.Provider value={valor}>
     <MemoryRouter>
-      <AvisosContext.Provider value={{ avisos: [] }}><Pagina /></AvisosContext.Provider>
+      <AvisosContext.Provider value={{ avisos: [] }}><Entregas /></AvisosContext.Provider>
     </MemoryRouter>
   </FirebaseContext.Provider>
 );

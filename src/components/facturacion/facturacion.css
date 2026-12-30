@@ -25,7 +25,6 @@
   .fz-zona { min-height: 0; }
   .fz-tabs, .fz-cuerpo { margin-left: 0; margin-right: 0; padding-left: 8px; padding-right: 8px; }
   .fz-layout { margin: 0; }
-  .fz-asistente { display: none; }
 }
 
 /* Tablas y paneles de la zona protegida */
@@ -64,13 +63,6 @@
 .fz-vacio { padding: 28px; text-align: center; color: var(--fz-suave); }
 .fz-precio { width: 130px; text-align: right; border: 1px solid #7b8794; border-radius: 4px; padding: 6px 8px; font-size: .95rem; }
 .fz-precio:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 1px; }
-
-/* Asistente (chat de IA) reservado a la derecha, colapsable */
-.fz-asistente { flex: none; width: 320px; position: sticky; top: 12px; background: #fff; border: 1px solid var(--fz-borde); border-top: 3px solid var(--fz-dorado); }
-.fz-asistente--cerrado { width: 44px; }
-.fz-asistente__cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: #eef2f6; border-bottom: 1px solid var(--fz-borde); font-weight: 700; color: var(--fz-azul); }
-.fz-asistente__cuerpo { padding: 12px; font-size: .92rem; color: var(--fz-texto); min-height: 240px; display: flex; flex-direction: column; gap: 10px; }
-.fz-asistente__vertical { writing-mode: vertical-rl; padding: 12px 0; width: 100%; background: none; border: 0; font-weight: 700; color: var(--fz-azul); cursor: pointer; }
 
 /* ---- Nueva boleta de venta: buscador de cliente, productos de su ficha y la boleta armándose en vivo ---- */
 .nb { --nb-crema: #f4f1ea; }

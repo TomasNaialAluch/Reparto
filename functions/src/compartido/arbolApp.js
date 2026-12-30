@@ -146,7 +146,7 @@ export const ARBOL = [
         ],
       },
       {
-        id: 'pedidos', nombre: 'Pedidos', decir: ['los pedidos', 'qué pidieron', 'lo que entró por whatsapp', 'lista para armar'], ruta: '/pedidos', permiso: ['kilos'], solapas: ['dia', 'entrantes', 'respuestas', 'pagos'],
+        id: 'pedidos', nombre: 'Pedidos', decir: ['los pedidos', 'qué pidieron', 'lo que entró por whatsapp', 'lista para armar'], ruta: '/pedidos', solapas: ['dia', 'entrantes', 'respuestas', 'pagos'],
         que: 'Los pedidos del día para armar y pesar, lo que entró por el bot, las respuestas de WhatsApp y los pagos informados.',
         lleva: ['mi_reparto', 'facturacion', 'zonas', 'bot'], colecciones: ['pedidos', 'pedidos_repartos', 'pedidos_mensajes', 'pagos_recibidos'],
         consultas: ['Pedidos de un día y cómo van', 'Qué falta pesar', 'Mensajes sin revisar', 'Pagos por confirmar'], aMano: ['Imprimir las listas y los comprobantes', 'Ver la foto del comprobante de un pago'],
@@ -257,7 +257,7 @@ export const ARBOL = [
         ],
       },
       {
-        id: 'chofer', nombre: 'Mis entregas', decir: ['pantalla del chofer', 'lo que ve el repartidor'], ruta: '/chofer', permiso: ['chofer'], que: 'La pantalla del chofer en el celular: sus clientes en orden, entregar, cobrar y compartir por dónde va.',
+        id: 'chofer', nombre: 'Mis entregas', decir: ['pantalla del chofer', 'lo que ve el repartidor'], ruta: '/chofer', permiso: ['chofer'], que: 'La pantalla del chofer, en el celular (se abre desde la página de La Trinidad): sus clientes en orden, entregar, cobrar y compartir por dónde va.',
         lleva: ['entregas'], colecciones: ['pedidos', 'pedidos_repartos', 'pedidos_recorridos'], consultas: ['Qué clientes faltan', 'Cuánto tiene que pagar cada uno'], aMano: ['Compartir por dónde va: lo hace el celular del chofer con la pantalla abierta'],
         acciones: [
           accion('entrega_informar', 'Anotar una entrega', 'Lo que pasó en la puerta del cliente: se entregó, no se pudo, o todavía falta. El cliente lo ve en su cuenta.', { decir: ['ya entregué', 'no había nadie', 'no se pudo entregar'], permiso: ['chofer'], funcion: 'entregas.informarEntrega', campos: [pedido('pedido', 'Pedido'), opcion('estado', 'Queda', ['entregado', 'no-entregado', 'por-entregar'], { antes: 'pedido.entrega.estado' }), texto('nota', 'Nota', opcional)] }),
@@ -266,7 +266,7 @@ export const ARBOL = [
         ],
       },
       {
-        id: 'operario', nombre: 'Kilos y stock', decir: ['pantalla del operario', 'stock de la cámara', 'qué hay en la heladera'], ruta: '/operario', permiso: ['kilos'], que: 'La pantalla del operario en el celular: los kilos de cada pedido y lo que hay en la cámara.',
+        id: 'operario', nombre: 'Kilos y stock', decir: ['pantalla del operario', 'stock de la cámara', 'qué hay en la heladera'], ruta: '/operario', permiso: ['kilos'], que: 'La pantalla del operario, en el celular (se abre desde la página de La Trinidad): los kilos de cada pedido y lo que hay en la cámara.',
         lleva: ['pedidos'], colecciones: ['pedidos', 'cortes', 'stock_real', 'stock_conteos'], consultas: ['Cuánto hay de cada corte según el último conteo', 'Quién contó y cuándo', 'Qué pedidos falta pesar'], aMano: [],
         acciones: [
           accion('stock_contar', 'Anotar lo que hay en la cámara', 'Los kilos contados de un corte. Queda en el historial; no cambia ningún otro dato.', { decir: ['contar stock', 'inventario', 'cuánta carne queda', 'qué hay en la cámara', 'conteo de la heladera'], permiso: ['kilos'], funcion: 'stock.contarStock', campos: [corte('corte', 'Corte'), kg('kg', 'Hay', { cero: true, maximo: 50000 }), texto('nota', 'Nota', opcional)] }),
@@ -523,7 +523,7 @@ export const ARBOL = [
 const FACTURA = ['facturar'];
 const LEEN = {
   facturacion_facturas: FACTURA, facturacion_notas_credito: FACTURA, facturacion_actividad: FACTURA, facturacion_config: FACTURA, boletas_venta: FACTURA,
-  pesadas: ['kilos'], cortes: ['kilos'], stock_real: ['kilos'], stock_conteos: ['kilos'], chofer_ubicaciones: ['chofer', 'reparto'],
+  pesadas: ['kilos'], cortes: ['kilos', 'facturar'], stock_real: ['kilos'], stock_conteos: ['kilos'], chofer_ubicaciones: ['chofer', 'reparto'],
   repartos: ['reparto'], pedidos_repartos: ['reparto', 'chofer'], pedidos_recorridos: ['reparto', 'chofer'], pedidos_zonas: ['reparto'], pedidos_grupos: ['reparto'],
   contactos: PERMISOS, pedidos: [...PERMISOS, 'chofer'], listasPrecios: PERMISOS, pedidos_config: PERMISOS,
 };

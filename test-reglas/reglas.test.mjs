@@ -22,6 +22,7 @@ before(async () => {
     await c.firestore().doc('facturacion_facturas/f1').set({ numero: 1 });
     await c.firestore().doc('proveedores/p1').set({ nombre: 'P' });
     await c.firestore().doc('pesadas/w1').set({ kg: 1 });
+    await c.firestore().doc('cortes/bondiola').set({ nombre: 'Bondiola' });
     await c.firestore().doc('repartos/r1').set({ x: 1 });
     await c.firestore().doc('pedidos/p1').set({ x: 1 });
     const ficha = (permisos, extra = {}) => ({ activo: true, permisos, ...extra });
@@ -102,6 +103,25 @@ test('persona con permiso "facturar": factura, no ve proveedores ni escribe pesa
   await assertFails(db.doc('pesadas/w1').get());
   await assertSucceeds(db.doc('acceso/prueba').get());
   await assertFails(db.doc('acceso/gerente').get());
+});
+test('cortes: los leen quien factura y quien carga kilos, nadie más, y solo un gerente los cambia', async () => {
+  for (const quien of ['factura', 'operario']) {
+    const db = clave(`${quien}@prueba.com`);
+    await assertSucceeds(db.collection('cortes').get());
+    await assertFails(db.doc('cortes/bondiola').update({ nombre: 'Otro' }));
+  }
+  await assertFails(clave('chofer@prueba.com').doc('cortes/bondiola').get()); // permiso "reparto"
+  await assertFails(clave('reparto2@prueba.com').doc('cortes/bondiola').get()); // permiso "chofer"
+  await assertSucceeds(clave('jefe@prueba.com').doc('cortes/bondiola').update({ nombre: 'Bondiola' }));
+});
+test('"reparto": en la Hoja del día ve los pedidos, sin cambiarlos, y no las deudas, la agenda ni las pesadas', async () => {
+  const db = clave('chofer@prueba.com');
+  await assertSucceeds(db.collection('pedidos').get());
+  await assertFails(db.doc('pedidos/p1').update({ estado: 'entregado' }));
+  for (const c of ['deudaPersonas', 'deudaMovimientos', 'clientBalances', 'agenda', 'gestion_semanal', 'pesadas']) await assertFails(db.collection(c).get());
+});
+test('quien factura no lee las listas de Mi Reparto ni los mensajes y pagos de clientes; el operario tampoco', async () => {
+  for (const quien of ['factura', 'operario']) for (const c of ['repartos', 'pedidos_mensajes', 'pagos_recibidos']) await assertFails(clave(`${quien}@prueba.com`).collection(c).get());
 });
 test('operario ("kilos"): carga pesadas y anota pedidos, nada de facturación', async () => {
   const db = clave('operario@prueba.com');

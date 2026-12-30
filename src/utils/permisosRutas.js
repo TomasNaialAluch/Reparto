@@ -4,10 +4,10 @@
 // Permisos: gerente (todo), facturar, kilos, reparto, chofer.
 export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto', 'chofer'];
 
+// /pedidos es solo del gerente: junta mensajes y pagos de clientes. Quien carga kilos tiene /operario y la Hoja del día.
 // Cada ruta pide "alguno de" estos permisos. Lo que no está acá lo ve solo un gerente.
 const PANTALLAS = [
   { prefijo: '/facturacion', alguno: ['facturar'] },
-  { prefijo: '/pedidos', alguno: ['kilos'] },
   { prefijo: '/hoy', alguno: ['kilos', 'reparto'] },
   { prefijo: '/mi-reparto', alguno: ['reparto'] },
   { prefijo: '/reparto', alguno: ['reparto'] },

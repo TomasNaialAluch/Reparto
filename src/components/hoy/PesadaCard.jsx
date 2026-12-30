@@ -549,13 +549,13 @@ const PesadaCard = ({
                 <button type="button" style={{ ...estilos.chip, background: '#fff', color: '#9a3412' }} onClick={() => onDescartar(pesada)}>
                   Descartar
                 </button>
-                <button
+                {onIngresar && <button
                   type="button"
                   style={{ ...estilos.chip, background: 'var(--color-primary)', color: '#fff' }}
                   onClick={() => onIngresar(pesada)}
                 >
                   Ingresar a Mercadería
-                </button>
+                </button>}
               </div>
             )}
             {!ingresada && !cerrada && (
@@ -579,13 +579,13 @@ const PesadaCard = ({
                       <button type="button" style={{ ...estilos.chip, background: '#fff' }} onClick={() => onCambiarEstado(pesada, 'cerrada')}>
                         Cerrar pesada
                       </button>
-                      <button
+                      {onIngresar && <button
                         type="button"
                         style={{ ...estilos.chip, background: 'var(--color-primary)', color: '#fff' }}
                         onClick={() => onIngresar(pesada)}
                       >
                         Ingresar a Mercadería
-                      </button>
+                      </button>}
                     </span>
                   </>
                 )}
