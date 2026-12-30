@@ -17,6 +17,7 @@
     "mapa": "node scripts/mapa-html.mjs",
     "reglas": "node scripts/generar-reglas.mjs",
     "test:cuentas": "firebase emulators:exec --config test-emulador/firebase.json --only firestore,auth --project demo-cuentas \"node --test test-emulador/cuentas.test.mjs\"",
+    "test:tanda": "firebase emulators:exec --config test-emulador/firebase.json --only firestore --project demo-cuentas \"node --test test-emulador/tanda.test.mjs\"",
     "test:reglas": "firebase emulators:exec --only firestore,storage --project demo-reglas \"node --test test-reglas/reglas.test.mjs\""
   },
   "dependencies": {

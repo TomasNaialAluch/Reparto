@@ -1,5 +1,6 @@
 // Qué se hace con cada mensaje de WhatsApp: decide el cerebro (el mismo del chat de la página) y acá se
 // resuelve qué se guarda y qué se contesta. La base y el envío entran por `deps`, así se prueba entero.
+import { ayudar, TEXTO_CUENTA, tocaRecomendar } from './ayudaWhatsApp.js';
 import { ahoraAR, fechaDeEnvio, responder, TEXTOS, tieneDiasDeEnvio } from './cerebro.js';
 import { saludoDe } from './compartido/clientesFijos.js';
 import { esSinPedido } from './compartido/interpretarRespuesta.js';
@@ -34,9 +35,9 @@ export const estadoVigente = (previa, ahora) => {
 };
 
 /** Lo que va a la colección `pedidos`, o null. Un número sin identificar no genera un pedido directo. */
-const aPedido = ({ salida, mensaje, cliente, reloj }) => {
+const aPedido = ({ salida, mensaje, cliente, reloj, texto = mensaje.texto }) => {
   const contacto = { nombre: cliente?.nombre || mensaje.nombre || 'Sin nombre', telefono: `+${mensaje.de}` };
-  const pedido = pedidoParaHoy({ accion: salida.accion, texto: mensaje.texto, contacto, reloj, canal: 'whatsapp' });
+  const pedido = pedidoParaHoy({ accion: salida.accion, texto, contacto, reloj, canal: 'whatsapp' });
   if (!pedido) return null;
   if (!cliente && salida.accion.tipo === 'crearPedido') {
     pedido.renglones = ['⚠ Pedido de un número sin identificar', ...pedido.renglones];
@@ -66,27 +67,36 @@ const conNombre = (texto, nombre) => (nombre ? texto.replace(/^Hola! Somos/, `Ho
  * deps: { yaProcesado(id), excedeLimite(de), leerConversacion(de), contactos(), datosCliente(id),
  *         catalogo(), llm, guardar(cambios) → false si ya estaba, enviar({ numeroId, para, texto }), ahora,
  *         enviarLista?({ numeroId, para, cuerpo, filas }), guardarComprobante?({ archivo, clienteId, mensajeId }) }
- * Devuelve 'repetido' | 'limite' | 'atendido'.
+ *         tieneCuenta?({ clienteId, telefono }), seguir?() → false si llegaron más mensajes y hay que rehacer }
+ * Si son varios mensajes juntos (tandaWhatsApp.js), trae además `ids` y `enPartes`.
+ * Decide y guarda, sin mandar nada. Devuelve { resultado: 'repetido' | 'limite' | 'rehacer' | 'atendido', envios, esPregunta }.
  */
-export const atenderMensaje = async (mensaje, deps) => {
+export const atenderPreparado = async (mensaje, deps) => {
   const ahora = deps.ahora || new Date();
-  if (await deps.yaProcesado(mensaje.id)) return 'repetido';
-  if (await deps.excedeLimite(mensaje.de)) return 'limite';
+  if (await deps.yaProcesado(mensaje.id)) return { resultado: 'repetido' };
+  if (await deps.excedeLimite(mensaje.de)) return { resultado: 'limite' };
 
   const previa = estadoVigente(await deps.leerConversacion(mensaje.de), ahora);
   const cliente = clienteDe(mensaje.de, await deps.contactos());
   const datos = cliente ? await deps.datosCliente(cliente.id) : {};
   const titular = !!cliente && esTitular(cliente, mensaje.de);
+  const catalogo = await deps.catalogo();
   let salida = await responder(
     {
       canal: 'whatsapp', estado: previa.estado, pendiente: previa.pendiente, texto: mensaje.texto,
       media: mensaje.media, archivo: mensaje.archivo || null, ahora, identificado: !!cliente, titular,
     },
     {
-      ...(await deps.catalogo()),
+      ...catalogo,
       programacion: datos.programacion, ultimoPedido: datos.ultimoPedido, ultimosPedidos: datos.ultimosPedidos, llm: deps.llm,
     }
   );
+
+  if (deps.seguir && !(await deps.seguir())) return { resultado: 'rehacer' };
+
+  // Si no se entendió, se le pide que lo escriba junto y, de última, se le ofrece la página.
+  const ayudado = ayudar({ salida, previa, mensaje, config: catalogo.config, ahora });
+  salida = ayudado.salida;
 
   // Un pago informado: primero se guarda el comprobante. Si no se puede, no se anota nada y se le avisa.
   let pago = null;
@@ -104,6 +114,14 @@ export const atenderMensaje = async (mensaje, deps) => {
     } catch {
       salida = { respuestas: [TEXTOS.pagoFalloArchivo], estado: 'pago_comprobante', pendiente: previa.pendiente || null, accion: null };
     }
+  }
+
+  // La página se recomienda al terminar, cada tanto y solo a quien no tiene cuenta.
+  let { recomendadoEn } = previa;
+  if (tocaRecomendar({ salida, previa, config: catalogo.config, ahora })
+    && !(await deps.tieneCuenta({ clienteId: cliente?.id, telefono: mensaje.de }).catch(() => true))) {
+    salida = { ...salida, respuestas: [...salida.respuestas.slice(0, -1), `${salida.respuestas.at(-1)}\n\n${TEXTO_CUENTA}`] };
+    recomendadoEn = ahora.toISOString();
   }
 
   // El menú se manda como lista desplegable; el texto queda de respaldo y en el historial.
@@ -125,6 +143,7 @@ export const atenderMensaje = async (mensaje, deps) => {
 
   const nuevo = await deps.guardar({
     mensajeId: mensaje.id,
+    ...(mensaje.ids ? { mensajeIds: mensaje.ids } : {}),
     telefono: mensaje.de,
     conversacion: {
       canal: 'whatsapp',
@@ -134,13 +153,18 @@ export const atenderMensaje = async (mensaje, deps) => {
       historial,
       ultimoEntrante: ahora.toISOString(),
       ultimaActividad: ahora.toISOString(),
+      ...(ayudado.ayuda ? { ayuda: ayudado.ayuda } : {}),
+      ...(recomendadoEn ? { recomendadoEn } : {}),
       // La hora de la persona se conserva: lo que escribe el cliente no estira el descanso.
       ...(paraPersona && previa.ultimaPersona ? { ultimaPersona: previa.ultimaPersona } : {}),
     },
-    pedido: paraPersona ? null : aPedido({ salida, mensaje, cliente, reloj: ahoraAR(ahora) }),
+    pedido: paraPersona ? null : aPedido({ salida, mensaje, cliente, reloj: ahoraAR(ahora), texto: ayudado.textoPedido }),
     bandeja: paraPersona
       ? { clienteId: cliente?.id || null, cliente: cliente?.nombre || mensaje.nombre || `+${mensaje.de}`, texto: escrito, fecha: ahoraAR(ahora).fecha }
       : null,
+    aMedias: ayudado.aMedias && {
+      ...ayudado.aMedias, clienteId: cliente?.id || null, cliente: cliente?.nombre || mensaje.nombre || `+${mensaje.de}`, fecha: ahoraAR(ahora).fecha,
+    },
     pago,
     baja: salida.accion?.tipo === 'baja' && cliente ? cliente.id : null,
     respuestaFijos: salida.accion?.tipo === 'baja' || String(previa.estado || '').startsWith('pago') || String(salida.estado).startsWith('pago')
@@ -148,21 +172,32 @@ export const atenderMensaje = async (mensaje, deps) => {
       : aRespuestaFijos({ salida, mensaje, escrito, cliente, programacion: datos.programacion, reloj: ahoraAR(ahora) }),
     numeroId: mensaje.numeroId,
   });
-  if (nuevo === false) return 'repetido';
+  if (nuevo === false) return { resultado: 'repetido' };
+  return { resultado: 'atendido', envios, esPregunta: !salida.accion };
+};
 
-  // Ya está guardado: si falla un envío no se reintenta todo, para no anotar dos veces.
+const probarDosVeces = async (enviar) => { try { await enviar(); } catch { await enviar(); } };
+
+/** Manda las respuestas. Ya está guardado: si falla no se rehace todo, para no anotar dos veces; se insiste una vez. */
+export const enviarTodo = async (envios, { numeroId, de }, deps) => {
   for (const { texto, lista } of envios) {
     if (lista && deps.enviarLista) {
       try {
-        await deps.enviarLista({ numeroId: mensaje.numeroId, para: mensaje.de, ...lista });
+        await deps.enviarLista({ numeroId, para: de, ...lista });
         continue;
       } catch {
         // Si la lista falla, el mismo menú sale como texto.
       }
     }
-    await deps.enviar({ numeroId: mensaje.numeroId, para: mensaje.de, texto });
+    await probarDosVeces(() => deps.enviar({ numeroId, para: de, texto }));
   }
-  return 'atendido';
+};
+
+/** Un mensaje solo, de punta a punta. Devuelve 'repetido' | 'limite' | 'atendido'. */
+export const atenderMensaje = async (mensaje, deps) => {
+  const { resultado, envios = [] } = await atenderPreparado(mensaje, deps);
+  await enviarTodo(envios, mensaje, deps);
+  return resultado;
 };
 
 /** Una persona contestó desde el celular: el bot se calla en ese chat. */
