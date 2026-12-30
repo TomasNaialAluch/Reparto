@@ -50,7 +50,7 @@ try {
     const p = await compu({ ...devices['Pixel 7'] });
     await p.goto(`${TRINIDAD}/cuenta`);
     await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
-    await p.locator('[name=mail]').fill('operario'); await p.locator('[name=clave]').fill(CLAVE); await p.locator('#enviar-ingreso').click();
+    await p.locator('#form-entrar [name=mail]').fill('operario'); await p.locator('#form-entrar [name=clave]').fill(CLAVE); await p.locator('#form-entrar [type=submit]').click();
     await p.waitForURL('**/equipo**'); await p.getByText('Salir de mi cuenta').waitFor();
     const a = (await aparatos()).find((x) => x.mail.startsWith('operario'));
     assert.equal(a.app, 'La Trinidad, en el celular'); assert.equal(a.aparato, 'Chrome en celular Android');
