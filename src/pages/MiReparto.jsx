@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { formatCurrency } from '../utils/money';
 import { getLocalDateString, dateToLocalString } from '../utils/date';
 import { useRepartos } from '../firebase/hooks';
+import { clienteNuevo, guardarLista } from '../acciones/miReparto';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAutoSavePrint } from '../hooks/useAutoSavePrint';
 import RepartoCard from '../components/RepartoCard';
@@ -32,7 +33,7 @@ const MiReparto = () => {
   });
 
   // Firebase hooks
-  const { repartos, loading, error, addReparto, updatePayment, deleteReparto, updateDocument } = useRepartos();
+  const { repartos, loading, error, addReparto, deleteReparto } = useRepartos();
 
   // Notificaciones
   const { notifications, removeNotification, showSuccess, showError } = useNotifications();
@@ -283,35 +284,12 @@ const MiReparto = () => {
   // Actualizar reparto
   const updateReparto = async (repartoId, updatedData) => {
     try {
-      console.log('🔍 updateReparto - Datos recibidos:', {
-        repartoId,
-        updatedData,
-        clientes: updatedData.clientes?.length,
-        clients: updatedData.clients?.length
-      });
-      
-      // Calcular totales para el reparto actualizado
-      const totalReparto = updatedData.clientes?.reduce((sum, c) => sum + (c.billAmount || 0), 0) || 0;
-      const cantidadClientes = updatedData.clientes?.length || 0;
-      
-      const repartoCompleto = {
-        ...updatedData,
-        total: totalReparto,
-        cantidad: cantidadClientes,
-        updatedAt: new Date().toISOString()
-      };
-      
-      console.log('🔍 updateReparto - Datos completos a guardar:', repartoCompleto);
-      
-      await updateDocument(repartoId, repartoCompleto);
-      console.log('✅ Reparto actualizado en Firebase:', repartoId);
-      
+      const repartoCompleto = await guardarLista(repartoId, updatedData);
+
       // Actualizar el estado local inmediatamente
       setSavedRepartos(prev => prev.map(reparto => 
         reparto.id === repartoId ? { ...reparto, ...repartoCompleto } : reparto
       ));
-      console.log('🔄 Estado local actualizado');
-      
     } catch (error) {
       console.error('❌ Error al actualizar reparto:', error);
     }
@@ -352,14 +330,7 @@ const MiReparto = () => {
     }
     
     // Crear objeto cliente con ID único
-    const newClient = {
-      id: `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, // ID único temporal
-      clientName: clientName.trim(),
-      billAmount: amount,
-      paymentStatus: 'pending',
-      paymentAmount: 0,
-      address: ''
-    };
+    const newClient = clienteNuevo({ clientName, billAmount: amount });
 
     // Actualizar estado React (solo local, NO guardar en Firebase aún)
     setClientes(prev => [...prev, newClient]);
@@ -383,36 +354,11 @@ const MiReparto = () => {
   };
 
   // Funciones React puras para manejar clientes
-  const updateCliente = async (clienteId, updates) => {
-    try {
-      // Actualizar en Firebase si no es un ID temporal
-      if (!clienteId.startsWith('temp_')) {
-        await updatePayment(clienteId, updates);
-      }
-      
-      // Actualizar estado local
-      setClientes(prev => prev.map(cliente => 
-        cliente.id === clienteId ? { ...cliente, ...updates } : cliente
-      ));
-      setCurrentReparto(prev => ({
-        ...prev,
-        clients: prev.clients.map(cliente => 
-          cliente.id === clienteId ? { ...cliente, ...updates } : cliente
-        )
-      }));
-    } catch (error) {
-      console.error('❌ Error al actualizar cliente:', error);
-      // Aún así actualizar localmente para UX
-      setClientes(prev => prev.map(cliente => 
-        cliente.id === clienteId ? { ...cliente, ...updates } : cliente
-      ));
-      setCurrentReparto(prev => ({
-        ...prev,
-        clients: prev.clients.map(cliente => 
-          cliente.id === clienteId ? { ...cliente, ...updates } : cliente
-        )
-      }));
-    }
+  // La lista que se está armando vive solo en la pantalla: se guarda entera con "Guardar".
+  const updateCliente = (clienteId, updates) => {
+    const cambiar = (lista) => lista.map((c) => (c.id === clienteId ? { ...c, ...updates } : c));
+    setClientes(cambiar);
+    setCurrentReparto((prev) => ({ ...prev, clients: cambiar(prev.clients) }));
   };
 
   const deleteCliente = async (clienteId) => {

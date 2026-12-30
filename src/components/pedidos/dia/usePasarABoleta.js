@@ -3,18 +3,16 @@
 import { useCallback, useMemo } from 'react';
 import { useContactos } from '../../../hooks/useContactos';
 import { useProductosFacturacion } from '../../../firebase/hooks';
-import { crearBoletaDeVenta } from '../../../hooks/useBoletasVenta';
+import { boletaDePedido } from '../../../acciones/boletas';
 import { useDecisiones } from '../../../contexts/decisionesContext';
 import { decisionPrecioFaltante } from '../../../utils/decisiones';
-import { nuevaBoleta } from '../../../utils/boletasVenta';
-import { getLocalDateString } from '../../../utils/date';
 import { consumidorFinalDe, esConsumidorFinal } from '../../../utils/consumidorFinal';
 import { normalizarTelefonoAR, telefonosConNombre } from '../../../utils/whatsapp';
 import { faltaPrecio, renglonesFinales } from '../../../utils/pedidoABoleta';
 
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
 
-export const usePasarABoleta = ({ vincularBoleta }) => {
+export const usePasarABoleta = () => {
   const contactosApi = useContactos();
   const { productos } = useProductosFacturacion();
   const decisiones = useDecisiones();
@@ -62,11 +60,8 @@ export const usePasarABoleta = ({ vincularBoleta }) => {
     }
     const completas = await completarPrecios(filas, conId, pedido);
     if (!completas) return null;
-    const datos = nuevaBoleta({ cliente: conId, fecha: pedido.fecha || getLocalDateString(), renglones: renglonesFinales(completas, nombreDe) });
-    const boletaId = await crearBoletaDeVenta({ ...datos, pedidoId: pedido.id });
-    await vincularBoleta(pedido.id, boletaId, datos.total);
-    return { boletaId, total: datos.total, boleta: { ...datos, id: boletaId, pedidoId: pedido.id } };
-  }, [completarPrecios, contactosApi, nombreDe, vincularBoleta]);
+    return boletaDePedido({ pedido, cliente: conId, renglones: renglonesFinales(completas, nombreDe) });
+  }, [completarPrecios, contactosApi, nombreDe]);
 
   return { clientes, productos, nombreDe, fichaDe, crear, guardarPrecioKg: contactosApi.guardarPrecioKg };
 };

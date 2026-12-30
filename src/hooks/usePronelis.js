@@ -1,7 +1,8 @@
 // Hook personalizado para Prónelis/Paquetes
 import { useState, useEffect } from 'react';
-import { collection, addDoc, deleteDoc, doc, updateDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { actualizarPronelis, crearPronelis, eliminarPronelis } from '../acciones/listas';
 
 export const usePronelis = () => {
   const [pronelis, setPronelis] = useState([]);
@@ -36,42 +37,6 @@ export const usePronelis = () => {
     }
   }, []);
 
-  const crearPronelis = async (nombre, productos) => {
-    try {
-      const datos = {
-        nombre: nombre.trim(),
-        productos: productos.map(p => ({ nombre: p.nombre.trim() })),
-        fechaCreacion: new Date().toISOString()
-      };
-      const docRef = await addDoc(collection(db, 'pronelis'), datos);
-      return docRef.id;
-    } catch (err) {
-      console.error('Error al crear prónelis:', err);
-      throw err;
-    }
-  };
-
-  const actualizarPronelis = async (id, nombre, productos) => {
-    try {
-      await updateDoc(doc(db, 'pronelis', id), {
-        nombre: nombre.trim(),
-        productos: productos.map(p => ({ nombre: p.nombre.trim() }))
-      });
-    } catch (err) {
-      console.error('Error al actualizar prónelis:', err);
-      throw err;
-    }
-  };
-
-  const eliminarPronelis = async (id) => {
-    try {
-      await deleteDoc(doc(db, 'pronelis', id));
-    } catch (err) {
-      console.error('Error al eliminar prónelis:', err);
-      throw err;
-    }
-  };
-
   return {
     pronelis,
     loading,
@@ -81,5 +46,3 @@ export const usePronelis = () => {
     eliminarPronelis
   };
 };
-
-

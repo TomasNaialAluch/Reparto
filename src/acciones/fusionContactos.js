@@ -12,8 +12,8 @@ import {
   collection, doc, getDocs, query, where, updateDoc, runTransaction, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { normalizarNombre } from './nombres';
-import { claveTelefono, telefonosConNombre, telefonosDe } from './whatsapp';
+import { normalizarNombre } from '../utils/nombres';
+import { claveTelefono, telefonosConNombre, telefonosDe } from '../utils/whatsapp';
 
 const clavesDe = (c) => new Set([c.nombreNormalizado, ...(c.alias || []).map(normalizarNombre)].filter(Boolean));
 

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ORIGENES_CHAT, TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';
 import { filtrarPorTexto, paginar } from '../../utils/paginar';
 import { useHistorialPaginado } from '../../hooks/useHistorialPaginado';
-import { confirmarPedido } from '../../hooks/usePedidos';
+import { confirmarPedido } from '../../acciones/pedidos';
 import { porConfirmar, aAviso } from '../../utils/avisos';
 import { normalizarTelefonoAR } from '../../utils/whatsapp';
 import { IconChat } from '../gestionSemanal/icons';

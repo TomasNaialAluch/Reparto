@@ -9,6 +9,7 @@ import TarjetaAccionApp from '../asistente/TarjetaAccionApp';
 import { Aviso, Dato, Fila, Tarjeta, TextoRico } from '../asistente/cajas';
 import '../asistente/asistente.css';
 import { useFirebase } from '../../contexts/FirebaseContext';
+import { soltarReemplazadas } from '../asistente/vistaArbol';
 
 const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
@@ -128,10 +129,7 @@ const ChatIA = () => {
         const { data } = await chatAsistente({ mensajes: payload, pantalla, motor });
         const acciones = (data.acciones || []).map((a) => (a.tipo === 'cambio' || a.tipo === 'app' ? { ...a, estado: 'pendiente' } : a));
         acciones.filter((a) => a.tipo === 'abrir').forEach((a) => abrirRuta(a.ruta));
-        // Una boleta nueva corregida reemplaza a la anterior que seguía pendiente
-        const reemplaza = acciones.some((a) => a.kind === 'boleta_nueva');
-        const soltar = (m) => (reemplaza ? { ...m, acciones: (m.acciones || []).map((a) => (a.kind === 'boleta_nueva' && a.estado === 'pendiente' ? { ...a, estado: 'cancelada' } : a)) } : m);
-        setMensajes((prev) => [...prev.map(soltar), { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones }]);
+        setMensajes((prev) => [...soltarReemplazadas(prev, acciones), { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones }]);
       } catch (err) {
         setMensajes((prev) => [...prev, { id: `e${Date.now()}`, rol: 'model', texto: mensajeDeError(err), acciones: [], error: true }]);
       } finally {

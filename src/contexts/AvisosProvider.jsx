@@ -2,9 +2,10 @@
 // cada 2 minutos mientras haya algo que nadie vio. Funciona con Mi Reparto abierto.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
+  collection, limit, onSnapshot, orderBy, query, where,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { marcarVisto as marcarPedidoVisto } from '../acciones/pedidos';
 import { aAviso, pendientesDe, porAnunciar } from '../utils/avisos';
 import { ORIGENES_CHAT, TIPOS_WEB } from '../utils/pedidosWeb';
 import { destrabar, sonar } from '../utils/sonidoAvisos';
@@ -107,7 +108,7 @@ export const AvisosProvider = ({ children }) => {
   }, [nuevas]);
 
   const marcarVisto = useCallback((ids) => Promise.all(
-    ids.map((id) => updateDoc(doc(db, 'pedidos', id), { vistoEn: serverTimestamp() }))
+    ids.map(marcarPedidoVisto)
   ).catch((err) => console.error('No se pudo marcar como visto:', err)), []);
 
   const cerrarAlertas = useCallback(() => setAlertas([]), []);

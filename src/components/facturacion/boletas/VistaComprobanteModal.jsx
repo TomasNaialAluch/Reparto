@@ -2,9 +2,9 @@
 // Es solo para MIRAR cómo queda cada versión: acá no se envía ni se genera nada.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { httpsCallable } from 'firebase/functions';
 import { doc, getDoc } from 'firebase/firestore';
-import { db, functions } from '../../../firebase/config';
+import { db } from '../../../firebase/config';
+import { enviarPorWhatsApp } from '../../../acciones/equipo';
 import { telefonosConNombre, textoTelefono, normalizarTelefonoAR } from '../../../utils/whatsapp';
 import logoNegro from '../../../assets/facturacion/logo-trinidad-negro.png';
 import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
@@ -14,7 +14,6 @@ import { htmlComprobanteWhatsapp, htmlComprobanteMail, htmlComprobanteDigital, M
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
 import { descargarImagenes, descargarImagenesDeBloques, descargarPdf, imagenesEnBase64, nombreDeArchivo } from '../../../utils/impresion/descargarComprobante';
 
-const enviarPorWhatsApp = httpsCallable(functions, 'enviarBoleta', { timeout: 60000 });
 
 const abs = (url) => new URL(url, window.location.href).href;
 const cuantas = (html, clase) => Math.max(1, (html.match(new RegExp(`class="${clase}"`, 'g')) || []).length);

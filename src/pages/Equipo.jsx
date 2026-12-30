@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
-import { db, functions } from '../firebase/config';
+import { db } from '../firebase/config';
+import { actualizarPersona as actualizar, crearPersona as crear } from '../acciones/equipo';
 import { PERMISOS } from '../utils/permisosRutas';
 import { usuarioVisible } from '../utils/usuarioEquipo';
 import './Equipo.css';
 
 // Pantalla del gerente: crear personas del equipo (sin Google), cambiar su clave, permisos, horario y bloquearlas.
 // Todo pasa por funciones del servidor que revisan que quien pide sea gerente.
-const crear = httpsCallable(functions, 'equipoCrear');
-const actualizar = httpsCallable(functions, 'equipoActualizar');
 
 const POR_PAGINA = 10;
 const NOMBRE_PERMISO = { gerente: 'Gerente (todo)', facturar: 'Facturar', kilos: 'Cargar kilos', reparto: 'Reparto y cobros' };

@@ -11,7 +11,6 @@ import { useTemaGestion } from '../hooks/useTemaGestion';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAutoSavePrint } from '../hooks/useAutoSavePrint';
 import { useFirebase } from '../contexts/FirebaseContext';
-import { useSaldoProveedor } from '../components/saldoProveedor';
 import { usePagosProveedores } from '../contexts/PagosProveedoresContext';
 import ClienteDeudorCard from '../components/ClienteDeudorCard';
 import EditClienteModal from '../components/EditClienteModal';
@@ -135,9 +134,6 @@ const SaldoClientes = () => {
   // Firebase hooks
   const { semanaActiva } = useGestionSemanal('shared');
 
-  // Hook para manejar vinculaciones de saldo proveedor
-  const { guardarVinculacionSaldoCliente } = useSaldoProveedor();
-  
   // Hook para acceder al contexto de Pagos a Proveedores
   const { obtenerBoletasPorProveedor } = usePagosProveedores();
 
@@ -233,54 +229,7 @@ const SaldoClientes = () => {
   const updateCliente = async (clienteId, updatedData) => {
     try {
 
-      // Mapear datos del modal al formato de Firebase
-      const dataWithTotals = {
-        clientName: updatedData.clientName,
-        contactoId: updatedData.contactoId || null,
-        boletas: updatedData.boletas || [],
-        ventas: updatedData.ventas || [],
-        plataFavor: updatedData.plataFavor || [],
-        deudas: updatedData.deudas || [],
-        efectivo: updatedData.efectivo || [],
-        cheques: updatedData.cheques || [],
-        transferencias: updatedData.transferencias || [],
-        totalBoletas: updatedData.totalBoletas || 0,
-        totalVentas: updatedData.totalVentas || 0,
-        totalPlata: updatedData.totalPlata || 0,
-        totalDeuda: updatedData.totalDeuda || 0,
-        totalEfectivo: updatedData.totalEfectivo || 0,
-        totalCheque: updatedData.totalCheque || 0,
-        totalTransferencia: updatedData.totalTransferencia || 0,
-        totalIngresos: updatedData.totalIngresos || 0,
-        finalBalance: updatedData.finalBalance ?? (updatedData.totalIngresos - updatedData.totalBoletas - (updatedData.totalDeuda || 0)),
-        date: updatedData.date || getLocalDateString()
-      };
-
-      await updateBalance(clienteId, dataWithTotals);
-
-      // Guardar vinculación si hay boletas vinculadas de mercadería y saldo a favor positivo
-      if (dataWithTotals.finalBalance > 0) {
-        try {
-          await guardarVinculacionSaldoCliente({
-            saldoClienteId: clienteId,
-            proveedor: dataWithTotals.clientName,
-            boletasVinculadas: dataWithTotals.boletas || [],
-            saldoAFavor: dataWithTotals.finalBalance,
-            detalleSaldo: {
-              totalVentas: dataWithTotals.totalVentas || 0,
-              totalPlata: dataWithTotals.totalPlata || 0,
-              totalEfectivo: dataWithTotals.totalEfectivo || 0,
-              totalCheque: dataWithTotals.totalCheque || 0,
-              totalTransferencia: dataWithTotals.totalTransferencia || 0,
-              totalIngresos: dataWithTotals.totalIngresos || 0,
-              totalBoletas: dataWithTotals.totalBoletas || 0
-            },
-            fechaSaldoCliente: dataWithTotals.date || getLocalDateString()
-          });
-        } catch (error) {
-          console.error('⚠️ Error al guardar vinculación al actualizar (no crítico):', error);
-        }
-      }
+      const dataWithTotals = await updateBalance(clienteId, updatedData);
 
       // Mostrar notificación de éxito
       showSuccess('✓ Saldo actualizado exitosamente');
@@ -371,31 +320,6 @@ const SaldoClientes = () => {
     
     // Guardar en Firebase
     const saldoClienteId = await addClientBalance(firebaseData);
-
-    // Guardar vinculación si hay boletas vinculadas de mercadería y saldo a favor positivo
-    if (clienteData.saldoFinal > 0) {
-      try {
-        await guardarVinculacionSaldoCliente({
-          saldoClienteId: saldoClienteId,
-          proveedor: clienteData.nombreCliente,
-          boletasVinculadas: clienteData.boletas, // Todas las boletas (el hook filtra las vinculadas)
-          saldoAFavor: clienteData.saldoFinal,
-          detalleSaldo: {
-            totalVentas: clienteData.totalVentas,
-            totalPlata: clienteData.totalPlata,
-            totalEfectivo: clienteData.totalEfectivo,
-            totalCheque: clienteData.totalCheque,
-            totalTransferencia: clienteData.totalTransferencia,
-            totalIngresos: clienteData.totalIngresos,
-            totalBoletas: clienteData.totalBoletas
-          },
-          fechaSaldoCliente: clienteData.fecha
-        });
-      } catch (error) {
-        console.error('⚠️ Error al guardar vinculación (no crítico):', error);
-        // No mostrar error al usuario, solo log
-      }
-    }
 
     // Actualizar estado local
     setSavedClientes(prev => [clienteData, ...prev]);

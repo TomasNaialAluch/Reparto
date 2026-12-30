@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useBoletasVenta, BoletaYaFacturadaError } from '../../../hooks/useBoletasVenta';
+import { useBoletasVenta } from '../../../hooks/useBoletasVenta';
+import { BoletaYaFacturadaError } from '../../../acciones/boletas';
 import { useRepartosRecientes } from '../../../hooks/useRepartosRecientes';
 import { useProductosFacturacion } from '../../../firebase/hooks';
 import { useContactos } from '../../../hooks/useContactos';

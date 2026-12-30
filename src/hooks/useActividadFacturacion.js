@@ -1,12 +1,9 @@
 // Registro de actividad de Facturación (quién hizo qué y cuándo). Solo se agrega, nunca se edita ni se borra.
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot, addDoc, query, orderBy, limit } from 'firebase/firestore';
-import { db, auth } from '../firebase/config';
-import { entradaActividad } from '../utils/anulacion';
+import { collection, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
+import { db } from '../firebase/config';
 
-/** Deja una línea en el registro (para lo que se guarda fuera de una transacción). */
-export const registrarActividad = (accion, detalle, refId = null) => addDoc(collection(db, 'facturacion_actividad'),
-  entradaActividad({ accion, usuario: auth.currentUser?.displayName || auth.currentUser?.email, detalle, refId }));
+export { registrarActividad } from '../acciones/boletas';
 
 const LOTE = 50;
 

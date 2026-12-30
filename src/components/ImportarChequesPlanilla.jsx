@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import readXlsxFile from 'read-excel-file/browser';
-import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase/config';
+import { importarCheques } from '../acciones/cheques';
 import { leerPlanilla, clasificar, fechaCorte } from '../utils/importarCheques';
 
 const plata = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n || 0);
@@ -64,12 +63,8 @@ const ImportarChequesPlanilla = ({ existentes, onCerrar }) => {
     if (!aCargar.length) return;
     setGuardando(true);
     try {
-      const batch = writeBatch(db); // 61 cheques entran en un solo lote (tope de 500)
-      for (const c of aCargar) {
-        const { problemas, numeroOriginal, ...datos } = c;
-        batch.set(doc(collection(db, 'libroCheques')), { ...datos, importadoDePlanilla: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-      }
-      await batch.commit();
+      // eslint-disable-next-line no-unused-vars
+      await importarCheques(aCargar.map(({ problemas, numeroOriginal, ...datos }) => datos));
       setListo(aCargar.length);
       setCheques(null);
     } catch (err) {

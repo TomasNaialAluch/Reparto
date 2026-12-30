@@ -5,10 +5,11 @@ import Plegable from '../components/hoy/Plegable';
 import { esDeCuentas } from '../utils/cuentasDia';
 import { getLocalDateString } from '../utils/date';
 import {
-  diaParaMercaderia, estaResuelto, fechaLarga, generarIdPesada, pendientesDe, sumarDias, totalesPesada,
+  estaResuelto, fechaLarga, pendientesDe, sumarDias,
 } from '../utils/pesadas';
 import { MATCH_SEGURO, reconocerCorte } from '../utils/cortes';
 import { normalizarNombre } from '../utils/nombres';
+import { entradaDesdePesada } from '../acciones/pesadas';
 import { usePesadas } from '../hooks/usePesadas';
 import { useContactos } from '../hooks/useContactos';
 import { useCortes } from '../hooks/useCortes';
@@ -196,20 +197,9 @@ const Hoy = () => {
       const r = mapa[normalizarNombre(it.texto || it.corte)];
       return r ? { ...it, corteId: r.corteId, corte: r.corte } : it;
     });
-    if (items.some((it) => !estaResuelto(it))) throw new Error('Quedan cortes sin resolver');
-    const { cortes } = totalesPesada(items);
 
     // 3) Entrada de Mercadería (sin precio queda en 0 y se completa allá)
-    const entrada = {
-      id: generarIdPesada('ent'),
-      dia: diaParaMercaderia(pesada.fecha),
-      proveedor: pesada.proveedor,
-      proveedorId: pesada.proveedorId || null,
-      cortes: cortes.map((c) => {
-        const precio = Number(String(precios[c.corte] ?? '').replace(',', '.'));
-        return { corte: c.corte, kg: c.kg, precioKg: precio > 0 ? precio : 0 };
-      }),
-    };
+    const entrada = entradaDesdePesada(pesada, items, precios);
     await agregarMercaderia(entrada);
     await marcarIngresada(pesada.id, entrada.id, semanaActiva?.id || null);
     setIngreso(null);

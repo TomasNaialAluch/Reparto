@@ -8,6 +8,7 @@ import { armarPedido, LIBRE, OTRAS, PRINCIPALES } from './tareas';
 import { CLAVE_CHARLA } from './charlaGuardada';
 import '../asistente.css';
 import './celu.css';
+import { soltarReemplazadas } from '../vistaArbol';
 
 // Está pensada para gente grande que no usa mucho el celular: letra y botones grandes, una cosa por vez,
 // y botones con palabras en vez de dibujos. Lo complejo queda para la compu.
@@ -117,10 +118,7 @@ const PantallaCelu = ({ chat, alSalir }) => {
       const payload = historial.filter((m) => !m.error).map((m) => ({ rol: m.rol, texto: m.texto }));
       const data = await chat({ mensajes: payload, pantalla: '/celu' });
       const nuevas = (data.acciones || []).map((a) => (a.tipo === 'app' ? { ...a, estado: 'pendiente' } : a));
-      // Una boleta nueva corregida reemplaza a la anterior que seguía sin confirmar.
-      const reemplaza = nuevas.some((a) => a.kind === 'boleta_nueva');
-      const soltar = (m) => (reemplaza ? { ...m, acciones: (m.acciones || []).map((a) => (a.kind === 'boleta_nueva' && (a.estado === 'pendiente' || a.estado === 'error') ? { ...a, estado: 'cancelada' } : a)) } : m);
-      setMensajes((prev) => [...prev.map(soltar), { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones: nuevas }]);
+      setMensajes((prev) => [...soltarReemplazadas(prev, nuevas), { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones: nuevas }]);
     } catch (err) {
       setMensajes((prev) => [...prev, { id: `e${Date.now()}`, rol: 'model', texto: mensajeDeError(err), acciones: [], error: true }]);
     } finally {
