@@ -1,6 +1,6 @@
 // De punta a punta: el servidor prepara la tarjeta, la tarjeta viaja, la persona confirma y la página guarda.
 // Todo con una base de mentira (demo/firebase-demo.js). Si una acción del árbol no tiene su caso acá, la prueba avisa.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase/app', () => import('../../demo/firebase-demo.js'));
 vi.mock('firebase/auth', async () => { const m = await import('../../demo/firebase-demo.js'); const auth = { currentUser: { uid: 'u1', displayName: 'Prueba' } }; return { ...m, getAuth: () => auth }; });
@@ -33,7 +33,7 @@ const SEMILLA = () => ({
   pesadas: [pesada('w1'), pesada('w2', { estado: 'ingresada', mercaderiaId: 'no-esta', semanaId: 's1' }), pesada('w3', { pesadas: [] }), pesada('w4', { pesadas: [{ id: 'i9', texto: 'nalguita', corte: null, corteId: null, kg: 5 }] })],
   pedidos: [
     { id: 'p1', fecha: hoy, cliente: 'Carnicería Sol', clienteId: 'c1', estado: 'armado', confirmado: false, renglones: [{ id: 'r1', texto: '10 kg nalga', kg: '10', hecha: false }, { id: 'r2', texto: '5 kg asado', kg: '', hecha: false }] },
-    { id: 'p2', fecha: hoy, cliente: 'Restaurante Luna', clienteId: 'c2', repartoId: 'g1', boletaId: 'b1', boletaTotal: 1000, renglones: [{ id: 'r3', texto: 'asado', kg: '3', hecha: true }] },
+    { id: 'p2', fecha: hoy, cliente: 'Restaurante Luna', clienteId: 'c2', repartoId: 'g1', boletaId: 'b1', boletaTotal: 1000, cobros: [{ id: 'cb1', monto: 400, medio: 'efectivo', hora: `${hoy}T10:00:00Z`, por: 'chofer@x.test' }], renglones: [{ id: 'r3', texto: 'asado', kg: '3', hecha: true }] },
   ],
   pedidos_repartos: [{ id: 'g1', fecha: hoy, numero: 1, descripcion: 'Zona norte' }],
   pedidos_mensajes: [{ id: 'm1', cliente: 'Carnicería Sol', clienteId: 'c1', texto: 'mandame nalga', estado: 'pendiente' }, { id: 'm2', cliente: 'Restaurante Luna', texto: 'hola' }],
@@ -43,6 +43,7 @@ const SEMILLA = () => ({
   pedidos_recorridos: [{ id: 'semana-1', dia: 1, paradas: [parada('k1'), parada('k2')] }, { id: 'semana-3', dia: 3, paradas: [parada('k3')] }, { id: 'uniones', dias: { 5: '5', 6: '5' } }, { id: 'semana-5', dia: 5, paradas: [parada('k5')] }],
   pedidos_precios: [{ id: 'n', corte: 'Nalga', precioKg: 90, disponible: true }],
   pedidos_promociones: [{ id: 'q1', titulo: 'Promo asado', descripcion: 'x', activa: true }],
+  clientes_cuentas: [{ id: 'cu1', local: 'Lo de Sol', nombre: 'Sol', estado: 'pendiente', clienteId: null }], stock_real: [], stock_conteos: [],
   pedidos_faq: [{ id: 'f1', tema: 'Horarios', respuesta: 'De 8 a 12', activa: true }],
   pedidos_grupos: [{ id: 'gr1', nombre: 'Centro', tipo: 'zona', miembros: ['c2'] }],
   repartos: [{ id: 'l1', date: hoy, clientes: [{ id: 'x1', clientName: 'Carnicería Sol', billAmount: 1000, paymentStatus: 'pending' }, { id: 'x2', clientName: 'Restaurante Luna', billAmount: 2000, paymentStatus: 'pending' }] }],
@@ -91,6 +92,12 @@ const confirmar = async (accion, datos) => {
   return ejecutarAccion(tarjeta.accion, tarjeta.datos);
 };
 
+const NO_TOCAN_LA_BASE = ['boleta_al_chat', 'pantalla_boleta', 'pantalla_modo'];
+// La ventana del monitor: contesta que está abierta y anota lo que le mandan.
+const enMonitor = [];
+let monitor;
+beforeAll(() => { monitor = new BroadcastChannel('pantalla-negocio'); monitor.onmessage = (e) => { if (e.data.tipo === 'hay-alguien') monitor.postMessage({ tipo: 'presente' }); if (e.data.tipo === 'estado') enMonitor.push(e.data); }; });
+afterAll(() => monitor.close());
 const pedidas = [];
 beforeEach(() => {
   Object.keys(base).forEach((c) => base[c].clear());
@@ -98,6 +105,7 @@ beforeEach(() => {
   pedidas.length = 0;
   globalThis.__demoFunciones = {
     equipoActualizar: ({ mail, ...c }) => { base.equipo.set(mail, { ...base.equipo.get(mail), ...c }); return { ok: true }; },
+    clienteCuentaActualizar: ({ uid, accion, clienteId = null }) => { base.clientes_cuentas.set(uid, { ...base.clientes_cuentas.get(uid), clienteId, estado: { vincular: 'vinculada', bloquear: 'bloqueada' }[accion] || 'pendiente' }); return { ok: true }; },
     comprobanteAlChat: (d) => { pedidas.push(d); return d.enviar ? { ok: true } : { cuentas: [{ nombre: 'Sol' }], enviado: null }; },
   };
 });
@@ -117,6 +125,17 @@ const SECC = ['boletas', 'ventas', 'plataFavor', 'efectivo', 'cheques', 'transfe
 /** acción → [lo que manda el asistente, cómo tiene que quedar]. */
 const CASOS = {
   inicio_restaurar: [{}, no('config', 'homeLayout')],
+  pantalla_boleta: [{ boleta: 'b1' }, () => enMonitor.at(-1)?.estado.factura.cliente === 'Carnicería Sol' && !JSON.stringify(enMonitor.at(-1)).includes('costo')],
+  pantalla_modo: [{ modo: 'apagada' }, () => enMonitor.at(-1)?.estado.modo === 'apagada'],
+  entrega_informar: [{ pedido: 'p2', estado: 'entregado' }, () => P('p2').entrega.estado === 'entregado'],
+  cobro_anotar: [{ pedido: 'p2', monto: 600, medio: 'transferencia' }, () => P('p2').cobros.length === 2 && P('p2').cobros[1].monto === 600],
+  cobro_anular: [{ pedido: 'p2', cobro: 1 }, () => P('p2').cobros.length === 2 && P('p2').cobros[1].anula === 'cb1'],
+  cobros_a_lista: [{ reparto: 'g1' }, () => { const [a, b] = uno('repartos', 'l1').clientes; return b.paymentAmount === 400 && b.paymentStatus === 'partial' && !a.paymentAmount; },
+    () => { const l = base.repartos.get('l1'); l.repartoPedidosId = 'g1'; l.clientes[1].pedidoId = 'p2'; }],
+  stock_contar: [{ corte: 'Nalga', kg: 0 }, () => uno('stock_real', 'nalga').kg === 0 && todos('stock_conteos').length === 1],
+  cuenta_vincular: [{ cuenta: 'Lo de Sol', cliente: 'Carnicería Sol' }, () => uno('clientes_cuentas', 'cu1').clienteId === 'c1'],
+  cuenta_desvincular: [{ cuenta: 'cu1' }, () => uno('clientes_cuentas', 'cu1').estado === 'pendiente' && !uno('clientes_cuentas', 'cu1').clienteId, () => { Object.assign(base.clientes_cuentas.get('cu1'), { estado: 'vinculada', clienteId: 'c1' }); }],
+  cuenta_bloquear: [{ cuenta: 'cu1', bloqueada: true }, () => uno('clientes_cuentas', 'cu1').estado === 'bloqueada'],
   pesada_quitar_kg: [{ pesada: 'w1', renglon: 2 }, () => uno('pesadas', 'w1').pesadas.length === 1],
   pesada_decir_corte: [{ pesada: 'w4', renglon: 1, corte: 'Nalga' }, () => uno('pesadas', 'w4').pesadas[0].corte === 'Nalga' && K('n').alias.includes('nalguita')],
   pesada_remito: [{ pesada: 'w1', numero: 'R-9', totalKg: 50 }, () => JSON.stringify(uno('pesadas', 'w1')).includes('R-9')],
@@ -292,13 +311,14 @@ describe('cada acción del árbol, del chat a la base', () => {
     expect(JSON.stringify(Object.keys(base).map(todos))).toBe(foto); // preparar no guarda nada
     expect(tarjeta).toMatchObject({ tipo: 'app', kind: 'arbol', accion: id });
     await ejecutarAccion(tarjeta.accion, tarjeta.datos);
+    if (id.startsWith('pantalla_')) await vi.waitFor(() => expect(quedo()).toBeTruthy()); // llega por el canal, un instante después
     expect(quedo()).toBeTruthy();
-    if (id !== 'boleta_al_chat') expect(JSON.stringify(Object.keys(base).map(todos))).not.toBe(foto);
+    if (!NO_TOCAN_LA_BASE.includes(id)) expect(JSON.stringify(Object.keys(base).map(todos))).not.toBe(foto);
   });
 });
 
 describe('lo que no deja hacer', () => {
-  const PERMISOS = ['facturar', 'kilos', 'reparto'];
+  const PERMISOS = ['facturar', 'kilos', 'reparto', 'chofer'];
   it('sin el permiso no arma ninguna tarjeta', async () => {
     for (const a of ACCIONES.filter((x) => !x.herramienta)) {
       for (const p of [[], ...PERMISOS.filter((x) => !a.permiso.includes(x)).map((x) => [x])]) {

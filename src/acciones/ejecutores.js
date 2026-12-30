@@ -9,6 +9,7 @@ import { ubicar, revisarDatos } from '../utils/camposAccion';
 import { errorDeMensaje } from '../utils/clientesFijos';
 import { faltantesParaFacturar, fiscalDeContacto, tipoFacturaSugerido } from '../utils/datosFiscales';
 import { getLocalDateString } from '../utils/date';
+import { armarCobro, cobrosVigentes, filasEnConflicto, listaAlDia } from '../utils/entregas';
 import { formatCurrency, formatCurrencyNoSymbol } from '../utils/money';
 import { normalizarNombre } from '../utils/nombres';
 import { pendientesDe } from '../utils/pesadas';
@@ -19,17 +20,21 @@ import * as bot from './bot';
 import * as cheques from './cheques';
 import * as contactos from './contactos';
 import * as cortes from './cortes';
+import * as cuentasClientes from './cuentasClientes';
 import * as deudas from './deudas';
+import * as entregas from './entregas';
 import * as equipo from './equipo';
 import { fusionarContactos } from './fusionContactos';
 import { leerDonde, leerTodos, leerUno } from './lecturas';
 import * as listas from './listas';
 import * as mensajes from './mensajes';
 import * as miReparto from './miReparto';
+import * as pantalla from './pantalla';
 import * as pedidos from './pedidos';
 import * as pesadas from './pesadas';
 import * as saldos from './saldos';
 import * as semana from './semana';
+import * as stock from './stock';
 import * as tablas from './tablas';
 import * as zonas from './zonas';
 
@@ -210,6 +215,42 @@ const leerRecorrido = async (dia) => {
 };
 const grabarRecorrido = (r, paradas) => zonas.escribirRecorrido(r.id, { paradas, dia: r.dia });
 const dosDias = (a, b) => { if (a === b) throw new Error('Son el mismo día.'); };
+
+// ── Reparto en la calle, cámara y pantalla del negocio ───────────────────────
+
+const miMail = () => (auth.currentUser?.email || '').toLowerCase();
+
+const CALLE = {
+  entrega_informar: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await entregas.informarEntrega(p.id, d.estado, miMail(), d.nota); },
+  cobro_anotar: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await entregas.informarCobro(p.id, armarCobro({ monto: d.monto, medio: d.medio, por: miMail() })); },
+  cobro_anular: async (d) => {
+    const p = await traer('pedidos', d.pedido, 'Ese pedido');
+    const cobro = p.cobros[lugar(p.cobros, d.cobro, 'Ese cobro')];
+    if (!cobrosVigentes(p).some((c) => c.id === cobro.id)) throw new Error('Ese cobro ya está anulado.');
+    await entregas.anularCobro(p.id, cobro, miMail());
+  },
+  cobros_a_lista: async (d) => {
+    const r = await repartoDe(d);
+    const [lista] = await leerDonde('repartos', 'repartoPedidosId', r.id);
+    if (!lista) throw new Error('Ese reparto todavía no tiene su lista en Mi Reparto. Primero hay que armarla.');
+    const suyos = await leerDonde('pedidos', 'repartoId', r.id);
+    const conflictos = filasEnConflicto(lista.clientes || [], suyos).map((c) => c.clientName);
+    const aviso = conflictos.length ? `No coincide con lo cargado a mano, y no se tocó: ${conflictos.join(', ')}. Revisalo vos.` : undefined;
+    if (listaAlDia(lista.clientes || [], suyos)) throw new Error(aviso || 'La lista ya tiene todos los cobros del chofer.');
+    await entregas.pasarCobrosALista(lista.id, suyos);
+    return { aviso };
+  },
+  stock_contar: async (d) => {
+    const c = await traer('cortes', d.corte, 'Ese corte');
+    await stock.contarStock({ corte: c.nombre, corteId: c.id, kg: d.kg, fecha: getLocalDateString(), nota: d.nota, por: miMail(), nombre: auth.currentUser?.displayName || '' });
+  },
+  pantalla_boleta: async (d) => {
+    const b = await traer('boletas_venta', d.boleta, 'Esa boleta');
+    if (b.anulada) throw new Error('Esa boleta está anulada.');
+    await pantalla.mostrarBoleta(b);
+  },
+  pantalla_modo: (d) => pantalla.cambiarPantalla(d.modo === 'apagada' ? 'apagada' : 'carrusel'),
+};
 
 const MAPA = {
   zona_cambiar: async (d) => {
@@ -449,6 +490,10 @@ const PERSONAS = {
   },
   grupo_borrar: async (d) => contactos.borrarGrupo((await traer('pedidos_grupos', d.grupo, 'Ese grupo')).id),
 
+  cuenta_vincular: async (d) => { const c = await ficha(d.cliente); await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: 'vincular', clienteId: c.id }); },
+  cuenta_desvincular: async (d) => { await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: 'desvincular' }); },
+  cuenta_bloquear: async (d) => { await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: d.bloqueada ? 'bloquear' : 'desbloquear' }); },
+
   equipo_permisos: (d) => cambiarPersona(d, { permisos: d.permisos }),
   equipo_horario: (d) => cambiarPersona(d, { horario: { desde: d.desde, hasta: d.hasta, dias: numerosDia(d.dias) } }),
   equipo_sin_horario: (d) => cambiarPersona(d, { horario: null }),
@@ -626,7 +671,7 @@ const PLATA = {
   proveedor_lista_borrar: async (d) => listas.eliminarProveedor((await provDe(d)).id),
 };
 
-export const EJECUTORES = { ...DIA, ...MAPA, ...REPARTO, ...VENTAS, ...PERSONAS, ...SEMANA, ...PLATA };
+export const EJECUTORES = { ...DIA, ...CALLE, ...MAPA, ...REPARTO, ...VENTAS, ...PERSONAS, ...SEMANA, ...PLATA };
 
 /** Guarda una acción confirmada. Devuelve lo que haya que mostrar: { boletaId?, numero?, tipo?, aviso? }. Tira con un mensaje entendible si no se pudo. */
 export const ejecutarAccion = async (id, datos) => {

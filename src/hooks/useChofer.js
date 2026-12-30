@@ -1,9 +1,9 @@
-// Lo que usa la app del chofer y el seguimiento del gerente: ubicación en vivo, entregas y cobros.
-// Cómo se guarda cada cosa: src/utils/ubicacionChofer.js (posición) y src/utils/entregas.js (entregas y cobros).
+// Lo que leen la app del chofer y el seguimiento del gerente: ubicación en vivo y paradas.
+// Lo que se guarda (posición, entregas y cobros) está en src/acciones/entregas.js.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { arrayUnion, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { armarAnulacion } from '../utils/entregas';
+import { cortarPosicion, guardarPosicion } from '../acciones/entregas';
 import { armarPosicion, debeEnviar } from '../utils/ubicacionChofer';
 
 /** La última posición del chofer de un reparto (se actualiza sola). */
@@ -38,7 +38,7 @@ export const useCompartirUbicacion = ({ repartoId, fecha, chofer, nombre }) => {
     document.removeEventListener('visibilitychange', s.alVolver);
     s.pantalla?.release?.().catch(() => {});
     setActiva(false);
-    if (s.ultima) updateDoc(doc(db, 'chofer_ubicaciones', s.id), { activo: false, ts: serverTimestamp() }).catch(() => {});
+    if (s.ultima) cortarPosicion(s.id).catch(() => {});
   }, []);
 
   const iniciar = useCallback(() => {
@@ -54,7 +54,7 @@ export const useCompartirUbicacion = ({ repartoId, fecha, chofer, nombre }) => {
       const punto = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       if (!debeEnviar(s.ultima, punto)) return;
       s.ultima = { ...punto, en: Date.now() };
-      setDoc(doc(db, 'chofer_ubicaciones', s.id), { ...armarPosicion(pos, { repartoId: s.id, fecha, chofer, nombre }), ts: serverTimestamp() })
+      guardarPosicion(s.id, armarPosicion(pos, { repartoId: s.id, fecha, chofer, nombre }))
         .catch(() => setError('No se pudo mandar la ubicación.'));
     };
     const fallar = (e) => {
@@ -109,18 +109,3 @@ export const useParadasDelDia = (fecha) => {
     return mapa;
   }, [docs]);
 };
-
-/** Acciones del chofer sobre un pedido. Solo toca `entrega` y `cobros` (las reglas de la base no dejan más). */
-export const informarEntrega = (pedidoId, estado, por, nota = '') => updateDoc(doc(db, 'pedidos', pedidoId), {
-  entrega: { estado, hora: new Date().toISOString(), por, ...(nota ? { nota: String(nota).slice(0, 200) } : {}) },
-  updatedAt: serverTimestamp(),
-});
-
-// Sin señal, el cambio se ve en la pantalla al instante y sale solo cuando vuelve, mientras no se cierre la página.
-// Por eso no hay que esperar la respuesta para seguir: quien llama solo atiende el error.
-
-/** Suma un cobro ya armado (armarCobro) a los anteriores, nunca los pisa. */
-export const informarCobro = (pedidoId, cobro) => updateDoc(doc(db, 'pedidos', pedidoId), { cobros: arrayUnion(cobro), updatedAt: serverTimestamp() });
-
-/** Corrige un cobro mal anotado: queda el original y su anulación. */
-export const anularCobro = (pedidoId, cobro, por) => informarCobro(pedidoId, armarAnulacion(cobro, { por }));

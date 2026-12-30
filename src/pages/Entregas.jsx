@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { collection, doc, getDocs, query, runTransaction, where } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import EncabezadoZona from '../components/marca/EncabezadoZona';
 import { usePedidos } from '../hooks/usePedidos';
 import { useRepartosPedidos } from '../hooks/useRepartosPedidos';
 import { useUbicacionReparto } from '../hooks/useChofer';
+import { pasarCobrosALista } from '../acciones/entregas';
 import { getLocalDateString } from '../utils/date';
 import { fechaLarga } from '../utils/pesadas';
 import { nombreReparto } from '../utils/repartosPedidos';
 import { filtrarPorTexto, paginar } from '../utils/paginar';
-import { NOMBRE_MEDIO, aCobrarDe, aplicarCobrosALista, cobradoDe, estadoCobro, estadoEntrega, faltaCobrar, filasEnConflicto, listaAlDia, resumenReparto } from '../utils/entregas';
+import { NOMBRE_MEDIO, aCobrarDe, cobradoDe, estadoCobro, estadoEntrega, faltaCobrar, filasEnConflicto, listaAlDia, resumenReparto } from '../utils/entregas';
 import { enlaceMapa, estadoUbicacion } from '../utils/ubicacionChofer';
 import { CLAVE_MAPS, MAP_ID, cargarGoogleMaps } from '../utils/cargarGoogleMaps';
 import { formatCurrency } from '../utils/money';
@@ -84,12 +85,7 @@ export default function Entregas() {
   const alDia = lista ? listaAlDia(lista.clientes, delReparto) : true;
   const pasarALista = async () => {
     try {
-      const ref = doc(db, 'repartos', lista.id);
-      await runTransaction(db, async (tx) => { // se relee la lista: si alguien la cambió recién, no se pisa
-        const snap = await tx.get(ref);
-        if (!snap.exists()) throw new Error('sin lista');
-        tx.update(ref, { clientes: aplicarCobrosALista(snap.data().clientes, delReparto), updatedAt: new Date().toISOString() });
-      });
+      await pasarCobrosALista(lista.id, delReparto);
       await cargarLista();
       setMensaje({ tipo: 'ok', texto: 'Listo: la lista de Mi Reparto ya tiene quién pagó y quién debe.' });
     } catch { setMensaje({ tipo: 'error', texto: 'No se pudo actualizar la lista de Mi Reparto.' }); }

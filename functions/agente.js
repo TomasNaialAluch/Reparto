@@ -9,7 +9,7 @@ import { ACCIONES, buscarPantalla, PANTALLAS, puedeHacer, puedeLeer, puedeVer } 
 // Colecciones que la IA puede LEER (con una descripción para que sepa qué contienen)
 const LEIBLES = {
   contactos: 'Clientes y proveedores (nombre, roles, teléfono, datos de contacto).',
-  pedidos: 'Pedidos de clientes por fecha.',
+  pedidos: 'Pedidos de clientes por fecha. entrega.estado y cobros son lo que informó el chofer.',
   pedidos_mensajes: 'Mensajes de WhatsApp recibidos que pueden convertirse en pedidos.',
   pedidos_programacion: 'Programación de pedidos recurrentes por cliente.',
   pesadas: 'Pesadas del día (mercadería que llega).',
@@ -44,6 +44,11 @@ const LEIBLES = {
   pedidos_fijos_respuestas: 'Lo que contestaron los clientes fijos.',
   tablas_precios: 'Tablas de precios armadas a mano (columnas y filas).',
   equipo: 'Personas del equipo: permisos, horario y si pueden entrar.',
+  chofer_ubicaciones: 'Última posición de la camioneta; el id es el del reparto del día. Está en vivo si activo es true y ts tiene menos de 5 minutos.',
+  stock_real: 'Último conteo de la cámara por corte: kilos, fecha y quién contó.',
+  stock_conteos: 'Historial de conteos de la cámara.',
+  clientes_cuentas: 'Cuentas de clientes en la página de La Trinidad. estado: pendiente (sin vincular), vinculada o bloqueada.',
+  clientes_envios: 'Comprobantes mandados al chat del cliente; el id es el de la boleta.',
 };
 
 // Colecciones donde la IA puede PROPONER cambios (siempre con confirmación del usuario).
@@ -884,7 +889,7 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
 }
 
 // mensajes: [{ rol: 'user' | 'model', texto }] — el último debe ser del usuario
-// permisos: los de quien pregunta (gerente, facturar, kilos, reparto). Sin permisos no se ve ni se hace nada.
+// permisos: los de quien pregunta (gerente, facturar, kilos, reparto, chofer). Sin permisos no se ve ni se hace nada.
 async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia, pantalla, permisos = [], buscarDolar, soloLectura = false }) {
   const limpio = (mensajes || [])
     .filter((m) => m && (m.rol === 'user' || m.rol === 'model') && typeof m.texto === 'string' && m.texto.trim())

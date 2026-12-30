@@ -27,7 +27,8 @@ const APARTE = {
   'agenda.marcarAvisada': 'lo hace sola la alarma', 'boletas.ultimoNumeroEmitido': 'lectura', 'boletas.BoletaYaFacturadaError': 'aviso',
   'boletas.registrarActividad': 'registro interno', 'cheques.ultimoNumeroCheque': 'lectura', 'cheques.numerosConsecutivos': 'cuenta', 'cheques.MAX_CHEQUES_JUNTOS': 'tope',
   'contactos.buscarContactoExacto': 'búsqueda', 'contactos.actualizarPreciosProveedor': 'se guarda solo al cargar mercadería', 'contactos.agregarRol': 'es contacto_roles',
-  'cortes.buscarCorteExacto': 'búsqueda', 'cortes.siguienteCodigo': 'cuenta', 'equipo.consultarChat': 'lectura',
+  'cortes.buscarCorteExacto': 'búsqueda', 'cortes.siguienteCodigo': 'cuenta', 'equipo.consultarChat': 'lectura', 'cuentasClientes.listarCuentas': 'lectura', 'cuentasClientes.sugerirFichas': 'lectura',
+  'entregas.guardarPosicion': 'la manda sola la pantalla del chofer', 'entregas.cortarPosicion': 'la corta sola la pantalla del chofer',
   'mensajes.descartar': 'es mensaje_descartar con uno solo', 'mensajes.registrarMensaje': 'lo anota el envío de mensajes',
   'miReparto.clienteNuevo': 'arma una fila', 'miReparto.conCobro': 'cuenta', 'miReparto.conMonto': 'cuenta', 'miReparto.clientesDeLista': 'arma filas',
   'pedidos.alternarRenglon': 'es pedido_tildar', 'pedidos.fijarKgRenglon': 'es pedido_pesar', 'pedidos.marcarResuelto': 'es pedido_entregado', 'pedidos.vincularBoleta': 'parte de pedido_a_boleta',
@@ -98,7 +99,7 @@ describe('árbol de la app', () => {
   });
 
   it('pide los mismos permisos que la página', () => {
-    PANTALLAS.filter((p) => p.id !== 'inicio').forEach((p) => ['facturar', 'kilos', 'reparto'].forEach((per) => {
+    PANTALLAS.filter((p) => p.id !== 'inicio').forEach((p) => ['facturar', 'kilos', 'reparto', 'chofer'].forEach((per) => {
       expect((p.permiso || []).includes(per), `${p.ruta} con permiso ${per}`).toBe(puedeVerRuta(p.ruta, { permisos: [per] }));
     }));
   });
