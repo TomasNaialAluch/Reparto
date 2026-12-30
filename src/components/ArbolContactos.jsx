@@ -100,9 +100,9 @@ export default function ArbolContactos({ contactos, grupos, etiquetasExtra = [],
     <div className="ct-arbol">
       <div className="ct-arbol__barra" role="group" aria-label="Agrupar por">
         {onCrearRama && criterio !== 'tipo' && (nueva === null
-          ? <button type="button" className="fz-btn" onClick={() => setNueva('')}>{criterio === 'etiquetas' ? '+ Nueva etiqueta' : '+ Nuevo grupo'}</button>
+          ? <button type="button" data-ir="arbol-nueva" className="fz-btn" onClick={() => setNueva('')}>{criterio === 'etiquetas' ? '+ Nueva etiqueta' : '+ Nuevo grupo'}</button>
           : <span className="ct-arbol__nueva"><input className="fz-input" autoFocus aria-label="Nombre" value={nueva} placeholder={criterio === 'etiquetas' ? 'Ej: Saavedra' : 'Nombre del grupo'} onChange={(e) => setNueva(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') crear(); if (e.key === 'Escape') setNueva(null); }} /><button type="button" className="fz-btn" onClick={crear}>Crear</button><button type="button" className="fz-btn fz-btn--sec" onClick={() => setNueva(null)}>Cancelar</button></span>)}
-        {AGRUPAR.map(([k, t]) => <button key={k} type="button" className="fz-btn fz-btn--sec" aria-pressed={criterio === k} onClick={() => { onCriterio(k); setAbierta(null); }}>{t}</button>)}
+        {AGRUPAR.map(([k, t]) => <button key={k} data-ir={`arbol-${k}`} type="button" className="fz-btn fz-btn--sec" aria-pressed={criterio === k} onClick={() => { onCriterio(k); setAbierta(null); }}>{t}</button>)}
       </div>
       {ramas.length === 0 ? <div className="fz-vacio">No hay contactos en esta vista.</div> : (
         <div className="ct-t">

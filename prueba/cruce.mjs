@@ -30,7 +30,7 @@ const paso = async (nombre, fn) => {
 const abiertas = {};
 const bajados = {}; // qué archivos pidió cada uno
 const errores = [];
-const navegador = await chromium.launch();
+const navegador = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const abrir = async (nombre, opciones = {}) => {
   const ctx = await navegador.newContext({ ...devices['Pixel 7'], locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', ...opciones });
   const p = await ctx.newPage();
@@ -53,17 +53,17 @@ const entrar = async (p, usuario, ruta = '/') => {
 const entrarEquipo = async (p, quien) => {
   await p.goto(`${TRINIDAD}/cuenta`);
   await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
-  await p.locator('[name=mail]').fill(quien);
-  await p.locator('[name=clave]').fill(CLAVE);
-  await p.locator('#enviar-ingreso').click();
+  await p.locator('#form-entrar [name=mail]').fill(quien);
+  await p.locator('#form-entrar [name=clave]').fill(CLAVE);
+  await p.locator('#form-entrar [type=submit]').click();
   await p.waitForURL('**/equipo**');
 };
 const entrarCliente = async (p, quien) => {
   await p.goto(`${TRINIDAD}/cuenta`);
   await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
-  await p.locator('[name=mail]').fill(`${quien}@ejemplo.com`);
-  await p.locator('[name=clave]').fill(CLAVE);
-  await p.locator('#enviar-ingreso').click();
+  await p.locator('#form-entrar [name=mail]').fill(`${quien}@ejemplo.com`);
+  await p.locator('#form-entrar [name=clave]').fill(CLAVE);
+  await p.locator('#form-entrar [type=submit]').click();
   await p.locator('[data-vista=inicio]').waitFor();
 };
 /** Lo recién aparecido ignora el toque medio segundo, para que nadie confirme sin querer: hay que esperar como una persona. */
@@ -141,6 +141,29 @@ await paso('gerente en el celular: pasa el pedido a boleta con el asistente y ma
   await celu.getByText(/Ya está en el chat de/).waitFor();
   const p = await leer('pedidos/p-ana');
   assert.equal(p.boletaTotal, 20.5 * 9000 + 10 * 8000);
+});
+
+// No depende de lo demás. El micrófono es uno de mentira del navegador, y lo que se entendió es de guion.
+const porVoz = paso('gerente en el celular: graba una nota de audio, lee lo que se entendió y lo manda', async () => {
+  const p = await abrir('gerente-voz', { permissions: ['microphone'] });
+  let audio = '';
+  await p.route('**/interpretarAudio', async (ruta) => {
+    if (ruta.request().method() === 'OPTIONS') return ruta.continue();
+    audio = ruta.request().postDataJSON().data.audio;
+    return ruta.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ result: { texto: '¿Cuánto me debe Ana?' } }) });
+  });
+  await conGuion(p, ['gerente'], (t) => ({ texto: `Me preguntaste: ${t}`, llamadas: [] }));
+  await entrarEquipo(p, 'gerente');
+  await tocar(p.getByRole('button', { name: 'Tocá y hablá' }));
+  await p.getByText('Te escucho…').waitFor();
+  await p.waitForTimeout(2000);
+  await foto(p, '2-gerente-graba');
+  await p.getByRole('button', { name: 'Ya terminé' }).click();
+  await p.waitForFunction(() => document.querySelector('form textarea, form input')?.value === '¿Cuánto me debe Ana?');
+  assert.ok(audio.length > 1000, 'no llegó el audio');
+  await foto(p, '2-gerente-entendio');
+  await tocar(p.getByRole('button', { name: 'Mandar', exact: true }));
+  await p.getByText('Me preguntaste: ¿Cuánto me debe Ana?').waitFor();
 });
 
 await paso('cliente: le aparece el comprobante nuevo y lo abre; al otro cliente no', async () => {
@@ -258,6 +281,7 @@ await paso('un cliente no entra a Mi Reparto', async () => {
 });
 
 await porRoles;
+await porVoz;
 if (errores.length) console.log(`Errores de página:\n  ${[...new Set(errores)].join('\n  ')}`);
 console.log(mal ? `\n${mal} paso(s) fallaron. Día: ${hoy}. Capturas en ${CAPTURAS}` : `\nTodo bien. Capturas en ${CAPTURAS}`);
 await navegador.close();

@@ -1,5 +1,6 @@
 import React from 'react';
 import MiddleNavbarAI from './MiddleNavbarAI';
+import BotonBuscador from './buscador/BotonBuscador';
 
 const NavbarAI = ({ onToggleChat, isChatOpen }) => {
   return (
@@ -27,9 +28,9 @@ const NavbarAI = ({ onToggleChat, isChatOpen }) => {
             />
           </div>
           
-          {/* Parte Derecha - Vacía */}
+          {/* Parte Derecha */}
           <div className="col-4 d-flex align-items-center justify-content-end">
-            {/* Vacía por ahora */}
+            <BotonBuscador />
           </div>
         </div>
       </div>

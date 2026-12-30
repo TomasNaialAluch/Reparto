@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import CampanaAvisos from './avisos/CampanaAvisos';
+import BotonBuscador from './buscador/BotonBuscador';
 
 const Navbar = () => {
   return (
@@ -8,6 +9,7 @@ const Navbar = () => {
       className="navbar navbar-expand-lg main-navbar" 
       style={{ backgroundColor: '#A9D6E5' }}
     >
+      <BotonBuscador className="buscador-en-navbar" />
       <CampanaAvisos className="avisos-en-navbar" />
       <div className="container">
         {/* Menu items - Visible en desktop */}

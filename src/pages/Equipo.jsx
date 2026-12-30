@@ -4,6 +4,7 @@ import { db } from '../firebase/config';
 import { actualizarPersona as actualizar, crearPersona as crear } from '../acciones/equipo';
 import { PERMISOS } from '../utils/permisosRutas';
 import { usuarioVisible } from '../utils/usuarioEquipo';
+import BotonBuscador from '../components/buscador/BotonBuscador';
 import './Equipo.css';
 
 // Pantalla del gerente: crear personas del equipo (sin Google), cambiar su clave, permisos, horario y bloquearlas.
@@ -68,7 +69,7 @@ export default function Equipo() {
 
   return (
     <div className="eq"><div className="eq__in">
-      <div className="eq__cab"><div className="eq__sup">Solo gerentes</div><div className="eq__tit">Equipo y accesos</div></div>
+      <div className="eq__cab"><div className="eq__sup">Solo gerentes</div><div className="eq__tit">Equipo y accesos</div><BotonBuscador className="buscador-en-cab" /></div>
 
       <div className="eq__caja">
         <div className="eq__sub">Link para que el equipo entre desde el celular:</div>
@@ -84,7 +85,7 @@ export default function Equipo() {
         <select aria-label="Estado" value={estado} onChange={(e) => { setEstado(e.target.value); setPagina(0); }}>
           <option value="todos">Todos</option><option value="activos">Activos</option><option value="bloqueados">Bloqueados</option>
         </select>
-        <button type="button" className="eq__btn eq__btn--principal" onClick={() => setForm({ ...VACIO })}>Agregar persona</button>
+        <button type="button" data-ir="persona-nueva" className="eq__btn eq__btn--principal" onClick={() => setForm({ ...VACIO })}>Agregar persona</button>
       </div>
 
       {form && (

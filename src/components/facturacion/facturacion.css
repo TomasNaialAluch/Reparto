@@ -8,6 +8,8 @@
 .fz-zona__inicio:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .fz-zona__logo { height: 74px; width: auto; display: block; }
 .fz-zona__sp { flex: 1; }
+/* No pasa de la mitad derecha: si no entran en un renglón van en dos, sin pisar el logo del centro */
+.fz-zona__datos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 10px; max-width: calc(50% - 210px); }
 .fz-pill { border: 1px solid #6f8aa3; border-radius: 6px; padding: 5px 10px; font-size: .82rem; color: #e3ecf4; white-space: nowrap; }
 .fz-candado { display: inline-block; width: 14px; height: 10px; background: #e8c277; border-radius: 2px; position: relative; margin-right: 4px; flex: none; }
 .fz-candado::before { content: ""; position: absolute; left: 2px; top: -7px; width: 8px; height: 7px; border: 2px solid #e8c277; border-bottom: 0; border-radius: 5px 5px 0 0; }
@@ -23,6 +25,7 @@
   .fz-zona__logo { height: 56px; }
   .fz-zona .avisos-campana { position: absolute; top: 12px; right: 12px; }
   .fz-zona { min-height: 0; }
+  .fz-zona__datos { max-width: none; justify-content: flex-start; }
   .fz-tabs, .fz-cuerpo { margin-left: 0; margin-right: 0; padding-left: 8px; padding-right: 8px; }
   .fz-layout { margin: 0; }
 }
