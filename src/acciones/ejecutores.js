@@ -351,11 +351,6 @@ const REPARTO = {
 // ── Ventas ──────────────────────────────────────────────────────────────────
 
 const boletaDe = (d) => traer('boletas_venta', d.boleta, 'Esa boleta');
-const sinRepetir = (renglones) => {
-  const vistos = new Set();
-  renglones.forEach((r) => { if (vistos.has(r.producto.id)) throw new Error(`${r.producto.nombre} está dos veces. Juntá los kilos en un solo renglón.`); vistos.add(r.producto.id); });
-  return renglones;
-};
 const tablaDe = (d) => traer('tablas_precios', d.tabla, 'Esa tabla');
 
 const VENTAS = {
@@ -365,7 +360,7 @@ const VENTAS = {
     if (mal) throw new Error(mal);
     if (!d.renglones && !(b.renglones || []).length) throw new Error('Esa boleta tiene solo el monto. Primero hay que cargarle los kilos.');
     const cliente = d.cliente ? await ficha(d.cliente) : { id: b.clienteId || null, nombre: b.clienteNombre };
-    await boletas.editarBoleta(b.id, nuevaBoleta({ cliente, fecha: d.fecha || b.fecha, renglones: d.renglones ? renglonesBoleta(sinRepetir(d.renglones)) : b.renglones, ajustes: b.ajustes || [] }));
+    await boletas.editarBoleta(b.id, nuevaBoleta({ cliente, fecha: d.fecha || b.fecha, renglones: d.renglones ? renglonesBoleta(d.renglones) : b.renglones, ajustes: b.ajustes || [] }));
     return { boletaId: b.id, aviso: avisoYaEnviada(b) || undefined };
   },
   boleta_kilos: async (d) => {
@@ -376,7 +371,7 @@ const VENTAS = {
     if (!base) throw falta('Esa boleta');
     if (estaFacturada(base) || base.anulada) throw new Error('Esa boleta ya está facturada o anulada.');
     if ((base.renglones || []).length) throw new Error('Esa boleta ya tiene kilos: se puede corregir.');
-    const datos = nuevaBoleta({ cliente, fecha: base.fecha, renglones: renglonesBoleta(sinRepetir(d.renglones)) });
+    const datos = nuevaBoleta({ cliente, fecha: base.fecha, renglones: renglonesBoleta(d.renglones) });
     await boletas.cargarKilos(d.boleta.id, base.repartoId ? { ...datos, origen: 'reparto', repartoId: base.repartoId, itemRepartoId: base.itemRepartoId } : datos);
     return { boletaId: d.boleta.id };
   },
@@ -395,7 +390,7 @@ const VENTAS = {
     const faltan = faltantesParaFacturar(c);
     if (faltan.length) throw new Error(`A ${c.nombre} le falta ${faltan.join(' y ')} en la ficha. Cargalo y volvé a pedírmelo.`);
     const tipo = tipoFacturaSugerido(fiscalDeContacto(c).condicionIVA);
-    const calculo = totalesFactura(sinRepetir(d.renglones).map((r) => ({ codigo: '', descripcion: r.producto.nombre, cantidad: String(r.kg), precioUnit: String(r.precioKg), unidad: 'kg' })), d.ivaPct);
+    const calculo = totalesFactura(d.renglones.map((r) => ({ codigo: '', descripcion: r.producto.nombre, cantidad: String(r.kg), precioUnit: String(r.precioKg), unidad: 'kg' })), d.ivaPct);
     const { id, numero } = await boletas.emitirFacturaManual({
       clienteId: c.id, clienteNombre: c.nombre, tipo, ivaPct: d.ivaPct, items: calculo.items, subtotal: calculo.subtotal, total: calculo.total, fecha: new Date().toISOString(),
     });

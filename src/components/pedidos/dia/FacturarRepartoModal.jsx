@@ -8,7 +8,7 @@ import { BuscarOtro } from './PasarABoletaModal';
 import ElegirProducto from './ElegirProductoModal';
 import { leerPrecio } from '../../../utils/datosFiscales';
 import { conCliente } from '../../../utils/pedidoABoleta';
-import { calcular } from '../../../utils/armadoBoleta';
+import { calcular, preciosPorProducto } from '../../../utils/armadoBoleta';
 import { estadoDePedido, filasActivas, filasParaValidar, resumenDeLote } from '../../../utils/validarReparto';
 import { nombreReparto } from '../../../utils/repartosPedidos';
 import { armarListaMiReparto, boletaYaCreada, clientesDeLista, imprimirComprobantes } from './accionesReparto';
@@ -69,6 +69,12 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
   const cambiarPrecio = (renglonId, cambios) => cambiarFila(renglonId, { ...cambios, deFicha: false });
   const elegirCliente = (c) => { setEdits((e) => ({ ...e, [selId]: { cliente: c, filas: conCliente(e[selId].filas, c) } })); setCambiando(false); };
 
+  // Un corte con dos precios en la misma boleta no se guarda en la ficha (no se elige uno sin preguntar): se avisa.
+  const enDuda = guardarPrecios ? pendientes.flatMap((p) => {
+    const { cliente, filas } = edits[p.id];
+    return cliente?.id ? [...preciosPorProducto(filasActivas(filas))].filter(([, v]) => v.length > 1).map(([id]) => `${nombreDe(id)} de ${cliente.nombre}`) : [];
+  }) : [];
+
   const facturar = async () => {
     const creadas = {};
     for (const p of pendientes) {
@@ -81,8 +87,9 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
         r = await boleta.crear(p, cliente, activas);
         if (!r) throw new Error('sin precio');
         if (guardarPrecios && cliente.id) {
-          await Promise.all(activas.filter((f) => !f.deFicha && leerPrecio(f.precioKg) > 0)
-            .map((f) => boleta.guardarPrecioKg(cliente.id, f.productoId, leerPrecio(f.precioKg), nombreDe(f.productoId)).catch(console.error)));
+          await Promise.all([...preciosPorProducto(activas)]
+            .filter(([id, precios]) => precios.length === 1 && activas.some((f) => f.productoId === id && !f.deFicha))
+            .map(([id, [precioKg]]) => boleta.guardarPrecioKg(cliente.id, id, precioKg, nombreDe(id)).catch(console.error)));
         }
       } catch (e) {
         console.error(e);
@@ -199,6 +206,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
         </div>
         <footer className="fr-pie">
           <label className="fr-chk"><input type="checkbox" checked={guardarPrecios} onChange={(e) => setGuardarPrecios(e.target.checked)} /> Guardar los precios nuevos en la ficha del cliente</label>
+          {enDuda.length > 0 && <p className="fr-aviso">Con más de un precio en la misma boleta, no se cambia la ficha: {enDuda.join(', ')}.</p>}
           {error && <div className="fr-error" role="alert">{error}</div>}
           {aviso && <div role="status" className="fr-ok">{aviso}</div>}
           <div className="ac">

@@ -4,6 +4,7 @@ import { fechaCorta, miles } from './formato';
 
 /** La boleta "en papel", armándose mientras se carga. */
 export default function VistaPreviaBoleta({ cliente, fecha, renglones, calculo, nombreDe, resultado }) {
+  const productos = new Set(renglones.map((r) => r.productoId)).size;
   return (
     <aside className="nb-der" aria-label="Así queda la boleta">
       <div className="nb-lbl">Así queda la boleta</div>
@@ -17,13 +18,13 @@ export default function VistaPreviaBoleta({ cliente, fecha, renglones, calculo, 
           const c = calculo.renglones[i];
           const sinPrecio = !(c.precioKg > 0);
           return (
-            <div key={r.productoId} className={`nb-papel-fila${sinPrecio ? ' falta' : ''}`}>
+            <div key={i} className={`nb-papel-fila${sinPrecio ? ' falta' : ''}`}>
               <span>{nombreDe(r.productoId)} · {c.kg ? `${miles(c.kg)} kg` : '— kg'} × {sinPrecio ? 'falta precio' : `$${miles(c.precioKg)}`}</span>
               <span className="nb-mono">{c.subtotal ? miles(c.subtotal) : '—'}</span>
             </div>
           );
         })}
-        {renglones.length > 0 && <div className="nb-gris nb-papel-fila">{miles(calculo.kg)} kg en {renglones.length} {renglones.length === 1 ? 'producto' : 'productos'}</div>}
+        {renglones.length > 0 && <div className="nb-gris nb-papel-fila">{miles(calculo.kg)} kg en {productos} {productos === 1 ? 'producto' : 'productos'}</div>}
         {resultado?.items.length > 0 && <div className="nb-papel-fila nb-papel-ajuste"><span>Subtotal</span><span className="nb-mono">{formatCurrency(calculo.total)}</span></div>}
         {(resultado?.items || []).filter((a) => !esDeCuenta(a)).map((a, i) => (
           <div key={i} className="nb-papel-fila nb-papel-ajuste"><span>{rotuloAjuste(a)}</span><span className="nb-mono">{a.monto < 0 ? '−' : '+'}{formatCurrency(Math.abs(a.monto))}</span></div>
