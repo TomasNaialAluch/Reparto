@@ -187,6 +187,7 @@ const CASOS = {
   faq_cambiar: [{ pregunta: 'horarios', respuesta: 'De 7 a 13' }, () => { const f = uno('pedidos_faq', 'f1'); return f.respuesta === 'De 7 a 13' && f.tema === 'Horarios'; }],
   faq_activar: [{ pregunta: 'f1', activa: false }, () => uno('pedidos_faq', 'f1').activa === false],
   faq_borrar: [{ pregunta: 'f1' }, no('pedidos_faq', 'f1')],
+  bot_pagina: [{ recomendarCuenta: true }, () => uno('pedidos_config', 'bot').recomendarCuenta === true],
   fijos_envio: [{ activo: true }, () => uno('pedidos_config', 'clientes_fijos').activo === true],
   fijo_guardar: [{ cliente: 'Restaurante Luna', dias: ['Martes', 'Viernes'] }, () => C('c2').fijo.dias.join() === '2,5' && C('c2').fijo.activo],
   fijo_quitar: [{ cliente: 'Carnicería Sol' }, () => !C().fijo],

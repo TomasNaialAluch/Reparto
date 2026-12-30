@@ -8,11 +8,13 @@ import { Nota, Segmentado } from './piezas';
 import PreciosPanel from './PreciosPanel';
 import PromocionesPanel from './PromocionesPanel';
 import FaqPanel from './FaqPanel';
+import PaginaPanel from './PaginaPanel';
 
 const SECCIONES = [
   { clave: 'precios', titulo: 'Precios' },
   { clave: 'promociones', titulo: 'Promociones' },
   { clave: 'faq', titulo: 'Preguntas frecuentes' },
+  { clave: 'pagina', titulo: 'Página' },
 ];
 
 const CatalogoTab = () => {
@@ -60,6 +62,8 @@ const CatalogoTab = () => {
           onActivar={faq.activar}
         />
       )}
+
+      {seccion === 'pagina' && <PaginaPanel />}
     </div>
   );
 };
