@@ -202,13 +202,14 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
     if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
   };
 
-  // Código de ítem + Tab → autocompleta descripción y salta directo a Pr.Unit (saltea Descripción).
+  // Código de ítem + Tab → autocompleta descripción y salta directo a Pr.Unit. Si el código no existe, pasa a Descripción.
   const handleCodigoItemKeyDown = (e) => {
     if (e.key !== 'Tab' || e.shiftKey) return;
-    e.preventDefault();
     const codigo = e.target.value.trim();
-    const producto = productos.find(p => String(p.codigo) === codigo);
-    if (producto) updateItem(editingIndex, 'descripcion', producto.descripcion);
+    const producto = codigo && productos.find(p => String(p.codigo) === codigo);
+    if (!producto) return; // sin código conocido, el Tab sigue a Descripción para escribir el corte a mano
+    e.preventDefault();
+    updateItem(editingIndex, 'descripcion', producto.descripcion);
     itemRefs.current[editingIndex]?.precioUnit?.focus();
   };
 
@@ -353,7 +354,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                               onBlur={handleActiveBlur}
                               title="Tecla + para ver el historial de precios de este cliente"
                               style={{ ...cellInput, textAlign: 'right' }} />
-                            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => openHistorial(i)}
+                            <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => openHistorial(i)}
                               title="Historial de precios de este producto para este cliente (tecla +)"
                               className="d-inline-flex align-items-center justify-content-center"
                               style={{ flex: '0 0 auto', border: '1px solid #9aa5b1', borderRadius: '4px', width: '26px', height: '28px', background: 'white', color: '#0f2336', cursor: 'pointer' }}>
@@ -363,7 +364,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                         </td>
                         <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{formatCurrency(prTotal)}</td>
                         <td style={{ ...td, textAlign: 'center' }}>
-                          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => removeItem(i)}
+                          <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => removeItem(i)}
                             title="Eliminar ítem"
                             className="d-inline-flex align-items-center justify-content-center"
                             style={{ border: 'none', background: 'transparent', color: '#b42318', cursor: 'pointer', padding: 0 }}>
@@ -388,7 +389,7 @@ export default function FacturaForm({ factura, clientes, productos, onSave, onCa
                       </td>
                       <td style={{ ...td, textAlign: 'right', fontWeight: 600 }} onClick={() => enterEditRow(i, 'cantidad')}>{formatCurrency(prTotal)}</td>
                       <td style={{ ...td, textAlign: 'center' }}>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); removeItem(i); }}
+                        <button type="button" tabIndex={-1} onClick={(e) => { e.stopPropagation(); removeItem(i); }}
                           title="Eliminar ítem"
                           className="d-inline-flex align-items-center justify-content-center"
                           style={{ border: 'none', background: 'transparent', color: '#b42318', cursor: 'pointer', padding: 0 }}>

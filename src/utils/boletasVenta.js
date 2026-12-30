@@ -128,3 +128,6 @@ export const itemsParaFactura = (boletas = [], excluidos = []) => boletas.flatMa
   }
   return [{ codigo: '', descripcion: `Mercadería según boleta del ${fechaCorta(b.fecha)}`, cantidad: '1', precioUnit: String(b.total), unidad: 'u' }];
 });
+
+/** Renglones de una factura para el papel: el del redondeo no se muestra (el total ya lo incluye). La factura guardada no cambia. */
+export const itemsImpresos = (items = []) => (items || []).filter((i) => !/^redondeo$/i.test(String(i?.descripcion || '').trim()));

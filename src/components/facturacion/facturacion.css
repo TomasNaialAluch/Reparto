@@ -141,6 +141,11 @@
 .nb-sub { font-family: ui-monospace, monospace; font-weight: 700; white-space: nowrap; }
 .nb-in { border: 1px solid #7b8794; padding: 8px 10px; width: 116px; text-align: right; font-family: ui-monospace, monospace; font-size: 1rem; color: var(--fz-texto); }
 .nb-in:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 1px; }
+.nb-in--nombre { display: block; width: 100%; min-width: 130px; margin: 0 0 4px -8px; padding: 5px 8px; text-align: left; font-family: inherit; font-weight: 700; border-color: transparent transparent #b8c2cc; border-bottom-style: dashed; background: transparent; text-overflow: ellipsis; }
+.nb-in--nombre:hover { border: 1px solid #7b8794; background: #fff; }
+.nb-in--nombre:focus { border: 1px solid #7b8794; background: #fff; }
+.nb-en-lista { font-size: .8rem; margin-right: 8px; }
+.nb-tag + .nb-repetir { margin-left: 8px; }
 .nb-in--falta { border-color: var(--fz-dorado); background: #fffaf0; }
 .nb-in::placeholder { font-family: inherit; font-size: .85rem; color: #8a6d2a; }
 .nb-quitar { border: 0; background: none; color: #6b7785; font-size: 1.2rem; width: 36px; height: 36px; cursor: pointer; }

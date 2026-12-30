@@ -179,7 +179,7 @@ Mientras se está creando o editando una factura (`vista === 'form'`), el nombre
 
 **Técnica:** cada campo intercepta `onKeyDown`; si es `Tab` sin `Shift`, hace `e.preventDefault()`, corre la lógica de autocompletar, y mueve el foco a mano con una matriz de refs (`itemRefs.current[i] = { cantidad, codigo, precioUnit }`). No se usa `tabIndex` — el orden deseado no coincide con el orden visual de los campos (hay que *saltear* Razón Social y Descripción), así que el único lugar donde se puede resolver es interceptando el evento.
 
-> Si un código de cliente o de producto no matchea ningún registro existente, hoy **no hay feedback visual** — el flujo sigue igual sin autocompletar nada, a propósito, para no trabar la carga rápida. Si se necesita avisar (ej. resaltar el campo), agregarlo sin bloquear el `Tab`.
+> Si el código de cliente no matchea ningún registro, **no hay feedback visual** y el flujo sigue igual, a propósito, para no trabar la carga rápida. Si no matchea el código de un ítem (o está vacío), el **Tab** pasa a `Descripción`, para escribir a mano un corte que no está en la lista. Los botones de la fila (historial y eliminar) tienen `tabIndex={-1}`: el Tab va solo por los campos.
 
 > **Ícono vs. tecla:** el botón que abre el historial de precios usa `IconHistory` (el mismo reloj/historial que ya usa el resto de la app), no un ícono `+`. Es a propósito — el ícono tiene que representar la **acción** ("ver historial"), no el atajo de teclado que también la dispara. La tecla `+` sigue funcionando igual, solo cambió el ícono del botón.
 

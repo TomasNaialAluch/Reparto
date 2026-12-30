@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buscarClientes } from '../../../utils/buscarClientes';
 import { fiscalDeContacto } from '../../../utils/datosFiscales';
+import { consumidorFinalDe, esConsumidorFinal } from '../../../utils/consumidorFinal';
 import { conCliente, faltaPrecio, faltaProducto, filasDeBoleta, totalDeFilas } from '../../../utils/pedidoABoleta';
 import { kgDe, renglonesDe } from '../../../utils/avancePedido';
 import { leerPrecio } from '../../../utils/datosFiscales';
@@ -21,6 +22,7 @@ export const BuscarOtro = ({ clientes, onElegir, nuevoNombre = '', onNuevo }) =>
       <input autoFocus type="search" placeholder="Nombre, CUIT o teléfono del cliente" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar cliente" />
       <ul>{lista.map((c) => (<li key={c.id}><button type="button" onClick={() => onElegir(c)}>{c.nombre}</button></li>))}
         {lista.length === 0 && <li className="pab-nada">No encontré ese cliente.</li>}</ul>
+      {!esConsumidorFinal({ nombre: nuevoNombre }) && nuevoNombre && <button type="button" className="pab-link" style={{ display: 'block' }} onClick={() => onElegir(consumidorFinalDe(clientes))}>Hacer la boleta a Consumidor final</button>}
       {onNuevo && nuevoNombre && <button type="button" className="pab-link" onClick={onNuevo}>Es un cliente nuevo: seguir con "{nuevoNombre}" (se crea su ficha al crear la boleta)</button>}
     </div>
   );
@@ -86,6 +88,7 @@ export default function PasarABoletaModal({ pedido, pedidoVivo = pedido, cliente
                 <span className="pab-av" aria-hidden="true">{cliente.nombre.split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase()}</span>
                 <span><b>{cliente.nombre}</b><br /><small>{fiscal.condicionIVA}{fiscal.nroDoc ? ` · ${fiscal.tipoDoc} ${fiscal.nroDoc}` : ''} · {n ? `${n} precios en su ficha` : 'sin precios en su ficha'}</small></span>
               </div>
+              {pedido.sinFicha && esConsumidorFinal(cliente) && <p className="pab-nota">El pedido es para <b>{nombreCliente(pedido.cliente)}</b>, que no tiene ficha: la boleta va a Consumidor final.</p>}
               <button type="button" className="pab-link" onClick={() => setBuscando(true)}>No, es otro cliente: buscarlo</button>
             </>
           ) : (

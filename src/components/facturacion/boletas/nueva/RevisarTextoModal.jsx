@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { leerPrecio, precioKgDe } from '../../../../utils/datosFiscales';
 
+const LIBRE = '__libre'; // el corte no está en la lista: va con el nombre que se escribió
+
 const miles = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 
 /**
@@ -27,7 +29,9 @@ export default function RevisarTextoModal({ filas: iniciales, productos, cliente
   const kgTotal = validas.reduce((a, f) => a + leerPrecio(f.kgTexto), 0);
   const afuera = filas.length - validas.length;
 
-  const aceptar = () => onAceptar(validas.map((f) => ({ productoId: f.productoId, kg: leerPrecio(f.kgTexto) })));
+  const aceptar = () => onAceptar(validas.map((f) => ({
+    ...(f.productoId === LIBRE ? { productoId: null, nombre: f.texto } : { productoId: f.productoId }), kg: leerPrecio(f.kgTexto),
+  })));
 
   return createPortal(
     <div className="nb-modal-fondo" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancelar(); }}>
@@ -60,6 +64,7 @@ export default function RevisarTextoModal({ filas: iniciales, productos, cliente
                         <select className="nb-select" aria-label={`Producto para "${f.texto}"`} value={f.productoId || ''}
                           onChange={(e) => cambiar(f.clave, { productoId: e.target.value || null })}>
                           <option value="">Elegí el producto…</option>
+                          <option value={LIBRE}>Agregar “{f.texto}” solo en esta boleta</option>
                           {candidatos.length > 0 && (
                             <optgroup label="Puede ser">
                               {candidatos.map((p) => <option key={`c-${p.id}`} value={p.id}>{p.descripcion}</option>)}

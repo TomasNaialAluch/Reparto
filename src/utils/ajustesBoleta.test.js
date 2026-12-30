@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aplicarAjustes, ajustesDeBoleta } from './ajustesBoleta';
-import { itemsParaFactura, nuevaBoleta } from './boletasVenta';
+import { itemsImpresos, itemsParaFactura, nuevaBoleta } from './boletasVenta';
 import { datosComprobante } from './comprobanteNoFiscal';
 
 const aj = (tipo, valor, modo = 'pesos') => ({ id: tipo, tipo, motivo: '', modo, valor });
@@ -52,5 +52,11 @@ describe('ajustes de boleta', () => {
   });
   it('avisa si el descuento supera la venta', () => {
     expect(aplicarAjustes(1000, [aj('descuento', '2000')]).problema).not.toBe('');
+  });
+  it('la factura de una boleta redondeada guarda el redondeo, pero no lo imprime', () => {
+    const r = aplicarAjustes(46400, [], { modo: 'multiplo', valor: '1000' });
+    const items = itemsParaFactura([{ id: 'b', renglones, ajustes: r.items }]);
+    expect(items.map((i) => i.descripcion)).toEqual(['Carne', 'Redondeo']);
+    expect(itemsImpresos(items).map((i) => i.descripcion)).toEqual(['Carne']);
   });
 });
