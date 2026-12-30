@@ -1,6 +1,9 @@
 // Para el asistente de los gerentes en el celular: las mismas tarjetas, el mismo árbol y las mismas acciones que en la compu.
 // Ver sesion.js.
-export { preguntar } from '../acciones/asistente';
+export { interpretar, preguntar } from '../acciones/asistente';
+// Notas de audio: `useNotaDeVoz({ interpretar, alTexto })` graba en Android y iPhone, y <NotaDeVoz nota grande /> lo muestra.
+export { default as useNotaDeVoz } from '../components/asistente/voz/useNotaDeVoz';
+export { default as NotaDeVoz, IconMic } from '../components/asistente/voz/NotaDeVoz';
 export { default as TarjetaAccionApp } from '../components/asistente/TarjetaAccionApp';
 export { TextoRico } from '../components/asistente/cajas';
 export { soltarReemplazadas } from '../components/asistente/vistaArbol';
