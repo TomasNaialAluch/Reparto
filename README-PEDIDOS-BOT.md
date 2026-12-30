@@ -132,3 +132,12 @@ Un solo grupo de clientes que recibe la plantilla `reparto_fijo` antes de cada r
 1. Crear en Meta la plantilla `reparto_fijo`, categoría Utilidad, idioma `es_AR`, con el texto de `src/utils/clientesFijos.js`.
 2. Publicar la web y las funciones `webhookWhatsApp` y `enviarClientesFijos` (usa Cloud Scheduler).
 3. Probar con una lista que tenga solo un número propio.
+
+## Mensajes cortados, ayuda y página (30/12/2026)
+
+- **Tandas** (`functions/src/tandaWhatsApp.js`): los mensajes seguidos de un teléfono se juntan en `pedidos_tandas/{telefono}` y se contestan una vez, 7 s después del último (25 s como máximo). Las opciones de la lista y los "1", "2", "sí" esperan 1,5 s. Los tiempos se cambian arriba de ese archivo.
+- Contesta el primer aviso de Meta; los demás terminan enseguida. Si ese se cae, no le confirma a Meta, y el reintento contesta por todos.
+- **No se entiende** (`functions/src/ayudaWhatsApp.js`): se pide una vez todo en un solo mensaje y lo escrito queda en Respuestas. Si tampoco, el pedido pasa a la hoja del día con ⚠ y, si está prendido, se ofrece `/?chat=1`.
+- **Cuenta**: al terminar un pedido o un pago, cada 30 días como mucho, y no a quien ya tiene cuenta.
+- Los dos enlaces se prenden en Bot > Precios y respuestas > Página (`pedidos_config/bot`: `enlaceChat`, `recomendarCuenta`). Arrancan apagados.
+- Pruebas: `functions/test/tanda.test.js` y, contra la base del emulador, `npm run test:tanda`.
