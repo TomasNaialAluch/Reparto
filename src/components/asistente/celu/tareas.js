@@ -14,7 +14,7 @@ export const OTRAS = [
 ];
 
 /** Cualquier otra cosa: se pide con las palabras de cada uno, desde el inicio. */
-export const LIBRE = { titulo: 'Pedime lo que necesites', pregunta: 'Decilo con tus palabras.', ejemplo: '¿Cuánto me debe Don Julio?' };
+export const LIBRE = { titulo: 'Pedime lo que necesites', pregunta: 'Decilo con tus palabras.', ejemplo: '¿Qué pedidos hay para mañana?' };
 
 /** El mensaje que se manda: la tarea elegida y lo que dijo la persona. Se ve entero en la charla. */
 export const armarPedido = (tarea, texto) => {

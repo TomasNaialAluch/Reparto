@@ -27,7 +27,7 @@ let n = 0;
 const chat = async ({ mensajes }) => {
   await new Promise((r) => setTimeout(r, 300));
   const t = mensajes.at(-1).texto.toLowerCase(); n += 1;
-  if (t.includes('me debe')) return { texto: 'Carnicería Don Julio te debe:\n- Total: $ 125.000\n- Boleta más vieja: 20/12/2026\n\n¿Querés anotar un pago?', acciones: [] };
+  if (t.includes('pedidos')) return { texto: 'Para mañana hay 2 pedidos:\n- Lo de Marta: 20 kg de asado\n- Don Julio: 30 kg de nalga\n\n¿Querés armar el reparto?', acciones: [] };
   if (t.includes('algo nuevo')) return { texto: 'Te dejé la tarjeta.', acciones: [{ id: `x${n}`, tipo: 'app', kind: 'no_existe', resumen: 'Algo que esta página no conoce', datos: {} }] };
   if (t.includes('sin facturar')) return { texto: 'Te dejé la factura de esa boleta para que la revises.', acciones: [{ id: `f${n}`, tipo: 'app', kind: 'factura', resumen: 'Facturar a Carnicería Don Julio (1 boleta, IVA 10,5%)', datos: { boletaIds: ['b1'], clienteId: 'k1', clienteNombre: 'Carnicería Don Julio', ivaPct: 10.5, total: 105000 } }] };
   const facturar = t.includes('factur');
