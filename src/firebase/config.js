@@ -7,7 +7,7 @@ import { connectAuthEmulator, getAuth, signInAnonymously, GoogleAuthProvider, si
 
 // Versión de prueba (VITE_PRUEBA): usa OTRA base, nunca la real. Vale "emulador" (la base corre en esta compu) o los
 // datos de un proyecto de Firebase aparte, en JSON. Ver README-VERSION-DE-PRUEBA.md.
-const PRUEBA = import.meta.env?.VITE_PRUEBA || '';
+const PRUEBA = import.meta.env.VITE_PRUEBA || '';
 export const ES_PRUEBA = !!PRUEBA;
 const EMULADOR = PRUEBA === 'emulador';
 

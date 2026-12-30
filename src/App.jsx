@@ -24,7 +24,7 @@ import MiReparto from './pages/MiReparto';
 import SaldoClientes from './pages/SaldoClientes';
 import Transferencias from './pages/Transferencias';
 import Asistente from './pages/Asistente';
-import AsistenteCelu from './components/asistente/celu/AsistenteCelu';
+import EnLaTrinidad from './pages/EnLaTrinidad';
 import GestionSemanal from './pages/GestionSemanal';
 import Balance from './pages/Balance';
 import Contador from './pages/Contador';
@@ -42,8 +42,6 @@ import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
 import ZonasReparto from './pages/ZonasReparto';
 import Bot from './pages/Bot';
-import Operario from './pages/Operario';
-import Chofer from './pages/Chofer';
 import Entregas from './pages/Entregas';
 import { AvisosContext } from './contexts/avisosContext';
 import { inicioPara, puedeVerRuta } from './utils/permisosRutas';
@@ -159,8 +157,9 @@ const AppContent = () => {
                 <ZonasReparto />
               </div>
             } />
-            <Route path="/operario" element={<Operario />} />
-            <Route path="/chofer" element={<Chofer />} />
+            {/* Se mudaron a la página de La Trinidad: queda el aviso con el enlace */}
+            <Route path="/operario" element={<EnLaTrinidad />} />
+            <Route path="/chofer" element={<EnLaTrinidad />} />
             <Route path="/entregas" element={<Entregas />} />
             <Route path="/pedidos/zonas" element={<Navigate to="/zonas" replace />} />
             <Route path="/bot" element={
@@ -252,8 +251,7 @@ const AppContent = () => {
               </div>
             } />
           <Route path="/equipo" element={<Equipo />} />
-          {/* Asistente reducido para el celular (solo gerentes) */}
-          <Route path="/celu" element={<AsistenteCelu />} />
+          <Route path="/celu" element={<EnLaTrinidad />} />
           <Route path="/cuentas-clientes" element={<CuentasClientes />} />
           <Route path="/pantalla" element={<PantallaNegocio />} />
           <Route path="/pantalla-control" element={
@@ -277,6 +275,8 @@ const AppContent = () => {
         {/* La pantalla del cliente va limpia: sin barra, avisos ni ventanas de decisión */}
         <SoloFueraDePantalla>
         {ES_PRUEBA && <div className="cinta-prueba" role="note">Prueba: datos de mentira</div>}
+        {/* Corriendo en esta compu pero contra la base de verdad: que se vea, para no confundirla con la de prueba */}
+        {!ES_PRUEBA && import.meta.env.DEV && <div className="cinta-prueba cinta-real" role="note">Base real: lo que cargues queda</div>}
         <FloatingNavbar />
         {/* Usa la función chatAsistente: se publican las funciones primero y después la página */}
         {conAsistente && <FabAsistente />}

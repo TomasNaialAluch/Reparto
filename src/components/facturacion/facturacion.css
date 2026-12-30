@@ -64,8 +64,6 @@
 .fz-precio { width: 130px; text-align: right; border: 1px solid #7b8794; border-radius: 4px; padding: 6px 8px; font-size: .95rem; }
 .fz-precio:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 1px; }
 
-/* Asistente (chat de IA) reservado a la derecha, colapsable */
-
 /* ---- Nueva boleta de venta: buscador de cliente, productos de su ficha y la boleta armándose en vivo ---- */
 .nb { --nb-crema: #f4f1ea; }
 .nb mark { background: #fde7b0; color: inherit; padding: 0; }

@@ -226,7 +226,7 @@ export const ARBOL = [
         ],
       },
       {
-        id: 'chofer', nombre: 'Mis entregas', ruta: '/chofer', permiso: ['chofer'], que: 'La pantalla del chofer en el celular: sus clientes en orden, entregar, cobrar y compartir por dónde va.',
+        id: 'chofer', nombre: 'Mis entregas', ruta: '/chofer', permiso: ['chofer'], que: 'La pantalla del chofer, en el celular (se abre desde la página de La Trinidad): sus clientes en orden, entregar, cobrar y compartir por dónde va.',
         lleva: ['entregas'], colecciones: ['pedidos', 'pedidos_repartos', 'pedidos_recorridos'], consultas: ['Qué clientes faltan', 'Cuánto tiene que pagar cada uno'], aMano: ['Compartir por dónde va: lo hace el celular del chofer con la pantalla abierta'],
         acciones: [
           accion('entrega_informar', 'Anotar una entrega', 'Lo que pasó en la puerta del cliente: se entregó, no se pudo, o todavía falta. El cliente lo ve en su cuenta.', { permiso: ['chofer'], funcion: 'entregas.informarEntrega', campos: [pedido('pedido', 'Pedido'), opcion('estado', 'Queda', ['entregado', 'no-entregado', 'por-entregar'], { antes: 'pedido.entrega.estado' }), texto('nota', 'Nota', opcional)] }),
@@ -235,7 +235,7 @@ export const ARBOL = [
         ],
       },
       {
-        id: 'operario', nombre: 'Kilos y stock', ruta: '/operario', permiso: ['kilos'], que: 'La pantalla del operario en el celular: los kilos de cada pedido y lo que hay en la cámara.',
+        id: 'operario', nombre: 'Kilos y stock', ruta: '/operario', permiso: ['kilos'], que: 'La pantalla del operario, en el celular (se abre desde la página de La Trinidad): los kilos de cada pedido y lo que hay en la cámara.',
         lleva: ['pedidos'], colecciones: ['pedidos', 'cortes', 'stock_real', 'stock_conteos'], consultas: ['Cuánto hay de cada corte según el último conteo', 'Quién contó y cuándo', 'Qué pedidos falta pesar'], aMano: [],
         acciones: [
           accion('stock_contar', 'Anotar lo que hay en la cámara', 'Los kilos contados de un corte. Queda en el historial; no cambia ningún otro dato.', { permiso: ['kilos'], funcion: 'stock.contarStock', campos: [corte('corte', 'Corte'), kg('kg', 'Hay', { cero: true, maximo: 50000 }), texto('nota', 'Nota', opcional)] }),

@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import EnviarAlChat from './EnviarAlChat';
-import logoNegro from '../../../assets/facturacion/logo-trinidad-negro.png';
-import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
+import logoNegro from '../../../assets/facturacion/logo-trinidad-negro.png?url';
+import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png?url';
 import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
 import { boletaParaPantalla } from '../../../utils/pantallaNegocio';
 import { mostrarBoletaEnPantalla } from '../../../hooks/usePantallaNegocio';

@@ -2,7 +2,7 @@
 // "Pantalla del negocio" (panel de control). Muestra animaciones, y cuando se manda una boleta, la boleta con su
 // total, y lo dice en voz alta. No tiene botones ni datos internos: nada de costos ni saldos.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import logoBlanco from '../assets/facturacion/logo-trinidad-blanco.png';
+import logoBlanco from '../assets/facturacion/logo-trinidad-blanco.png?url';
 import { diapositivasQueGiran, facturaVencida, fraseFactura, textoPrecio, textosFijos, SEGUNDOS_FACTURA } from '../utils/pantallaNegocio';
 import { usePantallaNegocio } from '../hooks/usePantallaNegocio';
 import './PantallaNegocio.css';
