@@ -14,9 +14,9 @@
 .celu__pantalla { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 16px; }
 .celu__pregunta { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; color: var(--as-noche); }
 .celu__opciones { display: grid; gap: 12px; }
-.celu__opcion { min-height: 84px; padding: 12px 18px; text-align: left; font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--as-noche); background: #fff; border: 2px solid var(--as-noche); border-radius: 4px; }
+.celu__opcion { min-height: 76px; padding: 12px 18px; text-align: left; font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--as-noche); background: #fff; border: 2px solid var(--as-noche); border-radius: 4px; }
 .celu__opcion:active { background: #dfe6eb; }
-.celu__opcion--mas { border-color: var(--as-borde); min-height: 68px; }
+.celu__opcion--mas { border-color: var(--as-borde); min-height: 60px; }
 .celu__salir { margin-top: auto; min-height: 56px; background: none; border: none; color: var(--as-texto); font-size: 18px; text-decoration: underline; }
 .celu__ayuda { margin: 0; font-size: 24px; line-height: 1.3; }
 .celu__ejemplo { margin: 0; padding: 14px 16px; background: #fff; border: 1px solid var(--as-borde); border-radius: 4px; font-size: 20px; }
@@ -58,7 +58,7 @@
 .celu .as-revise input { width: 34px; height: 34px; accent-color: var(--as-noche); }
 .celu .as-final { font-size: 21px; }
 .celu .as-botones { flex-direction: column; gap: 10px; }
-.celu .as-btn { flex: none; min-height: 64px; padding: 8px 12px; font-size: 21px; line-height: 1.2; }
+.celu .as-tarjeta__cuerpo .as-btn--ok, .celu .as-btn { flex: none; min-height: 64px; padding: 8px 12px; font-size: 21px; line-height: 1.2; }
 .celu .as-btn--no { min-height: 56px; font-size: 19px; border-width: 2px; color: var(--as-noche); }
 .celu .as-abrir { display: flex; align-items: center; width: 100%; min-height: 60px; margin: 10px 0 0; padding: 10px 14px; font-size: 19px; border: 2px solid var(--as-borde); color: var(--as-noche); text-decoration: none; }
 .celu__bajar { flex: none; min-height: 56px; font-size: 20px; font-weight: 700; color: var(--as-noche); background: #f6ecd6; border: none; border-top: 2px solid var(--as-dorado); }
@@ -84,3 +84,8 @@
 .celu__dialogo p { margin: 0; }
 .celu__dialogo .celu__segundo { flex: none; }
 .celu .cq__link { display: grid; place-items: center; text-align: center; text-decoration: none; }
+/* Inicio: que los cuatro botones y el pedido libre entren juntos en un celular común */
+.celu__otra { margin: 0; }
+/* Lo que traigan las acciones nuevas adentro de una tarjeta también se agranda */
+.celu .as-tarjeta__cuerpo input:not([type=checkbox]):not([type=radio]), .celu .as-tarjeta__cuerpo select, .celu .as-tarjeta__cuerpo textarea { width: 100%; min-height: 56px; padding: 8px 12px; font: 600 20px 'Montserrat', sans-serif; color: var(--as-noche); border: 2px solid var(--as-borde); border-radius: 4px; }
+.celu .as-tarjeta__cuerpo button { min-height: 56px; font-size: 19px; }

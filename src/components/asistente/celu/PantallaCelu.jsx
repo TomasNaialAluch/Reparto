@@ -4,7 +4,7 @@ import { TextoRico } from '../cajas';
 import QueHacerConComprobante from './QueHacerConComprobante';
 import useDictado from './useDictado';
 import { boletaIdDeAccion, sumarDictado } from './comprobanteCelu';
-import { armarPedido, OTRAS, PRINCIPALES } from './tareas';
+import { armarPedido, LIBRE, OTRAS, PRINCIPALES } from './tareas';
 import { CLAVE_CHARLA } from './charlaGuardada';
 import '../asistente.css';
 import './celu.css';
@@ -54,12 +54,17 @@ const PantallaCelu = ({ chat, alSalir }) => {
   const listaRef = useRef(null);
   const ultimoToque = useRef(0);
 
+  // Lo dictado queda escrito en la caja: la persona lo lee, lo corrige si hace falta y lo manda.
+  const dictado = useDictado({ alTerminar: (t) => setTexto((antes) => sumarDictado(antes, t)) });
+
   const acciones = mensajes.flatMap((m) => m.acciones || []);
   const guardando = acciones.some((a) => a.estado === 'trabajando');
   const hayPendiente = acciones.some(esPendiente);
   // Lo último que se pidió ya quedó hecho: abajo se ofrece terminar, sin competir con las opciones del comprobante.
   const hecho = !hayPendiente && (mensajes.at(-1)?.acciones || []).some((a) => a.tipo === 'app' && a.estado === 'ejecutada');
-  const enInicio = !mensajes.length && !tarea;
+  // Sin elegir ningún botón también se puede pedir cualquier cosa: al hablar o escribir, el inicio deja lugar a eso.
+  const pidiendo = !mensajes.length && (tarea || (dictado.escuchando || escribiendo || texto ? LIBRE : null));
+  const enInicio = !mensajes.length && !pidiendo;
 
   useEffect(() => {
     try {
@@ -95,7 +100,7 @@ const PantallaCelu = ({ chat, alSalir }) => {
     [...el.children].forEach((c) => ro.observe(c));
     el.addEventListener('scroll', medir, { passive: true });
     return () => { ro.disconnect(); el.removeEventListener('scroll', medir); };
-  }, [mensajes.length, pensando, enInicio, tarea]);
+  }, [mensajes.length, pensando]);
 
   const enviar = useCallback(async (contenido) => {
     const t = String(contenido || '').trim();
@@ -123,14 +128,11 @@ const PantallaCelu = ({ chat, alSalir }) => {
     }
   }, [pensando, mensajes, chat]);
 
-  // Lo dictado queda escrito en la caja: la persona lo lee, lo corrige si hace falta y lo manda.
-  const dictado = useDictado({ alTerminar: (t) => setTexto((antes) => sumarDictado(antes, t)) });
-
   const actualizarAccion = (id, cambios) =>
     setMensajes((prev) => prev.map((m) => ({ ...m, acciones: (m.acciones || []).map((a) => (a.id === id ? { ...a, ...cambios, ...(cambios.estado === 'ejecutada' ? { reciente: true } : {}) } : a)) })));
 
   const irAlInicio = () => {
-    dictado.parar();
+    dictado.descartar();
     setMensajes([]); setTexto(''); setTarea(null); setMasCosas(false); setEscribiendo(false); setCambiando(false); setPreguntaSalir(false);
   };
   const elegir = (t) => (t.directo ? enviar(t.pedido) : setTarea(t));
@@ -169,11 +171,11 @@ const PantallaCelu = ({ chat, alSalir }) => {
         </main>
       )}
 
-      {!mensajes.length && tarea && (
+      {pidiendo && (
         <main className="celu__pantalla">
-          <h1 className="celu__pregunta">{tarea.titulo}</h1>
-          <p className="celu__ayuda">{tarea.pregunta}</p>
-          <p className="celu__ejemplo"><span>Por ejemplo:</span> “{tarea.ejemplo}”</p>
+          <h1 className="celu__pregunta">{pidiendo.titulo}</h1>
+          <p className="celu__ayuda">{pidiendo.pregunta}</p>
+          <p className="celu__ejemplo"><span>Por ejemplo:</span> “{pidiendo.ejemplo}”</p>
         </main>
       )}
 
@@ -207,7 +209,7 @@ const PantallaCelu = ({ chat, alSalir }) => {
         </div>
       )}
 
-      {!enInicio && !pensando && (
+      {!pensando && !(enInicio && masCosas) && (
         <footer className="celu__pie">
           {dictado.fallo && <p className="celu__escucho celu__escucho--rojo" role="alert">{dictado.fallo}</p>}
           {dictado.escuchando ? (
@@ -219,7 +221,7 @@ const PantallaCelu = ({ chat, alSalir }) => {
             <button type="button" className="celu__segundo" disabled={guardando} onClick={() => setCambiando(true)}>Cambiar algo</button>
           ) : hecho ? (
             <button type="button" className="celu__segundo" onClick={irAlInicio}>Terminé, hacer otra cosa</button>
-          ) : conCaja ? (
+          ) : conCaja && !enInicio ? (
             <form onSubmit={(e) => { e.preventDefault(); enviar(armarPedido(tarea, texto)); }}>
               <label className="celu__rotulo" htmlFor="celu-texto">{texto && !escribiendo ? 'Entendí esto. ¿Está bien?' : 'Escribí acá:'}</label>
               <textarea
@@ -235,8 +237,9 @@ const PantallaCelu = ({ chat, alSalir }) => {
             </form>
           ) : (
             <>
-              <button type="button" className="celu__grande" onClick={dictado.empezar}><IconMic /> Tocá y hablá</button>
-              <button type="button" className="celu__segundo" onClick={() => setEscribiendo(true)}>Prefiero escribir</button>
+              {enInicio && <p className="celu__rotulo celu__otra">O pedime cualquier otra cosa:</p>}
+              {dictado.disponible && <button type="button" className="celu__grande" onClick={dictado.empezar}><IconMic /> Tocá y hablá</button>}
+              <button type="button" className="celu__segundo" onClick={() => setEscribiendo(true)}>{dictado.disponible ? 'Prefiero escribir' : 'Escribir'}</button>
             </>
           )}
         </footer>

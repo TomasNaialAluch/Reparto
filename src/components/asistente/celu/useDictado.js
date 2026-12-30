@@ -15,6 +15,15 @@ const useDictado = ({ alTerminar }) => {
   alTerminarRef.current = alTerminar;
 
   const parar = useCallback(() => rec.current?.stop(), []);
+  /** Corta y tira lo que se estaba oyendo (por ejemplo, al volver al inicio). */
+  const descartar = useCallback(() => {
+    const r = rec.current;
+    if (!r) return;
+    r.onresult = null; r.onend = null; r.onerror = null;
+    rec.current = null;
+    setEscuchando(false); setParcial('');
+    r.abort();
+  }, []);
 
   const empezar = useCallback(() => {
     if (!Reconocimiento || rec.current) return;
@@ -60,7 +69,7 @@ const useDictado = ({ alTerminar }) => {
   // Al salir de la pantalla se corta y se descarta lo que se estaba oyendo.
   useEffect(() => () => { alTerminarRef.current = null; rec.current?.abort(); }, []);
 
-  return { disponible: !!Reconocimiento, escuchando, parcial, fallo, empezar, parar };
+  return { disponible: !!Reconocimiento, escuchando, parcial, fallo, empezar, parar, descartar };
 };
 
 export default useDictado;

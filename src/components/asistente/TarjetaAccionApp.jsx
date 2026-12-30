@@ -314,7 +314,13 @@ const TarjetaAccionApp = ({ accion, alCambiar }) => {
   if (SIMPLES[accion.kind]) return <TarjetaSimple accion={accion} alCambiar={alCambiar} def={SIMPLES[accion.kind]} />;
   if (accion.kind === 'mercaderia') return <TarjetaMercaderia accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'factura') return <TarjetaFactura accion={accion} alCambiar={alCambiar} />;
-  return null;
+  // El servidor puede saber hacer algo que esta página, si quedó abierta de antes, todavía no conoce: se avisa.
+  return (
+    <Tarjeta tipo="No se puede confirmar acá" resumen={accion.resumen} estado={accion.estado}>
+      <Aviso rojo>No se guardó nada. Cerrá la página, volvé a abrirla y pedímelo de nuevo.</Aviso>
+      {abierta(accion.estado) && <div className="as-botones"><button type="button" className="as-btn as-btn--no" onClick={() => alCambiar(accion.id, { estado: 'cancelada' })}>Entendido</button></div>}
+    </Tarjeta>
+  );
 };
 
 export default TarjetaAccionApp;
