@@ -92,7 +92,7 @@ test('dólar: si no hay cotización lo dice, no la inventa', async () => {
 
 test('permisosDe: los de la ficha activa; sin ficha o apagada no entra', async () => {
   const req = { auth: { token: { email: 'p@x.com', email_verified: true, firebase: { sign_in_provider: 'password' } } } };
-  const con = (f) => ({ lista: [], leerFicha: async () => f });
+  const con = (f) => ({ lista: [], leerSesion: async () => true, leerFicha: async () => f });
   assert.deepEqual((await permisosDe(req, con({ activo: true, permisos: ['kilos', 'inventado'] }))).permisos, ['kilos']);
   for (const f of [null, { activo: false, permisos: ['gerente'] }, { activo: true, permisos: [] }]) await assert.rejects(permisosDe(req, con(f)));
 });

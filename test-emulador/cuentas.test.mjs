@@ -7,7 +7,7 @@ import * as f from '../functions/src/cuentasClientes.js';
 import { db } from '../functions/src/datos.js';
 
 const pedir = (fn, uid, data, extra = {}) => fn.run({
-  data, auth: uid ? { uid, token: { email: `${uid}@ejemplo.com`, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...extra } } : undefined,
+  data, auth: uid ? { uid, token: { email: `${uid}@ejemplo.com`, email_verified: true, auth_time: 1, firebase: { sign_in_provider: 'google.com' }, ...extra } } : undefined,
 });
 const comoGerente = (fn, data) => pedir(fn, 'jefe', data);
 const datos = (local, telefono) => ({ nombre: 'Ana Prueba', local, direccion: 'Calle Falsa 123', telefono });
@@ -17,6 +17,7 @@ before(async () => {
   for (const uid of ['ana', 'beto']) await getAuth().createUser({ uid, email: `${uid}@ejemplo.com`, emailVerified: true });
   await getAuth().createUser({ uid: 'sinmail', email: 'sinmail@ejemplo.com', emailVerified: false });
   await db.doc('equipo/jefe@ejemplo.com').set({ activo: true, permisos: ['gerente'] });
+  for (const uid of ['jefe', 'operario']) await db.doc(`equipo_sesiones/${uid}_1`).set({ abierta: true });
   await db.doc('equipo/operario@ejemplo.com').set({ activo: true, permisos: ['kilos'] });
   await db.doc('contactos/cA').set({ nombre: 'Carnicería Ana', roles: { cliente: true }, contacto: { telefono: '11 5555-1234' } });
   await db.doc('contactos/cB').set({ nombre: 'Parrilla Beto', roles: { cliente: true }, contacto: { telefono: '11 5555-9999' } });

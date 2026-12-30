@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db, initializeFirebase } from '../firebase/config';
+import { estadoDelRegistro, idDeSesion, registrarAparato, seguirSesion } from '../acciones/aparato';
 
 export const FirebaseContext = createContext();
 
@@ -24,13 +25,16 @@ export const usePuede = () => {
 
 export const useAcceso = () => useContext(FirebaseContext)?.acceso || SIN_REVISAR;
 
-export const FirebaseProvider = ({ children }) => {
+/** `app`: 'reparto' o 'trinidad'. Va en el aviso de aparato nuevo. */
+export const FirebaseProvider = ({ children, app = 'reparto' }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [firebaseInitialized, setFirebaseInitialized] = useState(false);
   const [error, setError] = useState(null);
   // true si la cuenta entró bien a Google pero no está en la lista del equipo (la base le dice que no).
   const [sinAcceso, setSinAcceso] = useState(false);
+  // true si un gerente cerró esta sesión desde "Equipo y accesos".
+  const [sesionCerrada, setSesionCerrada] = useState(false);
   // Qué puede hacer la persona (lo dicen las reglas de la base, no la página).
   const [acceso, setAcceso] = useState(SIN_REVISAR);
   // Mientras no se sabe quién es, no se monta ninguna pantalla: el inicio completo le pediría a la base cosas que al
@@ -39,6 +43,7 @@ export const FirebaseProvider = ({ children }) => {
 
   useEffect(() => {
     let unsubscribe;
+    let dejarDeSeguir = () => {};
 
     const initFirebaseApp = async () => {
       try {
@@ -54,6 +59,8 @@ export const FirebaseProvider = ({ children }) => {
           
           // Configurar listener de autenticación
           unsubscribe = onAuthStateChanged(auth, (user) => {
+            dejarDeSeguir();
+            dejarDeSeguir = () => {};
             if (user && user.isAnonymous) {
               // Sesiones anónimas que quedaron de antes: ya no se aceptan.
               signOut(auth).catch(() => {});
@@ -66,13 +73,34 @@ export const FirebaseProvider = ({ children }) => {
               setRevisandoAcceso(true);
               setUser(user);
               const sigue = () => auth.currentUser?.uid === user.uid;
+              // El servidor tiene que anotar este ingreso (y avisar si el aparato es nuevo): hasta entonces la base no contesta.
+              const cerrar = () => { if (sigue()) { setSesionCerrada(true); signOut(auth).catch(() => {}); } };
+              let anotado = null;
+              const anotar = (sesion) => { anotado = registrarAparato(sesion, app).then((r) => { if (r === 'cerrada') cerrar(); return r; }); return anotado; };
+              const probar = () => getDoc(doc(db, 'acceso', 'prueba'));
+              const entrar = async () => {
+                const sesion = await idDeSesion(user).catch(() => null); // sin conexión puede no saberse
+                if (!sesion || !sigue()) return probar();
+                const { hecho, viejo } = estadoDelRegistro(sesion);
+                const abierta = new Promise((alAbrir) => { dejarDeSeguir = seguirSesion(sesion, { alAbrir, alCerrar: cerrar }); });
+                if (!hecho) await Promise.race([anotar(sesion), abierta]);
+                else if (viejo) anotar(sesion);
+                try { return await probar(); } catch (e) {
+                  if (e?.code !== 'permission-denied') throw e;
+                  // Puede faltar anotar el ingreso, o haber fallado la primera vez.
+                  const r = await ((anotado && (await anotado) !== 'fallo') ? anotado : anotar(sesion));
+                  if (r === 'fallo') throw Object.assign(new Error('No contestó el servidor'), { code: 'unavailable' });
+                  return probar();
+                }
+              };
               // Una lectura de prueba: si la base la rechaza, esta cuenta no es del equipo.
-              getDoc(doc(db, 'acceso', 'prueba'))
+              entrar()
                 .then(async () => {
                   const [esGerente, ficha] = await Promise.all([
                     getDoc(doc(db, 'acceso', 'gerente')).then(() => true, () => false),
                     getDoc(doc(db, 'equipo', (user.email || '').toLowerCase())).then((d) => (d.exists() ? d.data() : null), () => null),
                   ]);
+                  if (sigue()) setSesionCerrada(false);
                   if (sigue()) setAcceso({ esGerente, permisos: ficha?.permisos || [], nombre: ficha?.nombre || user.displayName || '', listo: true });
                 })
                 .catch((e) => {
@@ -102,12 +130,13 @@ export const FirebaseProvider = ({ children }) => {
 
     // Cleanup
     return () => {
+      dejarDeSeguir();
       if (unsubscribe) {
         if (process.env.NODE_ENV !== 'production') console.log('🛑 Desconectando listener de autenticación');
         unsubscribe();
       }
     };
-  }, []);
+  }, [app]);
 
   const value = {
     user,
@@ -117,6 +146,7 @@ export const FirebaseProvider = ({ children }) => {
     sinAcceso,
     acceso,
     revisandoAcceso,
+    sesionCerrada,
     auth
   };
 

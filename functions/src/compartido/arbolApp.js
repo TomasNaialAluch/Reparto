@@ -326,7 +326,7 @@ export const ARBOL = [
       {
         id: 'equipo', nombre: 'Equipo y accesos', ruta: '/equipo', que: 'Quién entra a la app, qué puede hacer y en qué horario. Solo gerentes.',
         lleva: [], colecciones: ['equipo'], consultas: ['Quién tiene acceso y con qué permisos'],
-        aMano: ['Agregar una persona o cambiarle la clave: las claves no se escriben en el chat, quedarían guardadas en la charla'],
+        aMano: ['Agregar una persona o cambiarle la clave: las claves no se escriben en el chat, quedarían guardadas en la charla', 'Ver desde qué aparatos entra cada uno y cerrarles la sesión'],
         acciones: [
           accion('equipo_permisos', 'Cambiar los permisos de una persona', 'Qué puede hacer en la app.', { funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona'), varias('permisos', 'Permisos', ['gerente', 'facturar', 'kilos', 'reparto', 'chofer'], { antes: 'persona.permisos' })], aviso: 'Con "gerente" puede ver y cambiar todo.' }),
           accion('equipo_horario', 'Cambiar el horario de una persona', 'Fuera de su horario no puede entrar.', { funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona'), hora('desde', 'Desde'), hora('hasta', 'Hasta'), varias('dias', 'Días', ['Domingo', ...DIAS], { numeros: true, desde: 0 })] }),

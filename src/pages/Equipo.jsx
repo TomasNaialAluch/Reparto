@@ -3,6 +3,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { actualizarPersona as actualizar, crearPersona as crear } from '../acciones/equipo';
 import { PERMISOS } from '../utils/permisosRutas';
+import Aparatos from '../components/equipo/Aparatos';
 import { usuarioVisible } from '../utils/usuarioEquipo';
 import './Equipo.css';
 
@@ -28,6 +29,10 @@ export default function Equipo() {
   const [pagina, setPagina] = useState(0);
   const [form, setForm] = useState(null); // null = cerrado; { mail? } = editando
   const [trabajando, setTrabajando] = useState(false);
+
+  // El mail de aviso trae ?aparato=…: abre la lista en ese aparato, y nada más. Cerrar la sesión se confirma acá.
+  const [aparatos, setAparatos] = useState(() => { const id = new URLSearchParams(window.location.search).get('aparato'); return id ? { id } : null; });
+  const verAparatos = (filtro) => { setAparatos(filtro); requestAnimationFrame(() => document.getElementById('eq-aparatos')?.scrollIntoView({ block: 'start' })); };
 
   const cargar = useCallback(async () => {
     try {
@@ -75,6 +80,15 @@ export default function Equipo() {
         <div className="eq__link"><b>{URL_EQUIPO}</b></div>
         <div className="eq__sub">Cada persona entra con su usuario y su clave. Los permisos y el horario los controla el servidor.</div>
       </div>
+
+      {aparatos
+        ? <Aparatos key={aparatos.mail || aparatos.id || 'todos'} {...aparatos} verTodos={() => setAparatos({})} cerrar={() => setAparatos(null)} />
+        : (
+          <div className="eq__caja eq__abrir" id="eq-aparatos">
+            <div><b>Aparatos</b><div className="eq__sub">Desde qué compu o celular entró cada uno. La primera vez que alguien entra desde uno nuevo, les llega un mail a los gerentes.</div></div>
+            <button type="button" className="eq__btn eq__btn--sec" onClick={() => setAparatos({})}>Ver aparatos</button>
+          </div>
+        )}
 
       {error && <div className="eq__aviso eq__aviso--mal" role="alert">{error}</div>}
       {aviso && <div className="eq__aviso" role="status">{aviso}</div>}
@@ -133,6 +147,7 @@ export default function Equipo() {
           </div>
           <div className="eq__acc">
             <button type="button" className="eq__btn eq__btn--sec eq__btn--chico" onClick={() => editar(p)}>Editar</button>
+            <button type="button" className="eq__btn eq__btn--sec eq__btn--chico" onClick={() => verAparatos({ mail: p.mail, nombre: p.nombre })}>Aparatos</button>
             <button type="button" className="eq__btn eq__btn--sec eq__btn--chico" disabled={trabajando}
               onClick={() => ejecutar(() => actualizar({ mail: p.mail, activo: p.activo === false }), p.activo === false ? 'Cuenta activada.' : 'Cuenta bloqueada y sesiones cerradas.')}>
               {p.activo === false ? 'Activar' : 'Bloquear'}

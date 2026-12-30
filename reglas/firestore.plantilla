@@ -14,36 +14,42 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function mail() { return request.auth.token.email.lower(); }
+    // Cada ingreso se anota en el servidor (functions/src/aparatos.js), que avisa a los gerentes si el aparato es nuevo. Sin eso, o
+    // si un gerente cerró esa sesión, no se lee ni se escribe nada.
+    // Firestore corta una consulta que pasa de 1000 cuentas: por eso acá se mira primero lo barato y cada dato una sola vez.
+    function sesion() { return request.auth.uid + '_' + string(request.auth.token.auth_time); }
+    function sesionAbierta() {
+      return get(/databases/$(database)/documents/equipo_sesiones/$(sesion())).data.abierta == true;
+    }
     function conSesion() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && sesionAbierta();
     }
     function gerenteGoogle() {
-      return conSesion()
-        && request.auth.token.firebase.sign_in_provider == 'google.com'
-        && mail() in [__CORREOS__];
+      return request.auth.token.firebase.sign_in_provider == 'google.com'
+        && mail() in [__CORREOS__]
+        && conSesion();
     }
     function ficha() { return get(/databases/$(database)/documents/equipo/$(mail())).data; }
     // Argentina no cambia de hora: UTC-3 todo el año. Horas y minutos desde la medianoche.
     function minutosHoy() { return ((request.time.toMillis() - 10800000) % 86400000) / 60000; }
     function diaHoy() { return (int((request.time.toMillis() - 10800000) / 86400000) + 4) % 7; } // 0 = domingo
     function enHorario(f) {
+      let ahora = minutosHoy();
       return !('horario' in f) || f.horario == null
-        || (minutosHoy() >= f.horario.desdeMin && minutosHoy() < f.horario.hastaMin
-            && f.horario.dias.hasAny([diaHoy()]));
+        || (ahora >= f.horario.desdeMin && ahora < f.horario.hastaMin
+            && diaHoy() in f.horario.dias);
     }
-    function personaActiva() {
-      return conSesion()
-        && exists(/databases/$(database)/documents/equipo/$(mail()))
-        && ficha().activo == true
-        && enHorario(ficha());
-    }
+    function activa(f) { return f.activo == true && enHorario(f) && conSesion(); }
+    function activaCon(f, permisos) { return f.permisos.hasAny(permisos) && activa(f); }
+    function personaActiva() { return activa(ficha()); }
     function esGerente() {
-      return gerenteGoogle() || (personaActiva() && 'gerente' in ficha().permisos);
+      return gerenteGoogle() || activaCon(ficha(), ['gerente']);
     }
     function puede(p) {
-      return gerenteGoogle() || (personaActiva() && ('gerente' in ficha().permisos || p in ficha().permisos));
+      return gerenteGoogle() || activaCon(ficha(), ['gerente', p]);
     }
     function esEquipo() { return gerenteGoogle() || personaActiva(); }
 
@@ -56,6 +62,9 @@ service cloud.firestore {
       allow read: if esGerente() || (conSesion() && mail() == persona);
       allow write: if esGerente();
     }
+
+    // Sesiones y aparatos: los escribe solo el servidor, ni siquiera un gerente. Cada uno ve si su sesión sigue abierta.
+    match /equipo_sesiones/{id} { allow get: if request.auth != null && id == sesion(); }
 
     // Colecciones que escribe y lee solo el servidor (el asistente): nadie desde el navegador.
     match /asistente_acciones/{doc=**} { allow read, write: if false; }
@@ -121,7 +130,7 @@ service cloud.firestore {
     // Todo lo demás (saldos, proveedores, cheques, gestión, etc.): solo un gerente.
     match /{coleccion}/{doc=**} {
       allow read, write: if esGerente()
-        && !(coleccion in ['asistente_acciones', 'asistente_consumo', 'asistente_uso']);
+        && !(coleccion in ['asistente_acciones', 'asistente_consumo', 'asistente_uso', 'equipo_sesiones', 'equipo_aparatos']);
     }
   }
 }

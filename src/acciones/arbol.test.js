@@ -20,7 +20,8 @@ const archivos = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((f) 
 const relativo = (f) => f.slice(SRC.length + 1).replaceAll('\\', '/');
 
 // Módulos de src/acciones que no guardan nada por sí mismos.
-const SIN_ESCRITURAS = ['ejecutores', 'lecturas'];
+// `aparato` anota el ingreso: lo hace sola la página al entrar, no es algo que una persona pida.
+const SIN_ESCRITURAS = ['ejecutores', 'lecturas', 'aparato'];
 // Funciones de src/acciones que no son una acción del árbol, y por qué.
 const APARTE = {
   // Partes de otra acción
@@ -37,7 +38,7 @@ const APARTE = {
   'semana.semanaAbierta': 'lectura', 'semana.cerrarSemana': 'parte de semana_cerrar', 'semana.agregarPagoProveedor': 'parte de proveedor_pagar', 'semana.guardarEstadoPagosProveedores': 'parte de dinero_disponible',
   'asistente.preguntar': 'el chat: no guarda nada', 'asistente.interpretar': 'pasa un audio a texto: no guarda nada', 'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
   // Se hacen a mano (dicho en `aMano` de su pantalla)
-  'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.guardarInicio': 'se acomoda arrastrando',
+  'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.cerrarAparato': 'hay que ver cuál es antes de cerrarlo', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
   'tablas.reordenarColumnas': 'se arrastra', 'tablas.reordenarFilas': 'se arrastra',
 };
