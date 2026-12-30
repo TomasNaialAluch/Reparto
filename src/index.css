@@ -676,3 +676,6 @@ table tbody tr:hover {
 }
 *::-webkit-scrollbar-thumb:hover { background: #c9a24a; background-clip: padding-box; }
 *::-webkit-scrollbar-corner { background: transparent; }
+
+/* Versión de prueba: que nadie la confunda con la de verdad. No tapa toques. */
+.cinta-prueba { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 3000; padding: 1px 12px; background: #c9a24a; color: #14212b; font: 600 12px/1.5 Inter, sans-serif; pointer-events: none; }

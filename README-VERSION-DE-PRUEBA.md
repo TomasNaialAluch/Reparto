@@ -1,0 +1,53 @@
+# Versión de prueba
+
+Todas las apps juntas (Mi Reparto, gerentes en el celular, operario, chofer, pantalla del negocio y la página de La Trinidad con
+"Mi cuenta") contra una base con datos de mentira. **No puede tocar la base real**: con `VITE_PRUEBA` / `PUBLIC_PRUEBA` puesto, si los
+datos apuntan al proyecto real la página no arranca, y el cargador de datos se niega. Arriba siempre dice "Prueba: datos de mentira".
+
+## En la compu (y en un celular con el mismo wifi)
+
+Hace falta Node 22, Java 21 y los dos repositorios uno al lado del otro, los dos en la rama de prueba.
+La primera vez: `npm install` en Reparto, en `Reparto/functions` y en Latrinidadcortes, y tener `acceso-correos.json` (o la variable
+`GERENTES_CORREOS`) como para publicar las reglas.
+
+En cuatro terminales:
+
+| Dónde | Comando | Qué es |
+|---|---|---|
+| Reparto | `npm run prueba:base` | la base, las cuentas y las funciones, en esta compu |
+| Reparto | `npm run prueba:datos` | carga los datos de mentira (borra lo anterior; se repite para empezar de cero) |
+| Reparto | `VITE_PRUEBA=emulador npm run dev -- --host` | Mi Reparto, puerto 5173 |
+| Latrinidadcortes | `PUBLIC_PRUEBA=emulador npm run dev -- --host` | La Trinidad, puerto 4321 |
+
+En PowerShell la variable va antes, aparte: `$env:VITE_PRUEBA="emulador"; npm run dev -- --host`.
+En el celular se entra con la dirección "Network" que muestran los dos últimos, por ejemplo `http://192.168.0.10:5173`. Si no abre, el
+firewall de la compu tiene que dejar pasar los puertos 4321, 5001, 5173, 8080 y 9099. Usarlo solo en una red de confianza.
+
+| Quién | Dónde | Usuario |
+|---|---|---|
+| Gerente | `:5173` en la compu, `:5173/celu` en el celular | `gerente` |
+| Operario, chofer | `:5173` (caen solos en su pantalla) | `operario`, `chofer` |
+| Solo facturación, solo reparto | `:5173` | `factura`, `reparto` |
+| Clientes | `:4321/cuenta`, con mail y clave | `ana@ejemplo.com`, `beto@ejemplo.com`, `nueva@ejemplo.com` (sin vincular) |
+
+La clave de todos es `prueba1234`.
+
+**Lo que así no anda en el celular:** la ubicación del chofer y el dictado por voz (el navegador los permite solo con `https`), y el
+asistente de IA (la base de la compu no llega a la IA de Google). WhatsApp y las facturas electrónicas tampoco se prueban acá.
+
+## En un celular de verdad, completo
+
+Hace falta un proyecto de Firebase **aparte**, con plan Blaze (las funciones y la IA lo piden). Este camino está preparado pero
+**todavía no se probó**:
+
+1. Crear el proyecto; prender Firestore, Authentication (mail y clave) y Vertex AI.
+2. Publicar ahí reglas, índices y funciones, siempre con `--project <id de prueba>`.
+3. Cargar los datos: `PROYECTO=<id> CLAVE_PRUEBA=<una clave> npm run prueba:datos`.
+4. Compilar las dos páginas con `VITE_PRUEBA` y `PUBLIC_PRUEBA` iguales a los datos del proyecto en JSON (`{"apiKey":…,"projectId":…}`)
+   y subirlas a ese proyecto.
+
+## Prueba automática
+
+`npm run prueba:cruce`, con las cuatro cosas de arriba andando y Playwright instalado, recorre todo con navegadores de verdad: el operario pesa,
+el gerente hace la boleta y manda el comprobante, el cliente lo ve, el chofer entrega y cobra, y cada uno ve solo lo suyo. Vuelve a
+cargar los datos al empezar. Las respuestas de la IA son un guion; las tarjetas para confirmar las arma el código real del asistente.

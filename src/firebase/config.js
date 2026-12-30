@@ -1,12 +1,18 @@
 // Firebase Configuration for React
 import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage } from 'firebase/storage';
-import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { connectAuthEmulator, getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+
+// Versión de prueba (VITE_PRUEBA): usa OTRA base, nunca la real. Vale "emulador" (la base corre en esta compu) o los
+// datos de un proyecto de Firebase aparte, en JSON. Ver README-VERSION-DE-PRUEBA.md.
+const PRUEBA = import.meta.env?.VITE_PRUEBA || '';
+export const ES_PRUEBA = !!PRUEBA;
+const EMULADOR = PRUEBA === 'emulador';
 
 // Firebase Configuration
-const firebaseConfig = {
+const REAL = {
   apiKey: "AIzaSyDXnnN0kwZxmcPZjO8IRgoCm6cP89Lmk0E",
   authDomain: "mireparto-14d64.firebaseapp.com",
   projectId: "mireparto-14d64",
@@ -15,6 +21,10 @@ const firebaseConfig = {
   appId: "1:1013979230857:web:265c727117a25c9ee10c58",
   measurementId: "G-V5DMOLCZEL"
 };
+const configDePrueba = () => (EMULADOR ? { apiKey: 'prueba', projectId: 'demo-prueba', storageBucket: 'demo-prueba.appspot.com' } : JSON.parse(PRUEBA));
+const firebaseConfig = ES_PRUEBA ? configDePrueba() : REAL;
+// Si alguien pone por error los datos reales, la versión de prueba no arranca.
+if (ES_PRUEBA && (!firebaseConfig.projectId || firebaseConfig.projectId === REAL.projectId)) throw new Error('La versión de prueba no puede usar la base real.');
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
@@ -26,8 +36,16 @@ export const functions = getFunctions(app);
 // Comprobantes de pago que mandan los clientes por WhatsApp (solo lectura desde la página: ver storage.rules).
 export const storage = getStorage(app);
 
+if (EMULADOR) {
+  // Desde el celular se entra con la dirección de la compu: la base está en esa misma dirección.
+  const compu = window.location.hostname;
+  connectAuthEmulator(auth, `http://${compu}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, compu, 8080);
+  connectFunctionsEmulator(functions, compu, 5001);
+}
+
 // Solo en el servidor de desarrollo y si se pide: usar las funciones que corren en esta compu.
-if (import.meta.env.DEV && import.meta.env.VITE_FUNCIONES_LOCALES) {
+if (!ES_PRUEBA && import.meta.env.DEV && import.meta.env.VITE_FUNCIONES_LOCALES) {
   connectFunctionsEmulator(functions, '127.0.0.1', 5001);
 }
 
