@@ -134,6 +134,9 @@ Cada fase termina con algo que se puede probar, y se commitea sola.
 ## 11. Decisiones (aprobadas el 18/11/2026)
 
 1. **¿A qué día va un pedido hecho por WhatsApp?** Propuesta: si llega hasta las 12 hs, va a **hoy**; si llega después, va al **próximo día de reparto** (lunes a sábado, saltando el domingo).
+   **Reemplazada el 26/11/2026:** a un número sin días asignados el bot pregunta "¿Lo retirás o te lo enviamos?". Retiro: la regla de arriba, sin mínimo. Envío: pasa a una persona.
+   Si el número es de un cliente con días de envío asignados (Pedidos > Programación), no pregunta: anota el envío para su próximo día (el mismo día solo antes de las 5).
+   Venta por mayor: desde 30 kg y por pieza. Un envío de menos de 30 kg pasa al área de venta minorista.
 2. **¿El bot contesta las 24 horas?** Propuesta: sí, pero fuera de 4 a 12 hs agrega "Ahora estamos cerrados; tu pedido queda para el próximo día".
 3. **Cliente que escribe y no está en la ficha de clientes.** Propuesta: se atiende igual el menú, pero un pedido no se crea solo: queda en Respuestas "sin identificar" para asignarle el cliente a mano.
 4. **¿Cuántas horas calla el bot después de pasar a una persona?** Propuesta: 12 horas, con el botón "Devolver al bot".

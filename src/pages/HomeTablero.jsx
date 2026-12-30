@@ -18,7 +18,7 @@ const HomeTablero = () => {
   const items = useMemo(() => ITEMS, []);
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#02060c', fontFamily: "'Montserrat', sans-serif" }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--color-bg)', fontFamily: "'Montserrat', sans-serif" }}>
       <TableroScene
         items={items}
         positions={positions}
@@ -28,21 +28,21 @@ const HomeTablero = () => {
         onIr={(path) => navigate(path)}
       />
 
-      <div style={{ position: 'absolute', top: 24, left: 32, pointerEvents: 'none', color: 'white' }}>
-        <div style={{ fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.2em', opacity: 0.5, textTransform: 'uppercase' }}>
+      <div style={{ position: 'absolute', top: 24, left: 32, pointerEvents: 'none', color: 'var(--color-text)' }}>
+        <div style={{ fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.12em', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
           Panel de control
         </div>
         <div style={{ fontSize: '1.8rem', fontWeight: 800, letterSpacing: '-0.02em' }}>Mi Reparto</div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 22, left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,0.45)', fontSize: '0.72rem' }}>
+      <div style={{ position: 'absolute', bottom: 84, left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', color: '#506878', fontSize: '0.8rem' }}>
         Tocá una ficha para entrar · Arrastralas para moverlas · Juntá 3 o más para armar un grupo
       </div>
 
       <button
         type="button"
         onClick={reset}
-        style={{ position: 'absolute', top: 28, right: 32, background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 10, padding: '6px 14px', fontSize: '0.72rem', cursor: 'pointer' }}
+        style={{ position: 'absolute', top: 28, right: 32, background: 'var(--color-card-bg)', color: '#3a5060', border: '1px solid var(--color-primary-border)', fontWeight: 600, borderRadius: 10, padding: '6px 14px', fontSize: '0.72rem', cursor: 'pointer' }}
       >
         Restablecer tablero
       </button>

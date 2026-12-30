@@ -3,10 +3,20 @@
 export const COLS = 14;
 export const ROWS = 9;
 
-// Colores de la marca (primary #6A8899, secondary #BEE3DB) llevados a versión "luz"
-export const COLOR_PISO = '#2fb2ff';
-export const COLOR_PISO_OSCURO = '#07121f';
+// Colores NEWLOOK (ver README-NEWLOOK.md y las variables de src/index.css).
+export const COLOR_FONDO = '#F5F7F9';
+export const COLOR_PISO = '#E7ECF0';
+export const COLOR_FICHA = '#FFFFFF';
+export const COLOR_FICHA_HOVER = '#EEF6F4';
+export const COLOR_ACENTO = '#6A8899';
+export const COLOR_BORDE = '#B8C6D0';
+export const COLOR_TEXTO = '#3a5060';
+
+// Identificadores que se guardan en cada grupo. No se cambian para no tocar lo ya guardado:
+// lo que se ve en pantalla sale de colorDeGrupo().
 export const COLORES_GRUPO = ['#8cf0d4', '#ffd166', '#ff8fa3', '#b79cff', '#7dd3fc', '#fdba74'];
+const TONOS_GRUPO = ['#BEE3DB', '#FFE7AD', '#C5D3DD', '#A3D2CA', '#D3E4EE', '#DDE2E6'];
+export const colorDeGrupo = (guardado) => TONOS_GRUPO[Math.max(0, COLORES_GRUPO.indexOf(guardado))];
 
 export const GRUPO_MIN = 3; // "más de 2" fichas
 

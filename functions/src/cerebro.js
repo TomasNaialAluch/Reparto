@@ -5,11 +5,14 @@ import { esBaja, esSinPedido, interpretarRespuesta } from './compartido/interpre
 import {
   opcionDeMenu, promocionesVigentes, textoEstadoPedido, textoHorarios, textoMenu, textoPrecios, textoPromociones,
 } from './compartido/pedidosBot.js';
-import { DIAS, diaSemana, sumarDias } from './compartido/whatsapp.js';
+import { DIAS, diaSemana, enviosDe, proximosEnvios, sumarDias } from './compartido/whatsapp.js';
 
 export const ZONA = 'America/Argentina/Buenos_Aires';
 const APERTURA = 4 * 60; // 4:00
 const CIERRE = 12 * 60; // 12:00
+const CORTE_ENVIO = 5 * 60; // el pedido para envío entra hasta las 5:00 del día de reparto
+const MINIMO_MAYORISTA_KG = 30; // venta por mayor: desde 30 kg y por pieza
+const PEDIDOS_MINORISTAS = 'https://tomasnaialaluch.github.io/RositaLista/';
 
 export const TEXTOS = {
   audio: 'Por ahora no puedo escuchar audios ni ver imágenes. Escribime el pedido, o elegí la opción 6 para hablar con una persona.',
@@ -19,6 +22,9 @@ export const TEXTOS = {
   revisar: 'Anoté tu mensaje, pero hay algo que quiero confirmar con una persona. Te escribimos enseguida.',
   humano: 'Listo, ya aviso para que te atienda una persona. Te van a escribir a la brevedad.',
   sinDato: 'Ese dato no lo tengo cargado. Te paso con una persona que te lo confirma.',
+  elegirEntrega: '¿Lo retirás o te lo enviamos?\n1. Lo retiro en el local\n2. Envío',
+  repetirEntrega: 'Respondé 1 para retirarlo en el local o 2 para envío. Para hablar con una persona, 6.',
+  envioPersona: 'Para el envío, una persona se va a poner en contacto con vos.',
   baja: 'Listo, no te mandamos más mensajes automáticos. Si querés volver a recibirlos, escribinos.',
   sinIdentificar: 'Para consultar un pedido necesito saber quién sos y todavía no te tengo identificado. Elegí la opción 6 y una persona te ayuda.',
   menuAbajo: 'Si querés ver las opciones, escribí "menú".',
@@ -40,12 +46,27 @@ export const ahoraAR = (ahora = new Date()) => {
 /** Atienden de lunes a sábado, de 4 a 12 hs. */
 export const estaAbierto = ({ minutos, dow }) => dow !== 0 && minutos >= APERTURA && minutos < CIERRE;
 
-/** Decisión 1: hasta las 12 va a hoy; después, al próximo día de reparto (se saltea el domingo). */
+/** Retiro en el local: hasta las 12 queda para hoy; después, para el próximo día abierto (se saltea el domingo). */
 export const fechaDelPedido = ({ fecha, minutos, dow }) => {
   if (dow !== 0 && minutos < CIERRE) return fecha;
   let siguiente = sumarDias(fecha, 1);
   if (diaSemana(siguiente) === 0) siguiente = sumarDias(siguiente, 1);
   return siguiente;
+};
+
+/** ¿El número es de un cliente con días de envío asignados en Pedidos > Programación? */
+export const tieneDiasDeEnvio = (programacion) =>
+  programacion?.activo !== false && enviosDe(programacion).some((e) => (e.dias || []).length > 0);
+
+/**
+ * Próximo día asignado al cliente (respeta pausas y días salteados); el mismo día solo si el pedido entra
+ * antes de las 5. null si no tiene ninguno en las próximas 4 semanas.
+ */
+export const fechaDeEnvio = ({ fecha, minutos }, programacion) => {
+  if (!tieneDiasDeEnvio(programacion)) return null;
+  const proximo = proximosEnvios([programacion], fecha, 28)
+    .find((e) => e.fecha > fecha || minutos < CORTE_ENVIO);
+  return proximo?.fecha ?? null;
 };
 
 /** "hoy", "mañana" o "el lunes". */
@@ -67,6 +88,9 @@ const MAX_PALABRAS_CLAVE = 5;
 const SI = /^(1|si|sip|ok|dale|listo|correcto|confirmo|esta bien|joya)$/;
 const NO = /^(2|no|nop|corregir|cambiar|mal)$/;
 const SOLO_NUMERO = /^\s*(opcion\s*)?\d\s*[.)]?\s*$/i;
+// Respuestas a "¿lo retirás o te lo enviamos?". Ancladas: una pregunta sobre envíos no cuenta como elección.
+const RETIRO = /^(1|retiro|lo retiro|retirar|lo voy a retirar|paso a buscar(lo)?|lo paso a buscar|lo busco|en el local)$/;
+const ENVIO = /^(2|envio|con envio|por envio|enviar|enviamelo|envienmelo|mandamelo|mandenmelo|a domicilio|que me lo manden)$/;
 
 /** "10 kg Asado" para mostrarle al cliente. */
 const lineaVisible = (r) => `${fmtKg(r.kg)} kg ${r.corte || r.texto}`;
@@ -79,25 +103,58 @@ const respuesta = (respuestas, estado, extra = {}) => ({ respuestas, estado, pen
 
 const mostrarMenu = (aviso) => respuesta([...(aviso ? [aviso] : []), textoMenu()], 'menu');
 
-/** Un pedido por texto: si todo es claro pide confirmación; si hay dudas lo deja para una persona. */
-const procesarPedido = (interpretado, reloj) => {
+/** Menos del mínimo mayorista: lo atiende el área de venta minorista. */
+const pasarAMinorista = (renglones, kg) => respuesta(
+  [`La venta por mayor es desde ${MINIMO_MAYORISTA_KG} kg y por pieza, y tu pedido suma ${fmtKg(kg)} kg.\nTe comunicamos con el área de venta minorista. También podés hacer tu pedido acá: ${PEDIDOS_MINORISTAS}`],
+  'humano',
+  { accion: { tipo: 'humano', motivo: 'minorista', renglones } }
+);
+
+const pasarEnvioAPersona = (renglones, aviso) => respuesta(
+  [aviso || TEXTOS.envioPersona],
+  'humano',
+  { accion: { tipo: 'humano', motivo: 'envio', renglones } }
+);
+
+/** Pide la confirmación del pedido ya completo (renglones, forma de entrega y día). */
+const pedirConfirmacion = (pendiente, entrega, fecha, reloj, aviso = '') => {
+  const cuando = etiquetaDia(fecha, reloj.fecha);
+  let detalle;
+  if (entrega === 'envio') {
+    detalle = `Envío para ${cuando}. Si necesitás otro día, escribí 6.`;
+  } else {
+    detalle = `Retiro en el local para ${cuando}.`;
+    if (!estaAbierto(reloj)) detalle += '\nAhora estamos cerrados (atendemos de lunes a sábado, de 4 a 12 hs).';
+  }
+  return respuesta(
+    [`${aviso}${pendiente.lineas || pendiente.renglones.join('\n')}\n\n${detalle}\n\n¿Está bien?\n1. Sí\n2. Corregir`],
+    'confirmando',
+    { pendiente: { ...pendiente, entrega, fecha } }
+  );
+};
+
+/**
+ * Un pedido por texto. Si hay dudas lo deja para una persona. Si el cliente tiene días de envío asignados
+ * se anota para el próximo; si no, se le pregunta si lo retira o quiere envío.
+ */
+const procesarPedido = (interpretado, deps, reloj) => {
   const renglones = interpretado.renglones;
   const todoSeguro = renglones.length > 0 && renglones.every((r) => r.seguridad === 'segura');
   if (!todoSeguro) {
     return respuesta([TEXTOS.revisar], 'menu', { accion: { tipo: 'revisar', renglones } });
   }
-  const fecha = fechaDelPedido(reloj);
-  const cuando = etiquetaDia(fecha, reloj.fecha);
-  const cerrado = !estaAbierto(reloj);
   const lineas = renglones.map(lineaVisible).join('\n');
-  const aviso = cerrado
-    ? `\nAhora estamos cerrados (atendemos de lunes a sábado, de 4 a 12 hs): tu pedido queda para ${cuando}.`
-    : '';
-  return respuesta(
-    [`Anoté para ${cuando}:\n${lineas}${aviso}\n\n¿Está bien?\n1. Sí\n2. Corregir`],
-    'confirmando',
-    { pendiente: { renglones: renglones.map(lineaRenglon), fecha } }
-  );
+  const kg = Math.round(renglones.reduce((suma, r) => suma + Number(r.kg), 0) * 100) / 100;
+  const pendiente = { renglones: renglones.map(lineaRenglon), lineas, kg };
+
+  if (!tieneDiasDeEnvio(deps.programacion)) {
+    return respuesta([`Anoté:\n${lineas}\n\n${TEXTOS.elegirEntrega}`], 'entrega', { pendiente });
+  }
+
+  if (kg < MINIMO_MAYORISTA_KG) return pasarAMinorista(pendiente.renglones, kg);
+  const fecha = fechaDeEnvio(reloj, deps.programacion);
+  if (!fecha) return pasarEnvioAPersona(pendiente.renglones);
+  return pedirConfirmacion(pendiente, 'envio', fecha, reloj, 'Anoté:\n');
 };
 
 const ejecutarOpcion = (opcion, deps, reloj, entrada) => {
@@ -142,7 +199,8 @@ const textoLibre = async (texto, deps) => {
 
 /**
  * entrada: { canal: 'web' | 'whatsapp', estado, pendiente, texto, media, ahora, identificado }
- * deps: { cortes, precios, actualizado, promociones, faq, config, ultimoPedido, llm }
+ * deps: { cortes, precios, actualizado, promociones, faq, config, ultimoPedido, programacion, llm }
+ *   programacion: la de `pedidos_programacion` del cliente dueño del número, o nada si no se lo conoce.
  * Devuelve { respuestas: [texto], estado, pendiente, accion } con accion = null o
  *   { tipo: 'crearPedido' | 'revisar' | 'humano' | 'baja' | 'ia', ... }.
  */
@@ -169,29 +227,51 @@ export const responder = async (entrada, deps = {}) => {
     return respuesta([], 'humano');
   }
 
+  if (estado === 'entrega') {
+    const p = entrada.pendiente;
+    if (!p?.renglones?.length || menuPedido) return mostrarMenu();
+    if (RETIRO.test(t)) return pedirConfirmacion(p, 'retiro', fechaDelPedido(reloj), reloj);
+    if (ENVIO.test(t)) {
+      return p.kg < MINIMO_MAYORISTA_KG ? pasarAMinorista(p.renglones, p.kg) : pasarEnvioAPersona(p.renglones);
+    }
+    if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
+    if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
+    const nuevo = interpretarRespuesta(texto, deps.cortes || []);
+    if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, deps, reloj);
+    return respuesta([TEXTOS.repetirEntrega], 'entrega', { pendiente: p });
+  }
+
   if (estado === 'confirmando') {
     if (SI.test(t)) {
       const p = entrada.pendiente;
       if (!p?.renglones?.length) return mostrarMenu();
+      // Si tardó en confirmar y se pasó el horario de corte, se vuelve a preguntar con el día nuevo.
+      const vigente = p.entrega === 'envio' ? fechaDeEnvio(reloj, deps.programacion)
+        : p.entrega === 'retiro' ? fechaDelPedido(reloj) : null;
+      if (vigente && vigente > p.fecha) {
+        return pedirConfirmacion(p, p.entrega, vigente, reloj, 'Cambió el día de tu pedido.\n\n');
+      }
       const cuando = etiquetaDia(p.fecha, reloj.fecha);
       return respuesta(
         [`Listo, tu pedido quedó anotado para ${cuando}. ¡Gracias!`],
         'menu',
-        { accion: { tipo: 'crearPedido', renglones: p.renglones, fecha: p.fecha } }
+        { accion: { tipo: 'crearPedido', renglones: p.renglones, fecha: p.fecha, entrega: p.entrega || null } }
       );
     }
     if (NO.test(t)) return respuesta([TEXTOS.pedirPedido], 'pedido');
     if (menuPedido) return mostrarMenu();
+    if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
     const nuevo = interpretarRespuesta(texto, deps.cortes || []);
-    if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, reloj);
+    if (nuevo.tipo === 'pedido') return procesarPedido(nuevo, deps, reloj);
     return respuesta(['Respondé 1 si está bien o 2 para corregir.'], 'confirmando', { pendiente: entrada.pendiente });
   }
 
   if (estado === 'pedido') {
     if (menuPedido) return mostrarMenu();
     if (esSinPedido(texto)) return respuesta([TEXTOS.sinPedido], 'menu');
+    if (t === '6') return ejecutarOpcion('humano', deps, reloj, entrada);
     const interpretado = interpretarRespuesta(texto, deps.cortes || []);
-    if (interpretado.tipo === 'pedido') return procesarPedido(interpretado, reloj);
+    if (interpretado.tipo === 'pedido') return procesarPedido(interpretado, deps, reloj);
     return respuesta([TEXTOS.noEntendi], 'pedido');
   }
 
@@ -202,7 +282,7 @@ export const responder = async (entrada, deps = {}) => {
     return opcion ? ejecutarOpcion(opcion, deps, reloj, entrada) : mostrarMenu('Esa opción no existe.');
   }
   const interpretado = interpretarRespuesta(texto, deps.cortes || []);
-  if (interpretado.tipo === 'pedido') return procesarPedido(interpretado, reloj);
+  if (interpretado.tipo === 'pedido') return procesarPedido(interpretado, deps, reloj);
   const opcion = t.split(' ').length <= MAX_PALABRAS_CLAVE ? opcionDeMenu(texto) : null;
   if (opcion) return ejecutarOpcion(opcion, deps, reloj, entrada);
   return textoLibre(texto, deps);
