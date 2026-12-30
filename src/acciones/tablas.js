@@ -44,9 +44,10 @@ export const eliminarColumna = async (tabla, colIdx) => {
   });
 };
 
-export const agregarFila = async (tabla) => {
+/** `valores`: lo que va en cada columna, en orden (sin nada, la fila queda en blanco). */
+export const agregarFila = async (tabla, valores = []) => {
   return await cambiar(tabla.id, {
-    filas: [...tabla.filas, { valores: tabla.columnas.map(() => '') }],
+    filas: [...tabla.filas, { valores: tabla.columnas.map((_, i) => valores[i] ?? '') }],
   });
 };
 

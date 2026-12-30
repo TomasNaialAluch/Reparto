@@ -3,7 +3,10 @@ import {
   addDoc, collection, deleteField, doc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp,
 } from 'firebase/firestore';
 import { db, auth } from '../firebase/config';
-import { estaFacturada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable } from '../utils/boletasVenta';
+import { estaFacturada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable, nuevaBoleta } from '../utils/boletasVenta';
+import { getLocalDateString } from '../utils/date';
+import { leerUno } from './lecturas';
+import { vincularBoleta } from './pedidos';
 import { entradaActividad, motivoNoAnulable, errorMotivo, boletasALiberar } from '../utils/anulacion';
 
 const usuarioActual = () => auth.currentUser?.displayName || auth.currentUser?.email || 'sin identificar';
@@ -30,6 +33,23 @@ export const crearBoletaDeVenta = async (datos) => {
   const ref = await addDoc(collection(db, COLECCION), { ...datos, factura: null, createdAt: serverTimestamp() });
   await addDoc(collection(db, ACTIVIDAD), entradaActividad({ accion: 'boleta_creada', usuario: usuarioActual(), detalle: `${datos.clienteNombre} · $ ${datos.total}`, refId: ref.id }));
   return ref.id;
+};
+
+/** Hace la boleta de un pedido con sus kilos y precios, y deja el pedido enlazado. No factura. */
+export const boletaDePedido = async ({ pedido, cliente, renglones }) => {
+  const actual = await leerUno('pedidos', pedido.id);
+  if (!actual) throw new Error('El pedido ya no existe.');
+  if (actual.boletaId) throw new Error('Ese pedido ya tiene su boleta.');
+  const datos = { ...nuevaBoleta({ cliente, fecha: pedido.fecha || getLocalDateString(), renglones }), pedidoId: pedido.id };
+  if (!datos.renglones.length) throw new Error('Faltan los kilos o los precios.');
+  const boletaId = await crearBoletaDeVenta(datos);
+  let aviso;
+  try { await vincularBoleta(pedido.id, boletaId, datos.total); } catch (e) {
+    // La boleta ya está: si se mostrara como error, un segundo intento haría otra igual.
+    console.error(e);
+    aviso = 'La boleta quedó hecha, pero el pedido no quedó enlazado. No la hagas de nuevo.';
+  }
+  return { boletaId, total: datos.total, aviso, boleta: { ...datos, id: boletaId } };
 };
 
 /**

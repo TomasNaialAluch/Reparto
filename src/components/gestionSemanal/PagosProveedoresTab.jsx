@@ -53,6 +53,7 @@ export default function PagosProveedoresTab({
   const syncIntervalRef = useRef(null);
   const isInitialLoad = useRef(true);
   const isSyncingRef = useRef(false); // Evitar sincronizaciones simultáneas
+  const lastSyncedStateRef = useRef(null); // Último estado compartido que guardó esta pantalla
 
   // Obtener todas las entradas de mercadería (boletas)
   // Nombre canónico del contacto para agrupar ("J&L paulin" y "J & L Paulin" son un solo grupo).
@@ -121,8 +122,16 @@ export default function PagosProveedoresTab({
       
       isInitialLoad.current = false;
     } else {
-      // En cargas posteriores, solo actualizar si viene de otro usuario (comparar timestamps)
-      // Por ahora, solo actualizar boletas pagadas si cambió
+      // Si la plata disponible cambió desde otro lado (el asistente, otra persona) se toma esa; si no, esta pantalla la pisaría.
+      if (estado.dineroDisponible && !isSyncingRef.current && lastSyncedStateRef.current) {
+        const claves = ['efectivo', 'transferencia', 'cheques'];
+        const valores = (d) => claves.map((k) => parseFloat(d?.[k]) || 0).join('|');
+        if (valores(estado.dineroDisponible) !== valores(JSON.parse(lastSyncedStateRef.current).dinero)) {
+          const nuevo = Object.fromEntries(claves.map((k) => [k, String(parseFloat(estado.dineroDisponible[k]) || '')]));
+          setDineroDisponible(nuevo);
+          setValoresInput(Object.fromEntries(claves.map((k) => [k, nuevo[k] ? formatearNumeroInput(nuevo[k]) : ''])));
+        }
+      }
       if (estado.boletasPagadas) {
         setBoletasPagadas(prev => {
           const nuevoEstado = estado.boletasPagadas;
@@ -163,9 +172,6 @@ export default function PagosProveedoresTab({
       });
     }
   }, [semanaActiva?.mercaderia]);
-
-  // Ref para rastrear el último estado sincronizado
-  const lastSyncedStateRef = useRef(null);
 
   // Función para sincronizar estado COMPARTIDO a Firebase (solo boletas pagadas y dinero disponible)
   const sincronizarEstadoCompartido = useCallback(async () => {

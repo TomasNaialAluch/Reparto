@@ -8,7 +8,7 @@ test('en solo lectura no se ofrece proponer cambios y la guía y la pantalla lle
     recibido = cfg;
     return { startChat: () => ({ sendMessage: async () => ({ response: { functionCalls: () => [], text: () => 'ok' } }) }) };
   };
-  const r = await ejecutarAgente({ db: {}, crearModelo, uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], guia: 'GUIA-X', pantalla: '/hoy', soloLectura: true });
+  const r = await ejecutarAgente({ db: {}, crearModelo, permisos: ['gerente'], uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], guia: 'GUIA-X', pantalla: '/hoy', soloLectura: true });
   assert.equal(r.texto, 'ok');
   assert.ok(!recibido.functionDeclarations.some((d) => d.name === 'proponer_cambio'));
   assert.ok(recibido.functionDeclarations.some((d) => d.name === 'semana_actual'));

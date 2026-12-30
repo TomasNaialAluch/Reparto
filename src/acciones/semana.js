@@ -3,6 +3,7 @@
 import { addDoc, collection, doc, getDocs, query, updateDoc, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { generarIdEntrada, idBoleta } from '../utils/boletas';
+import { costoDeEntrada } from '../utils/cuentaContacto';
 import { getLocalDateString } from '../utils/date';
 
 /** La semana abierta más reciente, o null. */
@@ -47,6 +48,12 @@ export const cerrarSemana = async (semanaActiva) => {
     console.error('Error al cerrar semana:', err);
     throw err;
   }
+};
+
+/** Cierra la semana en curso y abre la siguiente, vacía. */
+export const cerrarYAbrirSemana = async (semanaActiva) => {
+  await cerrarSemana(semanaActiva);
+  return crearNuevaSemana();
 };
 
 /** Agregar entrada de mercadería. */
@@ -469,6 +476,32 @@ export const pagosDeBoleta = (boleta, montos) => METODOS.filter(([k]) => Number(
   boletaIndex: boleta.index,
   entradaId: boleta.entradaId || null,
 }));
+
+/** Paga una boleta de mercadería: anota los pagos, la marca pagada y descuenta la plata disponible, todo junto. */
+export const pagarBoletaProveedor = async (semanaActiva, index, montos) => {
+  const entrada = semanaActiva?.mercaderia?.[index];
+  if (!entrada) throw new Error('Esa boleta ya no está en la semana.');
+  const estado = sinPrefijo(semanaActiva.pagosProveedoresEstado);
+  const id = idBoleta(entrada, index);
+  if (estado.boletasPagadas?.[id]) throw new Error('Esa boleta ya está marcada como pagada.');
+  const pagos = pagosDeBoleta({ proveedor: entrada.proveedor, dia: entrada.dia, index, entradaId: entrada.id }, montos);
+  const total = pagos.reduce((s, p) => s + p.monto, 0);
+  if (!(total > 0)) throw new Error('Decí con cuánta plata se paga.');
+  if (total > costoDeEntrada(entrada) + 0.01) throw new Error('El pago es más que el total de la boleta.');
+  const disponible = { efectivo: 0, transferencia: 0, cheques: 0, ...estado.dineroDisponible };
+  const dineroDisponible = { ...disponible };
+  METODOS.forEach(([k, nombre]) => {
+    const queda = Math.round((Number(disponible[k]) - (Number(montos[k]) || 0)) * 100) / 100;
+    if (queda < 0) throw new Error(`No alcanza la plata disponible (${nombre.toLowerCase()}: $ ${disponible[k]}). Primero anotá cuánta plata hay.`);
+    dineroDisponible[k] = queda;
+  });
+  const ahora = new Date().toISOString();
+  await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
+    pagosProveedores: [...(semanaActiva.pagosProveedores || []), ...pagos.map((p) => ({ ...p, timestamp: ahora }))],
+    pagosProveedoresEstado: { ...estado, dineroDisponible, boletasPagadas: { ...estado.boletasPagadas, [id]: true }, lastUpdated: ahora },
+  });
+  return { total };
+};
 
 // ── Ajustes guardados de cada usuario (`user_configs`) ─────────────────────
 export const getConfiguracionesUsuario = async (userId) => {

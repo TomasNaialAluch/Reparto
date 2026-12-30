@@ -40,11 +40,20 @@ Object.entries(SEMILLA).forEach(([c, filas]) => { datos[c] = new Map(filas.map((
 const BORRAR = { __borrar: true };
 const filasDe = (c) => [...(datos[c] ||= new Map())].map(([id, d]) => ({ id, data: () => structuredClone(d) }));
 const avisar = (c) => (oyentes[c] || []).forEach((cb) => cb());
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** Como la base real: borrar un campo, y sumar o sacar de una lista sin pisar el resto. */
+const aplicar = (o, k, valor) => {
+  if (valor?.__borrar) delete o[k];
+  else if (valor?.__sumar) o[k] = valor.__sumar.reduce((l, x) => (l.some((y) => igual(x, y)) ? l : [...l, x]), o[k] || []);
+  else if (valor?.__sacar) o[k] = (o[k] || []).filter((x) => !valor.__sacar.some((y) => igual(x, y)));
+  else o[k] = valor;
+};
 const ponerRuta = (obj, ruta, valor) => {
   const partes = ruta.split('.'); let o = obj;
   partes.slice(0, -1).forEach((p) => { if (typeof o[p] !== 'object' || o[p] === null) o[p] = {}; o = o[p]; });
-  if (valor === BORRAR) delete o[partes.at(-1)]; else o[partes.at(-1)] = valor;
+  aplicar(o, partes.at(-1), valor);
 };
+const mezclar = (o, d) => { Object.entries(d).forEach(([k, v]) => { if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && !v.__borrar && !v.__sumar && !v.__sacar) { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; mezclar(o[k], v); } else aplicar(o, k, v); }); return o; };
 const limpiar = (v) => (Array.isArray(v) ? v.map(limpiar) : v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiar(x)])) : v);
 
 export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({});
@@ -73,7 +82,7 @@ export const getAggregateFromServer = async (ref, spec) => {
 };
 export const serverTimestamp = () => new Date().toISOString(); export const deleteField = () => BORRAR;
 export const Timestamp = { now: () => new Date(), fromDate: (d) => d };
-export const increment = (n) => n; export const arrayUnion = (...a) => a; export const arrayRemove = (...a) => a;
+export const increment = (n) => n; export const arrayUnion = (...a) => ({ __sumar: a }); export const arrayRemove = (...a) => ({ __sacar: a });
 
 export const onSnapshot = (ref, cb) => {
   if (ref.id && !ref.__q) { // un solo documento
@@ -89,7 +98,7 @@ export const onSnapshot = (ref, cb) => {
 export const getDocs = async (ref) => ejecutar(ref);
 export const getDoc = async (ref) => { const d = (datos[ref.__col] ||= new Map()).get(ref.id); return { id: ref.id, exists: () => !!d, data: () => structuredClone(d) }; };
 export const addDoc = async (ref, d) => { const id = `d${Date.now()}${autoId++}`; (datos[ref.__col] ||= new Map()).set(id, limpiar(d)); avisar(ref.__col); return { id }; };
-export const setDoc = async (ref, d, op) => { const m = (datos[ref.__col] ||= new Map()); m.set(ref.id, op?.merge ? { ...(m.get(ref.id) || {}), ...limpiar(d) } : limpiar(d)); avisar(ref.__col); };
+export const setDoc = async (ref, d, op) => { const m = (datos[ref.__col] ||= new Map()); m.set(ref.id, mezclar(op?.merge ? (m.get(ref.id) || {}) : {}, limpiar(d))); avisar(ref.__col); };
 export const updateDoc = async (ref, cambios) => { const m = datos[ref.__col]; const d = m?.get(ref.id); if (!d) throw new Error('No existe'); Object.entries(cambios).forEach(([k, v]) => ponerRuta(d, k, limpiar(v))); avisar(ref.__col); };
 export const deleteDoc = async (ref) => { datos[ref.__col]?.delete(ref.id); avisar(ref.__col); };
 export const writeBatch = () => { const ops = []; return { set: (r, d, o) => ops.push(() => setDoc(r, d, o)), update: (r, d) => ops.push(() => updateDoc(r, d)), delete: (r) => ops.push(() => deleteDoc(r)), commit: async () => { for (const f of ops) await f(); } }; };

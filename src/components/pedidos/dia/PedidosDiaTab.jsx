@@ -49,7 +49,7 @@ const PedidosDiaTab = () => {
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const [pasando, setPasando] = useState(null); // pedido que se está pasando a boleta
   const [hecha, setHecha] = useState(null); // { cliente, total } de la última boleta creada
-  const boleta = usePasarABoleta({ vincularBoleta: acciones.vincularBoleta });
+  const boleta = usePasarABoleta();
   const navigate = useNavigate();
   const { activos: cortes } = useCortes();
   const impresion = useImpresionTickets(fecha);
