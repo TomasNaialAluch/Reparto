@@ -28,6 +28,10 @@ describe('agruparHome', () => {
     expect(agruparHome(soloHoy).map((g) => g.clave)).toEqual(['dia']);
   });
 
+  it('todas las opciones tienen ícono y nombre', () => {
+    NAV_ITEMS.forEach((it) => { expect(typeof it.Icon, it.label).toBe('function'); expect(it.label).toBeTruthy(); });
+  });
+
   it('todas las opciones de los bloques existen en el menú', () => {
     const existentes = NAV_ITEMS.map(idDe);
     SECCIONES_HOME.flatMap((s) => s.opciones).forEach((id) => expect(existentes).toContain(id));
