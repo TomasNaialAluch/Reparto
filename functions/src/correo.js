@@ -1,5 +1,5 @@
 // Envío de mails y su estética, en un solo lugar. Lo usa el aviso de aparato nuevo (aparatos.js).
-// El mail de "Olvidé mi clave" de los clientes lo manda Firebase con la misma casilla y el mismo diseño.
+// El mail de "Olvidé mi clave" de los clientes lo manda Firebase, desde el dominio propio y con el mismo diseño.
 //
 // Un solo secreto, CORREO_SMTP: "casilla@gmail.com|clave de aplicación". Nunca va al repositorio.
 // Con "sin-configurar" (o mal escrito) no se manda nada y queda anotado.
