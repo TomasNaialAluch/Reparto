@@ -28,5 +28,8 @@ export const cambiarPantalla = ({ mostrar, ...que }) => mandar(
       : ordenPlanta({ ...que, vista: mostrar }),
 );
 
+/** Las noticias del día que se sacaron de la publicidad (ids). Alcanza con guardar las últimas. */
+export const guardarNoticiasSacadas = (ids) => setDoc(doc(db, 'pantalla_publicidad', 'ocultas'), { ids: ids.slice(-40) });
+
 /** Lo manda solo el monitor, mientras está abierto. */
 export const avisarPresencia = () => setDoc(doc(db, COLECCION_PANTALLAS, ID_PRESENCIA), { vistaEn: serverTimestamp() });

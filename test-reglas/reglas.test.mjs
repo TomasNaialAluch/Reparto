@@ -284,3 +284,10 @@ test('monitor del negocio: el gerente manda; quien factura solo una boleta o pub
   await assertSucceeds(kilos.collection('pedidos_repartos').where('fecha', '==', '2026-12-30').get());
   await assertFails(kilos.doc('pedidos_repartos/r').set({ numero: 1 }));
 });
+
+test('publicidad del monitor: la lee el equipo; el clima y las noticias los escribe el servidor y sacar una, el gerente', async () => {
+  await assertSucceeds(clave('jefe@prueba.com').doc('pantalla_publicidad/ocultas').set({ ids: ['a'] }));
+  await assertSucceeds(clave('operario@prueba.com').doc('pantalla_publicidad/hoy').get());
+  await assertFails(clave('operario@prueba.com').doc('pantalla_publicidad/ocultas').set({ ids: [] }));
+  await assertFails(env.unauthenticatedContext().firestore().doc('pantalla_publicidad/hoy').get());
+});

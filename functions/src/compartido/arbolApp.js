@@ -100,9 +100,10 @@ export const ARBOL = [
         id: 'pantalla_negocio', nombre: 'Pantalla del negocio', decir: ['el monitor del local', 'la tele del negocio', 'segunda pantalla', 'lo que ven los clientes en el mostrador'], ruta: '/pantalla-control', otras: ['/pantalla'],
         que: 'El monitor del local, uno solo para todo: los pedidos y repartos del día para preparar y pesar, la publicidad para los clientes, y la boleta de quien está ahí, leída en voz alta. Se maneja desde el chat, también desde el celular; /pantalla es la que se ve en el monitor.',
         lleva: ['facturacion', 'pedidos'], colecciones: ['pedidos', 'pedidos_repartos'], consultas: ['Qué se puede mostrar y cómo se abre'],
-        aMano: ['Abrir la pantalla y pasarla al monitor', 'Elegir las animaciones, la voz y los precios del día: quedan guardados en esa computadora'],
+        aMano: ['Abrir la pantalla y pasarla al monitor', 'Elegir qué muestra la publicidad, cada cuánto habla, el volumen y los precios del día: quedan guardados en esa computadora', 'Sacar una noticia del día de la publicidad'],
         seBusca: {
-          'Elegir las animaciones, la voz y los precios del día': { decir: ['poner precios en la tele', 'precios del día en el monitor'], ir: ['pantalla-precios'] },
+          'Elegir qué muestra la publicidad, cada cuánto habla, el volumen y los precios del día': { decir: ['poner precios en la tele', 'precios del día en el monitor', 'bajar el volumen de la tele', 'que la publicidad hable menos'], ir: ['pantalla-precios'] },
+          'Sacar una noticia del día de la publicidad': { decir: ['no mostrar una noticia en la tele', 'quitar una noticia del monitor'], ir: ['pantalla-noticias'] },
         },
         acciones: [
           accion('pantalla_boleta', 'Mostrar una boleta en la pantalla', 'La ve el cliente en el monitor y se le lee en voz alta: quién es, el detalle y el total. Después se va sola y vuelve la publicidad. El saldo anterior no se muestra ni se lee, salvo que la persona lo pida para esa boleta.', { decir: ['poner la boleta en la tele', 'que el cliente vea la cuenta en el monitor', 'leer la factura en voz alta'], permiso: ['facturar'], funcion: 'pantalla.mostrarBoleta', campos: [boleta('boleta', 'Boleta'), siNo('leer', 'Leerla en voz alta', { porDefecto: true }), siNo('conSaldo', 'Con el saldo anterior', opcional)] }),

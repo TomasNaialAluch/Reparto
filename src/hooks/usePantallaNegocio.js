@@ -47,7 +47,9 @@ export const mostrarBoletaEnPantalla = async (factura) => {
 // Al abrir o recargar: una boleta que ya venció no se vuelve a ver ni un instante, y se borra.
 const estadoAlAbrir = () => {
   const e = normalizarEstado(leer(CLAVE_ESTADO));
-  if (!facturaVencida(e)) return e;
+  // Una orden de presentar vale para el momento: al recargar más tarde, sigue la rotación común.
+  const vieja = e.modo === 'presentacion' && Date.now() - e.enviadoEn > 10e3;
+  if (!vieja && !facturaVencida(e)) return e;
   guardar(CLAVE_ESTADO, ESTADO_INICIAL);
   return ESTADO_INICIAL;
 };

@@ -130,6 +130,8 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['entrega', 'cobros'])
         && (puede('facturar') || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['boletaId', 'boletaTotal']));
     }
+    // Segunda pantalla: clima y noticias del día, sin nada del negocio. Los escribe el servidor; sacar una noticia, un gerente (regla de abajo).
+    match /pantalla_publicidad/{doc} { allow read: if esEquipo(); }
     // Todo lo demás (saldos, proveedores, cheques, gestión, etc.): solo un gerente.
     match /{coleccion}/{doc=**} {
       allow read, write: if esGerente()

@@ -141,7 +141,7 @@ await paso('"mostrá la última y leela": el gerente ve de quién es y el total;
   assert.equal(await monitor.getByText(/777|1\.037/).count(), 0);
   await monitor.waitForFunction(() => globalThis.__dicho.length > 0);
   const dicho = (await monitor.evaluate(() => globalThis.__dicho)).join(' ');
-  assert.match(dicho, /Ana.*260\.000/); assert.doesNotMatch(dicho, /777|1\.037/);
+  assert.match(dicho, /Ana.*doscientos sesenta mil pesos/); assert.doesNotMatch(dicho, /777|1\.037|setecientos|treinta y siete/);
   await foto(monitor, '5-boleta');
 });
 await paso('"volvé a publicidad": la boleta se va, y al recargar no se vuelve a leer', async () => {
@@ -150,7 +150,7 @@ await paso('"volvé a publicidad": la boleta se va, y al recargar no se vuelve a
   await foto(monitor, '6-publicidad');
   await monitor.reload(); await monitor.locator('.pn').waitFor(); await monitor.waitForTimeout(1500);
   assert.equal(await monitor.getByText('260.000').count(), 0);
-  assert.equal(await monitor.evaluate(() => globalThis.__dicho.length), 0);
+  assert.doesNotMatch((await monitor.evaluate(() => globalThis.__dicho)).join(' '), /Boleta|Ana/); // la publicidad sí habla
 });
 await paso('con el monitor cerrado no se manda la boleta', async () => {
   await db.doc('pantallas/presencia').set({ vistaEn: new Date(Date.now() - 3600_000) });

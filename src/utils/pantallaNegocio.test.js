@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  leerPrecio, normalizarAjustes, diapositivasQueGiran, facturaParaPantalla, normalizarEstado,
-  boletaParaPantalla, facturaVencida, textoPrecio, totalHablado, fraseFactura, ESTADO_INICIAL, SEGUNDOS_FACTURA,
+  leerPrecio, normalizarAjustes, diapositivasQueGiran, facturaParaPantalla, lecturaCompleta, normalizarEstado,
+  boletaParaPantalla, facturaVencida, textoPrecio, fraseFactura, ESTADO_INICIAL, SEGUNDOS_FACTURA,
 } from './pantallaNegocio';
 
 describe('leerPrecio', () => {
@@ -61,12 +61,8 @@ describe('estado y factura', () => {
 });
 
 describe('voz', () => {
-  it('dice el total con centavos solo si hay', () => {
-    expect(totalHablado(23500)).toContain('23.500 pesos');
-    expect(totalHablado(23500.5)).toContain('con 50 centavos');
-  });
   it('dice el nombre, salvo consumidor final', () => {
-    expect(fraseFactura({ cliente: 'Carnicería Sur', total: 100 })).toMatch(/^Carnicería Sur\. El total a pagar es 100 pesos/);
+    expect(fraseFactura({ cliente: 'Carnicería Sur', total: 100 })).toMatch(/^Carnicería Sur\. El total a pagar es cien pesos/);
     expect(fraseFactura({ cliente: 'Consumidor final', total: 100 })).toMatch(/^El total a pagar/);
   });
 });
@@ -85,11 +81,23 @@ describe('boletaParaPantalla', () => {
     expect(JSON.stringify(f)).not.toMatch(/saldo|debe|5000|5900/i);
     expect(f.total).toBe(900);
     expect(f.filas).toHaveLength(2);
-    expect(fraseFactura(f)).toBe('Sur. El total de la compra es 900 pesos.');
+    expect(fraseFactura(f)).toBe('Sur. El total de la compra es novecientos pesos.');
   });
   it('sin saldo, el total es lo que paga', () => {
     const f = boletaParaPantalla({ ...base, aPagar: 900, ajustes: [{ tipo: 'descuento', monto: -100 }] });
     expect(f.total).toBe(900);
     expect(f.soloCompra).toBe(false);
+  });
+});
+
+describe('leer la boleta entera', () => {
+  const b = { id: 'x', clienteNombre: 'Sur', fecha: '2026-12-30', total: 131250, aPagar: 136250, renglones: [{ producto: 'Asado', kg: 10.5, precioKg: 12500, subtotal: 131250 }], ajustes: [{ tipo: 'saldoAnterior', monto: 5000 }] };
+  it('cliente, renglones y total, sin el saldo', () => {
+    expect(lecturaCompleta(boletaParaPantalla(b))).toBe('Boleta de Sur. Asado, diez kilos y medio: ciento treinta y un mil doscientos cincuenta pesos. El total de la compra es ciento treinta y un mil doscientos cincuenta pesos.');
+  });
+  it('con el saldo, solo si el gerente lo pide', () => {
+    const f = boletaParaPantalla(b, { conSaldo: true });
+    expect(f.total).toBe(136250);
+    expect(lecturaCompleta(f)).toMatch(/Saldo anterior: cinco mil pesos/);
   });
 });
