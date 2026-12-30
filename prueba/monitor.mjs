@@ -40,6 +40,7 @@ const abrir = async (nombre, viewport, usuario, ruta) => {
   const ctx = await navegador.newContext({ viewport, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' });
   // Anota lo que se dice en voz alta.
   await ctx.addInitScript(() => { globalThis.__dicho = []; const s = globalThis.speechSynthesis; if (s) s.speak = (u) => globalThis.__dicho.push(u.text); });
+  await ctx.route('https://huggingface.co/**', (r) => r.abort()); // sin bajar la voz: habla la del navegador, que es la que se anota
   const p = await ctx.newPage();
   p.setDefaultTimeout(10000);
   p.on('pageerror', (e) => errores.push(`${nombre}: ${e.message}`));

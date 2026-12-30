@@ -21,7 +21,7 @@ export const PARTES = [
 // `toque`: dónde se toca en la captura del celular, en % (x, y). `img`: archivo de src/assets/pantalla.
 export const ESCENAS = [
   { id: 'qr', parte: 'pagina', tipo: 'qr', titulo: 'Hacé tu pedido desde el celular',
-    texto: '¡Hola! ¿Sabías que podés hacer tu pedido desde el celular? Abrí la cámara, apuntale al código y entrá a la página de La Trinidad.' },
+    texto: '¿Sabías que podés hacer tu pedido desde el celular? Abrí la cámara, enfocá este código QR, y entrá a la página de La Trinidad.' },
   { id: 'pagina', parte: 'pagina', tipo: 'celular', titulo: 'Así se ve en tu teléfono',
     texto: 'Así se ve en tu teléfono. Abajo vas a encontrar un botón grande que dice: Hacé tu pedido. Tocalo y se abre el chat.',
     pasos: [{ img: 'web-inicio', toque: [50, 94] }, { img: 'web-chat1' }] },
@@ -38,23 +38,23 @@ export const ESCENAS = [
     texto: 'Son cuatro preguntas cortas: tu nombre, tu local, la dirección y el teléfono. Después nosotros confirmamos tu local, y mientras tanto ya podés pedir.',
     pasos: [{ img: 'cuenta-registro', toque: [50, 36.7] }, { img: 'cuenta-confirmando' }] },
   { id: 'comprobantes', parte: 'cuenta', tipo: 'celular', titulo: 'Tus comprobantes, siempre a mano',
-    texto: 'En tu cuenta ves tus pedidos y tus comprobantes. Los abrís cuando querés y los guardás en el celular, sin andar buscando papeles.',
+    texto: 'En tu cuenta están tus pedidos y tus comprobantes. Los abrís cuando querés y los guardás en el celular, sin andar buscando papeles.',
     pasos: [{ img: 'cuenta-inicio', toque: [50, 67] }, { img: 'cuenta-comprobantes', toque: [50, 62] }, { img: 'cuenta-comprobante' }] },
   { id: 'seguimiento', parte: 'seguimiento', tipo: 'celular', titulo: 'Seguí tu pedido',
-    texto: 'Y el día del reparto, tocá: Ver por dónde viene. Seguís la camioneta en el mapa, y sabés cuándo estar para recibirla.',
+    texto: 'El día del reparto, podés ver por dónde viene tu pedido. Mirás la camioneta en el mapa, y así sabés cuándo recibirla.',
     pasos: [{ img: 'cuenta-pedidos', toque: [50, 61] }] },
   { id: 'historia', parte: 'calidad', tipo: 'fotos', titulo: 'Más de 50 años en la carne',
     texto: 'Somos una familia con más de cincuenta años de experiencia en la carne. Empezamos repartiendo a caballo, y hoy seguimos acá, en Mataderos.',
     fotos: ['foto-camion', 'foto-mostrador', 'foto-frente'] },
   { id: 'calidad', parte: 'calidad', tipo: 'productos', titulo: 'Carnes de la más alta calidad',
-    texto: 'Trabajamos con carnes de la más alta calidad. Bondiola, pechito, carré, matambrito, solomillo, y los chorizos y las morcillas de siempre.',
+    texto: 'Trabajamos con carnes de la más alta calidad. Tenemos bondiola, pechito, carré, matambrito y solomillo. Y también chorizos y morcillas.',
     productos: [['p-bondiola', 'Bondiola'], ['p-pechito', 'Pechito'], ['p-carre', 'Carré'], ['p-matambrito', 'Matambrito'], ['p-solomillo', 'Solomillo'],
       ['p-ribs', 'Ribs'], ['p-chorizo-mezcla', 'Chorizo'], ['p-morcilla-rosca', 'Morcilla'], ['p-salchicha-fresca', 'Salchicha fresca']] },
   { id: 'rosita', parte: 'rosita', tipo: 'rosita', titulo: '¿Es para tu casa?',
-    texto: '¿Es para tu casa? Para eso está Rosita, nuestra carnicería. Elegís los cortes, sumás las cantidades, y mandás el pedido por WhatsApp.',
+    texto: 'Para tu casa, está Rosita, nuestra carnicería. Elegís los cortes y las cantidades, y mandás el pedido por WhatsApp.',
     pasos: [{ img: 'rosita', toque: [50, 84] }] },
 ];
-const CIERRE = { id: 'cierre', parte: 'pagina', tipo: 'qr', titulo: 'Escaneá y hacé tu primer pedido', texto: 'Escaneá el código y hacé tu primer pedido. ¡Gracias por venir!' };
+const CIERRE = { id: 'cierre', parte: 'pagina', tipo: 'qr', titulo: 'Escaneá y hacé tu primer pedido', texto: 'Enfocá este código QR y hacé tu primer pedido. ¡Gracias por venir!' };
 
 export const partesIniciales = () => Object.fromEntries(PARTES.map((p) => [p.id, p.inicial]));
 export const normalizarPartes = (g) => Object.fromEntries(PARTES.map((p) => [p.id, typeof g?.[p.id] === 'boolean' ? g[p.id] : p.inicial]));
