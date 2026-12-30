@@ -1,7 +1,8 @@
 // Hook personalizado para Proveedores
 import { useState, useEffect } from 'react';
-import { collection, addDoc, deleteDoc, doc, updateDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { actualizarProveedor, crearProveedor, eliminarProveedor } from '../acciones/listas';
 
 export const useProveedores = () => {
   const [proveedores, setProveedores] = useState([]);
@@ -36,42 +37,6 @@ export const useProveedores = () => {
     }
   }, []);
 
-  const crearProveedor = async (nombre, contacto) => {
-    try {
-      const datos = {
-        nombre: nombre.trim(),
-        contacto: contacto.trim(),
-        fechaCreacion: new Date().toISOString()
-      };
-      const docRef = await addDoc(collection(db, 'proveedores'), datos);
-      return docRef.id;
-    } catch (err) {
-      console.error('Error al crear proveedor:', err);
-      throw err;
-    }
-  };
-
-  const actualizarProveedor = async (id, nombre, contacto) => {
-    try {
-      await updateDoc(doc(db, 'proveedores', id), {
-        nombre: nombre.trim(),
-        contacto: contacto.trim()
-      });
-    } catch (err) {
-      console.error('Error al actualizar proveedor:', err);
-      throw err;
-    }
-  };
-
-  const eliminarProveedor = async (id) => {
-    try {
-      await deleteDoc(doc(db, 'proveedores', id));
-    } catch (err) {
-      console.error('Error al eliminar proveedor:', err);
-      throw err;
-    }
-  };
-
   return {
     proveedores,
     loading,
@@ -81,5 +46,3 @@ export const useProveedores = () => {
     eliminarProveedor
   };
 };
-
-

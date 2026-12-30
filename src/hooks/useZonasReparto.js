@@ -1,8 +1,9 @@
 // Días y zonas de reparto: un solo documento (`pedidos_config/zonas_reparto`) con { dias: { 1: 'Morón, Ituzaingó' } }.
 // El bot lo lee para decirle al cliente qué día se reparte a su zona.
-import { useCallback, useEffect, useState } from 'react';
-import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { guardarDias } from '../acciones/zonas';
 
 const REF = () => doc(db, 'pedidos_config', 'zonas_reparto');
 
@@ -16,9 +17,5 @@ export const useZonasReparto = () => {
     (err) => { console.error('Error en zonas de reparto:', err); setError(err.message); }
   ), []);
 
-  const guardar = useCallback(
-    (nuevos) => setDoc(REF(), { dias: nuevos, updatedAt: serverTimestamp() }),
-    []
-  );
-  return { dias, error, guardar };
+  return { dias, error, guardar: guardarDias };
 };

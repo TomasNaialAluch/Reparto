@@ -1,9 +1,8 @@
 // Los días de envío del grupo, y lo que se mandó y contestó para un reparto.
 import { useCallback, useEffect, useState } from 'react';
-import {
-  collection, doc, onSnapshot, query, serverTimestamp, setDoc, where,
-} from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { guardarEnvioFijos } from '../acciones/bot';
 import { configVigente } from '../utils/clientesFijos';
 
 export const useClientesFijos = (fechaReparto) => {
@@ -39,10 +38,5 @@ export const useClientesFijos = (fechaReparto) => {
     return () => { cortarEnvios(); cortarRespuestas(); };
   }, [fechaReparto, fallo]);
 
-  const guardarConfig = useCallback(
-    (cambios) => setDoc(doc(db, 'pedidos_config', 'clientes_fijos'), { ...cambios, updatedAt: serverTimestamp() }, { merge: true }),
-    []
-  );
-
-  return { config, enviados, respuestas, error, guardarConfig };
+  return { config, enviados, respuestas, error, guardarConfig: guardarEnvioFijos };
 };

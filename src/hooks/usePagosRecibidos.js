@@ -4,16 +4,19 @@
 // El bot solo crea pagos "por_confirmar" con su comprobante. Un administrador lo compara con el banco y
 // lo confirma o lo rechaza acá. Confirmar un pago NO modifica ningún saldo por ahora.
 import { useCallback, useEffect, useState } from 'react';
-import {
-  collection, doc, getCountFromServer, limit, onSnapshot, query, serverTimestamp, updateDoc, where,
-} from 'firebase/firestore';
+import { collection, getCountFromServer, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { getDownloadURL, ref } from 'firebase/storage';
-import { auth, db, storage } from '../firebase/config';
+import { db, storage } from '../firebase/config';
+import { cambiarEstadoPago } from '../acciones/mensajes';
 
 export const COLECCION_PAGOS = 'pagos_recibidos';
 const COLECCION = COLECCION_PAGOS;
 // Cuántos pagos por confirmar se tienen a mano a la vez; el total real se cuenta aparte.
 export const MAX_POR_CONFIRMAR = 300;
+
+const confirmar = (id) => cambiarEstadoPago(id, 'confirmado');
+const rechazar = (id) => cambiarEstadoPago(id, 'rechazado');
+const reabrir = (id) => cambiarEstadoPago(id, 'por_confirmar');
 
 export const usePagosRecibidos = () => {
   const [pendientes, setPendientes] = useState([]);
@@ -47,20 +50,6 @@ export const usePagosRecibidos = () => {
 
   const porConfirmar = pendientes;
   const totalPorConfirmar = Math.max(total, pendientes.length);
-
-  const cambiarEstado = useCallback(async (id, estado) => {
-    const quien = auth.currentUser?.email || auth.currentUser?.displayName || 'administrador';
-    await updateDoc(doc(db, COLECCION, id), {
-      estado,
-      revisadoPor: estado === 'por_confirmar' ? null : quien,
-      revisadoEn: estado === 'por_confirmar' ? null : new Date().toISOString(),
-      updatedAt: serverTimestamp(),
-    });
-  }, []);
-
-  const confirmar = useCallback((id) => cambiarEstado(id, 'confirmado'), [cambiarEstado]);
-  const rechazar = useCallback((id) => cambiarEstado(id, 'rechazado'), [cambiarEstado]);
-  const reabrir = useCallback((id) => cambiarEstado(id, 'por_confirmar'), [cambiarEstado]);
 
   /** Dirección para ver el comprobante guardado en Storage. */
   const urlComprobante = useCallback((ruta) => getDownloadURL(ref(storage, ruta)), []);

@@ -1,9 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
-  collection, addDoc, deleteDoc, doc,
-  updateDoc, serverTimestamp, writeBatch
-} from 'firebase/firestore';
-import { db } from '../firebase/config';
+  MAX_CHEQUES_JUNTOS, agregarCheque, agregarChequesJuntos, editarCheque, eliminarCheque, numerosConsecutivos,
+} from '../acciones/cheques';
 import { getLocalDateString } from '../utils/date';
 import { ordenarCheques } from '../utils/ordenarCheques';
 import ImportarChequesPlanilla from '../components/ImportarChequesPlanilla';
@@ -12,8 +10,6 @@ import { coincide, paginar } from '../utils/paginar';
 import './Gestion.css';
 import { useTemaGestion } from '../hooks/useTemaGestion';
 
-const COLLECTION = 'libroCheques';
-const MAX_BULK_CHEQUES = 2000;
 
 
 
@@ -39,32 +35,6 @@ const emptyBulkShared = () => ({
   endosadoA: '',
 });
 
-/** Rango numérico consecutivo; respeta ceros a la izquierda según el primer valor. */
-function expandConsecutiveNumbers(firstStr, countRaw) {
-  const t = String(firstStr || '').trim();
-  const count = Math.min(
-    MAX_BULK_CHEQUES,
-    Math.max(1, parseInt(String(countRaw), 10) || 0)
-  );
-  if (!t) return { items: [], error: 'Ingresá el primer N° de cheque.' };
-  if (!/^\d+$/.test(t)) {
-    return {
-      items: [],
-      error: 'En modo rango el primer N° debe ser solo dígitos. Para otros formatos usá "Lista".',
-    };
-  }
-  const width = t.length;
-  const start = parseInt(t, 10);
-  if (Number.isNaN(start)) return { items: [], error: '~N° inválido.' };
-  const items = [];
-  for (let i = 0; i < count; i++) {
-    const v = start + i;
-    const padded = String(v).padStart(width, '0');
-    items.push(padded.length > width ? String(v) : padded);
-  }
-  return { items, error: null };
-}
-
 function parseListaNumeros(text) {
   const parts = String(text || '')
     .split(/\r?\n|[,;]/)
@@ -77,7 +47,7 @@ function parseListaNumeros(text) {
     seen.add(n);
     out.push(n);
   }
-  return out.slice(0, MAX_BULK_CHEQUES);
+  return out.slice(0, MAX_CHEQUES_JUNTOS);
 }
 
 const formatImporte = (val) => {
@@ -145,7 +115,7 @@ const LibroCheques = () => {
   const siguienteNumero = () => Math.max(maxNumero, ...cheques.map((c) => c.numero || 0)) + 1;
 
   const previewBulkNumeros = useMemo(() => {
-    if (bulkModoNumeros === 'rango') return expandConsecutiveNumbers(bulkPrimerNro, bulkCantidad);
+    if (bulkModoNumeros === 'rango') return numerosConsecutivos(bulkPrimerNro, bulkCantidad);
     const items = parseListaNumeros(bulkListaTexto);
     if (items.length === 0) return { items: [], error: 'Ingresá al menos un N° de cheque (línea, coma o punto y coma).' };
     return { items, error: null };
@@ -155,14 +125,12 @@ const LibroCheques = () => {
     if (!form.librador.trim() && !form.nroCheque.trim()) return;
     setGuardando(true);
     try {
-      const datos = { ...form, importe: parseImporte(form.importe), updatedAt: serverTimestamp() };
+      const datos = { ...form, importe: parseImporte(form.importe) };
       if (editId) {
-        await updateDoc(doc(db, COLLECTION, editId), { ...datos, numero: parseInt(form.numeroInterno) || 0 });
+        await editarCheque(editId, { ...datos, numero: parseInt(form.numeroInterno) || 0 });
         setEditId(null);
       } else {
-        await addDoc(collection(db, COLLECTION), {
-          ...datos, numero: parseInt(form.numeroInterno) || siguienteNumero(), createdAt: serverTimestamp(),
-        });
+        await agregarCheque({ ...datos, numero: parseInt(form.numeroInterno) || siguienteNumero() });
       }
       setForm(emptyForm());
       setShowForm(false);
@@ -201,20 +169,8 @@ const LibroCheques = () => {
         importe: parseImporte(bulkShared.importe),
         fechaSalida: bulkShared.fechaSalida || '',
         endosadoA: bulkShared.endosadoA || '',
-        updatedAt: serverTimestamp(),
       };
-      let nextInternal = siguienteNumero();
-      const batchSize = 450;
-      let batch = writeBatch(db);
-      let ops = 0;
-      for (const nroCheque of numeros) {
-        const ref = doc(collection(db, COLLECTION));
-        batch.set(ref, { ...baseFields, numeroInterno: String(nextInternal), nroCheque, numero: nextInternal, createdAt: serverTimestamp() });
-        nextInternal += 1;
-        ops += 1;
-        if (ops >= batchSize) { await batch.commit(); batch = writeBatch(db); ops = 0; }
-      }
-      if (ops > 0) await batch.commit();
+      await agregarChequesJuntos(baseFields, numeros, siguienteNumero());
 
       cancelarBulk();
       recargar();
@@ -228,7 +184,7 @@ const LibroCheques = () => {
 
   const eliminar = async (id) => {
     if (!window.confirm('¿Eliminar este cheque?')) return;
-    await deleteDoc(doc(db, COLLECTION, id));
+    await eliminarCheque(id);
     recargar();
   };
 
@@ -368,7 +324,7 @@ const LibroCheques = () => {
           {bulkModoNumeros === 'rango' ? (
             <div className="gx-form" style={{ marginBottom: 10 }}>
               <Campo label="Primer N° (solo dígitos)"><input type="text" className="gx-input" placeholder="Ej: 00012345" value={bulkPrimerNro} onChange={(e) => setBulkPrimerNro(e.target.value)} /></Campo>
-              <Campo label="Cantidad"><input type="number" className="gx-input" min="1" max={MAX_BULK_CHEQUES} value={bulkCantidad} onChange={(e) => setBulkCantidad(e.target.value)} /></Campo>
+              <Campo label="Cantidad"><input type="number" className="gx-input" min="1" max={MAX_CHEQUES_JUNTOS} value={bulkCantidad} onChange={(e) => setBulkCantidad(e.target.value)} /></Campo>
             </div>
           ) : (
             <Campo label="Un N° por línea (o separados por coma)">
@@ -381,7 +337,7 @@ const LibroCheques = () => {
             <div className="gx-tabla-scroll" style={{ maxHeight: 200, margin: '10px 0' }}>
               <div className="gx-sub" style={{ padding: '6px 8px' }}>
                 Vista previa: <b>{previewBulkNumeros.items.length}</b> cheques
-                {previewBulkNumeros.items.length >= MAX_BULK_CHEQUES && <span className="gx-rojo"> (máx. {MAX_BULK_CHEQUES})</span>}
+                {previewBulkNumeros.items.length >= MAX_CHEQUES_JUNTOS && <span className="gx-rojo"> (máx. {MAX_CHEQUES_JUNTOS})</span>}
               </div>
               <table className="gx-tabla">
                 <thead><tr><th># interno (al guardar)</th><th>N° cheque</th></tr></thead>

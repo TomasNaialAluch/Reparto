@@ -5,13 +5,10 @@
 //
 // Hoy los entrantes se cargan a mano para probar; cuando se conecte el proveedor,
 // un webhook los escribe acá con `origen: 'whatsapp'` y la pantalla no cambia.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  addDoc, collection, doc, getCountFromServer, limit, onSnapshot, query, serverTimestamp, updateDoc,
-  where, writeBatch,
-} from 'firebase/firestore';
+import { useEffect, useMemo, useState } from 'react';
+import { collection, getCountFromServer, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { getLocalDateString } from '../utils/date';
+import { descartar, descartarVarios, marcarProcesado, registrarMensaje } from '../acciones/mensajes';
 
 const COLECCION = 'pedidos_mensajes';
 // Cuántas respuestas sin revisar se tienen a mano a la vez. Si hay más, se muestran estas y el resto
@@ -51,41 +48,6 @@ export const usePedidosMensajes = () => {
   }, []);
 
   const entrantesNuevos = useMemo(() => nuevos.filter((m) => m.direccion === 'entrante'), [nuevos]);
-
-  const registrarMensaje = useCallback(async ({
-    clienteId = null, cliente, direccion, texto, estado, origen = 'manual',
-  }) => {
-    const ref = await addDoc(collection(db, COLECCION), {
-      clienteId,
-      cliente: String(cliente || '').trim(),
-      fecha: getLocalDateString(),
-      direccion,
-      texto: String(texto || '').trim(),
-      estado,
-      origen,
-      pedidoId: null,
-      creada: new Date().toISOString(),
-      createdAt: serverTimestamp(),
-    });
-    return ref.id;
-  }, []);
-
-  const marcarProcesado = useCallback(async (mensajeId, pedidoId) => {
-    await updateDoc(doc(db, COLECCION, mensajeId), { estado: 'procesado', pedidoId, updatedAt: serverTimestamp() });
-  }, []);
-
-  const descartar = useCallback(async (mensajeId) => {
-    await updateDoc(doc(db, COLECCION, mensajeId), { estado: 'descartado', updatedAt: serverTimestamp() });
-  }, []);
-
-  /** Descarta muchas de una vez (de a 400, el límite de un lote de Firestore es 500). */
-  const descartarVarios = useCallback(async (ids) => {
-    for (let i = 0; i < ids.length; i += 400) {
-      const lote = writeBatch(db);
-      ids.slice(i, i + 400).forEach((id) => lote.update(doc(db, COLECCION, id), { estado: 'descartado', updatedAt: serverTimestamp() }));
-      await lote.commit();
-    }
-  }, []);
 
   return {
     entrantesNuevos, totalNuevos: Math.max(totalNuevos, entrantesNuevos.length), loading, error,

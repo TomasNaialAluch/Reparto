@@ -1,7 +1,8 @@
 // Hook personalizado para Listas de Precios
 import { useState, useEffect, useMemo } from 'react';
-import { collection, addDoc, deleteDoc, doc, updateDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { actualizarLista, crearLista, eliminarLista } from '../acciones/listas';
 
 export const useListasPrecios = () => {
   const [listas, setListas] = useState([]);
@@ -49,41 +50,6 @@ export const useListasPrecios = () => {
     return agrupadas;
   }, [listas]);
 
-  const crearLista = async (datos) => {
-    try {
-      const datosCompletos = {
-        ...datos,
-        fechaCreacion: datos.fechaCreacion || new Date().toISOString()
-      };
-      const docRef = await addDoc(collection(db, 'listasPrecios'), datosCompletos);
-      return docRef.id;
-    } catch (err) {
-      console.error('Error al crear lista:', err);
-      throw err;
-    }
-  };
-
-  const actualizarLista = async (id, datos) => {
-    try {
-      await updateDoc(doc(db, 'listasPrecios', id), {
-        ...datos,
-        fechaModificacion: new Date().toISOString()
-      });
-    } catch (err) {
-      console.error('Error al actualizar lista:', err);
-      throw err;
-    }
-  };
-
-  const eliminarLista = async (id) => {
-    try {
-      await deleteDoc(doc(db, 'listasPrecios', id));
-    } catch (err) {
-      console.error('Error al eliminar lista:', err);
-      throw err;
-    }
-  };
-
   return {
     listas,
     pronelisAgrupadas,
@@ -94,5 +60,3 @@ export const useListasPrecios = () => {
     eliminarLista
   };
 };
-
-

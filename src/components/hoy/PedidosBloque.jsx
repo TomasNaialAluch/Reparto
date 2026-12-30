@@ -2,7 +2,7 @@
 // Cada renglón se tacha con un toque; cuando están todos tachados el pedido pasa a "armado".
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { confirmarPedido } from '../../hooks/usePedidos';
+import { confirmarPedido } from '../../acciones/pedidos';
 import { porConfirmar } from '../../utils/avisos';
 import { normalizarNombre } from '../../utils/nombres';
 import { ORIGENES_CHAT, TIPOS_WEB, leerPedidoWeb } from '../../utils/pedidosWeb';

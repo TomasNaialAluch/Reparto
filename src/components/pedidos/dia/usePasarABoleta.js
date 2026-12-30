@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react';
 import { useContactos } from '../../../hooks/useContactos';
 import { useProductosFacturacion } from '../../../firebase/hooks';
-import { crearBoletaDeVenta } from '../../../hooks/useBoletasVenta';
+import { crearBoletaDeVenta } from '../../../acciones/boletas';
 import { useDecisiones } from '../../../contexts/decisionesContext';
 import { decisionPrecioFaltante } from '../../../utils/decisiones';
 import { nuevaBoleta } from '../../../utils/boletasVenta';

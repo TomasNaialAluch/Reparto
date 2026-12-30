@@ -1,10 +1,12 @@
 // Estado de la conexión con WhatsApp: proveedor elegido y checklist de pasos hechos.
 // Un solo documento (`pedidos_config/whatsapp`), para llevar el avance del trámite con Meta/Twilio.
-import { useCallback, useEffect, useState } from 'react';
-import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { guardarConexion } from '../acciones/bot';
 
 const REF = () => doc(db, 'pedidos_config', 'whatsapp');
+const marcarPaso = (clave, hecho) => guardarConexion({ pasos: { [clave]: hecho } });
 
 export const usePedidosConfig = () => {
   const [config, setConfig] = useState({});
@@ -25,15 +27,5 @@ export const usePedidosConfig = () => {
     return () => unsub();
   }, []);
 
-  const guardar = useCallback(
-    (cambios) => setDoc(REF(), { ...cambios, updatedAt: serverTimestamp() }, { merge: true }),
-    []
-  );
-
-  const marcarPaso = useCallback(
-    (clave, hecho) => guardar({ pasos: { [clave]: hecho } }),
-    [guardar]
-  );
-
-  return { config, loading, guardar, marcarPaso };
+  return { config, loading, guardar: guardarConexion, marcarPaso };
 };
