@@ -29,8 +29,8 @@ del mail solo abre esa lista: cerrar se confirma ahí.
    https://myaccount.google.com/apppasswords (16 letras).
 2. En la carpeta de Reparto: `firebase functions:secrets:set CORREO_SMTP`. Pide el valor y no lo muestra. Va así, con la barra en el medio:
    `casilla@gmail.com|abcd efgh ijkl mnop`. No va en el chat ni en GitHub.
-3. La misma casilla y la misma contraseña sirven en Firebase > Authentication > Plantillas > Configuración de SMTP, para el mail de
-   "Olvidé mi clave" de los clientes (`smtp.gmail.com`, puerto 465, SSL).
+3. Esta casilla es solo para los avisos a gerentes. No cargarla en Firebase > Authentication > Plantillas > SMTP: los mails de los clientes
+   salen del dominio propio (README-CUENTAS-CLIENTES.md).
 
 El secreto tiene que existir para poder publicar las funciones. Para publicar sin casilla todavía, poner `sin-configurar`: todo anda, sin
 mails. Al cambiarlo, publicar de nuevo `aparatoRegistrar`.
