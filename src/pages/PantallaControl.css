@@ -1,0 +1,16 @@
+.pc { max-width: 880px; margin: 0 auto; padding: 28px 20px 120px; color: var(--fz-texto, #14212b); }
+.pc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.pc-cab h1 { margin: 0; font-size: 1.6rem; color: var(--fz-azul, #0f2336); } .pc-cab p { margin: 4px 0 0; color: var(--fz-suave, #3e4c59); }
+.pc-volver { color: var(--fz-azul, #0f2336); font-weight: 600; }
+.pc-caja { background: #fff; border: 1px solid var(--fz-borde, #c3ccd5); border-radius: 4px; padding: 18px 20px; margin-bottom: 14px; }
+.pc-caja h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--fz-azul, #0f2336); }
+.pc-btn { min-height: 44px; padding: 0 18px; background: var(--fz-azul, #0f2336); color: #fff; border: 0; border-bottom: 3px solid #b7892b; border-radius: 4px; font: inherit; font-weight: 700; cursor: pointer; }
+.pc-btn:hover { background: #1b3a56; } .pc-btn:focus-visible { outline: 3px solid #b7892b; outline-offset: 2px; }
+.pc-btn--sec { background: #fff; color: var(--fz-azul, #0f2336); border: 1px solid var(--fz-borde, #c3ccd5); border-bottom-width: 1px; } .pc-btn--sec:hover { background: #f1f4f7; }
+.pc-checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; } .pc-checks label, label.pc-checks { display: flex; flex-direction: row; gap: 8px; align-items: center; } .pc-checks em { color: var(--fz-suave, #3e4c59); }
+.pc-campo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; } .pc-campo input { width: 80px; min-height: 40px; padding: 0 8px; border: 1px solid var(--fz-borde, #c3ccd5); border-radius: 4px; }
+.pc-fila { display: flex; gap: 10px; flex-wrap: wrap; }
+.pc-form { display: flex; gap: 10px; flex-wrap: wrap; } .pc-form input { min-height: 44px; padding: 0 10px; border: 1px solid var(--fz-borde, #c3ccd5); border-radius: 4px; flex: 1 1 160px; }
+.pc-lista { list-style: none; margin: 12px 0 0; padding: 0; } .pc-lista li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e3e8ed; } .pc-lista li span { flex: 1; }
+.pc-lista button { background: none; border: 0; color: #9a2a2a; font: inherit; cursor: pointer; text-decoration: underline; min-height: 36px; }
+.pc-nota { margin: 0 0 10px; color: var(--fz-suave, #3e4c59); } .pc-aviso { margin: 10px 0 0; } .pc-error { margin: 8px 0 0; color: #9a2a2a; }
