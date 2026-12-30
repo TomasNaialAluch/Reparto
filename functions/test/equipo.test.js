@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mailDeUsuario, armarHorario, validarPermisos, exigirGerente } from '../src/equipo.js';
+import { enHorario, exigirPermiso, mailDeUsuario, armarHorario, validarPermisos, exigirGerente } from '../src/equipo.js';
 
 test('usuario sin @ pasa a mail del equipo; con @ se respeta', () => {
-  assert.equal(mailDeUsuario(' Juan.P '), 'juan.p@equipo.latrinidad.app');
+  assert.equal(mailDeUsuario(' Juan.P '), 'juan.p@equipo.latrinidad.invalid');
   assert.equal(mailDeUsuario('Ana@Mail.com'), 'ana@mail.com');
   assert.throws(() => mailDeUsuario('a b'));
   assert.throws(() => mailDeUsuario(''));
@@ -29,4 +29,19 @@ test('solo un gerente puede: de la lista con Google, o ficha activa con permiso 
   await assert.rejects(exigirGerente(req('p@x.com', 'password'), { lista, leerFicha: async () => ({ activo: true, permisos: ['kilos'] }) }));
   await assert.rejects(exigirGerente(req('p@x.com', 'password'), { lista, leerFicha: async () => ({ activo: false, permisos: ['gerente'] }) }));
   assert.equal(await exigirGerente(req('p@x.com', 'password'), { lista, leerFicha: async () => ({ activo: true, permisos: ['gerente'] }) }), 'p@x.com');
+});
+test('horario: también frena en las funciones, con la hora de Argentina', async () => {
+  const h = { desdeMin: 480, hastaMin: 1200, dias: [1, 2, 3, 4, 5] }; // 8 a 20, lunes a viernes
+  const a = (iso) => Date.parse(iso);
+  assert.equal(enHorario(null), true);
+  assert.equal(enHorario(h, a('2026-12-30T08:00:00-03:00')), true); // miércoles
+  assert.equal(enHorario(h, a('2026-12-30T07:59:00-03:00')), false);
+  assert.equal(enHorario(h, a('2026-12-30T20:00:00-03:00')), false);
+  assert.equal(enHorario(h, a('2026-12-27T10:00:00-03:00')), false); // domingo
+  assert.equal(enHorario({ desdeMin: 1260, hastaMin: 1440, dias: [3] }, a('2026-12-30T22:00:00-03:00')), true); // en UTC ya es jueves
+  const req = { auth: { token: { email: 'p@x.com', email_verified: true, firebase: { sign_in_provider: 'password' } } } };
+  const con = (permisos, iso) => ({ lista: [], leerFicha: async () => ({ activo: true, permisos, horario: h }), ahora: a(iso) });
+  assert.equal(await exigirPermiso(req, 'facturar', con(['facturar'], '2026-12-30T10:00:00-03:00')), 'p@x.com');
+  await assert.rejects(exigirPermiso(req, 'facturar', con(['facturar'], '2026-12-30T22:00:00-03:00')), /horario/);
+  await assert.rejects(exigirGerente(req, con(['gerente'], '2026-12-27T10:00:00-03:00')), /horario/);
 });

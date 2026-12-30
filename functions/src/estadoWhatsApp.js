@@ -3,8 +3,9 @@
 // Los registros del servidor no llevan teléfonos.
 import { logger } from 'firebase-functions';
 import { defineSecret } from 'firebase-functions/params';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { onCall } from 'firebase-functions/v2/https';
 import { db } from './datos.js';
+import { exigirPermiso } from './equipo.js';
 import { VERSION_GRAPH } from './whatsappMeta.js';
 
 const WHATSAPP_TOKEN = defineSecret('WHATSAPP_TOKEN');
@@ -78,7 +79,7 @@ const ultimoEntrante = async () => {
 export const estadoWhatsApp = onCall(
   { timeoutSeconds: 30, maxInstances: 3, secrets: [WHATSAPP_TOKEN] },
   async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
+    await exigirPermiso(request, 'kilos'); // los mismos que ven la pantalla Pedidos (src/utils/permisosRutas.js)
     const ref = db.collection('pedidos_config').doc('whatsapp_estado');
     const guardado = (await ref.get()).data();
     const forzar = request.data?.actualizar === true;
