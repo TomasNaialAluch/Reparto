@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faltaParaPedido, partirRenglones } from './nuevoPedido';
+import { clienteDeTexto, faltaParaPedido, partirRenglones } from './nuevoPedido';
 
 describe('partirRenglones', () => {
   it('corta por coma con espacio, renglón nuevo y punto y coma', () => {
@@ -18,5 +18,21 @@ describe('faltaParaPedido', () => {
     expect(faltaParaPedido(null, 'carre')).toMatch(/cliente/);
     expect(faltaParaPedido({ nombre: 'Castro' }, ' ')).toMatch(/renglón/);
     expect(faltaParaPedido({ nombre: 'Castro' }, '10 kg carre')).toBe('');
+  });
+});
+
+describe('clienteDeTexto', () => {
+  const castro = { id: 'c1', nombre: 'Juan Castro', alias: ['El Gordo'] };
+  it('vacío o "consumidor final" es Consumidor final', () => {
+    expect(clienteDeTexto([castro], '  ')).toMatchObject({ nombre: 'Consumidor final', virtual: true });
+    expect(clienteDeTexto([castro], 'consumidor FINAL').sinFicha).toBeUndefined();
+  });
+  it('un nombre sin ficha queda anotado tal cual', () => {
+    expect(clienteDeTexto([castro], ' Emir  Breyague ')).toEqual({ id: null, nombre: 'Emir Breyague', sinFicha: true });
+    expect(clienteDeTexto([castro], 'Castro').sinFicha).toBe(true);
+  });
+  it('si es igual a una ficha (o a su alias), usa la ficha', () => {
+    expect(clienteDeTexto([castro], 'juan castro')).toBe(castro);
+    expect(clienteDeTexto([castro], 'el gordo')).toBe(castro);
   });
 });

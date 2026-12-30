@@ -7,6 +7,7 @@ import PrintDocument from '../../PrintDocument';
 import { BuscarOtro } from './PasarABoletaModal';
 import ElegirProducto from './ElegirProductoModal';
 import { leerPrecio } from '../../../utils/datosFiscales';
+import { esConsumidorFinal } from '../../../utils/consumidorFinal';
 import { conCliente } from '../../../utils/pedidoABoleta';
 import { calcular, preciosPorProducto } from '../../../utils/armadoBoleta';
 import { estadoDePedido, filasActivas, filasParaValidar, resumenDeLote } from '../../../utils/validarReparto';
@@ -72,7 +73,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
   // Un corte con dos precios en la misma boleta no se guarda en la ficha (no se elige uno sin preguntar): se avisa.
   const enDuda = guardarPrecios ? pendientes.flatMap((p) => {
     const { cliente, filas } = edits[p.id];
-    return cliente?.id ? [...preciosPorProducto(filasActivas(filas))].filter(([, v]) => v.length > 1).map(([id]) => `${nombreDe(id)} de ${cliente.nombre}`) : [];
+    return cliente?.id && !esConsumidorFinal(cliente) ? [...preciosPorProducto(filasActivas(filas))].filter(([, v]) => v.length > 1).map(([id]) => `${nombreDe(id)} de ${cliente.nombre}`) : [];
   }) : [];
 
   const facturar = async () => {
@@ -86,7 +87,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
       try {
         r = await boleta.crear(p, cliente, activas);
         if (!r) throw new Error('sin precio');
-        if (guardarPrecios && cliente.id) {
+        if (guardarPrecios && cliente.id && !esConsumidorFinal(cliente)) { // al Consumidor final no: es gente distinta cada vez
           await Promise.all([...preciosPorProducto(activas)]
             .filter(([id, precios]) => precios.length === 1 && activas.some((f) => f.productoId === id && !f.deFicha))
             .map(([id, [precioKg]]) => boleta.guardarPrecioKg(cliente.id, id, precioKg, nombreDe(id)).catch(console.error)));

@@ -17,7 +17,7 @@ const estadoSegunRenglones = (estadoActual, renglones) => {
 };
 
 export const crearPedido = async (fecha, {
-  cliente, clienteId = null, origen = 'manual', renglones = [], notas = '', confirmado = false,
+  cliente, clienteId = null, origen = 'manual', renglones = [], notas = '', confirmado = false, sinFicha = false,
 }) => {
   const nombre = String(cliente || '').trim();
   if (!nombre) throw new Error('Falta el nombre');
@@ -29,6 +29,7 @@ export const crearPedido = async (fecha, {
     estado: 'pendiente',
     origen,
     notas,
+    ...(sinFicha ? { sinFicha: true } : {}), // nombre anotado a mano: la boleta se propone a Consumidor final
     ...(confirmado ? { confirmadoEn: serverTimestamp() } : {}),
     creada: new Date().toISOString(),
     createdAt: serverTimestamp(),
