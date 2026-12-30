@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   preciosParaFicha, renglonesDeBoleta,
-  agregarProducto, aplicarPreciosDeFicha, boletaDesdeTexto, calcular, faltaParaGuardar,
+  agregarLibre, agregarProducto, aplicarPreciosDeFicha, boletaDesdeTexto, calcular, faltaParaGuardar,
   cambiarRenglon, quitarRenglon, renglonesParaGuardar, repetirRenglon, sumarKilos,
 } from './armadoBoleta';
 
@@ -52,6 +52,26 @@ describe('armado de boleta', () => {
     const r = aplicarPreciosDeFicha([{ productoId: 'bondiola', kg: '1', precioKg: '1', deFicha: false }], cliente);
     expect(r[0]).toMatchObject({ precioKg: '9000', deFicha: true });
   });
+  it('un corte que no está en la lista va con el nombre escrito, y no toca la ficha', () => {
+    let r = agregarLibre([], ' Pecho de ternera ');
+    expect(faltaParaGuardar(r, cliente, nombre)).toBe('Faltan los kilos de Pecho de ternera.');
+    r = cambiarRenglon(r, 0, { kg: '4', precioKg: '5000' });
+    r = sumarKilos(r, [{ productoId: null, nombre: 'pecho de ternera', kg: 2 }], cliente); // repetido: con el precio de esta boleta
+    expect(renglonesParaGuardar(aplicarPreciosDeFicha(r, cliente), nombre)).toEqual([
+      { producto: 'Pecho de ternera', productoId: null, kg: 4, precioKg: 5000 }, { producto: 'pecho de ternera', productoId: null, kg: 2, precioKg: 5000 },
+    ]);
+    expect(calcular(r).total).toBe(30000);
+    expect(preciosParaFicha(r, cliente)).toEqual({ nuevos: [], distintos: [], varios: [] });
+    expect(faltaParaGuardar(cambiarRenglon(r, 0, { nombre: ' ' }), cliente, nombre)).toBe('Hay un corte sin nombre. Escribilo para poder guardar.');
+  });
+  it('a una de dos pesadas se le cambia el nombre, y al editar la boleta lo conserva', () => {
+    let r = agregarProducto(agregarProducto([], 'carre', cliente), 'carre', cliente).map((x) => ({ ...x, kg: '1' }));
+    r = cambiarRenglon(r, 1, { nombre: 'Carre fresco' });
+    const guardados = renglonesParaGuardar(r, nombre);
+    expect(guardados.map((x) => [x.producto, x.productoId])).toEqual([['Carre', 'carre'], ['Carre fresco', 'carre']]);
+    expect(renglonesDeBoleta({ renglones: guardados }, productos).map((x) => x.nombre)).toEqual([undefined, 'Carre fresco']);
+    expect(renglonesParaGuardar(cambiarRenglon(r, 1, { nombre: '' }), nombre)[1].producto).toBe('Carre'); // borrado: vuelve al de la lista
+  });
   it('de un texto a una boleta (lo que podrá usar el bot)', () => {
     const { renglones, aRevisar } = boletaDesdeTexto('130 kg de carre, 12 kg de bondiola, 5 cajas de cabeza', productos, cliente);
     expect(calcular(renglones).total).toBe(130 * 7600 + 12 * 9000);
@@ -67,12 +87,11 @@ describe('renglonesDeBoleta', () => {
       { producto: 'bondiola', kg: 15.5, precioKg: 8700 },
       { producto: 'Pechito raro', kg: 3, precioKg: 100 },
     ] };
-    const { renglones, perdidos } = renglonesDeBoleta(boleta, productos);
-    expect(renglones).toEqual([
+    expect(renglonesDeBoleta(boleta, productos)).toEqual([
       { productoId: 'carre', kg: '150', precioKg: '7200', deFicha: false },
       { productoId: 'bondiola', kg: '15,5', precioKg: '8700', deFicha: false },
+      { productoId: null, nombre: 'Pechito raro', kg: '3', precioKg: '100', deFicha: false },
     ]);
-    expect(perdidos).toEqual(['Pechito raro']);
   });
 });
 

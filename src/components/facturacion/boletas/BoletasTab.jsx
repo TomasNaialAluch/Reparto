@@ -174,9 +174,8 @@ export default function BoletasTab() {
   const inicialEdicion = (id) => {
     const b = filas.find((x) => x.id === id);
     if (!b) return null;
-    const { renglones, perdidos } = renglonesDeBoleta(b, productos);
-    const avisos = [avisoYaEnviada(b), perdidos.length ? `No pude recuperar estos renglones, sumalos de nuevo si hacen falta: ${perdidos.join(', ')}.` : ''].filter(Boolean).join(' ');
-    return { clienteId: b.clienteId || fichaDe(b)?.id || null, fecha: b.fecha, renglones, ...ajustesDeBoleta(b), editando: true, aviso: avisos || null };
+    const renglones = renglonesDeBoleta(b, productos);
+    return { clienteId: b.clienteId || fichaDe(b)?.id || null, fecha: b.fecha, renglones, ...ajustesDeBoleta(b), editando: true, aviso: avisoYaEnviada(b) || null };
   };
   const confirmar = (tipo, b) => {
     const motivo = tipo === 'anular' ? motivoNoAnulableBoleta(b) : motivoNoBorrable(b);

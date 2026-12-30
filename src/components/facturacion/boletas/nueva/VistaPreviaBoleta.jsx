@@ -1,10 +1,11 @@
 import { formatCurrency } from '../../../../utils/money';
 import { esDeCuenta, rotuloAjuste } from '../../../../utils/ajustesBoleta';
+import { nombreVisible } from '../../../../utils/armadoBoleta';
 import { fechaCorta, miles } from './formato';
 
 /** La boleta "en papel", armándose mientras se carga. */
 export default function VistaPreviaBoleta({ cliente, fecha, renglones, calculo, nombreDe, resultado }) {
-  const productos = new Set(renglones.map((r) => r.productoId)).size;
+  const productos = new Set(renglones.map((r) => r.productoId || nombreVisible(r))).size;
   return (
     <aside className="nb-der" aria-label="Así queda la boleta">
       <div className="nb-lbl">Así queda la boleta</div>
@@ -19,7 +20,7 @@ export default function VistaPreviaBoleta({ cliente, fecha, renglones, calculo, 
           const sinPrecio = !(c.precioKg > 0);
           return (
             <div key={i} className={`nb-papel-fila${sinPrecio ? ' falta' : ''}`}>
-              <span>{nombreDe(r.productoId)} · {c.kg ? `${miles(c.kg)} kg` : '— kg'} × {sinPrecio ? 'falta precio' : `$${miles(c.precioKg)}`}</span>
+              <span>{nombreVisible(r, nombreDe) || 'Corte sin nombre'} · {c.kg ? `${miles(c.kg)} kg` : '— kg'} × {sinPrecio ? 'falta precio' : `$${miles(c.precioKg)}`}</span>
               <span className="nb-mono">{c.subtotal ? miles(c.subtotal) : '—'}</span>
             </div>
           );

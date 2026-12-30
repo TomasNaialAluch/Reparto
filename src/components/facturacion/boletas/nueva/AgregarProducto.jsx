@@ -1,14 +1,22 @@
 import { useMemo, useState } from 'react';
 import { precioKgDe } from '../../../../utils/datosFiscales';
 import { buscarProductos } from '../../../../utils/buscarClientes';
+import { normalizarNombre } from '../../../../utils/nombres';
 import Buscador from '../Buscador';
 import Marcado from './Marcado';
 import { miles } from './formato';
 
-/** Buscador para sumar cualquier producto del catálogo (dice si tiene precio en la ficha del cliente). */
-export default function AgregarProducto({ productos, cliente, hayRenglones, onElegir }) {
+/**
+ * Buscador para sumar cualquier producto del catálogo (dice si tiene precio en la ficha del cliente).
+ * Si lo escrito no está en la lista, se puede agregar igual con ese nombre, solo en esta boleta.
+ */
+export default function AgregarProducto({ productos, cliente, hayRenglones, onElegir, onLibre }) {
   const [texto, setTexto] = useState('');
   const resultados = useMemo(() => buscarProductos(productos, texto), [productos, texto]);
+  const nombre = texto.trim();
+  const yaExiste = productos.some((p) => normalizarNombre(p.descripcion) === normalizarNombre(nombre));
+  const libre = nombre && !yaExiste
+    ? { texto: <>+ Agregar “{nombre}” solo en esta boleta</>, onElegir: () => { setTexto(''); onLibre(nombre); } } : null;
   return (
     <div className="nb-otro">
       <Buscador
@@ -17,7 +25,8 @@ export default function AgregarProducto({ productos, cliente, hayRenglones, onEl
         onTexto={setTexto}
         abiertoSinTexto={false}
         resultados={resultados}
-        vacio="Ningún producto coincide."
+        vacio="No está en la lista de productos."
+        extra={libre}
         onElegir={(p) => { setTexto(''); onElegir(p); }}
         renderItem={(p) => {
           const precio = cliente ? precioKgDe(cliente, p.id) : null;

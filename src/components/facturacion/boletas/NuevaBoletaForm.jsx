@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { nuevaBoleta } from '../../../utils/boletasVenta';
 import { getLocalDateString } from '../../../utils/date';
 import {
-  preciosParaFicha, agregarProducto, aplicarPreciosDeFicha, calcular, cambiarRenglon, faltaParaGuardar,
+  preciosParaFicha, agregarLibre, agregarProducto, aplicarPreciosDeFicha, calcular, cambiarRenglon, faltaParaGuardar,
   quitarRenglon, renglonesParaGuardar, repetirRenglon, sumarKilos,
 } from '../../../utils/armadoBoleta';
 import { BuscarCliente, TarjetaCliente } from './nueva/ElegirCliente';
@@ -72,6 +72,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
   };
 
   const sumar = (p) => { setRenglones((rs) => agregarProducto(rs, p.id, efectivo)); setEnfocar(renglones.length); };
+  const sumarLibre = (nombre) => { setRenglones((rs) => agregarLibre(rs, nombre)); setEnfocar(renglones.length); };
   const repetir = (i) => { setRenglones((rs) => repetirRenglon(rs, i)); setEnfocar(i + 1); };
 
   const guardar = async () => {
@@ -126,7 +127,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
               <TablaRenglones ref={tabla} renglones={renglones} calculo={calculo} nombreDe={nombreDe}
                 onCambiar={(i, cambios) => setRenglones((rs) => cambiarRenglon(rs, i, cambios))} onRepetir={repetir}
                 onQuitar={(i) => setRenglones((rs) => quitarRenglon(rs, i))} />
-              <AgregarProducto productos={productos} cliente={efectivo} hayRenglones={renglones.length > 0} onElegir={sumar} />
+              <AgregarProducto productos={productos} cliente={efectivo} hayRenglones={renglones.length > 0} onElegir={sumar} onLibre={sumarLibre} />
               <PreciosEnFicha precios={precios} cliente={efectivo} nombreDe={nombreDe} elegido={guardarPrecios} onElegir={setGuardarPrecios} />
               {renglones.length > 0 && <AjustesBoleta ajustes={ajustes} redondeo={redondeo} resultado={resultado} onAjustes={setAjustes} onRedondeo={setRedondeo} />}
             </>
