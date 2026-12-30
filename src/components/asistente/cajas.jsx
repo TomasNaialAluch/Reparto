@@ -4,11 +4,14 @@ import { partirRespuesta } from './textoRespuesta';
 
 // Piezas para mostrar datos en cajitas: el ojo reconoce rápido cliente, cortes, kilos, precios y totales.
 
+/** Las fechas viajan como 2026-12-30: en pantalla van como se escriben acá, 30/12/2026. */
+const conFechas = (v) => (typeof v === 'string' ? v.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1') : v);
+
 export const Tarjeta = ({ tipo, resumen, estado = 'pendiente', children }) => (
   <div className={`as-tarjeta as-tarjeta--${estado === 'trabajando' ? 'pendiente' : estado}`}>
     <div className="as-tarjeta__cab">
       <div className="as-tarjeta__tipo">{tipo}</div>
-      <div className="as-tarjeta__res">{resumen}</div>
+      <div className="as-tarjeta__res">{conFechas(resumen)}</div>
     </div>
     <div className="as-tarjeta__cuerpo">{children}</div>
   </div>
@@ -19,7 +22,7 @@ export const Fila = ({ children }) => <div className="as-fila">{children}</div>;
 export const Dato = ({ etiqueta, children, ancho, tono }) => (
   <div className={`as-dato${ancho ? ' as-dato--ancho' : ''}${tono ? ` as-dato--${tono}` : ''}`}>
     <span className="as-dato__et">{etiqueta}</span>
-    <span className="as-dato__val">{children}</span>
+    <span className="as-dato__val">{conFechas(children)}</span>
   </div>
 );
 

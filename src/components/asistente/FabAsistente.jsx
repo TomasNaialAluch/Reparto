@@ -58,6 +58,9 @@ const FabAsistente = () => {
     return () => window.removeEventListener('keydown', alTeclear);
   }, [abierto, cerrar]);
 
+  // La pantalla del celu ya es el asistente: no lleva el botón flotante.
+  if (pathname === '/celu') return null;
+
   if (!abierto) {
     return (
       <>

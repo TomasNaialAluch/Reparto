@@ -77,6 +77,12 @@ export const prepararFactura = ({ datos, boletas, cliente }) => {
   };
 };
 
+/** ¿Cambió algo de lo que la persona revisó (total, tipo o renglones) entre que se mostró la factura y que la confirma? */
+export const facturaCambio = (vista, actual) => {
+  const huella = (p) => JSON.stringify([p.cliente?.id, p.tipo, p.ivaPct, Math.round(p.total * 100), p.items.map((i) => [i.descripcion, String(i.cantidad), String(i.precioUnit)])]);
+  return huella(vista) !== huella(actual);
+};
+
 export const ejecutarFactura = async (preparada, deps) => {
   if (!preparada || preparada.problema) throw new Error(preparada?.problema || 'No hay factura para emitir.');
   return deps.emitirFactura({ boletas: preparada.boletas, facturaBase: preparada.facturaBase });
@@ -193,7 +199,10 @@ export const prepararBoletaNueva = ({ datos, cliente }) => {
   };
 };
 
-/** Crea la boleta y, si corresponde, emite la factura. Si falla la factura, la boleta ya quedó creada (se avisa). */
+/**
+ * Crea la boleta y, si corresponde, emite la factura. Si falla la factura, la boleta ya quedó creada: se devuelve
+ * `facturaError` en vez de tirar, para que la tarjeta quede cerrada y un segundo toque no cree otra boleta igual.
+ */
 export const ejecutarBoletaNueva = async (prep, deps) => {
   if (!prep || prep.problema) throw new Error(prep?.problema || 'No hay nada para guardar.');
   const id = await deps.crearBoleta(prep.boleta);
@@ -202,6 +211,6 @@ export const ejecutarBoletaNueva = async (prep, deps) => {
     const { numero } = await deps.emitirFactura({ boletas: [{ id, ...prep.boleta }], facturaBase: prep.facturaBase });
     return { boletaId: id, numero, tipo: prep.tipo };
   } catch (e) {
-    throw new Error(`La boleta se creó, pero no se pudo emitir la factura (${e.message}). Facturala desde Facturación.`);
+    return { boletaId: id, facturaError: e.message || 'error desconocido' };
   }
 };

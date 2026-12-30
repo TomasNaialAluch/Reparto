@@ -111,7 +111,8 @@ export const initializeApp = () => ({});
 export const getAuth = () => ({ currentUser: { displayName: 'Tomás (demo)', email: 'demo@local' }, settings: {}, languageCode: 'es' });
 export const signInAnonymously = async () => ({}); export class GoogleAuthProvider {} export const signInWithPopup = async () => ({});
 export const onAuthStateChanged = () => () => {}; export const signOut = async () => {};
-export const getFunctions = () => ({}); export const connectFunctionsEmulator = () => {}; export const httpsCallable = () => async () => ({ data: {} });
+export const getFunctions = () => ({}); export const connectFunctionsEmulator = () => {}; // Una demo puede contestar por el servidor con window.__demoFunciones = { nombre: (datos) => respuesta }.
+export const httpsCallable = (_f, nombre) => async (d) => ({ data: (await globalThis.__demoFunciones?.[nombre]?.(d)) ?? {} });
 export const getStorage = () => ({}); export const ref = () => ({}); export const uploadBytes = async () => ({}); export const getDownloadURL = async () => '';
 // Para pruebas de mucho volumen: carga filas de golpe y avisa a quienes escuchan.
 export const sembrar = (coleccion, filas) => { const m = (datos[coleccion] ||= new Map()); filas.forEach(({ id, ...r }) => m.set(id, r)); avisar(coleccion); };

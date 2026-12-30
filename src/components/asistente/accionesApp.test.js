@@ -187,7 +187,18 @@ describe('boleta nueva', () => {
     const deps = { crearBoleta: vi.fn(async () => 'b9'), emitirFactura: vi.fn(async () => ({ numero: 7 })) };
     expect(await ejecutarBoletaNueva(p, deps)).toEqual({ boletaId: 'b9', numero: 7, tipo: p.tipo });
     expect(deps.emitirFactura.mock.calls[0][0].boletas[0].id).toBe('b9');
-    await expect(ejecutarBoletaNueva(p, { ...deps, emitirFactura: async () => { throw new Error('x'); } })).rejects.toThrow(/boleta se creó/);
+    // Si falla la factura, la boleta ya existe: se informa y no se ofrece repetir (crearía otra igual).
+    expect(await ejecutarBoletaNueva(p, { ...deps, emitirFactura: async () => { throw new Error('x'); } })).toEqual({ boletaId: 'b9', facturaError: 'x' });
     expect(await ejecutarBoletaNueva(prepararBoletaNueva({ datos: { ...datos, facturar: false }, cliente }), deps)).toEqual({ boletaId: 'b9' });
+  });
+});
+
+import { facturaCambio } from './accionesApp';
+describe('facturaCambio', () => {
+  const f = { cliente: { id: 'c1' }, tipo: 'Factura A', ivaPct: 21, total: 121000, items: [{ descripcion: 'Nalga', cantidad: 10, precioUnit: 10000 }] };
+  it('detecta kilos, precio o tipo distintos a lo que se revisó', () => {
+    expect(facturaCambio(f, structuredClone(f))).toBe(false);
+    expect(facturaCambio(f, { ...f, total: 133100, items: [{ ...f.items[0], cantidad: 11 }] })).toBe(true);
+    expect(facturaCambio(f, { ...f, tipo: 'Factura B' })).toBe(true);
   });
 });
