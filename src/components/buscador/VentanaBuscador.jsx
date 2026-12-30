@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buscarAccion, entradaPorId } from '../../utils/buscarAccion';
 import { IconLupa } from './BotonBuscador';
 
@@ -23,7 +23,8 @@ const VentanaBuscador = ({ acceso, onElegir, onCerrar }) => {
   const vacio = !buscado.trim();
 
   // showModal deja el teclado adentro, cierra con Escape y devuelve el foco a la lupita.
-  useEffect(() => {
+  // Va en useLayoutEffect para cerrar antes de que React la saque: si no, el foco se pierde.
+  useLayoutEffect(() => {
     const d = ventana.current;
     if (!d.open) d.showModal();
     return () => d.close();
