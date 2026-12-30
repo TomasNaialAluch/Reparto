@@ -16,6 +16,8 @@ export default defineConfig({
       }
     }
   },
+  // La usa solo la voz de /pantalla. Sin esto, en desarrollo la página se recarga sola la primera vez.
+  optimizeDeps: { include: ['onnxruntime-web/wasm'] },
   server: {
     port: 5173,
     strictPort: true

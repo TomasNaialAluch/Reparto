@@ -22,6 +22,7 @@
     "test:reglas": "firebase emulators:exec --only firestore,storage --project demo-reglas \"node --test test-reglas/reglas.test.mjs\""
   },
   "dependencies": {
+    "@diffusionstudio/piper-wasm": "1.0.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -35,6 +36,7 @@
     "framer-motion": "^12.31.0",
     "html-to-image": "^2.3.3",
     "jspdf": "^4.2.1",
+    "onnxruntime-web": "1.31.1",
     "react": "^19.1.1",
     "react-bootstrap": "^2.10.10",
     "react-chartjs-2": "^5.3.1",
