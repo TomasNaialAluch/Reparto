@@ -302,6 +302,7 @@ const MAPA = {
   faq_cambiar: async (d) => { const f = await traer('pedidos_faq', d.pregunta, 'Esa pregunta'); await bot.guardarFaq({ ...f, ...solo(d, ['tema', 'respuesta']) }, f.id); },
   faq_activar: async (d) => { const f = await traer('pedidos_faq', d.pregunta, 'Esa pregunta'); await bot.activarFaq(f.id, d.activa); },
   faq_borrar: async (d) => { const f = await traer('pedidos_faq', d.pregunta, 'Esa pregunta'); await bot.quitarFaq(f.id); },
+  bot_pagina: (d) => bot.guardarPagina(solo(d, ['enlaceChat', 'recomendarCuenta'])),
   fijos_envio: async (d) => {
     const mal = d.mensaje !== undefined && errorDeMensaje(d.mensaje);
     if (mal) throw new Error(mal);

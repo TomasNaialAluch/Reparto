@@ -5,6 +5,7 @@ import { esBaja, esSinPedido, interpretarCambio, interpretarRespuesta } from './
 import {
   opcionDeMenu, promocionesVigentes, textoEstadoPedido, textoHorarios, textoMenu, textoPrecios, textoPromociones,
 } from './compartido/pedidosBot.js';
+import { reconocerCorte } from './compartido/cortes.js';
 import { DIAS, diaSemana, enviosDe, proximosEnvios, sumarDias } from './compartido/whatsapp.js';
 import {
   comprobanteValido, formatoMonto, leerMonto, textoUltimosPedidos,
@@ -135,6 +136,8 @@ const PIDE_PERSONA = /^(7|persona|una persona|con una persona|humano|quiero (hab
 const PRESUPUESTO = /\b(presupuesto|presupuestar|cotizacion|cotizar|cotizame)\b/;
 // Respuesta a "¿está completo o lo querés descartar?" cuando va a pasar a una persona.
 const DESCARTAR = /^(2|descartar|descartarlo|descartalo|lo descarto|descarto|cancelar|cancelarlo|cancelalo|anular|anulalo|borrar|borralo)$/;
+// Lo más largo que lee de una vez: alcanza para varios mensajes de WhatsApp juntos.
+export const MAX_TEXTO = 1500;
 // Cuántas veces puede repreguntar la IA antes de pasar a una persona.
 const MAX_REPREGUNTAS = 2;
 
@@ -164,6 +167,27 @@ const lineaPedido = (r) => {
 const noLlegaAlMinimo = (kg) => typeof kg === 'number' && kg < MINIMO_ENVIO_KG;
 
 const respuesta = (respuestas, estado, extra = {}) => ({ respuestas, estado, pendiente: null, accion: null, ...extra });
+
+// ── Para leer varios mensajes seguidos de WhatsApp (tandaWhatsApp.js) ────────────────────
+
+export const esSaludo = (texto) => SALUDO.test(normal(texto)) && normal(texto) !== 'menu';
+export const pideMenu = (texto) => normal(texto) === 'menu';
+export const pidePersona = (texto) => normal(texto) !== '7' && PIDE_PERSONA.test(normal(texto));
+
+/** ¿Es la respuesta a la pregunta que quedó abierta ("1", "sí", "lo retiro")? */
+export const contestaPregunta = (texto, estado) => {
+  const t = normal(texto);
+  const formas = {
+    completar: [COMPLETO, FALTA], entrega: [RETIRO, ENVIO], confirmando: [SI, NO], resolver: [COMPLETO, DESCARTAR],
+  }[estado] || [];
+  return formas.some((f) => f.test(t));
+};
+
+/** ¿El texto se lee como un pedido completo, sin nada para adivinar? */
+export const pedidoClaro = (texto, cortes = []) => {
+  const leido = leerPedido(texto, { cortes });
+  return leido.tipo === 'pedido' && leido.renglones.length > 0 && revisarPedido(leido.renglones, cortes).resto.length === 0;
+};
 
 // ── Piezas del flujo ────────────────────────────────────────────────────────────────────
 
@@ -284,7 +308,7 @@ const procesarPedido = (interpretado, deps, reloj, completo = false) => {
   const renglones = [...listos, ...resto, ...dudas.map((d) => d.renglon)];
   const todoSeguro = renglones.length > 0 && resto.length === 0;
   if (!todoSeguro) {
-    return respuesta([TEXTOS.revisar], 'menu', { accion: { tipo: 'revisar', renglones } });
+    return respuesta([TEXTOS.revisar], 'menu', { accion: { tipo: 'revisar', renglones }, noEntendio: true });
   }
   const lineas = renglones.map(lineaPedido).join('\n');
   const kg = pesoEstimado(renglones);
@@ -313,7 +337,7 @@ const procesarPedido = (interpretado, deps, reloj, completo = false) => {
 
 /** Un cambio que no se puede aplicar solo lo revisa una persona. */
 const cambioAPersona = (texto, renglones = []) => respuesta(
-  [TEXTOS.revisar], 'humano', { accion: { tipo: 'humano', motivo: 'cambio', texto, renglones } }
+  [TEXTOS.revisar], 'humano', { accion: { tipo: 'humano', motivo: 'cambio', texto, renglones }, noEntendio: true }
 );
 
 /** Aplica "que sean…", "y…" o "… no" al pedido que falta confirmar y vuelve a procesarlo. */
@@ -520,7 +544,7 @@ const resolverPedido = async (interpretado, texto, deps, reloj, entrada) => {
   if (interpretado.renglones.some((r) => r.sinSeparar) && !entrada.pendiente?.pidioComas) {
     const estado = entrada.estado === 'completar' ? 'completar' : 'pedido';
     const previo = estado === 'completar' ? entrada.pendiente : {};
-    return respuesta([TEXTOS.usarComas], estado, { pendiente: { ...previo, pidioComas: true } });
+    return respuesta([TEXTOS.usarComas], estado, { pendiente: { ...previo, pidioComas: true }, noEntendio: true });
   }
   const ia = await consultarIa(texto, deps, reloj);
   const delaIa = pedidoDeLaIa(ia, texto, deps);
@@ -570,6 +594,9 @@ const precioDeCorte = (texto, deps) => {
     : null;
 };
 
+const pareceUnPedido = (texto, deps) => !/\?/.test(texto) && (/\d|\bpedi(do|r)\b/.test(normal(texto))
+  || texto.split(/\s+/).some((p) => p.length > 3 && reconocerCorte(p, deps.cortes || [])?.match === 'exacto'));
+
 /** Texto suelto: lo intenta resolver la IA; si no puede, pasa a una persona. */
 const textoLibre = async (texto, deps, reloj, entrada, motivo = 'sinRespuesta') => {
   const ia = await consultarIa(texto, deps, reloj);
@@ -578,7 +605,11 @@ const textoLibre = async (texto, deps, reloj, entrada, motivo = 'sinRespuesta') 
   if (ia?.respondible) {
     return respuesta([ia.respuesta, TEXTOS.menuAbajo], 'menu', { accion: { tipo: 'ia', texto } });
   }
-  return respuesta([motivo === 'pidio' ? TEXTOS.humano : TEXTOS.sinDato], 'humano', { accion: { tipo: 'humano', motivo, texto } });
+  return respuesta([motivo === 'pidio' ? TEXTOS.humano : TEXTOS.sinDato], 'humano', {
+    accion: { tipo: 'humano', motivo, texto },
+    // Una pregunta clara que no está cargada va a una persona. Con números o cortes, era un pedido que no se entendió.
+    ...(motivo !== 'pidio' && pareceUnPedido(texto, deps) ? { noEntendio: true } : {}),
+  });
 };
 
 // ── Entrada principal ───────────────────────────────────────────────────────────────────
@@ -589,10 +620,11 @@ const textoLibre = async (texto, deps, reloj, entrada, motivo = 'sinRespuesta') 
  *   programacion: la de `pedidos_programacion` del cliente dueño del número, o nada si no se lo conoce.
  * Devuelve { respuestas: [texto], estado, pendiente, accion } con accion = null o
  *   { tipo: 'crearPedido' | 'revisar' | 'humano' | 'baja' | 'ia', ... }.
+ *   `noEntendio: true` avisa que era un pedido y no se pudo leer: WhatsApp lo usa para ayudar (ayudaWhatsApp.js).
  */
 export const responder = async (entrada, deps = {}) => {
   const estado = entrada.estado || 'menu';
-  const texto = String(entrada.texto ?? '').trim().slice(0, 600);
+  const texto = String(entrada.texto ?? '').trim().slice(0, MAX_TEXTO);
   const reloj = ahoraAR(entrada.ahora || new Date());
   const t = normal(texto);
   const menuPedido = SALUDO.test(t);
@@ -771,8 +803,8 @@ export const responder = async (entrada, deps = {}) => {
     const ia = await consultarIa(texto, deps, reloj);
     const delaIa = pedidoDeLaIa(ia, texto, deps);
     if (delaIa) return procesarPedido(delaIa, deps, reloj);
-    if (ia?.respondible) return seguirConversando(ia.respuesta, entrada, 'pedido') || pasarAPersona(texto);
-    return respuesta([TEXTOS.noEntendi], 'pedido');
+    if (ia?.respondible) return seguirConversando(ia.respuesta, entrada, 'pedido') || { ...pasarAPersona(texto), noEntendio: true };
+    return respuesta([TEXTOS.noEntendi], 'pedido', { noEntendio: true });
   }
 
   // estado 'menu'

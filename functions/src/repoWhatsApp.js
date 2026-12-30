@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { ultimosPedidosDe } from './clientes.js';
 import { ultimoPedidoDe } from './compartido/pedidosBot.js';
+import { normalizarTelefonoAR } from './compartido/whatsapp.js';
 import { db } from './datos.js';
 
 const MAX_POR_VENTANA = 30; // mensajes de un mismo número cada 10 minutos
@@ -25,6 +26,72 @@ export const excedeLimite = async (telefono) => {
 };
 
 export const leerConversacion = async (telefono) => (await refConversacion(telefono).get()).data() || {};
+
+// ── Mensajes seguidos: un documento por teléfono, que se borra al contestar (ver tandaWhatsApp.js) ──
+
+const MAX_EN_TANDA = 60;
+const refTanda = (telefono) => db.collection('pedidos_tandas').doc(telefono);
+
+/**
+ * Suma los mensajes a la tanda del teléfono y dice quién contesta:
+ *   'duenio'   este aviso espera la pausa y contesta por todos
+ *   'sumado'   ya hay otro aviso esperando: contesta aquel
+ *   'enCurso'  Meta repitió un aviso que se está atendiendo: que vuelva a probar más tarde, por si aquel se cae
+ *   'repetido' ya estaba contestado
+ */
+export const anotarEnTanda = async ({ telefono, mensajes, duenio, ahora, reservaMs }) => db.runTransaction(async (tx) => {
+  const [tanda, ...recibidos] = await tx.getAll(refTanda(telefono), ...mensajes.map((m) => refRecibido(m.id)));
+  const actual = tanda.data() || { mensajes: [] };
+  const sinAtender = mensajes.filter((_, i) => !recibidos[i].exists);
+  const nuevos = sinAtender.filter((m) => !actual.mensajes.some((a) => a.id === m.id));
+  // Demasiados sin contestar: que Meta los repita más tarde.
+  if (actual.mensajes.length + nuevos.length > MAX_EN_TANDA) return 'enCurso';
+  const todos = [...actual.mensajes, ...nuevos.map((m) => ({ ...m, llegada: ahora }))];
+  if (todos.length === 0) return 'repetido';
+  const libre = !(actual.venceEn > ahora);
+  if (!libre && nuevos.length === 0) return sinAtender.length ? 'enCurso' : 'repetido';
+  tx.set(refTanda(telefono), {
+    mensajes: todos,
+    ...(libre ? { duenio, venceEn: ahora + reservaMs } : { duenio: actual.duenio, venceEn: actual.venceEn }),
+  });
+  return libre ? 'duenio' : 'sumado';
+});
+
+/** Los mensajes que esperan respuesta, o null si la tanda pasó a otro aviso. */
+export const verTanda = async ({ telefono, duenio }) => {
+  const t = (await refTanda(telefono).get()).data();
+  return t?.duenio === duenio ? t.mensajes : null;
+};
+
+/** Alarga la reserva mientras se prepara la respuesta. false si la tanda pasó a otro aviso. */
+export const renovarTanda = async ({ telefono, duenio, venceEn }) => db.runTransaction(async (tx) => {
+  const t = (await tx.get(refTanda(telefono))).data();
+  if (t?.duenio !== duenio) return false;
+  tx.update(refTanda(telefono), { venceEn });
+  return true;
+});
+
+/** Saca los mensajes ya contestados. Devuelve cuántos quedan; si no queda ninguno, borra la tanda. */
+export const cerrarTanda = async ({ telefono, duenio, ids }) => db.runTransaction(async (tx) => {
+  const t = (await tx.get(refTanda(telefono))).data();
+  if (t?.duenio !== duenio) return 0;
+  const quedan = t.mensajes.filter((m) => !ids.includes(m.id));
+  if (quedan.length) tx.update(refTanda(telefono), { mensajes: quedan });
+  else tx.delete(refTanda(telefono));
+  return quedan.length;
+});
+
+/** Algo falló: se libera para que el próximo aviso (o el reintento de Meta) la tome enseguida. */
+export const soltarTanda = async ({ telefono, duenio }) => { await renovarTanda({ telefono, duenio, venceEn: 0 }); };
+
+/** ¿Ese cliente o ese número ya tiene cuenta en la página de La Trinidad? */
+export const tieneCuenta = async ({ clienteId, telefono }) => {
+  const cuentas = db.collection('clientes_cuentas');
+  if (clienteId && !(await cuentas.where('clienteId', '==', clienteId).limit(1).get()).empty) return true;
+  // El teléfono de la cuenta está como lo escribió el cliente: se compara ya normalizado.
+  const buscado = normalizarTelefonoAR(telefono);
+  return (await cuentas.select('telefono').get()).docs.some((d) => normalizarTelefonoAR(d.data().telefono) === buscado);
+};
 
 export const contactos = async () => (await db.collection('contactos').get()).docs
   .map((d) => ({ id: d.id, ...d.data() }))
@@ -53,7 +120,7 @@ const pedidoAbierto = async ({ clienteId, fecha, telefono }) => (await db.collec
  * Guarda todo junto, incluida la marca de "ya recibido": si Meta repite el aviso, no se anota dos veces.
  * Devuelve false si el mensaje ya estaba.
  */
-export const guardar = async ({ mensajeId, telefono, conversacion, pedido, pago, bandeja, baja, parcial, respuestaFijos, numeroId }) => {
+export const guardar = async ({ mensajeId, mensajeIds = [mensajeId], aMedias, telefono, conversacion, pedido, pago, bandeja, baja, parcial, respuestaFijos, numeroId }) => {
   const abierto = pedido?.sumar ? await pedidoAbierto(pedido) : null;
   // Una charla suelta solo entra al tablero si a ese cliente ya se le escribió por ese reparto.
   const idFijos = respuestaFijos && `${respuestaFijos.fechaReparto}_${respuestaFijos.clienteId}`;
@@ -61,7 +128,7 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, pago,
     && (respuestaFijos.tipo !== 'otro' || (await db.collection('pedidos_fijos_envios').doc(idFijos).get()).exists);
   const lote = db.batch();
   const ahora = FieldValue.serverTimestamp();
-  lote.create(refRecibido(mensajeId), { en: ahora });
+  mensajeIds.forEach((id) => lote.create(refRecibido(id), { en: ahora }));
   lote.set(refConversacion(telefono), { ...conversacion, updatedAt: ahora }, { merge: !!parcial });
 
   if (pedido) {
@@ -106,6 +173,19 @@ export const guardar = async ({ mensajeId, telefono, conversacion, pedido, pago,
       ...bandeja, direccion: 'entrante', estado: 'nuevo', origen: 'whatsapp', pedidoId: null,
       creada: new Date().toISOString(), createdAt: ahora,
     });
+  }
+  if (aMedias) {
+    // Un pedido que el bot no pudo leer: queda en Respuestas hasta que se entienda o pase a la hoja del día.
+    // Si ya lo revisó alguien, no se vuelve a abrir.
+    const ref = db.collection('pedidos_mensajes').doc(aMedias.id);
+    if (aMedias.resuelto) {
+      if ((await ref.get()).data()?.estado === 'nuevo') lote.update(ref, { estado: 'procesado', updatedAt: ahora });
+    } else {
+      lote.set(ref, {
+        clienteId: aMedias.clienteId, cliente: aMedias.cliente, texto: aMedias.texto, fecha: aMedias.fecha,
+        direccion: 'entrante', estado: 'nuevo', origen: 'whatsapp', pedidoId: null, creada: new Date().toISOString(), createdAt: ahora,
+      });
+    }
   }
   if (baja) {
     // Pidió no recibir más: queda marcado en su ficha y no se le vuelve a escribir.

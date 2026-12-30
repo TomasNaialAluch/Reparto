@@ -32,7 +32,7 @@ const leerMensaje = (m) => {
   if (m.type === 'text') return { texto: m.text?.body || '', media: null };
   if (m.type === 'interactive') {
     const elegido = m.interactive?.list_reply || m.interactive?.button_reply;
-    return { texto: elegido?.id || elegido?.title || '', media: null };
+    return { texto: elegido?.id || elegido?.title || '', media: null, elegido: true };
   }
   if (m.type === 'button') return { texto: m.button?.text || '', media: null };
   if (m.type === 'audio') return { texto: '', media: 'audio' };
@@ -67,7 +67,7 @@ export const leerAviso = (cuerpo) => {
     const nombres = Object.fromEntries((value.contacts || []).map((c) => [c.wa_id, c.profile?.name || '']));
     (value.messages || []).forEach((m) => {
       const leido = m?.id && m.from ? leerMensaje(m) : null;
-      if (leido) salida.mensajes.push({ id: m.id, de: m.from, nombre: nombres[m.from] || '', numeroId, ...leido });
+      if (leido) salida.mensajes.push({ id: m.id, de: m.from, nombre: nombres[m.from] || '', numeroId, hora: Number(m.timestamp) || 0, ...leido });
     });
     (value.message_echoes || []).forEach((m) => {
       if (m?.id && m.to) salida.ecos.push({ id: m.id, para: m.to, numeroId });
