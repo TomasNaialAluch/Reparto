@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { DIAPOSITIVAS, SEGUNDOS_FACTURA, leerPrecio, textoPrecio } from '../utils/pantallaNegocio';
 import { ajustesGuardados, guardarAjustesPantalla } from '../hooks/usePantallaNegocio';
 import ControlMonitor from '../components/pantallaNegocio/ControlMonitor';
+import BotonBuscador from '../components/buscador/BotonBuscador';
 import './PantallaControl.css';
 
 export default function PantallaControl() {
@@ -36,6 +37,7 @@ export default function PantallaControl() {
     <main className="pc">
       <header className="pc-cab">
         <div><h1>Pantalla del negocio</h1><p>La segunda pantalla que mira el cliente. Se maneja desde acá.</p></div>
+        <BotonBuscador />
         <Link to="/" className="pc-volver">Volver al inicio</Link>
       </header>
 
@@ -65,7 +67,7 @@ export default function PantallaControl() {
       <section className="pc-caja">
         <h2>3. Precios del día</h2>
         <p className="pc-nota">Se guardan en esta compu. Si no cargás ninguno, esa diapositiva no se muestra.</p>
-        <form className="pc-form" onSubmit={agregar}>
+        <form className="pc-form" data-ir="pantalla-precios" onSubmit={agregar}>
           <input aria-label="Corte" placeholder="Corte (ej. Asado)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
           <input aria-label="Precio por kilo" placeholder="$ por kg" inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)} />
           <button type="submit" className="pc-btn">Agregar</button>

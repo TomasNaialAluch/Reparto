@@ -101,7 +101,7 @@ const PedidosDiaTab = () => {
           <span>Fecha</span>
           <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
         </label>
-        <button type="button" className="pedidos-btn-nuevo" onClick={() => setNuevoAbierto(true)}>
+        <button type="button" data-ir="pedido-nuevo" className="pedidos-btn-nuevo" onClick={() => setNuevoAbierto(true)}>
           <span className="pedidos-btn-nuevo__mas" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" /></svg></span>
           Nuevo pedido
         </button>

@@ -24,7 +24,7 @@ const PedidosLateral = ({ pestanas, activa, onElegir, contadores = {}, onNuevo, 
     <nav className={`pedidos-lateral${zona === 'sale' ? ' es-bot' : ''}`} aria-label={zona === 'sale' ? 'Secciones del bot' : 'Secciones de Pedidos'}>
       <div className="pedidos-lat-grupo">{zona === 'sale' ? 'Lo que sale' : 'Lo que entra'}</div>
       {pestanas.map(boton)}
-      <button type="button" className="pedidos-lat-nuevo" onClick={onNuevo}>+ {etiquetaNuevo}</button>
+      <button type="button" data-ir="pedidos-alta" className="pedidos-lat-nuevo" onClick={onNuevo}>+ {etiquetaNuevo}</button>
       <Link className="pedidos-lat-otra" to={zona === 'sale' ? '/pedidos' : '/bot'}>
         {zona === 'sale' ? '← Ir a Pedidos (lo que entra)' : 'Configurar el bot (lo que sale) →'}
       </Link>

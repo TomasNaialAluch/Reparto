@@ -80,6 +80,7 @@ export default function FacturasList({
           <IconPrinter size={13} /> Imprimir {seleccionadas.size > 0 ? `(${seleccionadas.size})` : ''}
         </button>
         <button
+          data-ir="factura-nueva"
           onClick={onAddNew}
           className="d-inline-flex align-items-center gap-2"
           style={{

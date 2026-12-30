@@ -254,11 +254,11 @@ const LibroCheques = () => {
         </div>
         {!showForm && !showBulkForm && (
           <div className="gx-acciones">
-            <button type="button" className="gx-boton" onClick={() => { setShowBulkForm(false); setForm(emptyForm(String(siguienteNumero()))); setShowForm(true); }}>
+            <button type="button" data-ir="cheque-nuevo" className="gx-boton" onClick={() => { setShowBulkForm(false); setForm(emptyForm(String(siguienteNumero()))); setShowForm(true); }}>
               + Nuevo cheque
             </button>
-            <button type="button" className="gx-boton ghost" onClick={() => { cancelar(); cancelarBulk(); setShowBulkForm(true); }}>Carga masiva</button>
-            <button type="button" className="gx-boton ghost" onClick={() => { cancelar(); setShowImportar(true); }}>Importar planilla</button>
+            <button type="button" data-ir="cheques-varios" className="gx-boton ghost" onClick={() => { cancelar(); cancelarBulk(); setShowBulkForm(true); }}>Carga masiva</button>
+            <button type="button" data-ir="cheques-importar" className="gx-boton ghost" onClick={() => { cancelar(); setShowImportar(true); }}>Importar planilla</button>
           </div>
         )}
       </div>

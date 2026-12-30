@@ -1,0 +1,44 @@
+# Abrir Mi Reparto en otra compu, con la base real
+
+Para cargar boletas y precios desde esa compu, sin publicar nada. **Lo que se carga queda en la base de verdad**, la misma de siempre.
+
+## Pasos
+
+Hace falta [Node 22](https://nodejs.org) (`node -v` para ver cuál hay) y Git.
+
+1. Traer lo último. Si Reparto ya está en esa compu, dentro de su carpeta:
+   ```
+   git checkout master
+   git pull
+   ```
+   Si no está: `git clone https://github.com/TomasNaialAluch/Reparto.git` y después `cd Reparto`.
+2. `npm install`
+3. `npm run dev`
+4. Abrir **http://localhost:5173** y entrar con Google, con la cuenta de siempre.
+
+Arriba tiene que decir, en rojo, **"Base real: lo que cargues queda"**. Si dice "Prueba: datos de mentira", se abrió la versión de prueba:
+cerrar esa terminal, abrir otra y repetir el paso 3.
+
+El mapa de zonas y las direcciones necesitan además el `.env` de la compu de siempre. Para cargar boletas no hace falta.
+
+## Cargar las boletas y dejar los precios
+
+1. **Facturación** → **Nueva boleta de venta**.
+2. Elegir el cliente (si no existe, "+ Crear cliente nuevo") y la fecha, y sumar los productos con sus kilos y su precio.
+3. Abajo aparece tildado **"Guardar en la ficha … los precios que no tenía"**: al guardar la boleta, esos precios quedan en su ficha y la
+   próxima boleta ya los trae puestos.
+4. Si la ficha ya tenía otro precio, no se pisa. Para cambiarlo hay que tildar **"Cambiar también los que ya tenía con otro precio"**.
+
+Los precios guardados se ven y se corrigen en Facturación → **Clientes y precios**.
+
+## Lo que todavía no anda (hasta que se publique)
+
+Necesita las funciones o los permisos nuevos, que no están publicados:
+
+- El asistente (el chat y las notas de voz).
+- Crear personas o cambiarles el permiso en "Equipo y accesos".
+- "Cuentas de clientes", "Mi cuenta" y la entrada del equipo por la página de La Trinidad.
+- Mandar la boleta al chat de la cuenta de un cliente.
+- El seguimiento de la camioneta para el cliente.
+
+Boletas, facturas, clientes, precios, pedidos, Mi Reparto, cheques, deudas y balance usan solo la base y andan como siempre.

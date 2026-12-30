@@ -7,6 +7,7 @@ El chat de Home AI (`Chat IA`) habla con dos funciones callable:
 | Función | Qué hace |
 |---|---|
 | `chatAsistente` | Recibe la conversación, llama a Gemini con herramientas y devuelve texto + acciones (abrir pantalla, cambio propuesto). |
+| `interpretarAudio` | Pasa a texto una nota de audio (hasta 2 minutos). No guarda el audio ni hace nada: el texto va después a `chatAsistente`. |
 | `confirmarAccion` | Aplica o cancela un cambio que la IA propuso y el usuario confirmó. |
 
 No hay clave de Gemini: el servidor usa la identidad del proyecto.
@@ -27,9 +28,9 @@ No hay clave de Gemini: el servidor usa la identidad del proyecto.
 ## Puesta en marcha
 
 1. Los gerentes de Google van en `src/gerentes.json` (no está en el repositorio, que es público); el resto se da de alta en Equipo.
-2. Publicar: `firebase deploy --only functions:chatAsistente,functions:confirmarAccion,functions:consumoAsistente`.
+2. Publicar: `firebase deploy --only functions:chatAsistente,functions:interpretarAudio,functions:confirmarAccion,functions:consumoAsistente`.
 
-Usa Gemini por Vertex AI con la identidad del proyecto: no hay clave. Tiene un tope de 100 consultas por día.
+Usa Gemini por Vertex AI con la identidad del proyecto: no hay clave. Tiene un tope de 100 consultas y 100 audios por día.
 
 ## Probar la lógica sin desplegar
 

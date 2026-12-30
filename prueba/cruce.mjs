@@ -30,7 +30,7 @@ const paso = async (nombre, fn) => {
 const abiertas = {};
 const bajados = {}; // qué archivos pidió cada uno
 const errores = [];
-const navegador = await chromium.launch();
+const navegador = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const abrir = async (nombre, opciones = {}) => {
   const ctx = await navegador.newContext({ ...devices['Pixel 7'], locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', ...opciones });
   const p = await ctx.newPage();
@@ -91,6 +91,23 @@ const [ana, beto, operario, chofer, celu, compu] = await Promise.all([
 ]);
 await Promise.all([entrarCliente(ana, 'ana'), entrarCliente(beto, 'beto'), entrarEquipo(operario, 'operario'), entrarEquipo(chofer, 'chofer'), entrarEquipo(celu, 'gerente'), entrar(compu, 'gerente')]);
 
+const SIN_PERMISO = 'No tenés permiso para esta pantalla';
+const RUTAS = ['/facturacion', '/pedidos', '/hoy', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo'];
+const PUEDE = { operario: ['/hoy', '/operario', '/pantalla'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
+// No depende de lo demás: va en paralelo para esperar menos.
+const porRoles = paso('cada persona del equipo abre solo sus pantallas en Mi Reparto', async () => {
+  await Promise.all(Object.entries(PUEDE).map(async ([quien, puede]) => {
+    const p = await abrir(`${quien}-compu`, COMPU);
+    await entrar(p, quien);
+    for (const r of RUTAS) {
+      await p.goto(REPARTO + r); await p.waitForTimeout(1500);
+      assert.equal(await p.getByText(SIN_PERMISO).count() === 0, puede.includes(r), `${quien} en ${r}`);
+      if (['/operario', '/chofer'].includes(r) && puede.includes(r)) await p.getByRole('link', { name: 'Abrir mi pantalla' }).waitFor();
+      if (['/facturacion', '/hoy'].includes(r) && puede.includes(r)) await p.getByRole('button', { name: 'Asistente' }).waitFor();
+      if (['/operario', '/chofer'].includes(r)) assert.equal(await p.locator('.fab-asistente').count(), 0, `${quien}: botón del asistente en ${r}`);
+    }
+  }));
+});
 await paso('operario: entra directo a lo suyo, pesa el pedido de Ana y cuenta la cámara', async () => {
   await operario.getByRole('button', { name: 'Cargar los kilos de los pedidos' }).click();
   await foto(operario, '1-operario');
@@ -124,6 +141,29 @@ await paso('gerente en el celular: pasa el pedido a boleta con el asistente y ma
   await celu.getByText(/Ya está en el chat de/).waitFor();
   const p = await leer('pedidos/p-ana');
   assert.equal(p.boletaTotal, 20.5 * 9000 + 10 * 8000);
+});
+
+// No depende de lo demás. El micrófono es uno de mentira del navegador, y lo que se entendió es de guion.
+const porVoz = paso('gerente en el celular: graba una nota de audio, lee lo que se entendió y lo manda', async () => {
+  const p = await abrir('gerente-voz', { permissions: ['microphone'] });
+  let audio = '';
+  await p.route('**/interpretarAudio', async (ruta) => {
+    if (ruta.request().method() === 'OPTIONS') return ruta.continue();
+    audio = ruta.request().postDataJSON().data.audio;
+    return ruta.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ result: { texto: '¿Cuánto me debe Ana?' } }) });
+  });
+  await conGuion(p, ['gerente'], (t) => ({ texto: `Me preguntaste: ${t}`, llamadas: [] }));
+  await entrarEquipo(p, 'gerente');
+  await tocar(p.getByRole('button', { name: 'Tocá y hablá' }));
+  await p.getByText('Te escucho…').waitFor();
+  await p.waitForTimeout(2000);
+  await foto(p, '2-gerente-graba');
+  await p.getByRole('button', { name: 'Ya terminé' }).click();
+  await p.waitForFunction(() => document.querySelector('form textarea, form input')?.value === '¿Cuánto me debe Ana?');
+  assert.ok(audio.length > 1000, 'no llegó el audio');
+  await foto(p, '2-gerente-entendio');
+  await tocar(p.getByRole('button', { name: 'Mandar', exact: true }));
+  await p.getByText('Me preguntaste: ¿Cuánto me debe Ana?').waitFor();
 });
 
 await paso('cliente: le aparece el comprobante nuevo y lo abre; al otro cliente no', async () => {
@@ -221,22 +261,6 @@ await paso('pantalla del negocio: se muestra la boleta desde el asistente, sin b
   await foto(monitor, '11-pantalla');
 });
 
-const SIN_PERMISO = 'No tenés permiso para esta pantalla';
-const RUTAS = ['/facturacion', '/pedidos', '/hoy', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo'];
-const PUEDE = { operario: ['/hoy', '/operario', '/pantalla'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
-await paso('cada persona del equipo abre solo sus pantallas en Mi Reparto', async () => {
-  await Promise.all(Object.entries(PUEDE).map(async ([quien, puede]) => {
-    const p = await abrir(`${quien}-compu`, COMPU);
-    await entrar(p, quien);
-    for (const r of RUTAS) {
-      await p.goto(REPARTO + r); await p.waitForTimeout(1500);
-      assert.equal(await p.getByText(SIN_PERMISO).count() === 0, puede.includes(r), `${quien} en ${r}`);
-      if (['/operario', '/chofer'].includes(r) && puede.includes(r)) await p.getByRole('link', { name: 'Abrir mi pantalla' }).waitFor();
-      if (['/facturacion', '/hoy'].includes(r) && puede.includes(r)) await p.getByRole('button', { name: 'Asistente' }).waitFor();
-      if (['/operario', '/chofer'].includes(r)) assert.equal(await p.locator('.fab-asistente').count(), 0, `${quien}: botón del asistente en ${r}`);
-    }
-  }));
-});
 await paso('en el celular cada uno recibe solo su parte, y un cliente no baja nada del equipo', async () => {
   const deEquipo = (nombre) => bajados[nombre].filter((u) => /mireparto-react|\/src\/equipo\/|\/equipo/.test(u));
   assert.deepEqual([...deEquipo('ana'), ...deEquipo('beto')], []);
@@ -256,6 +280,8 @@ await paso('un cliente no entra a Mi Reparto', async () => {
   await p.getByText('Esta cuenta no tiene acceso').waitFor();
 });
 
+await porRoles;
+await porVoz;
 if (errores.length) console.log(`Errores de página:\n  ${[...new Set(errores)].join('\n  ')}`);
 console.log(mal ? `\n${mal} paso(s) fallaron. Día: ${hoy}. Capturas en ${CAPTURAS}` : `\nTodo bien. Capturas en ${CAPTURAS}`);
 await navegador.close();

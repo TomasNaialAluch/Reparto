@@ -307,6 +307,7 @@ const Hoy = () => {
         {!mostrarForm && (
           <button
             type="button"
+            data-ir="pesada-nueva"
             style={chip()}
             onClick={() => setMostrarForm(true)}
             onMouseEnter={(e) => { e.currentTarget.style.background = '#1b3a56'; }}

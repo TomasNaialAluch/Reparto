@@ -14,7 +14,7 @@ const Plegable = ({ clave, titulo, resumen, forzarAbierto = false, children }) =
 
   return (
     <div className="hoy-plegable">
-      <button type="button" className="hoy-plegable__boton" aria-expanded={abierto} onClick={alternar}>
+      <button type="button" data-ir={`hoy-${clave}`} className="hoy-plegable__boton" aria-expanded={abierto} onClick={alternar}>
         <span>{abierto ? '▾' : '▸'} {titulo}</span>
         {resumen && <small>{resumen}</small>}
       </button>

@@ -1,4 +1,5 @@
 import CampanaAvisos from '../avisos/CampanaAvisos';
+import BotonBuscador from '../buscador/BotonBuscador';
 import LogoTrinidad from '../marca/LogoTrinidad';
 import { auth } from '../../firebase/config';
 
@@ -16,9 +17,12 @@ export default function ZonaProtegida({ ambiente = 'Comprobantes internos', punt
       </div>
       <LogoTrinidad className="fz-zona__inicio" claseImagen="fz-zona__logo" />
       <div className="fz-zona__sp" />
-      <span className="fz-pill">Punto de venta {puntoDeVenta}</span>
-      <span className="fz-pill">{ambiente}</span>
-      <span className="fz-pill">{usuario} · {hora()}</span>
+      <div className="fz-zona__datos">
+        <span className="fz-pill">Punto de venta {puntoDeVenta}</span>
+        <span className="fz-pill">{ambiente}</span>
+        <span className="fz-pill">{usuario} · {hora()}</span>
+      </div>
+      <BotonBuscador />
       <CampanaAvisos />
     </header>
   );

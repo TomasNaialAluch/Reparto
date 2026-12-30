@@ -552,6 +552,7 @@ const TablasPrecios = () => {
         ) : (
           <button
             type="button"
+            data-ir="tabla-nueva"
             onClick={() => setCreandoTabla(true)}
             style={{
               border: 'none', borderRadius: '8px', padding: '9px 16px',
