@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DIAPOSITIVAS, SEGUNDOS_FACTURA, leerPrecio, textoPrecio } from '../utils/pantallaNegocio';
-import { ajustesGuardados, enviarEstadoPantalla, guardarAjustesPantalla } from '../hooks/usePantallaNegocio';
+import { ajustesGuardados, guardarAjustesPantalla } from '../hooks/usePantallaNegocio';
+import ControlMonitor from '../components/pantallaNegocio/ControlMonitor';
 import './PantallaControl.css';
 
 export default function PantallaControl() {
@@ -44,6 +45,8 @@ export default function PantallaControl() {
         {aviso && <p className="pc-aviso" role="status">{aviso}</p>}
       </section>
 
+      <ControlMonitor />
+
       <section className="pc-caja">
         <h2>2. Qué muestra cuando no hay una venta</h2>
         <div className="pc-checks">
@@ -57,10 +60,6 @@ export default function PantallaControl() {
             onBlur={() => { const s = guardarAjustesPantalla({ ...ajustes, segundos }); setAjustes(s); setSegundos(s.segundos); }} />
         </label>
         <label className="pc-checks"><span><input type="checkbox" checked={ajustes.voz} onChange={(e) => cambiar({ voz: e.target.checked })} /> Decir en voz alta el nombre y el total cuando se muestra una boleta</span></label>
-        <div className="pc-fila">
-          <button type="button" className="pc-btn pc-btn--sec" onClick={() => enviarEstadoPantalla({ modo: 'carrusel' })}>Volver a las animaciones</button>
-          <button type="button" className="pc-btn pc-btn--sec" onClick={() => enviarEstadoPantalla({ modo: 'apagada' })}>Pantalla en negro</button>
-        </div>
       </section>
 
       <section className="pc-caja">

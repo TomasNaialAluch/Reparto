@@ -46,6 +46,13 @@ Hace falta un proyecto de Firebase **aparte**, con plan Blaze (las funciones y l
 4. Compilar las dos páginas con `VITE_PRUEBA` y `PUBLIC_PRUEBA` iguales a los datos del proyecto en JSON (`{"apiKey":…,"projectId":…}`)
    y subirlas a ese proyecto.
 
+## El monitor del local
+
+Abrir `:5173/pantalla` en el monitor, en pantalla completa y con un usuario que solo pese (en la prueba, `operario`): así, si alguien
+toca el teclado, no llega a nada de plata. Lo que muestra lo cambia el gerente desde el asistente o desde "Segunda pantalla".
+
+`npm run prueba:monitor`, con la base y Mi Reparto andando, lo recorre entero: pedidos, kilos, repartos, boleta y vuelta a publicidad.
+
 ## Prueba automática
 
 `npm run prueba:cruce`, con las cuatro cosas de arriba andando y Playwright instalado, recorre todo con navegadores de verdad: el operario pesa,
