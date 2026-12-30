@@ -62,6 +62,24 @@ export const renglonesParaGuardar = (renglones, nombreDe = (id) => id) => renglo
 }));
 
 /**
+ * Precios de la boleta que la ficha del cliente no tiene (`nuevos`) o tiene distintos (`distintos`, con `antes`), para
+ * ofrecer guardarlos. Sin ficha (Consumidor final sin crear) no hay dónde guardarlos.
+ */
+export const preciosParaFicha = (renglones, cliente) => {
+  const nuevos = [];
+  const distintos = [];
+  if (!cliente || cliente.virtual) return { nuevos, distintos };
+  renglones.forEach((r) => {
+    const precioKg = leerPrecio(r.precioKg);
+    if (!(precioKg > 0)) return;
+    const antes = precioKgDe(cliente, r.productoId);
+    if (antes == null) nuevos.push({ productoId: r.productoId, precioKg });
+    else if (antes !== precioKg) distintos.push({ productoId: r.productoId, precioKg, antes });
+  });
+  return { nuevos, distintos };
+};
+
+/**
  * De un texto ("130 kg de carre, 12 kg de bondiola") a una boleta en armado, de una vez.
  * Devuelve los renglones que se entendieron sin dudas y los que hay que revisar (para que lo confirme una persona).
  */

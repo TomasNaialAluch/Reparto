@@ -123,9 +123,22 @@ export default function BoletasTab() {
     }
   };
 
-  const guardarNueva = async (ventana, datos) => {
+  /** Los precios elegidos van a la ficha después de la boleta: si fallan, la boleta ya quedó y no hay que repetirla. */
+  const guardarPrecios = async ({ clienteId, precios = [] } = {}) => {
+    if (!clienteId || !precios.length) return;
+    try {
+      for (const p of precios) await contactosApi.guardarPrecioKg(clienteId, p.productoId, p.precioKg, p.producto);
+      showSuccess(precios.length === 1 ? 'Precio guardado en la ficha del cliente' : `${precios.length} precios guardados en la ficha del cliente`);
+    } catch (e) {
+      console.error(e);
+      showError('La boleta quedó guardada, pero los precios no se guardaron en la ficha. No la hagas de nuevo: cargalos en Clientes y precios.');
+    }
+  };
+
+  const guardarNueva = async (ventana, datos, ficha) => {
     if (ventana.editarId) {
       await editarBoleta(ventana.editarId, datos);
+      await guardarPrecios(ficha);
       showSuccess('Boleta editada');
       cerrarVentana(ventana.key);
       setSeleccionId(ventana.editarId);
@@ -134,12 +147,14 @@ export default function BoletasTab() {
     if (ventana.boletaId) {
       const base = filas.find((b) => b.id === ventana.boletaId);
       await cargarKilos(ventana.boletaId, { ...datos, origen: 'reparto', repartoId: base?.repartoId, itemRepartoId: base?.itemRepartoId });
+      await guardarPrecios(ficha);
       showSuccess('Kilos cargados en la boleta');
       cerrarVentana(ventana.key);
       setSeleccionId(ventana.boletaId);
       return;
     }
     const id = await crearBoleta(datos);
+    await guardarPrecios(ficha);
     showSuccess('Boleta de venta guardada');
     cerrarVentana(ventana.key);
     setSeleccionId(id);
@@ -302,7 +317,7 @@ export default function BoletasTab() {
           <FacturaWindow key={v.key} titulo={etiqueta(v)} subtitulo={v.vista === 'nueva' ? 'Boleta de venta' : 'Emitir factura'}
             ancho={v.vista === 'nueva' ? 'min(1120px, 96vw)' : undefined} zIndex={v.zIndex} offset={i * 18} onFocus={() => enfocarVentana(v.key)} onMinimize={() => minimizarVentana(v.key)} onClose={() => cerrarVentana(v.key)}>
             {v.vista === 'nueva' && (
-              <NuevaBoletaForm clientes={clientes} productos={productos} actividad={actividad} onCrearCliente={crearCliente} inicial={v.editarId ? inicialEdicion(v.editarId) : v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d) => guardarNueva(v, d)} onCancelar={() => cerrarVentana(v.key)} />
+              <NuevaBoletaForm clientes={clientes} productos={productos} actividad={actividad} onCrearCliente={crearCliente} inicial={v.editarId ? inicialEdicion(v.editarId) : v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d, ficha) => guardarNueva(v, d, ficha)} onCancelar={() => cerrarVentana(v.key)} />
             )}
             {v.vista === 'facturar' && (
               <FacturarBoletaForm boletas={delas} cliente={cliente}

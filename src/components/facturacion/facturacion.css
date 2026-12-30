@@ -298,6 +298,8 @@ tr.fz-anulada td strong, tr.fz-anulada td:nth-child(5) { text-decoration: line-t
 .fz-pag-n { font-weight: 600; color: #14212b; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Ajustes de la boleta: descuentos, saldo a favor, aumentos, redondeo */
+.nb-en-ficha { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 8px 12px; background: #f2f6f4; font-size: .9rem; cursor: pointer; }
+.nb-en-ficha input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
 .nb-ajustes { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #b8c2cc; }
 .nb-ajuste { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
 .nb-ajuste-motivo { flex: 1; min-width: 140px; }
