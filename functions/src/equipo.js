@@ -6,12 +6,13 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import { readFileSync } from 'node:fs';
 import { db } from './datos.js';
+import { cerrarSesiones, sesionAbierta } from './sesiones.js';
 
 // functions/src/gerentes.json lo arma `npm run reglas` (los mails no están en GitHub). Si falta, no hay gerentes de Google.
 const leerGerentes = () => {
   try { return JSON.parse(readFileSync(new URL('./gerentes.json', import.meta.url), 'utf8')).correos; } catch { return []; }
 };
-const GERENTES = leerGerentes();
+export const GERENTES = leerGerentes();
 export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto', 'chofer'];
 // Los usuarios sin mail real: "juan" -> juan@equipo.latrinidad.invalid. ".invalid" está reservado (RFC 2606): nadie puede
 // registrarlo ni recibir ahí un "olvidé mi clave". Es el mismo que usa la página (src/utils/usuarioEquipo.js).
@@ -69,16 +70,24 @@ export const enHorario = (horario, ahora = Date.now()) => {
 /**
  * Quién es y qué puede: { mail, permisos }. Un gerente de Google de la lista tiene ['gerente']; los demás, lo que diga su
  * ficha si está activa y dentro de su horario. Sin permisos no pasa nadie.
+ * El ingreso tiene que estar anotado y abierto (aparatos.js); `sinRegistrar` es solo para saber quién es antes de eso.
  */
-export const permisosDe = async (request, { lista = GERENTES, leerFicha, ahora, mensaje = 'No tenés permiso para hacer esto.' } = {}) => {
+export const permisosDe = async (request, { lista = GERENTES, leerFicha, leerSesion = sesionAbierta, sinRegistrar = false, ahora, mensaje = 'No tenés permiso para hacer esto.' } = {}) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
   const { email, email_verified: verificado, firebase } = request.auth.token;
   const mail = String(email || '').toLowerCase();
   if (!mail || !verificado) throw new HttpsError('permission-denied', mensaje);
-  if (firebase?.sign_in_provider === 'google.com' && lista.includes(mail)) return { mail, permisos: ['gerente'] };
+  const conSesion = async () => {
+    if (!sinRegistrar && !(await leerSesion(request.auth))) throw new HttpsError('permission-denied', 'Volvé a cargar la página para seguir.');
+  };
+  if (firebase?.sign_in_provider === 'google.com' && lista.includes(mail)) {
+    await conSesion();
+    return { mail, permisos: ['gerente'] };
+  }
   const ficha = await (leerFicha || ((m) => db.collection('equipo').doc(m).get().then((d) => (d.exists ? d.data() : null))))(mail);
   const permisos = (ficha?.permisos || []).filter((p) => PERMISOS.includes(p));
   if (ficha?.activo !== true || !permisos.length) throw new HttpsError('permission-denied', mensaje);
+  await conSesion();
   return { mail, permisos, horario: ficha.horario || null, enHorario: enHorario(ficha.horario, ahora) };
 };
 
@@ -130,7 +139,10 @@ export const equipoActualizar = onCall({ maxInstances: 3 }, async (request) => {
   if (activo !== undefined) authCambios.disabled = !activo; // bloqueada: ni siquiera puede iniciar sesión
   if (Object.keys(authCambios).length) await getAuth().updateUser(usuario.uid, authCambios);
   // Al bloquear o cambiar la clave se cierran las sesiones abiertas.
-  if (clave || activo === false) await getAuth().revokeRefreshTokens(usuario.uid);
+  if (clave || activo === false) {
+    await getAuth().revokeRefreshTokens(usuario.uid);
+    await cerrarSesiones(db.collection('equipo_sesiones').where('mail', '==', mail).where('abierta', '==', true));
+  }
   if (Object.keys(cambios).length) await ficha(mail).update(cambios);
   return { mail };
 });

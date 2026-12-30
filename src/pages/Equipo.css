@@ -28,3 +28,7 @@
 .eq__aviso--mal { background: #fbe3e6; border-color: #e7aab2; color: #94202e; }
 .eq__pie { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 14px; flex-wrap: wrap; }
 .eq__link { font-size: 14px; word-break: break-all; }
+.eq__abrir { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.eq__abrir > div { flex: 1 1 260px; }
+.eq__confirma { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--linea); padding-top: 10px; font-size: 14px; }
+.eq__confirma > div { flex: 1 1 320px; }

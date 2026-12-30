@@ -256,7 +256,7 @@ const resumenDe = async (clienteId) => {
 export const clienteMiCuenta = onCall({ region: REGION, maxInstances: 5 }, async (request) => {
   const { uid, verificado } = identidad(request);
   // Clientes y equipo entran por la misma puerta. A quien es del equipo se le dice solo eso, y la página lo manda a lo suyo.
-  if (await permisosDe(request).then(() => true, () => false)) return { registrada: false, equipo: true };
+  if (await permisosDe(request, { sinRegistrar: true }).then(() => true, () => false)) return { registrada: false, equipo: true };
   const snap = await refCuenta(uid).get();
   // Prendido el interruptor, a las cuentas que todavía no confirmó un gerente se les pide el mail antes de seguir.
   if (!verificado && (!snap.exists || snap.data().estado === 'pendiente') && await pideMail()) return { registrada: snap.exists, faltaMail: true };

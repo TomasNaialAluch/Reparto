@@ -7,6 +7,10 @@ import { db, functions } from '../firebase/config';
 export const crearPersona = httpsCallable(functions, 'equipoCrear');
 /** { mail, nombre?, permisos?, horario?, activo?, clave? }: solo se cambia lo que viene. */
 export const actualizarPersona = httpsCallable(functions, 'equipoActualizar');
+/** Desde dónde entró cada uno: { mail?, estado?, q?, cursor?, id? } → { items, siguiente }. De a 10. */
+export const listarAparatos = async (filtros) => (await httpsCallable(functions, 'equipoAparatos')(filtros)).data;
+/** Cierra la sesión de un aparato: { id }. */
+export const cerrarAparato = httpsCallable(functions, 'equipoCerrarAparato');
 /** Manda una boleta al WhatsApp del cliente. */
 export const enviarPorWhatsApp = httpsCallable(functions, 'enviarBoleta', { timeout: 60000 });
 
