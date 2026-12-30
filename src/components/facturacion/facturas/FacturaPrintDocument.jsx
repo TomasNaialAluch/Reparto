@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { formatCurrency } from '../../../utils/money';
+import { itemsImpresos } from '../../../utils/boletasVenta';
 import { IconX, IconPrinter } from '../../gestionSemanal/icons';
 import pieFactura from '../../../assets/facturacion/pie-factura.png?url';
 
@@ -16,9 +17,10 @@ export default function FacturaPrintDocument({ data, onClose }) {
   const printRef = useRef();
 
   const {
-    numeroFormateado, clienteNombre, fecha, items,
-    subtotal, total, ivaPct, totalImpreso, redondeoAplicado,
+    numeroFormateado, clienteNombre, fecha, items: todos,
+    subtotal, total, ivaPct, totalImpreso,
   } = data;
+  const items = itemsImpresos(todos); // lo impreso no nombra el redondeo: ya está dentro del total
   const totalFinal = totalImpreso ?? total;
 
   const styles = `
@@ -73,9 +75,6 @@ export default function FacturaPrintDocument({ data, onClose }) {
       <div className="fp-totales">
         <div className="fp-linea">Subtotal: {formatCurrency(subtotal || 0)}</div>
         <div className="fp-linea">IVA ({ivaPct || 0}%): {formatCurrency((total || 0) - (subtotal || 0))}</div>
-        {redondeoAplicado > 0 && (
-          <div className="fp-linea">Redondeo: +{formatCurrency(redondeoAplicado)}</div>
-        )}
         <div className="fp-total">Total: {formatCurrency(totalFinal || 0)}</div>
       </div>
 
@@ -154,9 +153,6 @@ export default function FacturaPrintDocument({ data, onClose }) {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', marginBottom: '10px' }}>
               <div style={{ fontSize: '0.8rem' }}>Subtotal: {formatCurrency(subtotal || 0)}</div>
               <div style={{ fontSize: '0.8rem' }}>IVA ({ivaPct || 0}%): {formatCurrency((total || 0) - (subtotal || 0))}</div>
-              {redondeoAplicado > 0 && (
-                <div style={{ fontSize: '0.8rem' }}>Redondeo: +{formatCurrency(redondeoAplicado)}</div>
-              )}
               <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '6px', padding: '10px 14px', background: '#e9ecef', border: '2px solid #212529', borderRadius: '6px' }}>
                 Total: {formatCurrency(totalFinal || 0)}
               </div>

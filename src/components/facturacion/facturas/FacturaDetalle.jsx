@@ -122,7 +122,7 @@ export default function FacturaDetalle({ factura, onAnular }) {
 
       {redondear && (
         <div style={{ fontSize: '0.8rem', color: '#3e4c59', textAlign: 'right', marginBottom: '14px' }}>
-          Total exacto: {formatCurrency(factura.total)} — el redondeo solo afecta lo impreso, no queda guardado en la factura.
+          Total exacto: {formatCurrency(factura.total)} — se imprime el total redondeado, sin nombrar el redondeo. No queda guardado en la factura.
         </div>
       )}
 
@@ -132,7 +132,6 @@ export default function FacturaDetalle({ factura, onAnular }) {
             ...factura,
             numeroFormateado: formatearComprobante(factura.tipo, factura.numero),
             totalImpreso: redondear ? totalRedondeado : factura.total,
-            redondeoAplicado: redondear ? redondeoDiff : 0,
           }}
           onClose={() => setShowPrint(false)}
         />
