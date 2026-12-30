@@ -159,6 +159,11 @@ export const paginar = async ({ coleccion, clienteId, filtros = {}, cursor, limi
 
 const refCuenta = (uid) => db.collection('clientes_cuentas').doc(uid);
 
+// Interruptor "pedir que confirmen el mail" (lo maneja un gerente en Cuentas de clientes). Apagado si nunca se tocó.
+// Apagado no abre nada: una cuenta nueva sigue sin ver datos hasta que un gerente la vincula.
+const refAjustes = db.collection('clientes_ajustes').doc('ingreso');
+const pideMail = async () => (await refAjustes.get()).data()?.validarMail === true;
+
 /** Quién es: debe tener sesión, no ser anónimo y ser de este sitio (no del equipo con clave de empleado). */
 export const identidad = (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Ingresá para continuar.');
@@ -209,6 +214,7 @@ const limitar = async (clave, maximo) => {
 export const clienteRegistrar = onCall({ region: REGION, maxInstances: 5 }, async (request) => {
   const { uid, email, verificado } = identidad(request);
   const datos = leerRegistro(request.data);
+  if (!verificado && await pideMail()) throw new HttpsError('failed-precondition', 'Primero confirmá tu mail.');
   if (await limitar(`cuenta_${uid}_${new Date().toISOString().slice(0, 13)}`, 10)) {
     throw new HttpsError('resource-exhausted', 'Probaste muchas veces. Esperá un rato.');
   }
@@ -250,8 +256,10 @@ const resumenDe = async (clienteId) => {
 export const clienteMiCuenta = onCall({ region: REGION, maxInstances: 5 }, async (request) => {
   const { uid, verificado } = identidad(request);
   // Clientes y equipo entran por la misma puerta. A quien es del equipo se le dice solo eso, y la página lo manda a lo suyo.
-  if (await permisosDe(request).then(() => true, () => false)) return { registrada: false, equipo: true };
+  if (await permisosDe(request, { sinRegistrar: true }).then(() => true, () => false)) return { registrada: false, equipo: true };
   const snap = await refCuenta(uid).get();
+  // Prendido el interruptor, a las cuentas que todavía no confirmó un gerente se les pide el mail antes de seguir.
+  if (!verificado && (!snap.exists || snap.data().estado === 'pendiente') && await pideMail()) return { registrada: snap.exists, faltaMail: true };
   if (!snap.exists) return { registrada: false };
   const c = snap.data();
   if (verificado && !c.emailVerificado) await refCuenta(uid).update({ emailVerificado: true });
@@ -474,7 +482,18 @@ export const clienteCuentaSugerencias = onCall({ maxInstances: 3 }, async (reque
   return { sugeridos };
 });
 
-/** accion: 'vincular' (con clienteId) | 'desvincular' | 'bloquear' | 'desbloquear'. */
+/** Ajustes del ingreso de clientes. Sin datos los lee; con { validarMail: true | false } prende o apaga pedir que confirmen el mail. */
+export const clienteCuentasAjustes = onCall({ maxInstances: 3 }, async (request) => {
+  const por = await exigirGerente(request);
+  const { validarMail } = request.data || {};
+  if (typeof validarMail === 'boolean') {
+    await refAjustes.set({ validarMail, actualizadoPor: por, updatedAt: FieldValue.serverTimestamp() });
+    logger.info('ajustes de cuentas de clientes', { validarMail, por });
+  }
+  return { validarMail: await pideMail() };
+});
+
+/** accion: 'vincular' (con clienteId, y comprobado: true si no confirmó el mail) | 'desvincular' | 'bloquear' | 'desbloquear'. */
 export const clienteCuentaActualizar = onCall({ maxInstances: 3 }, async (request) => {
   const por = await exigirGerente(request);
   const { uid, accion, clienteId } = request.data || {};
@@ -489,9 +508,14 @@ export const clienteCuentaActualizar = onCall({ maxInstances: 3 }, async (reques
   const marca = { updatedAt: FieldValue.serverTimestamp(), actualizadaPor: por };
   if (accion === 'vincular') {
     if (c.estado === 'bloqueada') throw new HttpsError('failed-precondition', 'Desbloqueá la cuenta antes de vincularla.');
-    // Con mail sin verificar cualquiera podría decir que es otro: se pide la confirmación del mail antes de dar datos.
+    // Con el mail sin confirmar cualquiera puede decir que es otro. Lo que da acceso es que un gerente lo compruebe por
+    // teléfono: tiene que decirlo expresamente (`comprobado`). Con el interruptor prendido, sin mail confirmado no se puede.
     const usuario = await getAuth().getUser(snap.id).catch(() => null);
-    if (!usuario?.emailVerified) throw new HttpsError('failed-precondition', 'El mail de esa cuenta todavía no está verificado.');
+    if (!usuario) throw new HttpsError('not-found', 'Esa cuenta ya no existe.');
+    if (!usuario.emailVerified) {
+      if (await pideMail()) throw new HttpsError('failed-precondition', 'Esa persona todavía no confirmó su mail.');
+      if (request.data?.comprobado !== true) throw new HttpsError('failed-precondition', 'Esa persona no confirmó su mail. Llamala antes al teléfono de la ficha.');
+    }
     const ficha = (await db.collection('contactos').doc(String(clienteId || 'x')).get());
     if (!ficha.exists || ficha.data().activo === false || !ficha.data().roles?.cliente) throw new HttpsError('invalid-argument', 'Esa ficha no es de un cliente activo.');
     await ref.update({ ...marca, estado: 'vinculada', clienteId: ficha.id, clienteNombre: ficha.data().nombre || '', vinculadaEn: new Date().toISOString() });
@@ -511,7 +535,7 @@ export const clienteCuentaActualizar = onCall({ maxInstances: 3 }, async (reques
   return { ok: true };
 });
 
-const PAGINA_CUENTA = 'https://frigorifico-la-trinidad.web.app/cuenta';
+const PAGINA_CUENTA = 'https://frigorificolatrinidad.com.ar/cuenta';
 /** Mensaje ya escrito para el WhatsApp de quien manda, o null si la ficha no tiene un celular que sirva. */
 export const avisoWhatsapp = (contacto, conCuenta) => {
   const numero = normalizarTelefonoAR(contacto?.contacto?.telefono);

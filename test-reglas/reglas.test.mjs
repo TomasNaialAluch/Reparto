@@ -10,7 +10,10 @@ import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebas
 const MAILS = ["'equipo@prueba.com'", "'otro@prueba.com'"].join(', ');
 const reglas = (n) => readFileSync(new URL(`../reglas/${n}.plantilla`, import.meta.url), 'utf8').replace('__CORREOS__', MAILS);
 let env;
-const google = (email, extra = {}) => env.authenticatedContext('u-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...extra }).firestore();
+// El ingreso anotado y abierto (lo hace el servidor): una sesión por cada usuario de estas pruebas, con la misma hora.
+const HORA = 1700000000;
+const quien = (uid, token) => env.authenticatedContext(uid, { auth_time: HORA, ...token });
+const google = (email, extra = {}) => quien('u-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...extra }).firestore();
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -19,6 +22,11 @@ before(async () => {
     storage: { rules: reglas('storage'), host: '127.0.0.1', port: 9199 },
   });
   await env.withSecurityRulesDisabled(async (c) => {
+    const personas = ['equipo', 'otro', 'intruso', 'factura', 'operario', 'chofer', 'reparto2', 'mixto', 'jefe', 'bloqueado', 'nunca', 'jefenunca', 'jefesiempre', 'siempre', 'nadie'];
+    const uids = [...personas.flatMap((p) => ['u-', 'p-', 's-'].map((x) => `${x}${p}@prueba.com`)), 'e', 'x', 'a', 'anon', 'u-cliente', 'u-Equipo@Prueba.com'];
+    await Promise.all(uids.map((u) => c.firestore().doc(`equipo_sesiones/${u}_${HORA}`).set({ abierta: true })));
+    await c.firestore().doc(`equipo_sesiones/u-equipo@prueba.com_2`).set({ abierta: false });
+    await c.firestore().doc('equipo_aparatos/a1').set({ mail: 'equipo@prueba.com' });
     await c.firestore().doc('contactos/c1').set({ nombre: 'X' });
     await c.firestore().doc('asistente_acciones/a1').set({ x: 1 });
     await c.firestore().doc('facturacion_facturas/f1').set({ numero: 1 });
@@ -52,7 +60,7 @@ test('sin sesión: nada', async () => {
   await assertFails(db.doc('contactos/c2').set({ a: 1 }));
 });
 test('ingreso anónimo: nada (leer ni escribir)', async () => {
-  const db = env.authenticatedContext('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const db = quien('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
   await assertFails(db.doc('contactos/c1').get());
   await assertFails(db.doc('contactos/c1').delete());
   await assertFails(db.doc('acceso/prueba').get());
@@ -63,11 +71,11 @@ test('cuenta de Google que no está en la lista: nada', async () => {
   await assertFails(db.doc('acceso/prueba').get());
 });
 test('mail de la lista pero sin verificar: nada', async () => {
-  const db = env.authenticatedContext('x', { email: 'equipo@prueba.com', email_verified: false, firebase: { sign_in_provider: 'google.com' } }).firestore();
+  const db = quien('x', { email: 'equipo@prueba.com', email_verified: false, firebase: { sign_in_provider: 'google.com' } }).firestore();
   await assertFails(db.doc('contactos/c1').get());
 });
 test('mail de la lista por otro medio (clave): nada', async () => {
-  const db = env.authenticatedContext('x', { email: 'equipo@prueba.com', email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
+  const db = quien('x', { email: 'equipo@prueba.com', email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
   await assertFails(db.doc('contactos/c1').get());
 });
 test('equipo: lee y escribe (también con mayúsculas en el mail)', async () => {
@@ -84,8 +92,8 @@ test('colecciones del asistente: ni el equipo desde el navegador', async () => {
   await assertFails(db.doc('asistente_consumo/2026-12').get());
 });
 test('archivos: solo el equipo lee, nadie escribe', async () => {
-  const ok = env.authenticatedContext('e', { email: 'equipo@prueba.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } }).storage();
-  const anon = env.authenticatedContext('a', { firebase: { sign_in_provider: 'anonymous' } }).storage();
+  const ok = quien('e', { email: 'equipo@prueba.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } }).storage();
+  const anon = quien('a', { firebase: { sign_in_provider: 'anonymous' } }).storage();
   await env.withSecurityRulesDisabled(async (c) => { await c.storage().ref('comprobantes/c1/a.txt').putString('hola'); });
   await assertSucceeds(ok.ref('comprobantes/c1/a.txt').getDownloadURL().catch((e) => { if (String(e).includes('object-not-found')) return 'ok'; throw e; }));
   await assertFails(anon.ref('comprobantes/c1/a.txt').getDownloadURL());
@@ -93,7 +101,7 @@ test('archivos: solo el equipo lee, nadie escribe', async () => {
   await assertFails(ok.ref('otra/cosa.txt').getDownloadURL());
 });
 
-const clave = (email, extra = {}) => env.authenticatedContext('p-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'password' }, ...extra }).firestore();
+const clave = (email, extra = {}) => quien('p-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'password' }, ...extra }).firestore();
 
 test('persona con permiso "facturar": factura, no ve proveedores ni escribe pesadas', async () => {
   const db = clave('factura@prueba.com');
@@ -166,7 +174,7 @@ test('sin ficha, aunque tenga cuenta de clave: nada', async () => {
   await assertFails(clave('desconocido@prueba.com').doc('contactos/c1').get());
 });
 test('archivos: gerente con ficha lee, operario no', async () => {
-  const st = (email) => env.authenticatedContext('s-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'password' } }).storage();
+  const st = (email) => quien('s-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'password' } }).storage();
   await assertSucceeds(st('jefe@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
   await assertSucceeds(st('jefesiempre@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
   await assertFails(st('jefenunca@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
@@ -248,7 +256,7 @@ test('cliente con cuenta (Google o clave, mail verificado): no lee ni escribe na
     await c.firestore().doc('pedidos_conversaciones/cuenta_u-cliente').set({ historial: [] });
   });
   for (const proveedor of ['google.com', 'password']) {
-    const db = env.authenticatedContext('u-cliente', { email: 'cliente@ejemplo.com', email_verified: true, firebase: { sign_in_provider: proveedor } }).firestore();
+    const db = quien('u-cliente', { email: 'cliente@ejemplo.com', email_verified: true, firebase: { sign_in_provider: proveedor } }).firestore();
     for (const ruta of ['clientes_cuentas/u-cliente', 'pedidos/p1', 'boletas_venta/b1', 'contactos/c1', 'pedidos_conversaciones/cuenta_u-cliente', 'facturacion_facturas/f1']) {
       await assertFails(db.doc(ruta).get());
     }
@@ -264,8 +272,38 @@ test('cuentas de clientes: solo un gerente las lee', async () => {
   await assertFails(clave('factura@prueba.com').doc('clientes_cuentas/u-cliente').get());
 });
 
+test('sin anotar el ingreso, o con la sesión cerrada por un gerente: nada', async () => {
+  for (const auth_time of [1, 2]) {
+    const t = { email: 'equipo@prueba.com', email_verified: true, auth_time, firebase: { sign_in_provider: 'google.com' } };
+    const db = quien('u-equipo@prueba.com', t).firestore();
+    await assertFails(db.doc('acceso/prueba').get());
+    await assertFails(db.doc('contactos/c1').get());
+    await assertFails(db.doc('contactos/c1').set({ a: 1 }));
+    await assertFails(quien('u-equipo@prueba.com', t).storage().ref('comprobantes/c1/a.txt').getDownloadURL());
+    // Ve solo cómo está la suya, y no se la puede abrir solo.
+    await assertSucceeds(db.doc(`equipo_sesiones/u-equipo@prueba.com_${auth_time}`).get());
+    await assertFails(db.doc(`equipo_sesiones/u-equipo@prueba.com_${auth_time}`).set({ abierta: true }));
+    await assertFails(db.doc(`equipo_sesiones/u-otro@prueba.com_${HORA}`).get());
+  }
+});
+test('el diseño del Inicio lo ven todos y lo cambia solo un gerente', async () => {
+  for (const u of ['factura', 'chofer', 'operario']) {
+    await assertSucceeds(clave(`${u}@prueba.com`).doc('config/homeLayout').get());
+    await assertFails(clave(`${u}@prueba.com`).doc('config/homeLayout').set({ x: 1 }));
+    await assertFails(clave(`${u}@prueba.com`).doc('config/otro').get());
+  }
+  await assertSucceeds(clave('jefe@prueba.com').doc('config/homeLayout').set({ x: 1 }));
+});
+test('sesiones y aparatos: ni un gerente los lee o escribe directo', async () => {
+  const db = google('equipo@prueba.com');
+  await assertSucceeds(db.doc('contactos/c1').get());
+  await assertFails(db.collection('equipo_sesiones').get());
+  await assertFails(db.doc('equipo_aparatos/a1').get());
+  await assertFails(db.doc('equipo_aparatos/a1').delete());
+  await assertFails(db.doc(`equipo_sesiones/u-equipo@prueba.com_${HORA}`).update({ abierta: true }));
+});
 test('monitor del negocio: el gerente manda; quien factura solo una boleta o publicidad; quien carga kilos mira', async () => {
-  const persona = (mail) => env.authenticatedContext('p-' + mail, { email: mail, email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
+  const persona = (mail) => quien('p-' + mail, { email: mail, email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
   const jefe = persona('jefe@prueba.com'); const kilos = persona('operario@prueba.com'); const factura = persona('factura@prueba.com');
   const chofer = persona('reparto2@prueba.com');
   await assertSucceeds(jefe.doc('pantallas/monitor').set({ modo: 'planta', vista: 'pedidos', fecha: '2026-12-30' }));

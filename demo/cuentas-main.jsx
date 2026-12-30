@@ -16,7 +16,9 @@ const cuentas = Array.from({ length: 27 }, (_, i) => ({
 }));
 const modo = new URLSearchParams(window.location.search).get('comprobante');
 let enviado = null;
+let validarMail = false;
 window.__funciones = {
+  clienteCuentasAjustes: (d) => { if (typeof d.validarMail === 'boolean') validarMail = d.validarMail; return { validarMail }; },
   comprobanteAlChat: ({ enviar }) => {
     const whatsapp = { numero: '5491155551234', texto: 'Hola!' };
     if (enviar) { enviado = new Date().toISOString(); return { ok: true, cuentas: 1, whatsapp }; }

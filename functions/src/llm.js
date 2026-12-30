@@ -31,7 +31,7 @@ export const INSTRUCCIONES = [
 /** El prompt: los datos oficiales y el mensaje del cliente, claramente separados. */
 export const armarPrompt = (texto, faq, datos = '') => {
   const lista = faq.map((f, i) => `${i + 1}. Tema: ${f.tema}\n   Respuesta oficial: ${f.respuesta}`).join('\n');
-  const mensaje = String(texto ?? '').slice(0, 500).replace(/"{3}/g, '"');
+  const mensaje = String(texto ?? '').slice(0, 1500).replace(/"{3}/g, '"');
   return `DATOS DEL NEGOCIO:\n${datos}\n\nPREGUNTAS FRECUENTES:\n${lista || '(ninguna cargada)'}\n\nMENSAJE DEL CLIENTE:\n\"\"\"${mensaje}\"\"\"`;
 };
 

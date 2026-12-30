@@ -93,7 +93,7 @@ const confirmar = async (accion, datos) => {
   return ejecutarAccion(tarjeta.accion, tarjeta.datos);
 };
 
-const NO_TOCAN_LA_BASE = ['boleta_al_chat'];
+const NO_TOCAN_LA_BASE = ['cuenta_pedir_mail', 'boleta_al_chat'];
 const pedidas = [];
 beforeEach(() => {
   Object.keys(base).forEach((c) => base[c].clear());
@@ -102,6 +102,7 @@ beforeEach(() => {
   globalThis.__demoFunciones = {
     equipoActualizar: ({ mail, ...c }) => { base.equipo.set(mail, { ...base.equipo.get(mail), ...c }); return { ok: true }; },
     clienteCuentaActualizar: ({ uid, accion, clienteId = null }) => { base.clientes_cuentas.set(uid, { ...base.clientes_cuentas.get(uid), clienteId, estado: { vincular: 'vinculada', bloquear: 'bloqueada' }[accion] || 'pendiente' }); return { ok: true }; },
+    clienteCuentasAjustes: (d) => { pedidas.push(d); return d; },
     comprobanteAlChat: (d) => { pedidas.push(d); return d.enviar ? { ok: true } : { cuentas: [{ nombre: 'Sol' }], enviado: null }; },
   };
 });
@@ -131,6 +132,7 @@ const CASOS = {
   cuenta_vincular: [{ cuenta: 'Lo de Sol', cliente: 'Carnicería Sol' }, () => uno('clientes_cuentas', 'cu1').clienteId === 'c1'],
   cuenta_desvincular: [{ cuenta: 'cu1' }, () => uno('clientes_cuentas', 'cu1').estado === 'pendiente' && !uno('clientes_cuentas', 'cu1').clienteId, () => { Object.assign(base.clientes_cuentas.get('cu1'), { estado: 'vinculada', clienteId: 'c1' }); }],
   cuenta_bloquear: [{ cuenta: 'cu1', bloqueada: true }, () => uno('clientes_cuentas', 'cu1').estado === 'bloqueada'],
+  cuenta_pedir_mail: [{ pedir: true }, () => pedidas.at(-1)?.validarMail === true],
   pesada_quitar_kg: [{ pesada: 'w1', renglon: 2 }, () => uno('pesadas', 'w1').pesadas.length === 1],
   pesada_decir_corte: [{ pesada: 'w4', renglon: 1, corte: 'Nalga' }, () => uno('pesadas', 'w4').pesadas[0].corte === 'Nalga' && K('n').alias.includes('nalguita')],
   pesada_remito: [{ pesada: 'w1', numero: 'R-9', totalKg: 50 }, () => JSON.stringify(uno('pesadas', 'w1')).includes('R-9')],
@@ -187,6 +189,7 @@ const CASOS = {
   faq_cambiar: [{ pregunta: 'horarios', respuesta: 'De 7 a 13' }, () => { const f = uno('pedidos_faq', 'f1'); return f.respuesta === 'De 7 a 13' && f.tema === 'Horarios'; }],
   faq_activar: [{ pregunta: 'f1', activa: false }, () => uno('pedidos_faq', 'f1').activa === false],
   faq_borrar: [{ pregunta: 'f1' }, no('pedidos_faq', 'f1')],
+  bot_pagina: [{ recomendarCuenta: true }, () => uno('pedidos_config', 'bot').recomendarCuenta === true],
   fijos_envio: [{ activo: true }, () => uno('pedidos_config', 'clientes_fijos').activo === true],
   fijo_guardar: [{ cliente: 'Restaurante Luna', dias: ['Martes', 'Viernes'] }, () => C('c2').fijo.dias.join() === '2,5' && C('c2').fijo.activo],
   fijo_quitar: [{ cliente: 'Carnicería Sol' }, () => !C().fijo],

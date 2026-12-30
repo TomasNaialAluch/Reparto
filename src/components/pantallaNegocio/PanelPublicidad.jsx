@@ -15,7 +15,7 @@ export default function PanelPublicidad({ ajustes, cambiar }) {
   };
   const volumen = Math.round(ajustes.volumen * 100);
   return (
-    <section className="pc-caja" data-ir="pantalla-publicidad">
+    <section className="pc-caja">
       <h2>3. Publicidad con voz</h2>
       <label className="pc-campo"><input type="checkbox" checked={ajustes.vozPublicidad} onChange={(e) => cambiar({ vozPublicidad: e.target.checked })} /> Que hable</label>
       <label className="pc-campo">Cada cuánto habla
@@ -35,7 +35,7 @@ export default function PanelPublicidad({ ajustes, cambiar }) {
             {p.nota && !ajustes.partes[p.id] && <em>({p.nota})</em>}</label>
         ))}
       </div>
-      <h3 className="pc-sub">Noticias de hoy</h3>
+      <h3 className="pc-sub" data-ir="pantalla-noticias">Noticias de hoy</h3>
       {!noticias?.items?.length && <p className="pc-nota">Todavía no hay noticias preparadas.</p>}
       <ul className="pc-lista">
         {(noticias?.items || []).map((n) => {

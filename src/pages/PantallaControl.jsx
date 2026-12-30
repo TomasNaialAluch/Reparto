@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DIAPOSITIVAS, SEGUNDOS_FACTURA, leerPrecio, textoPrecio } from '../utils/pantallaNegocio';
 import ControlMonitor from '../components/pantallaNegocio/ControlMonitor';
+import BotonBuscador from '../components/buscador/BotonBuscador';
 import PanelPublicidad from '../components/pantallaNegocio/PanelPublicidad';
 import { ajustesGuardados, guardarAjustesPantalla } from '../hooks/usePantallaNegocio';
-import BotonBuscador from '../components/buscador/BotonBuscador';
 import './PantallaControl.css';
 
 export default function PantallaControl() {

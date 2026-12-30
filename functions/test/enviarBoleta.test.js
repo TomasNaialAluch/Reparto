@@ -34,7 +34,7 @@ test('subirImagen y enviarImagen hablan con Meta y no mandan nada si falla', asy
 
 test('mandar comprobantes: gerente o quien factura; nadie más', async () => {
   const pedido = (email, extra = {}) => ({ auth: { token: { email, email_verified: true, firebase: { sign_in_provider: 'password' }, ...extra } } });
-  const con = (ficha) => ({ lista: ['jefe@prueba.com'], leerFicha: async () => ficha });
+  const con = (ficha) => ({ lista: ['jefe@prueba.com'], leerSesion: async () => true, leerFicha: async () => ficha });
   assert.equal(await exigirPermiso(pedido('a@prueba.com'), 'facturar', con({ activo: true, permisos: ['facturar'] })), 'a@prueba.com');
   assert.equal(await exigirPermiso(pedido('b@prueba.com'), 'facturar', con({ activo: true, permisos: ['gerente'] })), 'b@prueba.com');
   assert.equal(await exigirPermiso(pedido('jefe@prueba.com', { firebase: { sign_in_provider: 'google.com' } }), 'facturar', con(null)), 'jefe@prueba.com');

@@ -53,17 +53,17 @@ const entrar = async (p, usuario, ruta = '/') => {
 const entrarEquipo = async (p, quien) => {
   await p.goto(`${TRINIDAD}/cuenta`);
   await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
-  await p.locator('[name=mail]').fill(quien);
-  await p.locator('[name=clave]').fill(CLAVE);
-  await p.locator('#enviar-ingreso').click();
+  await p.locator('#form-entrar [name=mail]').fill(quien);
+  await p.locator('#form-entrar [name=clave]').fill(CLAVE);
+  await p.locator('#form-entrar [type=submit]').click();
   await p.waitForURL('**/equipo**');
 };
 const entrarCliente = async (p, quien) => {
   await p.goto(`${TRINIDAD}/cuenta`);
   await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
-  await p.locator('[name=mail]').fill(`${quien}@ejemplo.com`);
-  await p.locator('[name=clave]').fill(CLAVE);
-  await p.locator('#enviar-ingreso').click();
+  await p.locator('#form-entrar [name=mail]').fill(`${quien}@ejemplo.com`);
+  await p.locator('#form-entrar [name=clave]').fill(CLAVE);
+  await p.locator('#form-entrar [type=submit]').click();
   await p.locator('[data-vista=inicio]').waitFor();
 };
 /** Lo recién aparecido ignora el toque medio segundo, para que nadie confirme sin querer: hay que esperar como una persona. */
@@ -259,6 +259,28 @@ await paso('pantalla del negocio: se muestra la boleta desde el asistente, sin b
   await monitor.getByText(/264\.500/).first().waitFor();
   assert.equal(await monitor.locator('.fab-asistente').count(), 0);
   await foto(monitor, '11-pantalla');
+});
+
+await paso('gerente en el celular: completa los kilos de un pedido y muestra la boleta en el monitor', async () => {
+  const p = await abrir('gerente-planta'); await entrarEquipo(p, 'gerente');
+  const boleta = (await leer('pedidos/p-ana')).boletaId;
+  const antes = JSON.stringify(await leer('pantallas/monitor'));
+  const pedir = async (texto, accion, datos) => {
+    await p.unroute('**/chatAsistente').catch(() => {});
+    await conGuion(p, ['gerente'], () => ({ texto: 'Dale.', llamadas: [{ name: 'preparar_accion', args: { accion, datos_json: JSON.stringify(datos) } }] }));
+    await tocar(p.getByRole('button', { name: /escribir/i }));
+    await p.locator('form textarea, form input').first().fill(texto);
+    await tocar(p.getByRole('button', { name: 'Mandar', exact: true }));
+    await tocar(p.getByRole('button', { name: 'Confirmar' }));
+  };
+  const hasta = async (listo) => { for (let i = 0; i < 40 && !(await listo()); i += 1) await p.waitForTimeout(200); assert.ok(await listo()); };
+  await pedir('Completá lo de Almacén: carré 8,2', 'pedido_completar_kilos', { pedido: 'p-sin', kilos: [{ renglon: 'Carré', kg: 8.2 }] });
+  await hasta(async () => Number(String((await leer('pedidos/p-sin')).renglones[0].kg).replace(',', '.')) === 8.2);
+  await foto(p, '12-gerente-kilos');
+  await tocar(p.getByRole('button', { name: 'Volver al inicio' }));
+  await pedir('Mostrá la boleta de Ana en la pantalla', 'pantalla_boleta', { boleta });
+  await hasta(async () => JSON.stringify(await leer('pantallas/monitor')) !== antes);
+  await foto(p, '12-gerente-pantalla');
 });
 
 await paso('en el celular cada uno recibe solo su parte, y un cliente no baja nada del equipo', async () => {

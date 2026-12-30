@@ -7,7 +7,7 @@ import * as f from '../functions/src/cuentasClientes.js';
 import { db } from '../functions/src/datos.js';
 
 const pedir = (fn, uid, data, extra = {}) => fn.run({
-  data, auth: uid ? { uid, token: { email: `${uid}@ejemplo.com`, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...extra } } : undefined,
+  data, auth: uid ? { uid, token: { email: `${uid}@ejemplo.com`, email_verified: true, auth_time: 1, firebase: { sign_in_provider: 'google.com' }, ...extra } } : undefined,
 });
 const comoGerente = (fn, data) => pedir(fn, 'jefe', data);
 const datos = (local, telefono) => ({ nombre: 'Ana Prueba', local, direccion: 'Calle Falsa 123', telefono });
@@ -17,6 +17,7 @@ before(async () => {
   for (const uid of ['ana', 'beto']) await getAuth().createUser({ uid, email: `${uid}@ejemplo.com`, emailVerified: true });
   await getAuth().createUser({ uid: 'sinmail', email: 'sinmail@ejemplo.com', emailVerified: false });
   await db.doc('equipo/jefe@ejemplo.com').set({ activo: true, permisos: ['gerente'] });
+  for (const uid of ['jefe', 'operario']) await db.doc(`equipo_sesiones/${uid}_1`).set({ abierta: true });
   await db.doc('equipo/operario@ejemplo.com').set({ activo: true, permisos: ['kilos'] });
   await db.doc('contactos/cA').set({ nombre: 'Carnicería Ana', roles: { cliente: true }, contacto: { telefono: '11 5555-1234' } });
   await db.doc('contactos/cB').set({ nombre: 'Parrilla Beto', roles: { cliente: true }, contacto: { telefono: '11 5555-9999' } });
@@ -70,6 +71,7 @@ test('no se vincula a una ficha que no es de cliente ni con el mail sin confirma
   await assert.rejects(comoGerente(f.clienteCuentaActualizar, { uid: 'ana', accion: 'vincular', clienteId: 'prov' }), { code: 'invalid-argument' });
   await pedir(f.clienteRegistrar, 'sinmail', datos('Otro', '11 4444-0000'), { email_verified: false });
   await assert.rejects(comoGerente(f.clienteCuentaActualizar, { uid: 'sinmail', accion: 'vincular', clienteId: 'cA' }), { code: 'failed-precondition' });
+  assert.equal((await db.doc('clientes_cuentas/sinmail').get()).data().estado, 'pendiente');
 });
 
 test('vinculado: ve lo suyo, completo y de a páginas, y nada de otro', async () => {
@@ -131,6 +133,7 @@ test('repetir un pedido: los renglones tal cual, desde el menú, arman el pedido
 
 test('comprobante al chat: a las cuentas de ese cliente, una sola vez, y solo quien factura', async () => {
   await db.doc('equipo/factura@ejemplo.com').set({ activo: true, permisos: ['facturar'] });
+  await db.doc('equipo_sesiones/factura_1').set({ abierta: true });
   const mandar = (data, uid = 'factura') => pedir(f.comprobanteAlChat, uid, data);
   const enChat = async (uid) => (await pedir(f.clienteMiCuenta, uid, {})).historial.filter((m) => m.comprobanteId);
   for (const uid of ['ana', 'operario']) await assert.rejects(mandar({ boletaId: 'cA_1', enviar: true }, uid), { code: 'permission-denied' });
@@ -163,4 +166,28 @@ test('desvincular o bloquear corta el acceso y borra la charla', async () => {
   await comoGerente(f.clienteCuentaActualizar, { uid: 'beto', accion: 'bloquear' });
   for (const [fn, d] of [[f.clientePedidos, {}], [f.clienteChat, { texto: 'hola' }]]) await assert.rejects(pedir(fn, 'beto', d), { code: 'permission-denied' });
   assert.deepEqual(await pedir(f.clienteMiCuenta, 'beto', {}), { registrada: true, estado: 'bloqueada', local: 'Beto' });
+});
+
+test('confirmar el mail: apagado se entra directo; prendido, no se sigue sin confirmarlo', async () => {
+  const sin = { email_verified: false };
+  await getAuth().createUser({ uid: 'nuevo', email: 'nuevo@ejemplo.com' });
+  for (const uid of ['ana', 'operario']) await assert.rejects(pedir(f.clienteCuentasAjustes, uid, { validarMail: true }), { code: 'permission-denied' });
+  assert.deepEqual(await comoGerente(f.clienteCuentasAjustes, {}), { validarMail: false });
+  assert.deepEqual(await pedir(f.clienteMiCuenta, 'nuevo', {}, sin), { registrada: false });
+  assert.equal((await pedir(f.clienteMiCuenta, 'sinmail', {}, sin)).estado, 'pendiente');
+
+  assert.deepEqual(await comoGerente(f.clienteCuentasAjustes, { validarMail: true }), { validarMail: true });
+  assert.deepEqual(await pedir(f.clienteMiCuenta, 'nuevo', {}, sin), { registrada: false, faltaMail: true });
+  assert.deepEqual(await pedir(f.clienteMiCuenta, 'sinmail', {}, sin), { registrada: true, faltaMail: true });
+  await assert.rejects(pedir(f.clienteRegistrar, 'nuevo', datos('Nuevo', '11 4444-0001'), sin), { code: 'failed-precondition' });
+  const vincular = { uid: 'sinmail', accion: 'vincular', clienteId: 'cA' };
+  await assert.rejects(comoGerente(f.clienteCuentaActualizar, { ...vincular, comprobado: true }), { code: 'failed-precondition' });
+  assert.deepEqual(await pedir(f.clienteMiCuenta, 'nuevo', {}), { registrada: false }); // confirmó: sigue
+
+  // Apagado: vincula solo un gerente que diga que ya lo comprobó, y recién ahí ve datos.
+  await comoGerente(f.clienteCuentasAjustes, { validarMail: false });
+  await assert.rejects(pedir(f.clientePedidos, 'sinmail', {}, sin), { code: 'permission-denied' });
+  await assert.rejects(comoGerente(f.clienteCuentaActualizar, vincular), { code: 'failed-precondition' });
+  await comoGerente(f.clienteCuentaActualizar, { ...vincular, comprobado: true });
+  assert.ok((await pedir(f.clientePedidos, 'sinmail', {}, sin)).items.length);
 });

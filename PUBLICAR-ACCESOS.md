@@ -25,6 +25,7 @@ Los mails de los gerentes **no están en GitHub** (el repo es público). Viven e
 Por qué en ese orden: si las reglas salieran antes que la página, la página vieja (con acceso anónimo) se quedaría sin datos.
 
 ## Si algo falla: volver atrás
+> Si ya se publicó el aviso de aparatos nuevos, volver atrás también pide las funciones anteriores: ver README-APARATOS.md.
 - **Reglas** (lo más delicado, se deshace en un minuto): Firebase > Firestore > Reglas > *Historial* y publicar la versión anterior. Lo mismo en Storage. O: `git show 9ded54e:firestore.rules > firestore.rules` y `firebase deploy --only firestore:rules` (vuelve a "cualquiera con sesión", así que la sesión anónima otra vez sirve; usar solo para salir del paso).
 - **Página**: Firebase > Hosting > *Historial de versiones* > revertir a la anterior.
 - **Funciones**: son nuevas y nadie las usa aún; si molestan, `firebase functions:delete equipoCrear equipoActualizar`.
@@ -33,11 +34,15 @@ Por qué en ese orden: si las reglas salieran antes que la página, la página v
 ## Publicar todo (lo que está en `master`)
 Los mismos pasos, con estas diferencias:
 1. **Índices**, igual.
+   **Secreto de los mails**, antes de las funciones: `firebase functions:secrets:set CORREO_SMTP` (qué poner, en README-APARATOS.md). Sin él no
+   se pueden publicar.
 2. **Funciones, siempre antes que las páginas**: `firebase deploy --only functions`. Suma las cuentas de clientes, el envío de
-   comprobantes, el seguimiento, las acciones del asistente (`chatAsistente`, `confirmarAccion`) y las notas de voz (`interpretarAudio`).
+   comprobantes, el seguimiento, las acciones del asistente (`chatAsistente`, `confirmarAccion`) y las notas de voz (`interpretarAudio`), y la que prepara a la
+   madrugada el clima y las noticias de la pantalla (`publicidadDelDia`, usa Cloud Scheduler).
    Las páginas nuevas las llaman: publicadas al revés, dan error.
 3. **Mi Reparto** (hosting), como arriba.
-4. **Reglas** de la base y de archivos (`npm run reglas` antes). Sin estas reglas no andan las cuentas de clientes ni la entrada del
+4. **Reglas** de la base y de archivos (`npm run reglas` antes). La pantalla del local con pedidos necesita juntas las reglas, las
+   funciones y la página. Sin estas reglas no andan las cuentas de clientes ni la entrada del
    equipo por La Trinidad, así que van **antes** que esa página.
 5. **La Trinidad**, al final, desde Latrinidadcortes: `npm install` y `npx firebase deploy --only hosting --project mireparto-14d64`. El
    operario y el chofer pasan a entrar por `/cuenta`: avisarles ese día.
