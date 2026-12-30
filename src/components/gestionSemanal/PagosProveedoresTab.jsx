@@ -844,7 +844,7 @@ export default function PagosProveedoresTab({
   return (
     <div className="row">
       {/* Panel izquierdo: Dinero disponible y resumen */}
-      <div className="col-lg-4" data-tab="pagos-proveedores">
+      <div className="col-lg-4" data-tab="pagos-proveedores" data-ir="semana-form-pagos-proveedores">
         <div className="card mb-3">
           <div className="card-header bg-success text-white">
             <h5 className="mb-0 d-inline-flex align-items-center gap-2"><IconMoney size={15} /> Dinero Disponible</h5>

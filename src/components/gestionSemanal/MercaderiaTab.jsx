@@ -772,7 +772,7 @@ export default function MercaderiaTab({
 
   return (
     <div className="row">
-      <div className="col-lg-5" data-tab="mercaderia">
+      <div className="col-lg-5" data-tab="mercaderia" data-ir="semana-form-mercaderia">
         <div className="card">
           <div className="card-header bg-primary text-white">
             <h5 className="mb-0">Agregar Mercadería (Carne)</h5>
@@ -903,6 +903,7 @@ export default function MercaderiaTab({
                   <button
                     type="button"
                     className="btn btn-sm btn-outline-secondary"
+                    data-ir="semana-cortes"
                     onClick={() => setShowCortesModal(true)}
                   >
                     Gestionar cortes

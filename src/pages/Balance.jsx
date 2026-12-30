@@ -687,7 +687,7 @@ export default function Balance() {
                     )}
                     
                     {/* CONFIGURACIÓN DE VALORES POR DEFECTO */}
-                    <div className="mb-4">
+                    <div className="mb-4" data-ir="balance-ganancia">
                       <div className="bg-light border rounded p-3">
                         <h6 className="text-muted mb-3 d-inline-flex align-items-center gap-2"><IconSettings size={14} /> Configuración de Ganancia por Defecto</h6>
                         <div className="row">
@@ -856,6 +856,8 @@ export default function Balance() {
       <div className="row mb-5">
         <div className="col-12 text-center">
           <button 
+            data-ir="semana-cerrar"
+            data-ir-solo-mostrar
             className="btn btn-danger btn-lg d-inline-flex align-items-center gap-2"
             style={{ fontSize: '1.3rem', padding: '15px 50px' }}
             onClick={handleCerrarSemanaClick}

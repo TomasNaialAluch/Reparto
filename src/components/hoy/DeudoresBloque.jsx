@@ -45,7 +45,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
   };
 
   return (
-    <section className="hoy-zona">
+    <section className="hoy-zona" data-ir="hoy-deudores">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
         <div style={{ fontWeight: 700, color: '#3a5060', flex: 1 }}>Deben</div>
         {deudores.length > 0 && (

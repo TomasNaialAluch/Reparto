@@ -1,5 +1,6 @@
 import LogoTrinidad from './LogoTrinidad';
 import CampanaAvisos from '../avisos/CampanaAvisos';
+import BotonBuscador from '../buscador/BotonBuscador';
 import '../facturacion/facturacion.css';
 
 /**
@@ -17,6 +18,7 @@ export default function EncabezadoZona({ titulo, subtitulo, children }) {
       <LogoTrinidad className="fz-zona__inicio" claseImagen="fz-zona__logo" />
       <div className="fz-zona__sp" />
       {children}
+      <BotonBuscador />
       <CampanaAvisos />
     </header>
   );

@@ -11,6 +11,7 @@ import SelectorContactoModal from '../components/SelectorContactoModal';
 import FichaContactoModal from '../components/FichaContactoModal';
 import ContactoFormModal from '../components/ContactoFormModal';
 import CampanaAvisos from '../components/avisos/CampanaAvisos';
+import BotonBuscador from '../components/buscador/BotonBuscador';
 import LogoTrinidad from '../components/marca/LogoTrinidad';
 import { auth, db } from '../firebase/config';
 import '../components/facturacion/facturacion.css';
@@ -195,12 +196,13 @@ const Contactos = () => {
         <div className="fz-zona__sp" />
         <span className="fz-pill">{conteos.todos} {conteos.todos === 1 ? 'contacto' : 'contactos'}</span>
         <span className="fz-pill">{usuario}</span>
+        <BotonBuscador />
         <CampanaAvisos />
       </header>
 
       <div className="fz-tabs" role="tablist" aria-label="Filtrar contactos">
         {FILTROS.map(([clave, etiqueta]) => (
-          <button key={clave} type="button" role="tab" className="fz-tab"
+          <button key={clave} data-ir={`contactos-${clave}`} type="button" role="tab" className="fz-tab"
             aria-selected={filtro === clave} onClick={() => { setFiltro(clave); setPagina(1); }}>
             {etiqueta} <span className="ct-cuenta">{conteos[clave]}</span>
           </button>
@@ -209,7 +211,7 @@ const Contactos = () => {
 
       <div className="fz-layout">
         <main className="fz-cuerpo" role="tabpanel">
-          <div className="fz-barra">
+          <div className="fz-barra" data-ir="contactos-buscar">
             <input
               className="fz-input ct-buscar" type="search" aria-label="Buscar contacto"
               value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }}
@@ -219,9 +221,9 @@ const Contactos = () => {
             <span className="fz-zona__sp" />
             <div role="group" aria-label="Vista" className="ct-arbol__barra" style={{ margin: 0 }}>
               <button type="button" className="fz-btn fz-btn--sec" aria-pressed={vista === 'lista'} onClick={() => cambiarVista('lista')}>Lista</button>
-              <button type="button" className="fz-btn fz-btn--sec" aria-pressed={vista === 'arbol'} onClick={() => cambiarVista('arbol')}>Árbol</button>
+              <button type="button" className="fz-btn fz-btn--sec" data-ir="contactos-arbol" aria-pressed={vista === 'arbol'} onClick={() => cambiarVista('arbol')}>Árbol</button>
             </div>
-            <button type="button" className="fz-btn" onClick={abrirNuevo}>+ Nuevo contacto</button>
+            <button type="button" data-ir="contacto-nuevo" className="fz-btn" onClick={abrirNuevo}>+ Nuevo contacto</button>
           </div>
 
           {sinContacto.length > 0 && (

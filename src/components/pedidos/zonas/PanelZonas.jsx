@@ -32,7 +32,7 @@ export default function PanelZonas({ zonas, modo, resaltada, hayMapa, onResaltar
         </div>
       ) : (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" style={boton()} onClick={onDibujar} disabled={!hayMapa}>Dibujar zona nueva</button>
+          <button type="button" data-ir="zona-dibujar" style={boton()} onClick={onDibujar} disabled={!hayMapa}>Dibujar zona nueva</button>
           <button type="button" style={boton(false)} onClick={onBarrios} disabled={!hayMapa}>Marcar barrios de Capital</button>
         </div>
       )}

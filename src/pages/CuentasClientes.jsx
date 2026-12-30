@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { actualizarCuenta as actualizar, listarCuentas as listar, sugerirFichas as sugerencias } from '../acciones/cuentasClientes';
+import BotonBuscador from '../components/buscador/BotonBuscador';
 import './Equipo.css';
 
 // Pantalla del gerente: cuentas que los clientes se crearon en la página de La Trinidad.
@@ -55,7 +56,7 @@ export default function CuentasClientes() {
 
   return (
     <div className="eq"><div className="eq__in">
-      <div className="eq__cab"><div className="eq__sup">Solo gerentes</div><div className="eq__tit">Cuentas de clientes</div></div>
+      <div className="eq__cab"><div className="eq__sup">Solo gerentes</div><div className="eq__tit">Cuentas de clientes</div><BotonBuscador className="buscador-en-cab" /></div>
       <div className="eq__caja">
         <div className="eq__sub">Cuando un cliente se registra en la página, queda "sin vincular": ve su chat pero ningún dato. Al vincularlo a su ficha, ve sus pedidos y comprobantes (y solo los suyos). Confirmá antes por teléfono que es quien dice ser.</div>
       </div>
