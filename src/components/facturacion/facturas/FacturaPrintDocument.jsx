@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { formatCurrency } from '../../../utils/money';
 import { IconX, IconPrinter } from '../../gestionSemanal/icons';
-import pieFactura from '../../../assets/facturacion/pie-factura.png';
+import pieFactura from '../../../assets/facturacion/pie-factura.png?url';
 
 // Componente de impresión dedicado a Facturas — separado a propósito de PrintDocument.jsx
 // (que es genérico y lo comparten Reparto/Transferencias/Lista de Precios/Empleados/Ventas).

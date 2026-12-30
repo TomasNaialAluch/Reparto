@@ -17,7 +17,7 @@ import { cargarCatalogo, db } from './datos.js';
 import { ultimosPedidosDe } from './clientes.js';
 import { ultimoPedidoDe } from './compartido/pedidosBot.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
-import { exigirGerente, exigirPermiso } from './equipo.js';
+import { exigirGerente, exigirPermiso, permisosDe } from './equipo.js';
 import { llm } from './llmBot.js';
 import { AVISO_WHATSAPP, pedidoParaHoy } from './registroWeb.js';
 
@@ -249,6 +249,8 @@ const resumenDe = async (clienteId) => {
 
 export const clienteMiCuenta = onCall({ region: REGION, maxInstances: 5 }, async (request) => {
   const { uid, verificado } = identidad(request);
+  // Clientes y equipo entran por la misma puerta. A quien es del equipo se le dice solo eso, y la página lo manda a lo suyo.
+  if (await permisosDe(request).then(() => true, () => false)) return { registrada: false, equipo: true };
   const snap = await refCuenta(uid).get();
   if (!snap.exists) return { registrada: false };
   const c = snap.data();

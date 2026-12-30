@@ -1,5 +1,5 @@
 // Imprime el comprobante no fiscal de una boleta (media hoja, blanco y negro).
-import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
+import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png?url';
 import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
 import { htmlComprobanteImpreso } from '../../../utils/impresion/htmlComprobante';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';

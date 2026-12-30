@@ -2,7 +2,7 @@
 // (colección `repartos`, una tarjeta nueva: no toca lo que ya haya cargado) y todo se imprime junto.
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../firebase/config';
-import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
+import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png?url';
 import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
 import { htmlComprobanteImpreso } from '../../../utils/impresion/htmlComprobante';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
