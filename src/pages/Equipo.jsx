@@ -85,12 +85,12 @@ export default function Equipo() {
         <select aria-label="Estado" value={estado} onChange={(e) => { setEstado(e.target.value); setPagina(0); }}>
           <option value="todos">Todos</option><option value="activos">Activos</option><option value="bloqueados">Bloqueados</option>
         </select>
-        <button type="button" className="eq__btn" onClick={() => setForm({ ...VACIO })}>Agregar persona</button>
+        <button type="button" className="eq__btn eq__btn--principal" onClick={() => setForm({ ...VACIO })}>Agregar persona</button>
       </div>
 
       {form && (
         <div className="eq__caja">
-          <div className="eq__sup" style={{ color: '#8a6414' }}>{form.mail ? `Editar: ${form.mail}` : 'Persona nueva'}</div>
+          <div className="eq__sup" style={{ color: '#4f6b7c' }}>{form.mail ? `Editar: ${form.mail}` : 'Persona nueva'}</div>
           <div className="eq__form" style={{ marginTop: 8 }}>
             {!form.mail && <label>Usuario<input value={form.usuario} onChange={(e) => set('usuario', e.target.value)} placeholder="juan (o un mail)" autoComplete="off" /></label>}
             <label>Nombre<input value={form.nombre} onChange={(e) => set('nombre', e.target.value)} placeholder="Juan Pérez" /></label>
