@@ -496,9 +496,10 @@ const PERSONAS = {
   },
   grupo_borrar: async (d) => contactos.borrarGrupo((await traer('pedidos_grupos', d.grupo, 'Ese grupo')).id),
 
-  cuenta_vincular: async (d) => { const c = await ficha(d.cliente); await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: 'vincular', clienteId: c.id }); },
+  cuenta_vincular: async (d) => { const c = await ficha(d.cliente); await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: 'vincular', clienteId: c.id, comprobado: true }); },
   cuenta_desvincular: async (d) => { await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: 'desvincular' }); },
   cuenta_bloquear: async (d) => { await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: d.bloqueada ? 'bloquear' : 'desbloquear' }); },
+  cuenta_pedir_mail: async (d) => { await cuentasClientes.ajustesDeCuentas({ validarMail: d.pedir }); },
 
   equipo_permisos: (d) => cambiarPersona(d, { permisos: d.permisos }),
   equipo_horario: (d) => cambiarPersona(d, { horario: { desde: d.desde, hasta: d.hasta, dias: numerosDia(d.dias) } }),

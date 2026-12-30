@@ -53,17 +53,17 @@ const entrar = async (p, usuario, ruta = '/') => {
 const entrarEquipo = async (p, quien) => {
   await p.goto(`${TRINIDAD}/cuenta`);
   await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
-  await p.locator('[name=mail]').fill(quien);
-  await p.locator('[name=clave]').fill(CLAVE);
-  await p.locator('#enviar-ingreso').click();
+  await p.locator('#form-entrar [name=mail]').fill(quien);
+  await p.locator('#form-entrar [name=clave]').fill(CLAVE);
+  await p.locator('#form-entrar [type=submit]').click();
   await p.waitForURL('**/equipo**');
 };
 const entrarCliente = async (p, quien) => {
   await p.goto(`${TRINIDAD}/cuenta`);
   await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
-  await p.locator('[name=mail]').fill(`${quien}@ejemplo.com`);
-  await p.locator('[name=clave]').fill(CLAVE);
-  await p.locator('#enviar-ingreso').click();
+  await p.locator('#form-entrar [name=mail]').fill(`${quien}@ejemplo.com`);
+  await p.locator('#form-entrar [name=clave]').fill(CLAVE);
+  await p.locator('#form-entrar [type=submit]').click();
   await p.locator('[data-vista=inicio]').waitFor();
 };
 /** Lo recién aparecido ignora el toque medio segundo, para que nadie confirme sin querer: hay que esperar como una persona. */

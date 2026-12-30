@@ -20,7 +20,7 @@ export { aparatoRegistrar, equipoAparatos, equipoCerrarAparato } from './src/apa
 // y la vinculación a la ficha que hace un gerente.
 export {
   clienteRegistrar, clienteMiCuenta, clienteChat, clientePedidos, clienteSeguimiento, clienteComprobantes, clienteComprobante,
-  clienteCuentasListar, clienteCuentaSugerencias, clienteCuentaActualizar, comprobanteAlChat,
+  clienteCuentasListar, clienteCuentaSugerencias, clienteCuentaActualizar, clienteCuentasAjustes, comprobanteAlChat,
 } from './src/cuentasClientes.js';
 // Segunda pantalla: clima y noticias del día para el modo publicidad.
 export { publicidadDelDia } from './src/publicidad.js';
