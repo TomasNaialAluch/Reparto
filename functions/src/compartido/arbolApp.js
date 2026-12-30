@@ -316,11 +316,12 @@ export const ARBOL = [
       },
       {
         id: 'cuentas_clientes', nombre: 'Cuentas de clientes', ruta: '/cuentas-clientes', que: 'Las cuentas que los clientes se crean en la página de La Trinidad. Hasta que un gerente las vincula a su ficha, no ven ningún dato.',
-        lleva: ['contactos'], colecciones: ['clientes_cuentas', 'clientes_envios'], consultas: ['Quién se registró y falta vincular', 'Si un cliente tiene cuenta', 'Qué comprobantes se mandaron al chat'], aMano: [],
+        lleva: ['contactos'], colecciones: ['clientes_cuentas', 'clientes_envios', 'clientes_ajustes'], consultas: ['Quién se registró y falta vincular', 'Si un cliente tiene cuenta', 'Qué comprobantes se mandaron al chat'], aMano: [],
         acciones: [
-          accion('cuenta_vincular', 'Vincular una cuenta a su ficha', 'Desde ahí ve sus pedidos y comprobantes, y solo los suyos.', { funcion: 'cuentasClientes.actualizarCuenta', campos: [cuentaCliente('cuenta', 'Cuenta'), cliente('cliente', 'Es este cliente')], aviso: 'Antes confirmá por teléfono que es quien dice ser. Si tenía otra ficha, se borra su charla.' }),
+          accion('cuenta_vincular', 'Vincular una cuenta a su ficha', 'Desde ahí ve sus pedidos y comprobantes, y solo los suyos.', { funcion: 'cuentasClientes.actualizarCuenta', campos: [cuentaCliente('cuenta', 'Cuenta'), cliente('cliente', 'Es este cliente')], aviso: 'Antes llamalo al teléfono de la ficha y confirmá que es quien dice ser y que ese es su mail. Si tenía otra ficha, se borra su charla.' }),
           accion('cuenta_desvincular', 'Desvincular una cuenta', 'Deja de ver pedidos y comprobantes.', { funcion: 'cuentasClientes.actualizarCuenta', irreversible: 'Se borra la charla de esa cuenta.', campos: [cuentaCliente('cuenta', 'Cuenta')] }),
           accion('cuenta_bloquear', 'Bloquear o habilitar una cuenta', 'Bloqueada no puede entrar.', { funcion: 'cuentasClientes.actualizarCuenta', campos: [cuentaCliente('cuenta', 'Cuenta'), siNo('bloqueada', 'Bloqueada')] }),
+          accion('cuenta_pedir_mail', 'Pedir o no que confirmen el mail', 'Prendido, quien crea una cuenta con mail y clave primero toca un enlace que le llega.', { funcion: 'cuentasClientes.ajustesDeCuentas', campos: [siNo('pedir', 'Pedir que confirmen el mail')] }),
         ],
       },
       {
