@@ -509,10 +509,25 @@ export const clienteCuentaActualizar = onCall({ maxInstances: 3 }, async (reques
   return { ok: true };
 });
 
+const PAGINA_CUENTA = 'https://frigorifico-la-trinidad.web.app/cuenta';
+/** Mensaje ya escrito para el WhatsApp de quien manda, o null si la ficha no tiene un celular que sirva. */
+export const avisoWhatsapp = (contacto, conCuenta) => {
+  const numero = normalizarTelefonoAR(contacto?.contacto?.telefono);
+  if (!numero) return null;
+  return {
+    numero: numero.replace(/\D/g, ''),
+    texto: conCuenta
+      ? `Hola! Te dejamos un comprobante en tu cuenta de La Trinidad. Lo ves tocando acá: ${PAGINA_CUENTA}`
+      : `Hola! Ahora podés ver tus comprobantes y hacer pedidos en la página de La Trinidad. Creá tu cuenta tocando acá: ${PAGINA_CUENTA}`,
+  };
+};
+
 /**
  * Manda el comprobante de una boleta al chat de las cuentas vinculadas a ese cliente (lo usa el asistente del celular).
- *  - { boletaId, enviar: false } → { cuentas: [{ nombre, local }], enviado: fecha ISO | null }. No manda nada.
- *  - { boletaId, enviar: true, reenviar } → { ok: true, cuentas: cantidad }.
+ *  - { boletaId, enviar: false } → { cuentas: [{ nombre, local }], enviado: fecha ISO | null, whatsapp }. No manda nada.
+ *  - { boletaId, enviar: true, reenviar } → { ok: true, cuentas: cantidad, whatsapp }.
+ * `whatsapp` ({ numero, texto } o null) es para que quien manda le avise desde SU WhatsApp con un link wa.me: con cuenta,
+ * que tiene un comprobante; sin cuenta, la invitación a crearla. No usa la API de Meta ni sale solo.
  * El cliente sale de la boleta, no de quien llama. Un doble toque no repite: para mandarlo otra vez va `reenviar: true`.
  */
 export const comprobanteAlChat = onCall({ maxInstances: 3 }, async (request) => {
@@ -529,11 +544,12 @@ export const comprobanteAlChat = onCall({ maxInstances: 3 }, async (request) => 
     if (b.anulada) throw new HttpsError('failed-precondition', 'Esa boleta está anulada.');
     if (!b.clienteId) throw new HttpsError('failed-precondition', 'Esa boleta no tiene un cliente de la ficha.');
     const cuentas = (await tx.get(db.collection('clientes_cuentas').where('clienteId', '==', b.clienteId).where('estado', '==', 'vinculada'))).docs;
+    const whatsapp = avisoWhatsapp((await tx.get(db.collection('contactos').doc(b.clienteId))).data(), cuentas.length > 0);
     // Si la boleta cambió de cliente, lo mandado al anterior no cuenta.
     const previo = envio.exists && envio.data().clienteId === b.clienteId ? envio.data() : null;
-    if (enviar !== true) return { cuentas: cuentas.map((c) => ({ nombre: c.data().nombre, local: c.data().local })), enviado: previo?.en || null };
+    if (enviar !== true) return { cuentas: cuentas.map((c) => ({ nombre: c.data().nombre, local: c.data().local })), enviado: previo?.en || null, whatsapp };
     if (!cuentas.length) throw new HttpsError('failed-precondition', 'Ese cliente todavía no tiene una cuenta vinculada en la página.');
-    if (previo && reenviar !== true) return { ok: true, cuentas: previo.cuentas };
+    if (previo && reenviar !== true) return { ok: true, cuentas: previo.cuentas, whatsapp };
 
     const en = new Date().toISOString();
     const charlas = cuentas.map((c) => db.collection('pedidos_conversaciones').doc(`cuenta_${c.id}`));
@@ -545,6 +561,6 @@ export const comprobanteAlChat = onCall({ maxInstances: 3 }, async (request) => 
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true })); // sin tocar `estado`: si estaba a mitad de un pedido, sigue igual
     tx.set(refEnvio, { clienteId: b.clienteId, cuentas: cuentas.length, en, por });
-    return { ok: true, cuentas: cuentas.length };
+    return { ok: true, cuentas: cuentas.length, whatsapp };
   });
 });
