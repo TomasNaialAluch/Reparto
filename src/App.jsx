@@ -11,6 +11,7 @@ import { signOut } from 'firebase/auth';
 import PuertaPermisos from './components/PuertaPermisos';
 import FabAsistente from './components/asistente/FabAsistente';
 import { FloatingNavbar } from './components/floatingNavbar';
+import BuscadorAcciones from './components/buscador/BuscadorAcciones';
 
 import { AvisosProvider } from './contexts/AvisosProvider';
 import { DecisionesProvider } from './contexts/DecisionesProvider';
@@ -278,6 +279,7 @@ const AppContent = () => {
         <SoloFueraDePantalla>
         {ES_PRUEBA && <div className="cinta-prueba" role="note">Prueba: datos de mentira</div>}
         <FloatingNavbar />
+        <BuscadorAcciones />
         {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
         {CON_ASISTENTE && <FabAsistente />}
         <AlertaAviso />

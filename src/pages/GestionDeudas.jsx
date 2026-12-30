@@ -284,7 +284,7 @@ const GestionDeudas = () => {
           <div className="gx-eyebrow">Deudas</div>
           <h1 className="gx-h1">Gestión de deudas</h1>
         </div>
-        <button type="button" className="gx-boton" onClick={() => setShowFormPersona(true)}>+ Agregar persona</button>
+        <button type="button" data-ir="deuda-persona" className="gx-boton" onClick={() => setShowFormPersona(true)}>+ Agregar persona</button>
       </div>
 
       <div className="gx-kpis">

@@ -175,7 +175,7 @@ const AgendaBloque = ({ agenda, esHoy, hoy }) => {
   };
 
   return (
-    <section className="hoy-zona">
+    <section className="hoy-zona" data-ir="agenda-anotar">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
         <div style={{ fontWeight: 700, color: '#3a5060' }}>Agenda</div>
         {pendientes > 0 && (

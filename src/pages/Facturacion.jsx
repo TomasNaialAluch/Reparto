@@ -18,7 +18,7 @@ export default function Facturacion() {
 
       <div className="fz-tabs" role="tablist" aria-label="Secciones de Facturación">
         {TABS.map(tab => (
-          <button key={tab.key} type="button" role="tab" id={`fz-tab-${tab.key}`}
+          <button key={tab.key} data-ir={`fz-${tab.key}`} type="button" role="tab" id={`fz-tab-${tab.key}`}
             aria-selected={activeTab === tab.key} aria-controls="fz-panel"
             className="fz-tab" onClick={() => setActiveTab(tab.key)}>
             {tab.label}

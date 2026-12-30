@@ -174,14 +174,14 @@ export default function BoletasTab() {
 
   return (
     <div className="fz-ancho-split">
-      <div className="fz-barra">
+      <div className="fz-barra" data-ir="boletas-buscar">
         <input className="fz-input" type="search" aria-label="Buscar por cliente o monto" placeholder="Buscar por cliente o monto"
           value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
         {[['sin', `Sin facturar (${cuentas.sin})`], ['facturadas', `Facturadas`], ['todas', 'Todas']].map(([k, t]) => (
           <button key={k} type="button" className={`fz-btn ${filtro === k ? '' : 'fz-btn--sec'}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
         ))}
         <span style={{ flex: 1 }} />
-        <button type="button" className="fz-btn-nueva" onClick={() => abrirVentana(null, { vista: 'nueva', clave: 'nueva-boleta' })}>
+        <button type="button" data-ir="boleta-nueva" className="fz-btn-nueva" onClick={() => abrirVentana(null, { vista: 'nueva', clave: 'nueva-boleta' })}>
           <span className="fz-btn-nueva__mas" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" /></svg></span>
           <span className="fz-btn-nueva__txt">Nueva boleta de venta</span>
         </button>

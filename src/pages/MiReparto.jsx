@@ -503,7 +503,7 @@ const MiReparto = () => {
         <div className="col-lg-7 col-md-8 reparto-main-col">
       {/* Formulario para agregar cliente */}
       <div className="no-print mb-3" style={{ background: 'white', borderRadius: '12px', border: '1px solid #d3d9de', boxShadow: 'none', padding: '20px' }}>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} data-ir="reparto-cliente">
 
           {/* Título de sección */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
@@ -659,7 +659,7 @@ const MiReparto = () => {
       </div>
 
       {/* Sección de Deudores */}
-      <div ref={deudoresSectionRef} className="no-print mb-3" style={{ background: 'white', borderRadius: '12px', border: '1px solid #d3d9de', boxShadow: 'none', padding: '16px 20px' }}>
+      <div ref={deudoresSectionRef} data-ir="reparto-deudores" className="no-print mb-3" style={{ background: 'white', borderRadius: '12px', border: '1px solid #d3d9de', boxShadow: 'none', padding: '16px 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }} onClick={handleShowDebtors}>
           <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
             Deudores {deudores.length > 0 && <span style={{ background: 'rgba(230,168,23,0.15)', color: '#e6a817', padding: '1px 7px', borderRadius: '999px', fontSize: '0.65rem', fontWeight: 700, marginLeft: '4px' }}>{deudores.length}</span>}

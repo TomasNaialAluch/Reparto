@@ -699,7 +699,7 @@ const SaldoClientes = () => {
             }}
           >
             <div className="gx-banda"><span>Datos del proveedor</span></div>
-            <form style={{ padding: '20px' }}>
+            <form data-ir="saldo-nuevo" style={{ padding: '20px' }}>
               {/* Aviso de arrastre */}
               <div style={{ marginBottom: isDragOver ? '20px' : 0 }}>
                 {isDragOver && (

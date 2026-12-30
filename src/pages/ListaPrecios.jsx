@@ -666,6 +666,7 @@ const ListaPrecios = () => {
             <button
               type="button"
               className={`btn ${vistaActiva === 'pronelis' ? 'btn-primary' : 'btn-outline-primary'}`}
+              data-ir="precios-pronelis"
               onClick={() => setVistaActiva('pronelis')}
             >
               <i className="fas fa-box me-2"></i>
@@ -674,6 +675,7 @@ const ListaPrecios = () => {
             <button
               type="button"
               className={`btn ${vistaActiva === 'proveedores' ? 'btn-primary' : 'btn-outline-primary'}`}
+              data-ir="precios-proveedores"
               onClick={() => setVistaActiva('proveedores')}
             >
               <i className="fas fa-users me-2"></i>
@@ -682,6 +684,7 @@ const ListaPrecios = () => {
             <button
               type="button"
               className={`btn ${vistaActiva === 'listas' ? 'btn-primary' : 'btn-outline-primary'}`}
+              data-ir="precios-listas"
               onClick={() => setVistaActiva('listas')}
             >
               <i className="fas fa-dollar-sign me-2"></i>
@@ -690,6 +693,7 @@ const ListaPrecios = () => {
             <button
               type="button"
               className={`btn ${vistaActiva === 'comparacion' ? 'btn-primary' : 'btn-outline-primary'}`}
+              data-ir="precios-comparacion"
               onClick={() => setVistaActiva('comparacion')}
             >
               <i className="fas fa-chart-line me-2"></i>
