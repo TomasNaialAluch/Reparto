@@ -16,6 +16,10 @@ describe('puedeVerRuta', () => {
     expect(puedeVerRuta('/hoy', q)).toBe(true);
     expect(puedeVerRuta('/pedidos', q)).toBe(false);
   });
+  it('el asistente del celular es solo para gerentes', () => {
+    expect(puedeVerRuta('/celu', { esGerente: true })).toBe(true);
+    expect(puedeVerRuta('/celu', { permisos: ['facturar', 'kilos', 'reparto'] })).toBe(false);
+  });
   it('sin permisos solo el inicio', () => {
     expect(puedeVerRuta('/', {})).toBe(true);
     expect(puedeVerRuta('/hoy', {})).toBe(false);

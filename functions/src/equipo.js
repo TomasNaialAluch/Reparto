@@ -55,17 +55,20 @@ const validarClave = (clave) => {
   if (String(clave || '').length < MIN_CLAVE) throw new HttpsError('invalid-argument', `La clave tiene que tener al menos ${MIN_CLAVE} caracteres.`);
 };
 
-/** Solo un gerente de Google de la lista, o una persona con permiso "gerente" y activa. */
-export const exigirGerente = async (request, { lista = GERENTES, leerFicha } = {}) => {
+/** Un gerente (de Google de la lista o con ficha), o una persona activa que tenga `permiso`. Devuelve su mail. */
+export const exigirPermiso = async (request, permiso, { lista = GERENTES, leerFicha, mensaje = 'No tenés permiso para hacer esto.' } = {}) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
   const { email, email_verified: verificado, firebase } = request.auth.token;
   const mail = String(email || '').toLowerCase();
-  if (!mail || !verificado) throw new HttpsError('permission-denied', 'Solo un gerente puede hacer esto.');
+  if (!mail || !verificado) throw new HttpsError('permission-denied', mensaje);
   if (firebase?.sign_in_provider === 'google.com' && lista.includes(mail)) return mail;
   const ficha = await (leerFicha || ((m) => db.collection('equipo').doc(m).get().then((d) => (d.exists ? d.data() : null))))(mail);
-  if (ficha?.activo === true && ficha.permisos?.includes('gerente')) return mail;
-  throw new HttpsError('permission-denied', 'Solo un gerente puede hacer esto.');
+  if (ficha?.activo === true && ['gerente', permiso].some((p) => ficha.permisos?.includes(p))) return mail;
+  throw new HttpsError('permission-denied', mensaje);
 };
+
+/** Solo un gerente de Google de la lista, o una persona con permiso "gerente" y activa. */
+export const exigirGerente = (request, opciones = {}) => exigirPermiso(request, 'gerente', { ...opciones, mensaje: 'Solo un gerente puede hacer esto.' });
 
 const ficha = (mail) => db.collection('equipo').doc(mail);
 

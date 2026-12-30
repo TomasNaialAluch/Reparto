@@ -9,7 +9,7 @@ import { formatKg } from '../../utils/pesadas';
 import { formatearComprobante } from '../facturacion/constants';
 import {
   ejecutarBoletaNueva, ejecutarCheque, prepararBoletaNueva, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
-  ejecutarReparto, filaRepartoDeId, prepararFactura, vistaMercaderia,
+  ejecutarReparto, facturaCambio, filaRepartoDeId, prepararFactura, vistaMercaderia,
 } from './accionesApp';
 import * as esc from './escriturasApp';
 import { Aviso, Dato, Fila, Producto, Productos, Tarjeta, Totales } from './cajas';
@@ -89,47 +89,55 @@ const Reviso = ({ reviso, setReviso }) => (
   </label>
 );
 
+// Las boletas y la ficha tal como están ahora en la base, y la factura que sale de ahí.
+const leerFactura = async (datos) => {
+  const snapCliente = await getDoc(doc(db, 'contactos', datos.clienteId));
+  const cliente = snapCliente.exists() ? { id: snapCliente.id, ...snapCliente.data() } : null;
+  const boletas = [];
+  for (const id of datos.boletaIds) {
+    const s = await getDoc(doc(db, 'boletas_venta', id));
+    if (s.exists()) { boletas.push({ id: s.id, ...s.data() }); continue; }
+    // Fila de Mi Reparto que todavía no es boleta propia: se arma desde el reparto, como en Facturación
+    const rid = /^reparto_([^_]+)_/.exec(id)?.[1];
+    const sr = rid ? await getDoc(doc(db, 'repartos', rid)) : null;
+    const fila = sr?.exists() ? filaRepartoDeId(id, sr.data(), cliente) : null;
+    if (fila) boletas.push(fila);
+  }
+  return prepararFactura({ datos, boletas, cliente });
+};
+
 const TarjetaFactura = ({ accion, alCambiar }) => {
   const { estado = 'pendiente', datos } = accion;
   const [prep, setPrep] = useState(null);
   const [reviso, setReviso] = useState(false);
 
-  // Se vuelve a leer todo de la base: lo que muestra la tarjeta es lo que de verdad se va a emitir.
+  // Se lee todo de la base al mostrarla: lo que se ve en la tarjeta es lo que de verdad se va a emitir.
   useEffect(() => {
     if (!abierta(estado) || prep) return undefined;
     let vivo = true;
-    (async () => {
-      try {
-        const snapCliente = await getDoc(doc(db, 'contactos', datos.clienteId));
-        const cliente = snapCliente.exists() ? { id: snapCliente.id, ...snapCliente.data() } : null;
-        const boletas = [];
-        for (const id of datos.boletaIds) {
-          const s = await getDoc(doc(db, 'boletas_venta', id));
-          if (s.exists()) { boletas.push({ id: s.id, ...s.data() }); continue; }
-          // Fila de Mi Reparto que todavía no es boleta propia: se arma desde el reparto, como en Facturación
-          const rid = /^reparto_([^_]+)_/.exec(id)?.[1];
-          const sr = rid ? await getDoc(doc(db, 'repartos', rid)) : null;
-          const fila = sr?.exists() ? filaRepartoDeId(id, sr.data(), cliente) : null;
-          if (fila) boletas.push(fila);
-        }
-        if (vivo) setPrep(prepararFactura({ datos, boletas, cliente }));
-      } catch (e) {
+    leerFactura(datos)
+      .then((p) => { if (vivo) setPrep(p); })
+      .catch((e) => {
         console.error(e);
         if (vivo) setPrep({ problema: 'No pude leer los datos. Probá de nuevo.' });
-      }
-    })();
+      });
     return () => { vivo = false; };
   }, [datos, estado, prep]);
 
   const confirmar = async () => {
     alCambiar(accion.id, { estado: 'trabajando', error: null });
     try {
-      const { numero } = await ejecutarFactura(prep, { emitirFactura: emitirFacturaBoletas });
-      alCambiar(accion.id, { estado: 'ejecutada', resultado: { numero, tipo: prep.tipo } });
+      // Pudo pasar un rato desde que se armó: se lee otra vez y, si algo cambió, se muestra de nuevo en vez de emitir.
+      const actual = await leerFactura(datos);
+      if (actual.problema) throw new Error(actual.problema);
+      if (facturaCambio(prep, actual)) throw new Error('los datos cambiaron desde que armé la factura. No se emitió nada: revisala de nuevo.');
+      const { numero } = await ejecutarFactura(actual, { emitirFactura: emitirFacturaBoletas });
+      alCambiar(accion.id, { estado: 'ejecutada', resultado: { numero, tipo: actual.tipo } });
     } catch (e) {
       console.error(e);
       alCambiar(accion.id, { estado: 'error', error: e.message || 'No se guardó nada; probá de nuevo.' });
-      setPrep(null); // se vuelve a leer: puede haber cambiado algo
+      setReviso(false); // lo que se vuelve a mostrar hay que revisarlo otra vez
+      setPrep(null);
     }
   };
 
@@ -159,7 +167,7 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
       <ErrorAccion estado={estado} error={accion.error} />
       {abierta(estado)
         ? <Botones estado={estado} puede={listo && reviso} textoConfirmar="Emitir factura" onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
-        : <Final texto={estado === 'ejecutada' ? `✔ Factura ${formatearComprobante(accion.resultado?.tipo, accion.resultado?.numero)} emitida` : 'Cancelado'} />}
+        : <Final texto={estado === 'ejecutada' ? `✔ ${formatearComprobante(accion.resultado?.tipo, accion.resultado?.numero)} emitida` : 'Cancelado'} />}
     </Tarjeta>
   );
 };
@@ -192,6 +200,7 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
     } catch (e) {
       console.error(e);
       alCambiar(accion.id, { estado: 'error', error: e.message || 'No se guardó nada; probá de nuevo.' });
+      setReviso(false);
       setPrep(null);
     }
   };
@@ -220,9 +229,12 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
       {listo && abierta(estado) && <Aviso>¿Querés cambiar algún precio o kilo? Escribímelo y armo la tarjeta de nuevo.</Aviso>}
       {listo && prep.facturar && abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
       <ErrorAccion estado={estado} error={accion.error} />
+      {estado === 'ejecutada' && accion.resultado?.facturaError && (
+        <Aviso rojo>La factura NO se emitió: {accion.resultado.facturaError}. La boleta ya quedó creada; facturala desde Facturación.</Aviso>
+      )}
       {abierta(estado)
         ? <Botones estado={estado} puede={listo && (!prep.facturar || reviso)} textoConfirmar={datos.facturar ? 'Crear boleta y emitir factura' : 'Crear boleta'} onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
-        : <Final texto={estado === 'ejecutada' ? (accion.resultado?.numero ? `✔ Boleta creada y factura ${formatearComprobante(accion.resultado.tipo, accion.resultado.numero)} emitida` : '✔ Boleta creada') : 'Cancelado'} />}
+        : <Final texto={estado === 'ejecutada' ? (accion.resultado?.numero ? `✔ Boleta creada y ${formatearComprobante(accion.resultado.tipo, accion.resultado.numero)} emitida` : '✔ Boleta creada') : 'Cancelado'} />}
     </Tarjeta>
   );
 };

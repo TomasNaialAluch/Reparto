@@ -3,11 +3,10 @@ import TarjetaAccionApp from '../TarjetaAccionApp';
 import { TextoRico } from '../cajas';
 import QueHacerConComprobante from './QueHacerConComprobante';
 import useDictado from './useDictado';
-import { boletaIdDeAccion } from './comprobanteCelu';
+import { boletaIdDeAccion, sumarDictado } from './comprobanteCelu';
+import { CLAVE_CHARLA } from './charlaGuardada';
 import '../asistente.css';
 import './celu.css';
-
-const LS_KEY = 'mireparto_asistente_celu_v1';
 
 // Atajos para la mano ocupada: tocar uno deja la frase lista para completar o mandar.
 const ATAJOS = [
@@ -27,7 +26,7 @@ const BIENVENIDA = {
 
 const cargar = () => {
   try {
-    const g = JSON.parse(localStorage.getItem(LS_KEY));
+    const g = JSON.parse(localStorage.getItem(CLAVE_CHARLA));
     if (Array.isArray(g) && g.length) return g;
   } catch { /* sin historial */ }
   return [BIENVENIDA];
@@ -50,15 +49,32 @@ const PantallaCelu = ({ chat, aviso = '', alSalir }) => {
   const [texto, setTexto] = useState('');
   const [pensando, setPensando] = useState(false);
   const finRef = useRef(null);
+  const ultimoRef = useRef(null);
+  const guardando = mensajes.some((m) => (m.acciones || []).some((a) => a.estado === 'trabajando'));
 
   useEffect(() => {
-    finRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     try {
       // Las acciones sin confirmar no se guardan: no tendrían sentido tras recargar.
-      const limpio = mensajes.slice(-40).map((m) => ({ ...m, acciones: (m.acciones || []).filter((a) => a.tipo !== 'app' || a.estado === 'ejecutada' || a.estado === 'cancelada') }));
-      localStorage.setItem(LS_KEY, JSON.stringify(limpio));
+      const limpio = mensajes.slice(-40).map((m) => ({ ...m, acciones: (m.acciones || []).filter((a) => a.tipo !== 'app' || a.estado === 'ejecutada' || a.estado === 'cancelada').map(({ reciente: _r, ...a }) => a) }));
+      localStorage.setItem(CLAVE_CHARLA, JSON.stringify(limpio));
     } catch { /* ignorar */ }
-  }, [mensajes, pensando]);
+  }, [mensajes]);
+
+  // Al llegar una tarjeta se muestra desde arriba, para leer cliente, kilos y precios antes de llegar a Confirmar.
+  useEffect(() => {
+    const tarjeta = pensando ? null : ultimoRef.current?.querySelector('.as-tarjeta');
+    if (!tarjeta) {
+      finRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return undefined;
+    }
+    // La tarjeta crece cuando termina de leer los datos: se acomoda de nuevo, salvo que la persona ya haya tocado la pantalla.
+    const subir = () => tarjeta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const ro = new ResizeObserver(subir);
+    const soltar = () => ro.disconnect();
+    ro.observe(tarjeta);
+    window.addEventListener('pointerdown', soltar, { once: true });
+    return () => { soltar(); window.removeEventListener('pointerdown', soltar); };
+  }, [mensajes.length, pensando]);
 
   const enviar = useCallback(async (contenido) => {
     const t = String(contenido ?? texto).trim();
@@ -73,7 +89,7 @@ const PantallaCelu = ({ chat, aviso = '', alSalir }) => {
       const acciones = (data.acciones || []).map((a) => (a.tipo === 'app' ? { ...a, estado: 'pendiente' } : a));
       // Una boleta nueva corregida reemplaza a la anterior que seguía pendiente.
       const reemplaza = acciones.some((a) => a.kind === 'boleta_nueva');
-      const soltar = (m) => (reemplaza ? { ...m, acciones: (m.acciones || []).map((a) => (a.kind === 'boleta_nueva' && a.estado === 'pendiente' ? { ...a, estado: 'cancelada' } : a)) } : m);
+      const soltar = (m) => (reemplaza ? { ...m, acciones: (m.acciones || []).map((a) => (a.kind === 'boleta_nueva' && (a.estado === 'pendiente' || a.estado === 'error') ? { ...a, estado: 'cancelada' } : a)) } : m);
       setMensajes((prev) => [...prev.map(soltar), { id: `m${Date.now()}`, rol: 'model', texto: data.texto, acciones }]);
     } catch (err) {
       const code = err?.code || '';
@@ -87,11 +103,11 @@ const PantallaCelu = ({ chat, aviso = '', alSalir }) => {
     }
   }, [texto, pensando, mensajes, chat]);
 
-  // Lo dictado se manda solo: no se guarda nada hasta confirmar la tarjeta, y ahí se ve lo que se entendió.
-  const dictado = useDictado({ alTerminar: (t) => enviar(t) });
+  // Lo dictado queda escrito en la caja: la persona lo lee, lo corrige si hace falta y lo manda.
+  const dictado = useDictado({ alTerminar: (t) => setTexto((antes) => sumarDictado(antes, t)) });
 
   const actualizarAccion = (id, cambios) =>
-    setMensajes((prev) => prev.map((m) => ({ ...m, acciones: (m.acciones || []).map((a) => (a.id === id ? { ...a, ...cambios } : a)) })));
+    setMensajes((prev) => prev.map((m) => ({ ...m, acciones: (m.acciones || []).map((a) => (a.id === id ? { ...a, ...cambios, ...(cambios.estado === 'ejecutada' ? { reciente: true } : {}) } : a)) })));
 
   const usarAtajo = (a) => (a.enviar ? enviar(a.texto) : setTexto(a.texto));
 
@@ -103,26 +119,27 @@ const PantallaCelu = ({ chat, aviso = '', alSalir }) => {
           <strong className="celu__titulo">Asistente</strong>
         </div>
         <div className="celu__cab-botones">
-          <button type="button" className="celu__chico" onClick={() => setMensajes([BIENVENIDA])}>Nuevo</button>
-          {alSalir && <button type="button" className="celu__chico" onClick={alSalir}>Salir</button>}
+          <button type="button" className="celu__chico" disabled={pensando || guardando} onClick={() => setMensajes([BIENVENIDA])}>Nuevo</button>
+          {alSalir && <button type="button" className="celu__chico" disabled={guardando} onClick={alSalir}>Salir</button>}
         </div>
       </header>
       {aviso && <p className="celu__aviso" role="status">{aviso}</p>}
 
       <div className="as-chat celu__chat">
         <div className="as-msgs">
-          {mensajes.map((m) => (
-            <div key={m.id} className={`as-msg ${m.rol === 'user' ? 'as-msg--user' : 'as-msg--bot'}`}>
+          {mensajes.map((m, i) => (
+            <div key={m.id} ref={i === mensajes.length - 1 ? ultimoRef : null} className={`as-msg ${m.rol === 'user' ? 'as-msg--user' : 'as-msg--bot'}`}>
               <div className={`as-burbuja ${m.rol === 'user' ? 'as-burbuja--user' : 'as-burbuja--bot'}${m.error ? ' as-burbuja--error' : ''}`}>
                 {m.rol === 'user' ? m.texto : <TextoRico texto={m.texto} />}
               </div>
               {(m.acciones || []).map((a) => {
                 const boletaId = boletaIdDeAccion(a);
                 return (
-                  <React.Fragment key={a.id}>
+                  <React.Fragment key={a.id || a.ruta}>
                     {a.tipo === 'app' && <TarjetaAccionApp accion={a} alCambiar={actualizarAccion} />}
                     {a.tipo === 'cambio' && <p className="cq-aviso">Este cambio se confirma desde la compu: {a.resumen}</p>}
-                    {boletaId && <QueHacerConComprobante boletaId={boletaId} />}
+                    {a.tipo === 'abrir' && <a className="as-abrir celu__abrir" href={a.ruta}>Ir a {a.titulo}</a>}
+                    {boletaId && <QueHacerConComprobante boletaId={boletaId} abierto={!!a.reciente} conFactura={a.kind === 'factura' || !!a.resultado?.numero} />}
                   </React.Fragment>
                 );
               })}
@@ -138,23 +155,23 @@ const PantallaCelu = ({ chat, aviso = '', alSalir }) => {
           {ATAJOS.map((a) => <button key={a.rotulo} type="button" onClick={() => usarAtajo(a)}>{a.rotulo}</button>)}
         </div>
         {dictado.escuchando && <p className="celu__escucho" role="status">Escuchando… {dictado.parcial || 'hablá ahora'}</p>}
+        {!dictado.disponible && <p className="celu__escucho">Este navegador no trae dictado. Podés usar el micrófono del teclado.</p>}
         {dictado.fallo && <p className="celu__escucho celu__escucho--rojo" role="alert">{dictado.fallo}</p>}
         <form className="celu__form" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
           <textarea
-            value={texto} rows={1} placeholder="Escribí o tocá el micrófono…" aria-label="Mensaje para el asistente"
+            value={texto} rows={Math.min(4, Math.max(1, Math.ceil(texto.length / 24)))} placeholder="Escribí o tocá el micrófono…" aria-label="Mensaje para el asistente"
             onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!dictado.escuchando) enviar(); } }}
           />
-          {texto.trim() ? (
+          {/* El micrófono está siempre: también para completar un atajo o agregar algo a lo escrito. */}
+          <button
+            type="button" className={`celu__redondo celu__redondo--mic${dictado.escuchando ? ' celu__redondo--on' : ''}`}
+            disabled={!dictado.disponible || pensando} aria-pressed={dictado.escuchando}
+            aria-label={dictado.escuchando ? 'Terminar de dictar' : 'Dictar por voz'}
+            onClick={dictado.escuchando ? dictado.parar : dictado.empezar}
+          ><IconMic /></button>
+          {texto.trim() && !dictado.escuchando && (
             <button type="submit" className="celu__redondo celu__redondo--enviar" disabled={pensando} aria-label="Enviar"><IconEnviar /></button>
-          ) : (
-            <button
-              type="button" className={`celu__redondo celu__redondo--mic${dictado.escuchando ? ' celu__redondo--on' : ''}`}
-              disabled={!dictado.disponible || pensando} aria-pressed={dictado.escuchando}
-              aria-label={dictado.escuchando ? 'Terminar de dictar' : 'Dictar por voz'}
-              title={dictado.disponible ? '' : 'Este navegador no trae dictado por voz'}
-              onClick={dictado.escuchando ? dictado.parar : dictado.empezar}
-            ><IconMic /></button>
           )}
         </form>
       </footer>

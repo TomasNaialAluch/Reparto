@@ -23,8 +23,11 @@ export const imprimirHtml = (html) => new Promise((resolve) => {
     await Promise.all([...marco.contentDocument.images].map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
     marco.contentWindow.focus();
     marco.contentWindow.print();
-    // El cuadro de imprimir frena el código hasta cerrarse; después se saca el marco.
-    setTimeout(() => { marco.remove(); resolve(); }, 500);
+    // En la compu el cuadro de imprimir frena el código hasta cerrarse; después se saca el marco.
+    // En el celular no frena: si se saca enseguida, puede salir una hoja en blanco. Ahí se deja un rato (es invisible).
+    const celular = window.matchMedia?.('(pointer: coarse)').matches;
+    setTimeout(resolve, 500);
+    setTimeout(() => marco.remove(), celular ? 120000 : 500);
   };
   if (doc.readyState === 'complete') setTimeout(listo, 50); else marco.onload = listo;
 });

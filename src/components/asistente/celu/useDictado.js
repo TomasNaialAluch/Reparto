@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Dictado por voz del celular (reconocimiento de voz del navegador, en español de Argentina).
 // Si el navegador no lo trae, `disponible` es false y la pantalla muestra solo el teclado.
-// `alTerminar(texto)` se llama una vez, con lo que se entendió, cuando la persona deja de hablar.
+// El dictado nunca manda nada solo: `alTerminar(texto)` se llama una vez, con lo que se entendió, cuando la persona deja de hablar.
 const Reconocimiento = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 
 const useDictado = ({ alTerminar }) => {
@@ -10,7 +10,7 @@ const useDictado = ({ alTerminar }) => {
   const [parcial, setParcial] = useState('');
   const [fallo, setFallo] = useState('');
   const rec = useRef(null);
-  const final = useRef('');
+  const oido = useRef('');
   const alTerminarRef = useRef(alTerminar);
   alTerminarRef.current = alTerminar;
 
@@ -20,7 +20,7 @@ const useDictado = ({ alTerminar }) => {
     if (!Reconocimiento || rec.current) return;
     setFallo('');
     setParcial('');
-    final.current = '';
+    oido.current = '';
     const r = new Reconocimiento();
     r.lang = 'es-AR';
     r.interimResults = true;
@@ -32,8 +32,9 @@ const useDictado = ({ alTerminar }) => {
         if (e.results[i].isFinal) fijo += e.results[i][0].transcript;
         else provisorio += e.results[i][0].transcript;
       }
-      final.current = fijo;
-      setParcial(`${fijo}${provisorio}`.trim());
+      // Algunos celulares nunca dan el texto por definitivo si se corta a mano: se guarda todo lo que se oyó.
+      oido.current = `${fijo}${provisorio}`.trim();
+      setParcial(oido.current);
     };
     r.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setFallo('Hay que darle permiso al micrófono para dictar.');
@@ -42,7 +43,7 @@ const useDictado = ({ alTerminar }) => {
     r.onend = () => {
       rec.current = null;
       setEscuchando(false);
-      const texto = final.current.trim() || '';
+      const texto = oido.current;
       setParcial('');
       if (texto) alTerminarRef.current?.(texto);
     };
@@ -56,7 +57,8 @@ const useDictado = ({ alTerminar }) => {
     }
   }, []);
 
-  useEffect(() => () => rec.current?.abort(), []);
+  // Al salir de la pantalla se corta y se descarta lo que se estaba oyendo.
+  useEffect(() => () => { alTerminarRef.current = null; rec.current?.abort(); }, []);
 
   return { disponible: !!Reconocimiento, escuchando, parcial, fallo, empezar, parar };
 };

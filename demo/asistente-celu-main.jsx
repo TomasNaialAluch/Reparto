@@ -5,19 +5,22 @@ import PantallaCelu from '../src/components/asistente/celu/PantallaCelu.jsx';
 import { sembrar } from './firebase-demo.js';
 
 const hoy = new Date().toISOString().slice(0, 10);
-localStorage.removeItem('mireparto_asistente_celu_v1');
+if (!location.search.includes('seguir')) localStorage.removeItem('mireparto_asistente_celu_v1');
 sembrar('contactos', [{ id: 'k1', nombre: 'Carnicería Don Julio', nombreNormalizado: 'carniceria don julio', roles: { cliente: true }, activo: true,
-  contacto: { telefono: '11 5555-1234', telefonosExtra: [] }, fiscal: { tipoDoc: 'CUIT', nroDoc: '30712345678', condicionIVA: 'RESP. INSCRIPTO', domicilioFiscal: 'Av. Rivadavia 4521, Caballito', email: 'donjulio@ejemplo.com' } }]);
+  contacto: { telefono: '11 5555-1234', telefonosExtra: [] }, fiscal: { tipoDoc: 'CUIT', nroDoc: '30712345671', condicionIVA: 'RESP. INSCRIPTO', domicilioFiscal: 'Av. Rivadavia 4521, Caballito', email: 'donjulio@ejemplo.com' } }]);
 
-// Respuestas de mentira del asistente, en orden. La segunda confirma una boleta y se ve "¿Qué hacemos con el comprobante?".
-const GUION = [
-  { texto: 'Entendí esto para la boleta:\n- Cliente: Carnicería Don Julio\n- Nalga: 30 kg a $ 10.500\n- Peceto: 12 kg a $ 13.500 (precio que me dijiste)\n\n¿Querés cambiar algún precio o kilo antes de confirmar?',
-    acciones: [{ id: 'a2c', tipo: 'app', kind: 'boleta_nueva', resumen: 'Boleta nueva para Carnicería Don Julio (2 productos)', datos: { clienteId: 'k1', cliente: 'Carnicería Don Julio', fecha: hoy, facturar: false, renglones: [
-      { productoId: 'p1', producto: 'Nalga', kg: 30, precioKg: 10500, fuente: 'ficha', subtotal: 315000 },
-      { productoId: 'p2', producto: 'Peceto', kg: 12, precioKg: 13500, fuente: 'indicado', subtotal: 162000 }] } }] },
-  { texto: 'Listo, no entendí qué más hacer. ¿Querés que arme otra boleta?', acciones: [] },
-];
-let paso = 0;
-const chat = async () => { await new Promise((r) => setTimeout(r, 400)); return GUION[Math.min(paso++, GUION.length - 1)]; };
+sembrar('boletas_venta', [{ id: 'b1', clienteId: 'k1', clienteNombre: 'Carnicería Don Julio', fecha: hoy, origen: 'facturacion', renglones: [{ producto: 'Nalga', productoId: 'p1', kg: 10, precioKg: 10500, subtotal: 105000 }], subtotal: 105000, total: 105000, factura: null }]);
+
+// Respuestas de mentira: "sin facturar" arma la factura de la boleta b1; "factura" arma boleta y factura; lo demás, solo boleta.
+let n = 0;
+const chat = async ({ mensajes }) => {
+  await new Promise((r) => setTimeout(r, 300));
+  const t = mensajes.at(-1).texto.toLowerCase(); n += 1;
+  if (t.includes('sin facturar')) return { texto: 'Te dejé la factura de esa boleta para que la revises.', acciones: [{ id: `f${n}`, tipo: 'app', kind: 'factura', resumen: 'Facturar a Carnicería Don Julio (1 boleta, IVA 10,5%)', datos: { boletaIds: ['b1'], clienteId: 'k1', clienteNombre: 'Carnicería Don Julio', ivaPct: 10.5, total: 105000 } }] };
+  const facturar = t.includes('factur');
+  return { texto: 'Te dejé la tarjeta con lo que entendí. Revisala y, si está bien, confirmala.', acciones: [{ id: `a${n}`, tipo: 'app', kind: 'boleta_nueva', resumen: `${facturar ? 'Boleta y factura nuevas' : 'Boleta nueva'} para Carnicería Don Julio (2 productos)`, datos: { clienteId: 'k1', cliente: 'Carnicería Don Julio', fecha: hoy, facturar, ivaPct: facturar ? 10.5 : undefined, renglones: [
+    { productoId: 'p1', producto: 'Nalga', kg: 30, precioKg: 10500, fuente: 'ficha', subtotal: 315000 },
+    { productoId: 'p2', producto: 'Peceto', kg: 12, precioKg: 13500, fuente: 'indicado', subtotal: 162000 }] } }] };
+};
 
 createRoot(document.getElementById('root')).render(<PantallaCelu chat={chat} alSalir={() => {}} />);

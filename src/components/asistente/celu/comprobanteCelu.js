@@ -15,6 +15,9 @@ export const boletaIdDeAccion = (accion) => {
   return null;
 };
 
+/** Suma lo dictado a lo que ya estaba escrito (por ejemplo, un atajo), con un solo espacio en el medio. */
+export const sumarDictado = (escrito, dictado) => [String(escrito || '').trim(), String(dictado || '').trim()].filter(Boolean).join(' ');
+
 /** Teléfonos (sin repetir, ya normalizados) y mail con los que se puede mandar el comprobante. */
 export const opcionesDeEnvio = (ficha, telefonoDelPedido = '') => {
   const lista = [

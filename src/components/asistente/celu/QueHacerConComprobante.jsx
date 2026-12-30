@@ -3,7 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '../../../firebase/config';
 import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
-import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
+import { datosComprobante, pesos } from '../../../utils/comprobanteNoFiscal';
 import { textoTelefono } from '../../../utils/whatsapp';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
 import { htmlComprobanteWhatsapp, htmlComprobanteMail, MEDIDAS } from '../../../utils/impresion/htmlComprobanteColor';
@@ -18,13 +18,15 @@ const cuantas = (html, clase) => Math.max(1, (html.match(new RegExp(`class="${cl
 // Después de confirmar una boleta o una factura: qué se hace con el comprobante.
 // Nada sale solo: imprimir y bajar el PDF son locales, y el WhatsApp pide confirmar el número antes de mandar.
 // `boletaId`: la boleta propia (colección boletas_venta).
-const QueHacerConComprobante = ({ boletaId }) => {
+// `conFactura`: además se emitió una factura; se aclara que esto es el comprobante de la boleta y no la factura.
+const Opciones = ({ boletaId, conFactura }) => {
   const [datos, setDatos] = useState(null); // { boleta, ficha, telefonoPedido }
   const [problema, setProblema] = useState('');
   const [modo, setModo] = useState(null); // null | 'whatsapp'
   const [telefono, setTelefono] = useState('');
   const [trabajando, setTrabajando] = useState('');
   const [resultado, setResultado] = useState(null); // { ok, texto }
+  const [enviado, setEnviado] = useState(false);
   const raiz = useRef(null);
 
   useEffect(() => {
@@ -60,29 +62,42 @@ const QueHacerConComprobante = ({ boletaId }) => {
 
   const imprimir = async () => {
     setTrabajando('imprimir'); setResultado(null);
-    try { await imprimirComprobante(boleta, { ficha }); } finally { setTrabajando(''); }
+    try {
+      await imprimirComprobante(boleta, { ficha });
+    } catch (e) {
+      console.error(e);
+      setResultado({ ok: false, texto: 'No se pudo abrir la impresión. Probá de nuevo.' });
+    } finally { setTrabajando(''); }
   };
 
   const abrirWhatsApp = () => {
     setResultado(null);
-    setTelefono(opciones.telefonos[0]?.normal || '');
+    // Con un solo número va elegido; con varios, lo elige la persona.
+    setTelefono(opciones.telefonos.length === 1 ? opciones.telefonos[0].normal : '');
     setModo('whatsapp');
   };
   const mandarWhatsApp = async () => {
     setTrabajando('whatsapp'); setResultado(null);
+    let mandadas = 0;
+    let total = 0;
     try {
       const logo = abs(logoBlanco);
       const paginas = htmlComprobanteWhatsapp(comprobante, { logo, fuentesCss: fuentesComprobanteCss() }).map((html) => ({ html, ...MEDIDAS.whatsapp }));
+      total = paginas.length;
       for (const imagen of await imagenesEnBase64(paginas)) {
         await enviarPorWhatsApp({ telefono, imagen, texto: `Comprobante de venta de ${comprobante.cliente}` });
+        mandadas += 1;
       }
-      setResultado({ ok: true, texto: 'Listo, se mandó por WhatsApp.' });
+      const a = opciones.telefonos.find((t) => t.normal === telefono);
+      setEnviado(true);
+      setResultado({ ok: true, texto: `Listo, se mandó por WhatsApp al ${a ? textoTelefono(a) : telefono}.` });
       setModo(null);
     } catch (e) {
       console.error(e);
-      setResultado({ ok: false, texto: e?.code === 'functions/not-found' || e?.code === 'functions/unavailable'
+      const parte = mandadas ? `Salieron ${mandadas} de ${total} imágenes. ` : '';
+      setResultado({ ok: false, texto: parte + (e?.code === 'functions/not-found' || e?.code === 'functions/unavailable'
         ? 'El envío por WhatsApp todavía no está activado en el servidor.'
-        : (e?.message || 'No se pudo mandar. Probá de nuevo.') });
+        : (e?.message || 'No se pudo mandar. Probá de nuevo.')) });
     } finally { setTrabajando(''); }
   };
 
@@ -103,6 +118,7 @@ const QueHacerConComprobante = ({ boletaId }) => {
   return (
     <section className="cq" ref={raiz} aria-label="¿Qué hacemos con el comprobante?">
       <h3 className="cq__titulo">¿Qué hacemos con el comprobante de {comprobante.cliente}?</h3>
+      {conFactura && <p className="cq__nota">Es el comprobante de la boleta, sin el IVA de la factura. La factura se imprime desde Facturación.</p>}
       <div className="cq__botones">
         <button type="button" className="cq__btn" disabled={!!trabajando} onClick={imprimir}>
           <b>Imprimir</b><span>Media hoja, blanco y negro</span>
@@ -119,7 +135,7 @@ const QueHacerConComprobante = ({ boletaId }) => {
       </div>
       {modo === 'whatsapp' && (
         <div className="cq__confirma" role="group" aria-label="Confirmar el envío por WhatsApp">
-          <p>¿A qué número mando el comprobante de <b>{comprobante.cliente}</b>?</p>
+          <p>{enviado ? 'Ya lo mandaste. ¿Lo mando otra vez?' : '¿A qué número lo mando?'} <b>{comprobante.cliente}</b>, total <b>{pesos(comprobante.total)}</b>.</p>
           {opciones.telefonos.map((t) => (
             <label key={t.normal} className="cq__tel">
               <input type="radio" name={`tel-${boletaId}`} checked={telefono === t.normal} onChange={() => setTelefono(t.normal)} />
@@ -137,6 +153,12 @@ const QueHacerConComprobante = ({ boletaId }) => {
       {resultado && <p className={`cq-aviso${resultado.ok ? '' : ' cq-aviso--rojo'}`}>{resultado.texto}</p>}
     </section>
   );
+};
+
+// Recién confirmada se abre sola; en las de antes queda un botón, así no se leen de la base boletas que nadie pidió.
+const QueHacerConComprobante = ({ abierto, ...props }) => {
+  const [ver, setVer] = useState(abierto);
+  return ver ? <Opciones {...props} /> : <button type="button" className="as-abrir" onClick={() => setVer(true)}>Imprimir o mandar el comprobante</button>;
 };
 
 export default QueHacerConComprobante;

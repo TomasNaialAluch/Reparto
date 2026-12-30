@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boletaIdDeAccion, enlaceMail, opcionesDeEnvio } from './comprobanteCelu';
+import { boletaIdDeAccion, enlaceMail, opcionesDeEnvio, sumarDictado } from './comprobanteCelu';
 
 const ok = { tipo: 'app', estado: 'ejecutada' };
 
@@ -30,6 +30,14 @@ describe('opcionesDeEnvio', () => {
   });
   it('un mail mal escrito no cuenta', () => {
     expect(opcionesDeEnvio({ fiscal: { email: 'no-es-mail' } }).mail).toBe('');
+  });
+});
+
+describe('sumarDictado', () => {
+  it('completa el atajo sin pisarlo', () => {
+    expect(sumarDictado('Facturale a ', ' don Julio 30 kilos')).toBe('Facturale a don Julio 30 kilos');
+    expect(sumarDictado('', 'hola')).toBe('hola');
+    expect(sumarDictado('hola', '')).toBe('hola');
   });
 });
 
