@@ -12,7 +12,7 @@ const leerGerentes = () => {
   try { return JSON.parse(readFileSync(new URL('./gerentes.json', import.meta.url), 'utf8')).correos; } catch { return []; }
 };
 const GERENTES = leerGerentes();
-export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto'];
+export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto', 'chofer'];
 // Los usuarios sin mail real: "juan" -> juan@equipo.latrinidad.invalid. ".invalid" está reservado (RFC 2606): nadie puede
 // registrarlo ni recibir ahí un "olvidé mi clave". Es el mismo que usa la página (src/utils/usuarioEquipo.js).
 export const DOMINIO = 'equipo.latrinidad.invalid';

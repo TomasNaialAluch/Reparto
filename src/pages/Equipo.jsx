@@ -10,7 +10,7 @@ import './Equipo.css';
 // Todo pasa por funciones del servidor que revisan que quien pide sea gerente.
 
 const POR_PAGINA = 10;
-const NOMBRE_PERMISO = { gerente: 'Gerente (todo)', facturar: 'Facturar', kilos: 'Cargar kilos', reparto: 'Reparto y cobros' };
+const NOMBRE_PERMISO = { gerente: 'Gerente (todo)', facturar: 'Facturar', kilos: 'Cargar kilos', reparto: 'Reparto y cobros', chofer: 'Chofer (entregas y ubicación)' };
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const aHora = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 // Link para pasarle al equipo. Configurable: VITE_URL_EQUIPO (por ahora el de Firebase; después uno propio tipo equipo.…).

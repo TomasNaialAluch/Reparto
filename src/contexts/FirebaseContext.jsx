@@ -3,7 +3,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db, initializeFirebase } from '../firebase/config';
 
-const FirebaseContext = createContext();
+export const FirebaseContext = createContext();
 
 export const useFirebase = () => {
   const context = useContext(FirebaseContext);

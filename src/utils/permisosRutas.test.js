@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { puedeVerRuta } from './permisosRutas';
+import { puedeVerRuta, inicioPara } from './permisosRutas';
 
 describe('puedeVerRuta', () => {
   it('el gerente ve todo', () => expect(puedeVerRuta('/libro-cheques', { esGerente: true })).toBe(true));
@@ -23,5 +23,26 @@ describe('puedeVerRuta', () => {
   it('sin permisos solo el inicio', () => {
     expect(puedeVerRuta('/', {})).toBe(true);
     expect(puedeVerRuta('/hoy', {})).toBe(false);
+  });
+});
+
+describe('operario y chofer', () => {
+  it('el operario ve sus kilos y no las entregas; el chofer al revés', () => {
+    expect(puedeVerRuta('/operario', { permisos: ['kilos'] })).toBe(true);
+    expect(puedeVerRuta('/chofer', { permisos: ['kilos'] })).toBe(false);
+    expect(puedeVerRuta('/chofer', { permisos: ['chofer'] })).toBe(true);
+    expect(puedeVerRuta('/operario', { permisos: ['chofer'] })).toBe(false);
+    expect(puedeVerRuta('/pedidos', { permisos: ['chofer'] })).toBe(false);
+    expect(puedeVerRuta('/entregas', { permisos: ['chofer'] })).toBe(false);
+  });
+  it('el seguimiento de entregas lo ve quien maneja el reparto', () => {
+    expect(puedeVerRuta('/entregas', { permisos: ['reparto'] })).toBe(true);
+  });
+  it('cada uno cae en su pantalla; el gerente en el inicio', () => {
+    expect(inicioPara({ permisos: ['chofer'] })).toBe('/chofer');
+    expect(inicioPara({ permisos: ['kilos'] })).toBe('/operario');
+    expect(inicioPara({ permisos: ['kilos', 'facturar'] })).toBeNull();
+    expect(inicioPara({ esGerente: true, permisos: [] })).toBeNull();
+    expect(inicioPara({ permisos: ['gerente'] })).toBeNull();
   });
 });

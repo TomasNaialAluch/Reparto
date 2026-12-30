@@ -5,7 +5,7 @@
 export const SECCIONES_HOME = [
   { clave: 'dia', titulo: 'Para hoy', opciones: ['/hoy', '/pedidos', '/bot', '/reparto'] },
   { clave: 'plata', titulo: 'Plata y cuentas', opciones: ['/saldo-proveedores', '/transferencias', 'gestion-semanal', '/facturacion'] },
-  { clave: 'mas', titulo: 'Más', opciones: ['/contactos', '/zonas', 'herramientas', 'gestion'] },
+  { clave: 'mas', titulo: 'Más', opciones: ['/contactos', '/zonas', '/entregas', '/operario', '/chofer', 'herramientas', 'gestion'] },
 ];
 
 // Opciones que piden haber entrado con la cuenta: llevan un candado dorado arriba a la derecha.
