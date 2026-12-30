@@ -9,13 +9,21 @@ service firebase.storage {
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in [__CORREOS__];
     }
-    // Personas del equipo con permiso de gerente (ficha en `equipo`).
+    // Personas del equipo con permiso de gerente (ficha en `equipo`), activas y en su horario (igual que en firestore.plantilla).
+    function ficha() { return firestore.get(/databases/(default)/documents/equipo/$(request.auth.token.email.lower())).data; }
+    function minutosHoy() { return ((request.time.toMillis() - 10800000) % 86400000) / 60000; }
+    function diaHoy() { return (int((request.time.toMillis() - 10800000) / 86400000) + 4) % 7; } // 0 = domingo
+    function enHorario(f) {
+      return !('horario' in f) || f.horario == null
+        || (minutosHoy() >= f.horario.desdeMin && minutosHoy() < f.horario.hastaMin && diaHoy() in f.horario.dias);
+    }
     function gerentePersona() {
       return request.auth != null && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && firestore.exists(/databases/(default)/documents/equipo/$(request.auth.token.email.lower()))
-        && firestore.get(/databases/(default)/documents/equipo/$(request.auth.token.email.lower())).data.activo == true
-        && 'gerente' in firestore.get(/databases/(default)/documents/equipo/$(request.auth.token.email.lower())).data.permisos;
+        && ficha().activo == true
+        && 'gerente' in ficha().permisos
+        && enHorario(ficha());
     }
     // Comprobantes de pago de clientes: los guarda el bot (con permisos de administrador, que no pasa por
     // estas reglas) y los ve solo el equipo. Nadie puede escribir desde la página.

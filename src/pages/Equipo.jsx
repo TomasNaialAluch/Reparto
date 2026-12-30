@@ -3,6 +3,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '../firebase/config';
 import { PERMISOS } from '../utils/permisosRutas';
+import { usuarioVisible } from '../utils/usuarioEquipo';
 import './Equipo.css';
 
 // Pantalla del gerente: crear personas del equipo (sin Google), cambiar su clave, permisos, horario y bloquearlas.
@@ -125,7 +126,7 @@ export default function Equipo() {
         <div key={p.mail} className={`eq__fila${p.activo === false ? ' eq__fila--off' : ''}`}>
           <div>
             <b>{p.nombre || p.mail}</b>
-            <div className="eq__sub">{p.mail.endsWith('@equipo.latrinidad.app') ? p.mail.split('@')[0] : p.mail}</div>
+            <div className="eq__sub">{usuarioVisible(p.mail)}</div>
             <div>
               {(p.permisos || []).map((x) => <span key={x} className="eq__etq">{NOMBRE_PERMISO[x] || x}</span>)}
               {p.horario && <span className="eq__etq">{aHora(p.horario.desdeMin)}–{aHora(p.horario.hastaMin)} · {p.horario.dias.map((d) => DIAS[d]).join(' ')}</span>}

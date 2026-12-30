@@ -1,9 +1,10 @@
 // Manda por WhatsApp la imagen del comprobante de una boleta al cliente.
-// Solo con sesión iniciada; la página pide confirmación antes. Los registros no llevan teléfonos.
+// Solo un gerente o quien tiene permiso de facturar; la página pide confirmación antes. Los registros no llevan teléfonos.
 import { logger } from 'firebase-functions';
 import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { db } from './datos.js';
+import { exigirPermiso } from './equipo.js';
 import { normalizarTelefonoAR } from './compartido/whatsapp.js';
 import { MAX_ARCHIVO_BYTES, enviarImagen, subirImagen } from './whatsappMeta.js';
 
@@ -26,7 +27,7 @@ export const validarEnvio = ({ telefono, imagen } = {}) => {
 export const enviarBoleta = onCall(
   { timeoutSeconds: 60, maxInstances: 3, memory: '512MiB', secrets: [WHATSAPP_TOKEN] },
   async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
+    await exigirPermiso(request, 'facturar', { mensaje: 'Tu usuario no puede mandar comprobantes.' });
     const { para, datos } = validarEnvio(request.data);
     const texto = String(request.data?.texto || '').slice(0, 500);
     const numeroId = (await db.collection('pedidos_config').doc('whatsapp').get()).data()?.numeroId;
