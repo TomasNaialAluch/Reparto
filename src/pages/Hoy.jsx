@@ -15,7 +15,7 @@ import { useContactos } from '../hooks/useContactos';
 import { useCortes } from '../hooks/useCortes';
 import { usePreciosReferencia } from '../hooks/usePreciosReferencia';
 import { useGestionSemanal } from '../firebase/hooks';
-import { useFirebase } from '../contexts/FirebaseContext';
+import { useFirebase, usePuede } from '../contexts/FirebaseContext';
 import PesadaCard from '../components/hoy/PesadaCard';
 import IngresarMercaderiaModal from '../components/hoy/IngresarMercaderiaModal';
 import AgendaBloque from '../components/hoy/AgendaBloque';
@@ -44,6 +44,10 @@ const chip = (activo = false) => ({
 
 const Hoy = () => {
   const hoy = getLocalDateString();
+  // Cada uno ve lo de su trabajo: el gerente todo; quien carga kilos, pedidos y pesadas; quien hace el reparto, los pedidos.
+  const puede = usePuede();
+  const esGerente = puede('gerente');
+  const cargaKilos = puede('kilos');
   const [fecha, setFecha] = useState(hoy);
   const [activaId, setActivaId] = useState(null);
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -63,16 +67,16 @@ const Hoy = () => {
     pesadas, loading, error, crearPesada, agregarKg, quitarKg,
     resolverTexto, marcarIngresada, eliminarPesadaVacia,
     cambiarEstado, habilitarReingreso, guardarRemito,
-  } = usePesadas(fecha);
-  const agenda = useAgenda(fecha, { anteriores: true });
-  const agendaHoy = useAgenda(hoy); // alarmas: siempre las de hoy, aunque se esté mirando otro día
+  } = usePesadas(fecha, { activo: cargaKilos });
+  const agenda = useAgenda(fecha, { anteriores: true, activo: esGerente });
+  const agendaHoy = useAgenda(hoy, { activo: esGerente }); // alarmas: siempre las de hoy, aunque se esté mirando otro día
   const pedidos = usePedidos(fecha);
   const { proveedores, activos: contactosActivos, buscarExacto, crearContacto } = useContactos();
   const clientes = useMemo(() => contactosActivos.filter((c) => c.roles?.cliente), [contactosActivos]);
-  const { activos: cortesActivos, categorias, crearCorte, agregarAlias } = useCortes();
-  const { referenciaPara, usoCortesDe, usoGlobalCortes, listo: historialListo } = usePreciosReferencia();
+  const { activos: cortesActivos, categorias, crearCorte, agregarAlias } = useCortes({ activo: cargaKilos });
+  const { referenciaPara, usoCortesDe, usoGlobalCortes, listo: historialListo } = usePreciosReferencia({ activo: esGerente });
   const { user } = useFirebase();
-  const { agregarMercaderia, semanaActiva } = useGestionSemanal(user?.uid);
+  const { agregarMercaderia, semanaActiva } = useGestionSemanal(user?.uid, { activo: esGerente });
   const [aDescartar, setADescartar] = useState(null);
   const [verDescartadas, setVerDescartadas] = useState(false);
 
@@ -122,7 +126,7 @@ const Hoy = () => {
     e.preventDefault();
     if (exactoProv && exactoProv.activo !== false) return crearConProveedor(exactoProv);
     if (opcionesProv.length > 0) return crearConProveedor(opcionesProv[0]);
-    if (consulta) return crearConNombreNuevo();
+    if (consulta && esGerente) return crearConNombreNuevo();
     return undefined;
   };
 
@@ -234,9 +238,9 @@ const Hoy = () => {
 
   return (
     <>
-    <EncabezadoZona titulo="HOJA DEL DÍA" subtitulo="Pedidos, cuentas, pesadas y deudores de la jornada." />
+    <EncabezadoZona titulo="HOJA DEL DÍA" subtitulo={esGerente ? 'Pedidos, cuentas, pesadas y deudores de la jornada.' : cargaKilos ? 'Pedidos y pesadas de la jornada.' : 'Pedidos de la jornada.'} />
     <div className="hoy-pagina">
-      <AlarmasAgenda agendaHoy={agendaHoy} />
+      {esGerente && <AlarmasAgenda agendaHoy={agendaHoy} />}
       {/* Encabezado con fecha */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
         <div style={{ flex: 1, minWidth: 200 }}>
@@ -268,19 +272,21 @@ const Hoy = () => {
 
       <AvisoPedidosWeb hoy={hoy} fecha={fecha} onIr={setFecha} />
 
-      <div className="hoy-grid">
+      <div className="hoy-grid" style={esGerente ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <div className="hoy-main">
-      <PedidosBloque datos={pedidos} clientes={clientes} buscarExacto={buscarExacto} />
-      <CuentasDelDia agenda={agenda} esHoy={esHoy} buscarExacto={buscarExacto} />
+      <PedidosBloque datos={pedidos} clientes={clientes} buscarExacto={buscarExacto} puedeAnotar={cargaKilos} esGerente={esGerente} />
+      {esGerente && <CuentasDelDia agenda={agenda} esHoy={esHoy} buscarExacto={buscarExacto} />}
       </div>
 
-      <aside className="hoy-side">
-        <DeudoresBloque buscarExacto={buscarExacto} agenda={agendaHoy} />
-      </aside>
+      {esGerente && (
+        <aside className="hoy-side">
+          <DeudoresBloque buscarExacto={buscarExacto} agenda={agendaHoy} />
+        </aside>
+      )}
       </div>
 
       <div className="hoy-abajo">
-      <Plegable
+      {cargaKilos && <Plegable
         key={irAPesada ? 'pesada' : 'normal'}
         clave="pesadas"
         titulo="Pesadas"
@@ -349,7 +355,7 @@ const Hoy = () => {
                 {c.nombre}
               </button>
             ))}
-            {consulta && !exactoProv && (
+            {esGerente && consulta && !exactoProv && (
               <button type="button" style={chip(true)} onClick={crearConNombreNuevo}>
                 Crear proveedor «{busquedaProv.trim()}»
               </button>
@@ -382,7 +388,7 @@ const Hoy = () => {
               onQuitar={quitarKg}
               onEliminar={setAEliminar}
               onResolverTexto={resolverDesdeTarjeta}
-              onIngresar={abrirIngreso}
+              onIngresar={esGerente ? abrirIngreso : null}
               onGuardarRemito={(pes, datos) => guardarRemito(pes.id, datos)}
               onCambiarEstado={(pes, estado) => cambiarEstado(pes.id, estado)}
               onDescartar={setADescartar}
@@ -419,15 +425,15 @@ const Hoy = () => {
           </div>
         )}
       </section>
-      </Plegable>
+      </Plegable>}
 
-      <Plegable clave="agenda" titulo="Agenda" resumen={pendientesAgenda ? `${pendientesAgenda} ${pendientesAgenda === 1 ? 'pendiente' : 'pendientes'}` : 'nada pendiente'}>
+      {esGerente && <Plegable clave="agenda" titulo="Agenda" resumen={pendientesAgenda ? `${pendientesAgenda} ${pendientesAgenda === 1 ? 'pendiente' : 'pendientes'}` : 'nada pendiente'}>
         <AgendaBloque
           agenda={{ ...agenda, tareas: agenda.tareas.filter((t) => !esDeCuentas(t)), pendientesAnteriores: agenda.pendientesAnteriores.filter((t) => !esDeCuentas(t)) }}
           esHoy={esHoy}
           hoy={hoy}
         />
-      </Plegable>
+      </Plegable>}
       </div>
 
       {ingreso && pesadaIngreso && (

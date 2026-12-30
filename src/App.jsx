@@ -46,7 +46,7 @@ import Operario from './pages/Operario';
 import Chofer from './pages/Chofer';
 import Entregas from './pages/Entregas';
 import { AvisosContext } from './contexts/avisosContext';
-import { inicioPara } from './utils/permisosRutas';
+import { inicioPara, puedeVerRuta } from './utils/permisosRutas';
 import { ES_PRUEBA } from './firebase/config';
 import PantallaNegocio from './pages/PantallaNegocio';
 import PantallaControl from './pages/PantallaControl';
@@ -59,21 +59,21 @@ import { PagosProveedoresProvider } from './contexts/PagosProveedoresContext';
 // (que es fixed + bottom). Ver src/components/floatingNavbar/.
 const PAGE_BOTTOM_PADDING = '96px';
 
-// El operario y el chofer no atienden al bot: no les suenan sus avisos ni bajan esos pedidos.
+// Quien no atiende al bot: no le suenan sus avisos ni baja esos pedidos.
 const SIN_AVISOS = { avisos: [], docs: [], loading: false, error: null, marcarVisto: () => {}, alertas: [], cerrarAlertas: () => {} };
 const SinAvisos = ({ children }) => <AvisosContext.Provider value={SIN_AVISOS}>{children}</AvisosContext.Provider>;
 // Oculta lo de la barra, avisos y ventanas cuando se muestra la segunda pantalla (la que mira el cliente).
 const SoloFueraDePantalla = ({ children }) => (/^\/pantalla\/?$/.test(useLocation().pathname) ? null : children);
-
-// El asistente todavía no se publicó: anda en local y en la versión de prueba.
-const CON_ASISTENTE = import.meta.env.DEV || ES_PRUEBA;
 
 // Componente interno que usa el contexto
 const AppContent = () => {
   const { user, loading, error, sinAcceso, auth, acceso, revisandoAcceso } = useFirebase();
   const inicio = acceso?.listo ? inicioPara(acceso) : null; // el operario y el chofer caen directo en lo suyo
 
-  const Avisos = inicio ? SinAvisos : AvisosProvider;
+  // Los avisos del bot llevan a Pedidos: a quien no la puede abrir no le suenan.
+  const Avisos = acceso?.listo && !puedeVerRuta('/pedidos', acceso) ? SinAvisos : AvisosProvider;
+  // El asistente es para quien tiene algún permiso. Lo que ve y hace cada uno lo decide el servidor (functions/src/asistente.js).
+  const conAsistente = acceso?.listo && (acceso.esGerente || acceso.permisos.length > 0);
   // La semana de proveedores la lee solo un gerente (Saldo Proveedores): a los demás la base se la niega.
   const PagosProveedores = !acceso?.listo || acceso.esGerente ? PagosProveedoresProvider : Fragment;
 
@@ -252,8 +252,8 @@ const AppContent = () => {
               </div>
             } />
           <Route path="/equipo" element={<Equipo />} />
-          {/* Asistente reducido para el celular. Como el botón del asistente, todavía solo en local (falta publicar sus funciones). */}
-          {CON_ASISTENTE && <Route path="/celu" element={<AsistenteCelu />} />}
+          {/* Asistente reducido para el celular (solo gerentes) */}
+          <Route path="/celu" element={<AsistenteCelu />} />
           <Route path="/cuentas-clientes" element={<CuentasClientes />} />
           <Route path="/pantalla" element={<PantallaNegocio />} />
           <Route path="/pantalla-control" element={
@@ -278,8 +278,8 @@ const AppContent = () => {
         <SoloFueraDePantalla>
         {ES_PRUEBA && <div className="cinta-prueba" role="note">Prueba: datos de mentira</div>}
         <FloatingNavbar />
-        {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
-        {CON_ASISTENTE && <FabAsistente />}
+        {/* Usa la función chatAsistente: se publican las funciones primero y después la página */}
+        {conAsistente && <FabAsistente />}
         <AlertaAviso />
         <VentanaDecision />
         </SoloFueraDePantalla>

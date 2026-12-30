@@ -131,7 +131,7 @@ export const ARBOL = [
         ],
       },
       {
-        id: 'pedidos', nombre: 'Pedidos', ruta: '/pedidos', permiso: ['kilos'], solapas: ['dia', 'entrantes', 'respuestas', 'pagos'],
+        id: 'pedidos', nombre: 'Pedidos', ruta: '/pedidos', solapas: ['dia', 'entrantes', 'respuestas', 'pagos'],
         que: 'Los pedidos del día para armar y pesar, lo que entró por el bot, las respuestas de WhatsApp y los pagos informados.',
         lleva: ['mi_reparto', 'facturacion', 'zonas', 'bot'], colecciones: ['pedidos', 'pedidos_repartos', 'pedidos_mensajes', 'pagos_recibidos'],
         consultas: ['Pedidos de un día y cómo van', 'Qué falta pesar', 'Mensajes sin revisar', 'Pagos por confirmar'], aMano: ['Imprimir las listas y los comprobantes', 'Ver la foto del comprobante de un pago'],
@@ -465,7 +465,7 @@ export const ARBOL = [
 const FACTURA = ['facturar'];
 const LEEN = {
   facturacion_facturas: FACTURA, facturacion_notas_credito: FACTURA, facturacion_actividad: FACTURA, facturacion_config: FACTURA, boletas_venta: FACTURA,
-  pesadas: ['kilos'], cortes: ['kilos'], stock_real: ['kilos'], stock_conteos: ['kilos'], chofer_ubicaciones: ['chofer', 'reparto'],
+  pesadas: ['kilos'], cortes: ['kilos', 'facturar'], stock_real: ['kilos'], stock_conteos: ['kilos'], chofer_ubicaciones: ['chofer', 'reparto'],
   repartos: ['reparto'], pedidos_repartos: ['reparto', 'chofer'], pedidos_recorridos: ['reparto', 'chofer'], pedidos_zonas: ['reparto'], pedidos_grupos: ['reparto'],
   contactos: PERMISOS, pedidos: [...PERMISOS, 'chofer'], listasPrecios: PERMISOS, pedidos_config: PERMISOS,
 };

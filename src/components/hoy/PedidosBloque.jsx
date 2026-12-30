@@ -69,7 +69,7 @@ const sumarKg = (renglones) => renglones.reduce((acc, r) => {
   return Number.isFinite(n) ? acc + n : acc;
 }, 0);
 
-const Bloque = ({ pedido, acciones }) => {
+const Bloque = ({ pedido, acciones, puedeAnotar, esGerente }) => {
   const [texto, setTexto] = useState('');
   const [confirmaBorrar, setConfirmaBorrar] = useState(false);
   const [renglonABorrar, setRenglonABorrar] = useState(null);
@@ -80,6 +80,7 @@ const Bloque = ({ pedido, acciones }) => {
   const marca = descartado ? 'descartado' : presupuesto && pedido.estado !== 'entregado' ? 'presupuesto' : pedido.estado;
   const estado = ESTADOS[marca] || ESTADOS.pendiente;
   const entregado = pedido.estado === 'entregado';
+  const fijo = entregado || !puedeAnotar; // solo se mira
   const delBot = ORIGENES_CHAT.includes(pedido.origen);
   const leido = delBot ? leerPedidoWeb(pedido) : null;
   const armado = pedido.estado === 'armado';
@@ -164,25 +165,26 @@ const Bloque = ({ pedido, acciones }) => {
           >
             <button
               type="button"
+              disabled={!puedeAnotar}
               onClick={() => !entregado && acciones.alternarRenglon(pedido.id, r.id)}
               title={r.hecha ? 'Destachar' : 'Tachar'}
               style={{
                 flex: 1, textAlign: 'left', border: 'none', background: 'none', padding: '5px 0', fontSize: '0.92rem',
                 color: r.hecha ? '#b91c1c' : '#333', textDecoration: r.hecha ? 'line-through' : 'none',
                 textDecorationThickness: r.hecha ? '2px' : undefined, opacity: r.hecha ? 0.7 : 1,
-                cursor: entregado ? 'default' : 'pointer', wordBreak: 'break-word',
+                cursor: fijo ? 'default' : 'pointer', wordBreak: 'break-word',
               }}
             >
               {r.texto}
             </button>
-            {(!entregado || r.kg) && (
+            {(!fijo || r.kg) && (
               <KgRenglon
                 valor={r.kg}
-                disabled={entregado}
+                disabled={fijo}
                 onGuardar={(kg) => acciones.fijarKgRenglon(pedido.id, r.id, kg)}
               />
             )}
-            {!entregado && (
+            {!fijo && (
               <button
                 type="button"
                 aria-label="Quitar renglón"
@@ -199,7 +201,7 @@ const Bloque = ({ pedido, acciones }) => {
         )))}
       </div>
 
-      {!entregado && (
+      {!fijo && (
         <input
           type="text"
           value={texto}
@@ -215,8 +217,8 @@ const Bloque = ({ pedido, acciones }) => {
         />
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 6, flexWrap: 'wrap' }}>
-        {confirmaBorrar ? (
+      {puedeAnotar && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 6, flexWrap: 'wrap' }}>
+        {!esGerente ? <span /> : confirmaBorrar ? (
           <span style={{ fontSize: '0.78rem', color: '#6c757d' }}>
             ¿Borrar el pedido?{' '}
             <button type="button" onClick={() => acciones.eliminarPedido(pedido.id)} style={{ border: 'none', background: 'none', fontWeight: 700, color: '#b91c1c' }}>
@@ -258,13 +260,13 @@ const Bloque = ({ pedido, acciones }) => {
             Reabrir
           </button>
         )}
-      </div>
+      </div>}
     </div>
   );
 };
 
 /** Un pedido del bot sin chequear: primero se habla con la persona. */
-const PorConfirmar = ({ pedido, acciones }) => {
+const PorConfirmar = ({ pedido, acciones, puedeAnotar, esGerente }) => {
   const [confirmaBorrar, setConfirmaBorrar] = useState(false);
   const { tipo, motivo, renglones, nombre, telefono } = leerPedidoWeb(pedido);
   const numero = normalizarTelefonoAR(telefono);
@@ -287,10 +289,10 @@ const PorConfirmar = ({ pedido, acciones }) => {
         <>
           {numero && <a className="hoy-mini" href={`tel:${numero}`}>Llamar</a>}
           {numero && <a className="hoy-mini" href={`https://wa.me/${numero.slice(1)}`} target="_blank" rel="noopener noreferrer">Escribirle</a>}
-          <button type="button" className="hoy-mini hoy-mini--si" onClick={() => confirmarPedido(pedido.id).catch(console.error)}>Confirmar</button>
+          {puedeAnotar && <button type="button" className="hoy-mini hoy-mini--si" onClick={() => confirmarPedido(pedido.id).catch(console.error)}>Confirmar</button>}
           {tipo === 'pedido'
-            ? <button type="button" className="hoy-mini" onClick={() => setConfirmaBorrar(true)}>No va</button>
-            : <button type="button" className="hoy-mini" onClick={() => acciones.marcarEntregado(pedido.id, true)}>Ya lo atendí</button>}
+            ? esGerente && <button type="button" className="hoy-mini" onClick={() => setConfirmaBorrar(true)}>No va</button>
+            : puedeAnotar && <button type="button" className="hoy-mini" onClick={() => acciones.marcarEntregado(pedido.id, true)}>Ya lo atendí</button>}
         </>
       )}
     </div>
@@ -315,7 +317,9 @@ const ListaPaginada = ({ items, render, singular = 'pedido', plural = 'pedidos' 
 
 const textoDePedido = (p) => `${p.cliente || ''} ${(p.renglones || []).map((r) => (typeof r === 'string' ? r : r?.texto || '')).join(' ')}`;
 
-const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
+// puedeAnotar: tilda, pesa y corrige (kilos). esGerente: además crea y borra pedidos. Es lo mismo que dejan las reglas de la base.
+const PedidosBloque = ({ datos, clientes, buscarExacto, puedeAnotar = true, esGerente = true }) => {
+  const permisos = { puedeAnotar, esGerente };
   const { pedidos, loading, error, crearPedido } = datos;
   const [mostrarForm, setMostrarForm] = useState(false);
   const [nombre, setNombre] = useState('');
@@ -362,7 +366,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
             </span>
           )}
         </div>
-        {!mostrarForm && (
+        {esGerente && !mostrarForm && (
           <button type="button" style={chipBase} onClick={() => setMostrarForm(true)}>
             <IconPlus size={13} /> Nuevo pedido
           </button>
@@ -407,9 +411,9 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
         <div className="hoy-confirmar">
           <div className="hoy-confirmar__titulo">
             <span>Del bot, por confirmar ({sinConfirmar.length})</span>
-            <Link className="hoy-mini" to="/pedidos?pestana=entrantes">Ir a Pedidos ›</Link>
+            {esGerente && <Link className="hoy-mini" to="/pedidos?pestana=entrantes">Ir a Pedidos ›</Link>}
           </div>
-          <ListaPaginada items={sinConfirmar} render={(p) => <PorConfirmar key={p.id} pedido={p} acciones={datos} />} />
+          <ListaPaginada items={sinConfirmar} render={(p) => <PorConfirmar key={p.id} pedido={p} acciones={datos} {...permisos} />} />
         </div>
       )}
 
@@ -423,11 +427,11 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
         <div style={{ color: '#9ca3af', padding: '8px 0' }}>Cargando…</div>
       ) : activos.length === 0 && entregados.length === 0 ? (
         <div style={{ color: '#9ca3af', fontSize: '0.88rem', padding: '6px 0 4px' }}>
-          Sin pedidos para este día. Sumá uno con <strong>Nuevo pedido</strong>.
+          Sin pedidos para este día.{esGerente && <> Sumá uno con <strong>Nuevo pedido</strong>.</>}
         </div>
       ) : (
         <div className="hoy-pedidos">
-          <ListaPaginada items={cuadros} render={(p) => <Bloque key={p.id} pedido={p} acciones={datos} />} />
+          <ListaPaginada items={cuadros} render={(p) => <Bloque key={p.id} pedido={p} acciones={datos} {...permisos} />} />
         </div>
       )}
 
@@ -442,7 +446,7 @@ const PedidosBloque = ({ datos, clientes, buscarExacto }) => {
           </button>
           {verEntregados && (
             <div className="hoy-pedidos" style={{ marginTop: 8 }}>
-              <ListaPaginada items={entregados} render={(p) => <Bloque key={p.id} pedido={p} acciones={datos} />} />
+              <ListaPaginada items={entregados} render={(p) => <Bloque key={p.id} pedido={p} acciones={datos} {...permisos} />} />
             </div>
           )}
         </div>

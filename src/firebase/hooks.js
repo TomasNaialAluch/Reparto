@@ -576,13 +576,14 @@ export const useAsistenteUsage = () => {
 // ==================== GESTIÓN SEMANAL ====================
 
 // Hook para gestionar la semana activa
-export const useGestionSemanal = (userId) => {
+export const useGestionSemanal = (userId, { activo = true } = {}) => {
   const [semanaActiva, setSemanaActiva] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // Obtener o crear semana activa
   useEffect(() => {
+    if (!activo) return undefined;
     // Solo las semanas abiertas (cerrada: false), sin filtrar por usuario. El filtro va en la
     // consulta para no leer todo el historial: igualdad sobre un solo campo, no necesita índice.
     const collectionRef = query(collection(db, 'gestion_semanal'), where('cerrada', '==', false));
@@ -614,7 +615,7 @@ export const useGestionSemanal = (userId) => {
     });
 
     return () => unsubscribe();
-  }, [userId]);
+  }, [userId, activo]);
 
   // Lo que se guarda está en src/acciones/semana.js (lo usa también el asistente): acá se le pasa la semana que se ve.
   const conSemana = (fn) => (...args) => fn(semanaActiva, ...args);

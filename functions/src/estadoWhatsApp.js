@@ -79,7 +79,7 @@ const ultimoEntrante = async () => {
 export const estadoWhatsApp = onCall(
   { timeoutSeconds: 30, maxInstances: 3, secrets: [WHATSAPP_TOKEN] },
   async (request) => {
-    await exigirPermiso(request, 'kilos'); // los mismos que ven la pantalla Pedidos (src/utils/permisosRutas.js)
+    await exigirPermiso(request, 'kilos'); // quien maneja pedidos; en la página la usa solo el gerente
     const ref = db.collection('pedidos_config').doc('whatsapp_estado');
     const guardado = (await ref.get()).data();
     const forzar = request.data?.actualizar === true;

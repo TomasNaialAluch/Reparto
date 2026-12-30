@@ -69,8 +69,8 @@ service cloud.firestore {
     }
     // Cargar kilos: las pesadas.
     match /pesadas/{doc=**} { allow read, write: if puede('kilos'); }
-    // El catálogo de cortes (nombres, sin precios), para poder contar el stock y pesar.
-    match /cortes/{corte} { allow read: if puede('kilos'); }
+    // El catálogo de cortes (nombres, sin precios de venta): para contar el stock, pesar y armar una boleta. Solo lectura.
+    match /cortes/{corte} { allow read: if puede('kilos') || puede('facturar'); }
     // Reparto: repartos, recorridos y zonas (lectura); los repartos se pueden anotar.
     match /{coleccion}/{doc=**} {
       allow read: if coleccion in ['repartos', 'pedidos_repartos', 'pedidos_recorridos', 'pedidos_zonas', 'pedidos_grupos']

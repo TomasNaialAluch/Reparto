@@ -25,11 +25,12 @@ const mediana = (valores) => {
   return orden[Math.floor(orden.length / 2)];
 };
 
-export const usePreciosReferencia = () => {
+export const usePreciosReferencia = ({ activo = true } = {}) => {
   const [semanas, setSemanas] = useState([]);
   const [listo, setListo] = useState(false);
 
   useEffect(() => {
+    if (!activo) return undefined;
     const recientes = query(
       collection(db, 'gestion_semanal'),
       orderBy('fechaInicio', 'desc'),
@@ -40,7 +41,7 @@ export const usePreciosReferencia = () => {
       setListo(true);
     }, () => {});
     return () => unsub();
-  }, []);
+  }, [activo]);
 
   const tablas = useMemo(() => {
     const porProveedorCorte = {};
