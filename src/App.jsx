@@ -24,6 +24,7 @@ import MiReparto from './pages/MiReparto';
 import SaldoClientes from './pages/SaldoClientes';
 import Transferencias from './pages/Transferencias';
 import Asistente from './pages/Asistente';
+import AsistenteCelu from './components/asistente/celu/AsistenteCelu';
 import GestionSemanal from './pages/GestionSemanal';
 import Balance from './pages/Balance';
 import Contador from './pages/Contador';
@@ -225,6 +226,8 @@ const AppContent = () => {
               </div>
             } />
           <Route path="/equipo" element={<Equipo />} />
+          {/* Asistente reducido para el celular. Como el botón del asistente, todavía solo en local (falta publicar sus funciones). */}
+          {import.meta.env.DEV && <Route path="/celu" element={<AsistenteCelu />} />}
           <Route path="/contactos" element={
               <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Contactos />

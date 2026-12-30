@@ -13,7 +13,7 @@ const TOP_LEVEL_ITEMS = NAV_ITEMS.filter((item) => !!item.path && !item.soloInic
 // Home ya muestra las secciones como tarjetas — la barra ahí es redundante.
 const HIDDEN_ON = ['/', '/home-ai'];
 // Facturación es un lugar serio, sin distracciones: ahí no va la barra (tiene su logo para volver al Inicio).
-const HIDDEN_PREFIX = ['/facturacion'];
+const HIDDEN_PREFIX = ['/facturacion', '/celu'];
 
 const BackIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
