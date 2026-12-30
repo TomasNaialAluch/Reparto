@@ -33,7 +33,8 @@ export const usePasarABoleta = () => {
       if (porCelular.length === 1) return porCelular[0];
     }
     // Consumidor final sin ficha todavía: se muestra uno virtual y la ficha se crea al crear la boleta.
-    return esConsumidorFinal({ nombre: nombreCliente(pedido?.cliente) }) ? consumidorFinalDe(clientes) : null;
+    // Lo mismo con un nombre anotado a mano sin ficha: el pedido conserva el nombre y la boleta va a Consumidor final.
+    return pedido?.sinFicha || esConsumidorFinal({ nombre: nombreCliente(pedido?.cliente) }) ? consumidorFinalDe(clientes) : null;
   }, [clientes, contactosApi]);
 
   /** Completa los precios que faltan preguntando uno por uno. Devuelve las filas completas, o null si se dejó algo sin responder. */
