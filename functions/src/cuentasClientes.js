@@ -49,13 +49,18 @@ export const leerRegistro = (datos) => {
   return { nombre, local, direccion, telefono };
 };
 
-/** Lo que puede ver el cliente de un pedido suyo. Sin notas, etiquetas, teléfonos ni nada interno. */
-export const pedidoParaCliente = (id, p) => ({
+const textosDe = (p) => (p.renglones || []).map((r) => (typeof r === 'string' ? r : r?.texto)).filter(Boolean);
+
+/** En `pedidos` también hay avisos internos ("⚠ Quiere hablar con una persona", presupuestos, descartados): no son pedidos. */
+export const esPedidoReal = (p) => !p.etiqueta && textosDe(p).length > 0 && !textosDe(p).some((t) => t.startsWith('⚠'));
+
+/** Lo que puede ver el cliente de un pedido suyo, o null si es un aviso interno. Sin notas, teléfonos ni nada interno. */
+export const pedidoParaCliente = (id, p) => (esPedidoReal(p) ? {
   id,
   fecha: p.fecha || '',
   estado: ['pendiente', 'armado', 'entregado'].includes(p.estado) ? p.estado : 'pendiente',
-  renglones: (p.renglones || []).map((r) => (typeof r === 'string' ? r : r?.texto)).filter(Boolean).slice(0, 60),
-});
+  renglones: textosDe(p).slice(0, 60),
+} : null);
 
 /** Lo que puede ver el cliente de una boleta suya (el comprobante). Sin factura interna, costos ni quién la cargó. */
 export const boletaParaCliente = (id, b) => ({
@@ -111,7 +116,7 @@ export const paginar = async ({ coleccion, clienteId, filtros = {}, cursor, limi
       revisados += 1;
       ultimoRevisado = [d.data.fecha, d.id];
       const item = armar(d.id, d.data);
-      if (coincide(item, buscar)) items.push(item);
+      if (item && coincide(item, buscar)) items.push(item);
       if (items.length > pagina) break;
     }
     desde = ultimoRevisado;
@@ -205,13 +210,19 @@ export const clienteRegistrar = onCall({ region: REGION, maxInstances: 5 }, asyn
 const resumenDe = async (clienteId) => {
   const hoy = ahoraAR(new Date()).fecha;
   const mes = `${hoy.slice(0, 8)}01`;
-  const [enCurso, delMes] = await Promise.all([
-    db.collection('pedidos').where('clienteId', '==', clienteId).where('estado', 'in', ['pendiente', 'armado']).count().get(),
-    db.collection('boletas_venta').where('clienteId', '==', clienteId).where('fecha', '>=', mes)
-      .aggregate({ cantidad: AggregateField.count(), total: AggregateField.sum('total') }).get(),
+  const boletas = db.collection('boletas_venta').where('clienteId', '==', clienteId);
+  const sumar = (q) => q.where('fecha', '>=', mes).aggregate({ cantidad: AggregateField.count(), total: AggregateField.sum('total') }).get().then((r) => r.data());
+  const [enCurso, todas, anuladas] = await Promise.all([
+    db.collection('pedidos').where('clienteId', '==', clienteId).where('estado', 'in', ['pendiente', 'armado'])
+      .select('renglones', 'etiqueta').limit(50).get(),
+    sumar(boletas),
+    sumar(boletas.where('anulada', '==', true)), // las anuladas no suman (muchas boletas no tienen el campo: por eso se restan)
   ]);
-  const m = delMes.data();
-  return { pedidosEnCurso: enCurso.data().count, comprobantesDelMes: m.cantidad, compradoDelMes: Number(m.total) || 0 };
+  return {
+    pedidosEnCurso: enCurso.docs.filter((d) => esPedidoReal(d.data())).length,
+    comprobantesDelMes: todas.cantidad - anuladas.cantidad,
+    compradoDelMes: (Number(todas.total) || 0) - (Number(anuladas.total) || 0),
+  };
 };
 
 export const clienteMiCuenta = onCall({ region: REGION, maxInstances: 5 }, async (request) => {
@@ -221,6 +232,7 @@ export const clienteMiCuenta = onCall({ region: REGION, maxInstances: 5 }, async
   const c = snap.data();
   if (verificado && !c.emailVerificado) await refCuenta(uid).update({ emailVerificado: true });
   const base = { registrada: true, estado: c.estado, nombre: c.nombre, local: c.local, direccion: c.direccion, telefono: c.telefono, emailVerificado: verificado };
+  if (c.estado === 'bloqueada') return { registrada: true, estado: 'bloqueada', local: c.local };
   const conversacion = (await db.collection('pedidos_conversaciones').doc(`cuenta_${uid}`).get()).data();
   const historial = (conversacion?.historial || []).map((m) => ({ de: m.de, texto: m.texto, en: m.en }));
   if (c.estado !== 'vinculada' || !c.clienteId) return { ...base, historial };
@@ -261,15 +273,15 @@ export const clienteComprobante = onCall({ region: REGION, maxInstances: 5 }, as
   return { comprobante: boletaParaCliente(snap.id, snap.data()), cliente: snap.data().clienteNombre || cuenta.local };
 });
 
-/** Suma el pedido al del día si el bot ya tenía uno abierto para ese cliente; si no, crea uno nuevo. */
-const anotarPedidoDeCuenta = async ({ cuenta, uid, pedido }) => {
+/** Un pedido confirmado se suma al que esta misma cuenta ya tenía abierto para ese día. Los avisos para una persona van aparte. */
+const anotarPedidoDeCuenta = async ({ cuenta, uid, pedido, sumar }) => {
   const clienteId = cuenta.estado === 'vinculada' ? cuenta.clienteId : null;
   const cupo = db.collection('pedidos_limites').doc(`cuenta_anotados_${uid}_${pedido.fecha.replaceAll('-', '')}`);
   return db.runTransaction(async (tx) => {
-    const abiertos = clienteId
+    const abiertos = clienteId && sumar
       ? await tx.get(db.collection('pedidos').where('clienteId', '==', clienteId).where('fecha', '==', pedido.fecha).where('estado', '==', 'pendiente'))
       : null;
-    const abierto = abiertos?.docs.find((d) => d.data().origen === 'cuenta' && !d.data().etiqueta);
+    const abierto = abiertos?.docs.find((d) => d.data().cuentaUid === uid && esPedidoReal(d.data()));
     const n = ((await tx.get(cupo)).data()?.n || 0) + 1;
     if (n > MAX_ANOTADOS_POR_DIA) return false;
     tx.set(cupo, { n, updatedAt: FieldValue.serverTimestamp() });
@@ -281,13 +293,14 @@ const anotarPedidoDeCuenta = async ({ cuenta, uid, pedido }) => {
     } else {
       tx.set(ref, {
         fecha: pedido.fecha,
-        cliente: clienteId ? cuenta.local : `${pedido.cliente} · cuenta sin vincular`,
+        cliente: pedido.cliente,
         clienteId,
         renglones,
         estado: 'pendiente',
-        origen: 'cuenta',
+        origen: 'web', // así aparece en Hoy y en los avisos como cualquier pedido de la página
+        cuentaUid: uid,
         ...(pedido.etiqueta ? { etiqueta: pedido.etiqueta } : {}),
-        notas: `Cuenta de la página. Teléfono: ${cuenta.telefono}`,
+        notas: `Cuenta de la página (${clienteId ? 'cliente vinculado' : 'sin vincular'}). Teléfono: ${cuenta.telefono}`,
         novedadBot: FieldValue.serverTimestamp(),
         creada: new Date().toISOString(),
         createdAt: FieldValue.serverTimestamp(),
@@ -327,10 +340,12 @@ export const clienteChat = onCall({ region: REGION, memory: '256MiB', timeoutSec
 
   const respuestas = [...salida.respuestas];
   const pedido = pedidoParaHoy({
-    accion: salida.accion, texto, contacto: { nombre: cuenta.nombre, telefono: cuenta.telefono }, reloj, canal: 'web',
+    accion: salida.accion, texto, contacto: { nombre: vinculada ? cuenta.clienteNombre || cuenta.local : `${cuenta.local} (${cuenta.nombre})`, telefono: cuenta.telefono }, reloj, canal: 'web',
   });
   if (pedido) {
-    const anotado = await anotarPedidoDeCuenta({ cuenta, uid, pedido });
+    const confirmado = salida.accion.tipo === 'crearPedido';
+    if (confirmado && !vinculada) pedido.renglones = ['⚠ Pedido de una cuenta sin vincular', ...pedido.renglones];
+    const anotado = await anotarPedidoDeCuenta({ cuenta, uid, pedido, sumar: confirmado });
     if (!anotado) respuestas.splice(0, respuestas.length, `Por hoy no puedo anotar más desde este chat. ${AVISO_WHATSAPP}`);
   }
   const historial = [
@@ -346,6 +361,7 @@ export const clienteChat = onCall({ region: REGION, memory: '256MiB', timeoutSec
 });
 
 // ───────────────────────── Funciones del gerente ─────────────────────────
+// Sin región a propósito: Mi Reparto llama a sus funciones en la región por defecto (igual que src/equipo.js).
 
 const cuentaParaGerente = (id, c) => ({
   uid: id, nombre: c.nombre, local: c.local, direccion: c.direccion, telefono: c.telefono, email: c.email,
@@ -353,7 +369,7 @@ const cuentaParaGerente = (id, c) => ({
 });
 
 /** Lista de cuentas de a páginas, con filtro de estado y buscador por nombre, local, mail o teléfono. */
-export const clienteCuentasListar = onCall({ region: REGION, maxInstances: 3 }, async (request) => {
+export const clienteCuentasListar = onCall({ maxInstances: 3 }, async (request) => {
   await exigirGerente(request);
   const { estado, buscar, cursor, limite } = request.data || {};
   const pagina = tope(limite);
@@ -362,14 +378,14 @@ export const clienteCuentasListar = onCall({ region: REGION, maxInstances: 3 }, 
   const items = [];
   let desde = cursor ? String(cursor) : null;
   let revisados = 0;
-  let siguiente = null;
-  while (items.length <= pagina && revisados < MAX_REVISADOS) {
+  let agotado = false;
+  while (!agotado && items.length <= pagina && revisados < MAX_REVISADOS) {
     let q = db.collection('clientes_cuentas');
     if (ESTADOS.includes(estado)) q = q.where('estado', '==', estado);
     q = q.orderBy('creada', 'desc');
     if (desde) q = q.startAfter(desde);
     const docs = (await q.limit(texto ? 60 : pagina + 1).get()).docs;
-    if (!docs.length) break;
+    if (docs.length < (texto ? 60 : pagina + 1)) agotado = true;
     for (const d of docs) {
       revisados += 1;
       desde = d.data().creada;
@@ -379,14 +395,16 @@ export const clienteCuentasListar = onCall({ region: REGION, maxInstances: 3 }, 
       if (coincide) items.push(cuentaParaGerente(d.id, c));
       if (items.length > pagina) break;
     }
-    if (docs.length < (texto ? 60 : pagina + 1)) break;
   }
-  if (items.length > pagina) { items.length = pagina; siguiente = items[pagina - 1].creada; }
-  return { items, siguiente };
+  if (items.length > pagina) {
+    items.length = pagina;
+    return { items, siguiente: items[pagina - 1].creada };
+  }
+  return { items, siguiente: agotado ? null : desde }; // si se cortó por el tope, se sigue desde ahí
 });
 
 /** Fichas de clientes que podrían ser esta cuenta: mismo teléfono o nombre parecido. Un gerente decide. */
-export const clienteCuentaSugerencias = onCall({ region: REGION, maxInstances: 3 }, async (request) => {
+export const clienteCuentaSugerencias = onCall({ maxInstances: 3 }, async (request) => {
   await exigirGerente(request);
   const uid = String(request.data?.uid || '');
   if (!uid || uid.includes('/')) throw new HttpsError('invalid-argument', 'Cuenta no válida.');
@@ -411,7 +429,7 @@ export const clienteCuentaSugerencias = onCall({ region: REGION, maxInstances: 3
 });
 
 /** accion: 'vincular' (con clienteId) | 'desvincular' | 'bloquear' | 'desbloquear'. */
-export const clienteCuentaActualizar = onCall({ region: REGION, maxInstances: 3 }, async (request) => {
+export const clienteCuentaActualizar = onCall({ maxInstances: 3 }, async (request) => {
   const por = await exigirGerente(request);
   const { uid, accion, clienteId } = request.data || {};
   const id = String(uid || '');
@@ -420,6 +438,8 @@ export const clienteCuentaActualizar = onCall({ region: REGION, maxInstances: 3 
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError('not-found', 'Esa cuenta no existe.');
   const c = snap.data();
+  // Al cambiar de ficha se borra la charla: puede nombrar pedidos del cliente anterior.
+  const olvidarCharla = () => db.collection('pedidos_conversaciones').doc(`cuenta_${snap.id}`).delete();
   const marca = { updatedAt: FieldValue.serverTimestamp(), actualizadaPor: por };
   if (accion === 'vincular') {
     if (c.estado === 'bloqueada') throw new HttpsError('failed-precondition', 'Desbloqueá la cuenta antes de vincularla.');
@@ -429,8 +449,10 @@ export const clienteCuentaActualizar = onCall({ region: REGION, maxInstances: 3 
     const ficha = (await db.collection('contactos').doc(String(clienteId || 'x')).get());
     if (!ficha.exists || ficha.data().activo === false || !ficha.data().roles?.cliente) throw new HttpsError('invalid-argument', 'Esa ficha no es de un cliente activo.');
     await ref.update({ ...marca, estado: 'vinculada', clienteId: ficha.id, clienteNombre: ficha.data().nombre || '', vinculadaEn: new Date().toISOString() });
+    if (c.clienteId !== ficha.id) await olvidarCharla();
   } else if (accion === 'desvincular') {
     await ref.update({ ...marca, estado: 'pendiente', clienteId: null, clienteNombre: FieldValue.delete() });
+    await olvidarCharla();
   } else if (accion === 'bloquear') {
     await ref.update({ ...marca, estado: 'bloqueada' });
     await getAuth().revokeRefreshTokens(snap.id).catch(() => {});

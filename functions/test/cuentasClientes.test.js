@@ -14,10 +14,15 @@ test('registro: pide nombre, local, dirección y teléfono válidos', () => {
 
 test('el pedido que ve el cliente no trae nada interno', () => {
   const p = pedidoParaCliente('p1', {
-    fecha: '2026-12-01', estado: 'armado', clienteId: 'c1', notas: 'debe mucho', etiqueta: 'descartado', telefono: '1155',
+    fecha: '2026-12-01', estado: 'armado', clienteId: 'c1', notas: 'debe mucho', telefono: '1155',
     renglones: [{ id: 'x', texto: '10 kg bondiola', hecha: true }, 'texto suelto'],
   });
   assert.deepEqual(p, { id: 'p1', fecha: '2026-12-01', estado: 'armado', renglones: ['10 kg bondiola', 'texto suelto'] });
+});
+
+test('los avisos internos no se muestran como pedidos', () => {
+  assert.equal(pedidoParaCliente('p', { fecha: '2026-12-01', renglones: ['⚠ Quiere hablar con una persona', 'hola'] }), null);
+  assert.equal(pedidoParaCliente('p', { fecha: '2026-12-01', etiqueta: 'descartado', renglones: ['10 kg bondiola'] }), null);
 });
 
 test('la boleta que ve el cliente no trae factura, costos ni quién la cargó', () => {
