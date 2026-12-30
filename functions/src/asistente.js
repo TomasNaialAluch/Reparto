@@ -4,11 +4,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { ejecutarAgente, resolverAccion } from '../agente.js';
 import { db } from './datos.js';
 import { permisosDe } from './equipo.js';
-import { crearModeloVertex } from './modeloAsistente.js';
+import { AudioInvalido, interpretar } from './interpretarAudio.js';
+import { crearModeloVertex, crearTranscriptorVertex } from './modeloAsistente.js';
 import { agregarConsulta, motorValido, MOTORES, resumirMes, sumarUso, TOKENS_CERO } from './motores.js';
 
 // Tope de consultas por día, para que el costo no se dispare.
 const MAX_POR_DIA = 100;
+const MAX_AUDIOS_POR_DIA = 100; // aparte: cada nota de audio después hace, además, su consulta al chat
 
 /** Entra cualquiera del equipo dentro de su horario; qué puede ver y hacer depende de sus permisos (los mismos de la página). */
 const exigirAcceso = async (request) => {
@@ -29,28 +31,28 @@ const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentin
 const refMes = (fecha) => db.collection('asistente_consumo').doc(fecha.slice(0, 7));
 
 // Si falla el registro, el usuario igual recibe su respuesta.
-const registrarGasto = async (motor, modelo, tokens) => {
+const registrarGasto = async (motor, modelo, tokens, cuenta = 1) => {
   if (!tokens.entrada && !tokens.salida) return;
   const fecha = hoy();
   try {
     await db.runTransaction(async (t) => {
       const ref = refMes(fecha);
-      t.set(ref, agregarConsulta((await t.get(ref)).data(), { motor, modelo, tokens, fecha }));
+      t.set(ref, agregarConsulta((await t.get(ref)).data(), { motor, modelo, tokens, fecha, cuenta }));
     });
   } catch (err) {
     console.error('registrarGasto', err);
   }
 };
 
-const contarConsulta = async () => {
+const contarConsulta = async (campo = 'consultas', maximo = MAX_POR_DIA) => {
   const dia = hoy();
   const ref = db.collection('asistente_uso').doc(dia);
   await db.runTransaction(async (t) => {
-    const usadas = (await t.get(ref)).data()?.consultas || 0;
-    if (usadas >= MAX_POR_DIA) {
-      throw new HttpsError('resource-exhausted', 'Hoy ya se llegó al máximo de consultas. Mañana vuelve a andar.');
+    const usadas = (await t.get(ref)).data()?.[campo] || 0;
+    if (usadas >= maximo) {
+      throw new HttpsError('resource-exhausted', campo === 'audios' ? 'Hoy ya se llegó al máximo de audios. Podés seguir escribiendo.' : 'Hoy ya se llegó al máximo de consultas. Mañana vuelve a andar.');
     }
-    t.set(ref, { consultas: usadas + 1 }, { merge: true });
+    t.set(ref, { [campo]: usadas + 1 }, { merge: true });
   });
 };
 
@@ -85,6 +87,37 @@ export const chatAsistente = onCall(
     throw new HttpsError('internal', 'No pude procesar tu mensaje. Probá de nuevo en un momento.');
   }
 );
+
+/**
+ * Pasa a texto una nota de audio: { audio: base64, mime } → { texto }. Es la misma para la página y la app de gerentes.
+ * Siempre con el motor barato, que alcanza para escuchar. El audio no se guarda.
+ */
+export const interpretarAudio = onCall({ timeoutSeconds: 60, memory: '512MiB', maxInstances: 5 }, async (request) => {
+  const { permisos } = await exigirAcceso(request);
+  const { audio, mime } = request.data || {};
+  let ultimoError;
+  let contado = false;
+  for (const modelo of MOTORES.rapido.modelos) {
+    let tokens = TOKENS_CERO;
+    const transcriptor = crearTranscriptorVertex({ modelo, alUsar: (uso) => { tokens = sumarUso(tokens, uso); } });
+    try {
+      return await interpretar({
+        db, permisos, audio, mime,
+        // Se cuenta recién cuando el audio sirve y va a gastar.
+        transcribir: async (nota) => { if (!contado) { await contarConsulta('audios', MAX_AUDIOS_POR_DIA); contado = true; } return transcriptor(nota); },
+      });
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      if (err instanceof AudioInvalido) throw new HttpsError('invalid-argument', err.message);
+      ultimoError = err;
+      if ((err?.status || err?.code) !== 404) break;
+    } finally {
+      await registrarGasto('rapido', modelo, tokens, 0);
+    }
+  }
+  console.error('interpretarAudio', ultimoError?.status || '', ultimoError?.message);
+  throw new HttpsError('internal', 'No pude escuchar el audio. Probá de nuevo o escribilo.');
+});
 
 export const confirmarAccion = onCall({ timeoutSeconds: 30, maxInstances: 5 }, async (request) => {
   const { uid, permisos } = await exigirAcceso(request);
