@@ -12,7 +12,7 @@ const leerGerentes = () => {
   try { return JSON.parse(readFileSync(new URL('./gerentes.json', import.meta.url), 'utf8')).correos; } catch { return []; }
 };
 const GERENTES = leerGerentes();
-export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto'];
+export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto', 'chofer'];
 // Los usuarios sin mail real: "juan" -> juan@equipo.latrinidad.invalid. ".invalid" está reservado (RFC 2606): nadie puede
 // registrarlo ni recibir ahí un "olvidé mi clave". Es el mismo que usa la página (src/utils/usuarioEquipo.js).
 export const DOMINIO = 'equipo.latrinidad.invalid';
@@ -66,19 +66,29 @@ export const enHorario = (horario, ahora = Date.now()) => {
   return minutos >= horario.desdeMin && minutos < horario.hastaMin && (horario.dias || []).includes(dia);
 };
 
-/** Un gerente (de Google de la lista o con ficha), o una persona activa, en su horario, que tenga `permiso`. Devuelve su mail. */
-export const exigirPermiso = async (request, permiso, { lista = GERENTES, leerFicha, ahora, mensaje = 'No tenés permiso para hacer esto.' } = {}) => {
+/**
+ * Quién es y qué puede: { mail, permisos }. Un gerente de Google de la lista tiene ['gerente']; los demás, lo que diga su
+ * ficha si está activa y dentro de su horario. Sin permisos no pasa nadie.
+ */
+export const permisosDe = async (request, { lista = GERENTES, leerFicha, ahora, mensaje = 'No tenés permiso para hacer esto.' } = {}) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
   const { email, email_verified: verificado, firebase } = request.auth.token;
   const mail = String(email || '').toLowerCase();
   if (!mail || !verificado) throw new HttpsError('permission-denied', mensaje);
-  if (firebase?.sign_in_provider === 'google.com' && lista.includes(mail)) return mail;
+  if (firebase?.sign_in_provider === 'google.com' && lista.includes(mail)) return { mail, permisos: ['gerente'] };
   const ficha = await (leerFicha || ((m) => db.collection('equipo').doc(m).get().then((d) => (d.exists ? d.data() : null))))(mail);
-  if (ficha?.activo === true && ['gerente', permiso].some((p) => ficha.permisos?.includes(p))) {
-    if (enHorario(ficha.horario, ahora)) return mail;
-    throw new HttpsError('permission-denied', 'Estás fuera de tu horario.');
-  }
-  throw new HttpsError('permission-denied', mensaje);
+  const permisos = (ficha?.permisos || []).filter((p) => PERMISOS.includes(p));
+  if (ficha?.activo !== true || !permisos.length) throw new HttpsError('permission-denied', mensaje);
+  return { mail, permisos, horario: ficha.horario || null, enHorario: enHorario(ficha.horario, ahora) };
+};
+
+/** Un gerente (de Google de la lista o con ficha), o una persona activa, en su horario, que tenga `permiso`. Devuelve su mail. */
+export const exigirPermiso = async (request, permiso, opciones = {}) => {
+  const { mensaje = 'No tenés permiso para hacer esto.' } = opciones;
+  const { mail, permisos, enHorario: aHora } = await permisosDe(request, opciones);
+  if (!['gerente', permiso].some((p) => permisos.includes(p))) throw new HttpsError('permission-denied', mensaje);
+  if (aHora === false) throw new HttpsError('permission-denied', 'Estás fuera de tu horario.');
+  return mail;
 };
 
 /** Solo un gerente de Google de la lista, o una persona con permiso "gerente" y activa. */

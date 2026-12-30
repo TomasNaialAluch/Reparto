@@ -1,0 +1,91 @@
+/* Asistente para el celular, para gente grande: letra de 18 a 28 px, botones de 60 px o más, una columna, pocas opciones a la vez.
+   Misma estética de Mi Reparto (azul noche, dorado, esquinas casi cuadradas). */
+.celu { --as-noche: #0f2336; --as-noche2: #1d3442; --as-dorado: #b7892b; --as-dorado-claro: #e3c27a; --as-borde: #b8c4cc; --as-texto: #2b3f4d;
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 640px; margin: 0 auto; background: #eef1f4; font-family: 'Montserrat', sans-serif; font-size: 20px; line-height: 1.4; color: var(--as-noche2); }
+.celu button { font-family: 'Montserrat', sans-serif; cursor: pointer; touch-action: manipulation; }
+.celu button:disabled { opacity: .5; cursor: default; }
+.celu button:focus-visible, .celu textarea:focus-visible, .celu input:focus-visible { outline: 4px solid var(--as-dorado); outline-offset: 2px; }
+
+.celu__cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 68px; padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--as-noche); color: #fff; border-bottom: 3px solid var(--as-dorado); }
+.celu__titulo { font-size: 21px; }
+.celu__inicio { background: #fff; color: var(--as-noche); border: none; border-radius: 4px; min-height: 48px; padding: 0 14px; font-size: 17px; font-weight: 700; }
+
+/* Inicio y "qué decir" */
+.celu__pantalla { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 16px; }
+.celu__pregunta { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; color: var(--as-noche); }
+.celu__opciones { display: grid; gap: 12px; }
+.celu__opcion { min-height: 76px; padding: 12px 18px; text-align: left; font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--as-noche); background: #fff; border: 2px solid var(--as-noche); border-radius: 4px; }
+.celu__opcion:active { background: #dfe6eb; }
+.celu__opcion--mas { border-color: var(--as-borde); min-height: 60px; }
+.celu__salir { margin-top: auto; min-height: 56px; background: none; border: none; color: var(--as-texto); font-size: 18px; text-decoration: underline; }
+.celu__ayuda { margin: 0; font-size: 24px; line-height: 1.3; }
+.celu__ejemplo { margin: 0; padding: 14px 16px; background: #fff; border: 1px solid var(--as-borde); border-radius: 4px; font-size: 20px; }
+.celu__ejemplo span { display: block; font-size: 18px; color: var(--as-texto); }
+
+/* Abajo: un botón principal y, a lo sumo, dos secundarios */
+.celu__pie { background: #fff; border-top: 1px solid var(--as-borde); padding: 12px 16px; padding-bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.celu__pie form { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.celu__grande { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 68px; padding: 8px 14px; font-size: 23px; font-weight: 700; color: #fff; background: var(--as-noche); border: none; border-bottom: 4px solid var(--as-dorado); border-radius: 4px; }
+.celu__grande--rojo { background: #8b1c26; border-bottom-color: #5c0f17; }
+.celu__segundo { flex: 1; min-height: 56px; padding: 8px 12px; font-size: 19px; line-height: 1.2; font-weight: 600; color: var(--as-noche); background: #fff; border: 2px solid var(--as-borde); border-radius: 4px; }
+.celu__par { display: flex; gap: 10px; }
+.celu__rotulo { font-size: 20px; font-weight: 700; color: var(--as-noche); }
+.celu__pie textarea { width: 100%; resize: none; border: 2px solid var(--as-noche); border-radius: 4px; padding: 12px; font: 21px/1.35 'Montserrat', sans-serif; color: var(--as-noche); }
+.celu__escucho { margin: 0; font-size: 21px; color: var(--as-noche); background: #f6ecd6; border-left: 5px solid var(--as-dorado); padding: 12px 14px; border-radius: 3px; max-height: 38vh; overflow-y: auto; }
+.celu__escucho--rojo { background: #f7e3e5; border-left-color: #8b1c26; color: #8b1c26; }
+
+/* Charla y tarjetas: las mismas de la compu, más grandes y en una columna */
+.celu__chat { flex: 1; min-height: 0; height: auto; }
+.celu .as-msgs { padding: 16px 14px 24px; gap: 16px; }
+.celu .as-burbuja, .celu .as-pensando { font-size: 20px; padding: 12px 14px; }
+.celu .as-lista, .celu .as-fila, .celu .as-totales { grid-template-columns: 1fr; gap: 8px; }
+.celu .as-caja__et, .celu .as-dato__et, .celu .as-total__et { font-size: 17px; letter-spacing: 0; text-transform: none; color: #6b4e0f; }
+.celu .as-caja__val, .celu .as-dato__val, .celu .as-total__val { font-size: 21px; line-height: 1.3; }
+.celu .as-total { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0 10px; padding: 8px 12px; }
+.celu .as-total--fuerte .as-total__et { color: var(--as-dorado-claro); font-size: 20px; }
+.celu .as-total--fuerte .as-total__val { font-size: 26px; }
+.celu .as-tarjeta { border-width: 2px; }
+.celu .as-tarjeta, .cq { scroll-margin: 10px; }
+.celu .as-tarjeta__cab { padding: 12px 14px; }
+.celu .as-tarjeta__tipo { font-size: 18px; letter-spacing: 0; text-transform: none; }
+.celu .as-tarjeta__res { font-size: 21px; line-height: 1.3; }
+.celu .as-tarjeta__cuerpo { padding: 12px; gap: 12px; }
+.celu .as-prod { padding: 10px 12px; }
+.celu .as-prod__nombre { font-size: 22px; }
+.celu .as-chip { font-size: 19px; padding: 4px 10px; white-space: normal; }
+.celu .as-aviso { font-size: 18px; padding: 10px 12px; }
+.celu .as-revise { font-size: 19px; gap: 12px; padding: 14px 12px; border-width: 2px; }
+.celu .as-revise input { width: 34px; height: 34px; accent-color: var(--as-noche); }
+.celu .as-final { font-size: 21px; }
+.celu .as-botones { flex-direction: column; gap: 10px; }
+.celu .as-tarjeta__cuerpo .as-btn--ok, .celu .as-btn { flex: none; min-height: 64px; padding: 8px 12px; font-size: 21px; line-height: 1.2; }
+.celu .as-btn--no { min-height: 56px; font-size: 19px; border-width: 2px; color: var(--as-noche); }
+.celu .as-abrir { display: flex; align-items: center; width: 100%; min-height: 60px; margin: 10px 0 0; padding: 10px 14px; font-size: 19px; border: 2px solid var(--as-borde); color: var(--as-noche); text-decoration: none; }
+.celu__bajar { flex: none; min-height: 56px; font-size: 20px; font-weight: 700; color: var(--as-noche); background: #f6ecd6; border: none; border-top: 2px solid var(--as-dorado); }
+
+/* ¿Qué hacemos con el comprobante? */
+.cq { margin-top: 14px; border: 2px solid var(--as-noche); border-radius: 4px; background: #fff; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.cq p { margin: 0; }
+.cq__titulo { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 700; color: var(--as-noche); }
+.cq__nota { font-size: 18px; color: var(--as-texto); }
+.cq__botones { display: grid; gap: 10px; }
+.cq__btn { min-height: 68px; padding: 10px 16px; text-align: left; font-size: 21px; line-height: 1.25; font-weight: 700; color: var(--as-noche); background: #fff; border: 2px solid var(--as-noche); border-radius: 4px; }
+.cq__btn span { display: block; font-size: 17px; font-weight: 500; color: var(--as-texto); }
+.cq__confirma { display: flex; flex-direction: column; gap: 12px; font-size: 20px; }
+.cq__cuentas { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.cq__cuentas li { background: #f5f7f9; border: 1px solid var(--as-borde); border-radius: 3px; padding: 10px 12px; }
+.cq__cuentas span { display: block; font-size: 18px; }
+.cq-aviso { margin: 12px 0 0; background: #f6ecd6; border: 1px solid var(--as-dorado-claro); color: #5a3700; border-radius: 3px; padding: 12px 14px; font-size: 19px; }
+.cq-aviso--ok { background: #e2f1e8; border-color: #1f7a4d; color: #12502f; font-weight: 700; }
+.cq-aviso--rojo { background: #f7e3e5; border-color: #d99aa1; color: #8b1c26; font-weight: 700; }
+
+.celu__velo { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(15,35,54,.65); }
+.celu__dialogo { width: 100%; max-width: 420px; background: #fff; border-radius: 4px; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; font-size: 21px; }
+.celu__dialogo p { margin: 0; }
+.celu__dialogo .celu__segundo { flex: none; }
+.celu .cq__link { display: grid; place-items: center; text-align: center; text-decoration: none; }
+/* Inicio: que los cuatro botones y el pedido libre entren juntos en un celular común */
+.celu__otra { margin: 0; }
+/* Lo que traigan las acciones nuevas adentro de una tarjeta también se agranda */
+.celu .as-tarjeta__cuerpo input:not([type=checkbox]):not([type=radio]), .celu .as-tarjeta__cuerpo select, .celu .as-tarjeta__cuerpo textarea { width: 100%; min-height: 56px; padding: 8px 12px; font: 600 20px 'Montserrat', sans-serif; color: var(--as-noche); border: 2px solid var(--as-borde); border-radius: 4px; }
+.celu .as-tarjeta__cuerpo button { min-height: 56px; font-size: 19px; }

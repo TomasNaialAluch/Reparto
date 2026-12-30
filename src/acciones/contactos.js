@@ -1,0 +1,184 @@
+// Contactos (`contactos`): clientes y proveedores en una sola lista. `contactos` es siempre la lista completa.
+import {
+  addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, serverTimestamp, setDoc, updateDoc,
+} from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { normalizarNombre } from '../utils/nombres';
+import { claveTelefono } from '../utils/whatsapp';
+
+const COLECCION = 'contactos';
+
+/** Busca por nombre normalizado (también contempla alias). Incluye archivados. */
+export const buscarContactoExacto = (contactos, nombre) => {
+  const clave = normalizarNombre(nombre);
+  if (!clave) return null;
+  return contactos.find(
+    (c) => c.nombreNormalizado === clave || (c.alias || []).some((a) => normalizarNombre(a) === clave)
+  ) || null;
+};
+
+/**
+ * Crea un contacto o, si ya existe (incluso archivado), lo reutiliza:
+ * lo reactiva y le suma los roles pedidos. Devuelve { id, nombre, creado }.
+ */
+export const crearContacto = async (contactos, nombre, roles = { proveedor: true, cliente: true }) => {
+  const limpio = String(nombre || '').trim().replace(/\s+/g, ' ');
+  if (!limpio) throw new Error('El nombre es obligatorio');
+
+  const existente = buscarContactoExacto(contactos, limpio);
+  if (existente) {
+    const cambios = {};
+    if (existente.activo === false) cambios.activo = true;
+    Object.entries(roles).forEach(([rol, valor]) => {
+      if (valor && !existente.roles?.[rol]) cambios[`roles.${rol}`] = true;
+    });
+    if (Object.keys(cambios).length) {
+      await updateDoc(doc(db, COLECCION, existente.id), { ...cambios, updatedAt: serverTimestamp() });
+    }
+    return { id: existente.id, nombre: existente.nombre, creado: false };
+  }
+
+  const ref = await addDoc(collection(db, COLECCION), {
+    nombre: limpio,
+    nombreNormalizado: normalizarNombre(limpio),
+    roles: { proveedor: !!roles.proveedor, cliente: !!roles.cliente },
+    alias: [],
+    activo: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return { id: ref.id, nombre: limpio, creado: true };
+};
+
+/** Prende un rol en un contacto existente (ej. "también es proveedor"). */
+export const agregarRol = async (id, rol) => {
+  await updateDoc(doc(db, COLECCION, id), { [`roles.${rol}`]: true, updatedAt: serverTimestamp() });
+};
+
+/** Archiva: sale de los selectores pero conserva el historial. No se borra nunca. */
+export const archivarContacto = async (id) => {
+  await updateDoc(doc(db, COLECCION, id), { activo: false, updatedAt: serverTimestamp() });
+};
+
+/** Vuelve a dejar activo un contacto archivado. */
+export const reactivarContacto = async (id) => {
+  await updateDoc(doc(db, COLECCION, id), { activo: true, updatedAt: serverTimestamp() });
+};
+
+/**
+ * Guarda (upsert) el último precio por corte pagado a un proveedor, sobre el propio contacto.
+ * Así "sugerir el último precio" al cargar mercadería no depende de releer semanas anteriores
+ * (eso además se rompía justo al arrancar una semana nueva, sin compras todavía): el contacto
+ * ya está en memoria (useContactos lo trae completo) y queda siempre al día sin lecturas extra.
+ */
+export const actualizarPreciosProveedor = async (contactos, id, cortesConPrecio) => {
+  const validos = (cortesConPrecio || []).filter((c) => c.corte && Number(c.precioKg) > 0);
+  if (!id || validos.length === 0) return;
+  const actual = contactos.find((c) => c.id === id);
+  const previos = actual?.preciosPorCorte || [];
+  const fecha = new Date().toISOString();
+  const porClave = new Map(previos.map((p) => [p.corteNormalizado, p]));
+  validos.forEach(({ corte, precioKg }) => {
+    const clave = normalizarNombre(corte);
+    if (!clave) return;
+    porClave.set(clave, { corte, corteNormalizado: clave, precioKg: Number(precioKg), fecha });
+  });
+  await updateDoc(doc(db, COLECCION, id), {
+    preciosPorCorte: Array.from(porClave.values()),
+    updatedAt: serverTimestamp(),
+  });
+};
+
+/**
+ * Edita datos de un contacto. Si cambia el nombre se recalcula la clave normalizada
+ * y se rechaza si choca con OTRO contacto. Devuelve { ok, motivo }.
+ * Nota: las entradas ya cargadas conservan el nombre con el que se guardaron.
+ */
+export const actualizarContacto = async (contactos, id, datos) => {
+  const cambios = { updatedAt: serverTimestamp() };
+  if (datos.nombre !== undefined) {
+    const limpio = String(datos.nombre || '').trim().replace(/\s+/g, ' ');
+    if (!limpio) return { ok: false, motivo: 'El nombre es obligatorio' };
+    const otro = buscarContactoExacto(contactos, limpio);
+    if (otro && otro.id !== id) return { ok: false, motivo: `Ya existe un contacto llamado "${otro.nombre}"` };
+    cambios.nombre = limpio;
+    cambios.nombreNormalizado = normalizarNombre(limpio);
+  }
+  if (datos.roles) cambios.roles = { proveedor: !!datos.roles.proveedor, cliente: !!datos.roles.cliente };
+  if (datos.alias) cambios.alias = datos.alias;
+  // Etiquetas (ej. "Saavedra"): para agrupar y encontrar clientes sin meterlas en el nombre.
+  if (datos.etiquetas !== undefined) cambios.etiquetas = [...new Set((datos.etiquetas || []).map((t) => String(t).trim()).filter(Boolean))];
+  // `telefonos`: lista completa, el primero es el principal. Un solo dato por número, sin repetir.
+  if (datos.telefonos !== undefined) {
+    // Cada uno puede venir como texto o como { numero, nombre }; el nombre es una identificación opcional.
+    const vistos = new Set();
+    const lista = datos.telefonos
+      .map((t) => (typeof t === 'string' ? { numero: t, nombre: '' } : t))
+      .map((t) => ({ numero: String(t.numero || '').trim(), nombre: String(t.nombre || '').trim() }))
+      .filter((t) => t.numero && !vistos.has(claveTelefono(t.numero)) && vistos.add(claveTelefono(t.numero)));
+    cambios['contacto.telefono'] = lista[0]?.numero || '';
+    cambios['contacto.telefonosExtra'] = lista.slice(1).map((t) => t.numero);
+    cambios['contacto.nombresTelefonos'] = Object.fromEntries(
+      lista.filter((t) => t.nombre).map((t) => [claveTelefono(t.numero), t.nombre])
+    );
+  } else if (datos.telefono !== undefined) cambios['contacto.telefono'] = String(datos.telefono || '').trim();
+  if (datos.direccion !== undefined) cambios['contacto.direccion'] = String(datos.direccion || '').trim();
+  // Punto de la dirección en el mapa ({ lat, lng, verificada }): se calcula una vez y se guarda; null lo borra.
+  if (datos.ubicacion !== undefined) cambios['contacto.ubicacion'] = datos.ubicacion ? { lat: Number(datos.ubicacion.lat), lng: Number(datos.ubicacion.lng), verificada: !!datos.ubicacion.verificada } : deleteField();
+  if (datos.notas !== undefined) cambios.notas = String(datos.notas || '').trim();
+  // Datos para facturar (opcionales): viven dentro de la ficha, no en otra lista de clientes.
+  if (datos.fiscal !== undefined) {
+    const f = datos.fiscal || {};
+    cambios.fiscal = {
+      tipoDoc: String(f.tipoDoc || 'CUIT'),
+      nroDoc: String(f.nroDoc || '').trim(),
+      condicionIVA: String(f.condicionIVA || 'CONSUMIDOR FINAL'),
+      domicilioFiscal: String(f.domicilioFiscal || '').trim(),
+      email: String(f.email || '').trim(),
+    };
+  }
+  await updateDoc(doc(db, COLECCION, id), cambios);
+  return { ok: true };
+};
+
+/**
+ * Datos de "cliente fijo" dentro de la ficha (`fijo`). Solo se escribe lo que viene:
+ * { dias, activo, baja, saludo, pausadoHasta, saltear }. Un cliente es uno solo en todo el programa.
+ */
+export const guardarFijo = async (id, cambios) => {
+  const datos = { updatedAt: serverTimestamp() };
+  Object.entries(cambios).forEach(([clave, valor]) => { if (valor !== undefined) datos[`fijo.${clave}`] = valor; });
+  await updateDoc(doc(db, COLECCION, id), datos);
+};
+
+/**
+ * Precio por kg de este cliente para un producto (`precios.{productoId}`). precioKg vacío o 0 lo quita.
+ * Se guarda cuándo cambió para poder armar el historial de precios real.
+ */
+export const guardarPrecioKg = async (id, productoId, precioKg, producto = '') => {
+  const n = Number(precioKg);
+  const campo = `precios.${productoId}`;
+  if (!Number.isFinite(n) || n <= 0) {
+    await updateDoc(doc(db, COLECCION, id), { [campo]: deleteField(), updatedAt: serverTimestamp() });
+    return;
+  }
+  await updateDoc(doc(db, COLECCION, id), {
+    [campo]: { precioKg: n, producto: String(producto || ''), actualizado: new Date().toISOString() },
+    updatedAt: serverTimestamp(),
+  });
+};
+
+/** Lo saca de la lista de fijos. La ficha del cliente queda como está. */
+export const quitarFijo = (id) => updateDoc(doc(db, COLECCION, id), { fijo: deleteField(), updatedAt: serverTimestamp() });
+
+/** Etiqueta nueva para agrupar contactos, aunque todavía no la use nadie. */
+export const crearEtiqueta = (nombre) => setDoc(doc(db, 'pedidos_config', 'etiquetas_contactos'), { lista: arrayUnion(nombre), updatedAt: serverTimestamp() }, { merge: true });
+
+// ── Grupos de clientes (`pedidos_grupos`) ──────────────────────────────────
+
+export const crearGrupo = (datos) => addDoc(collection(db, 'pedidos_grupos'), {
+  nombre: 'Grupo nuevo', tipo: 'otro', color: '#6A8899', descripcion: '', miembros: [], ...datos,
+  createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+});
+export const cambiarGrupo = (id, cambios) => updateDoc(doc(db, 'pedidos_grupos', id), { ...cambios, updatedAt: serverTimestamp() });
+export const borrarGrupo = (id) => deleteDoc(doc(db, 'pedidos_grupos', id));

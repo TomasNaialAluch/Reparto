@@ -44,6 +44,24 @@ export const NAV_ITEMS = [
     Icon: IconTruck,
   },
   {
+    path: '/entregas',
+    label: 'Entregas y cobros',
+    desc: 'Dónde va la camioneta y qué entregó y cobró el chofer',
+    Icon: IconTruck,
+  },
+  {
+    path: '/operario',
+    label: 'Kilos y stock',
+    desc: 'Pantalla del operario: kilos de los pedidos y stock real',
+    Icon: IconClipboard,
+  },
+  {
+    path: '/chofer',
+    label: 'Mis entregas',
+    desc: 'Pantalla del chofer: entregas, cobros y ubicación',
+    Icon: IconTruck,
+  },
+  {
     path: '/saldo-proveedores',
     label: 'Saldo Proveedores',
     desc: 'Calculá y guardá saldos de proveedores',

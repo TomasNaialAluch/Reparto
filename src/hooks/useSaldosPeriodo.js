@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { useFirestore } from '../firebase/hooks';
+import { crearSaldo, editarSaldo, eliminarSaldo } from '../acciones/saldos';
 import { getLocalDateString } from '../utils/date';
 
 const COLECCION = 'clientBalances';
@@ -29,7 +29,6 @@ export const useSaldosPeriodo = (filtro, mesElegido) => {
   const [balances, setBalances] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const { addDocument, updateDocument, deleteDocument } = useFirestore(COLECCION);
   const [desde, hasta] = rangoDelPeriodo(filtro, mesElegido);
 
   useEffect(() => {
@@ -41,15 +40,7 @@ export const useSaldosPeriodo = (filtro, mesElegido) => {
     }, (e) => { console.error(e); setError(e.message); setLoading(false); });
   }, [desde, hasta]);
 
-  const addClientBalance = (c) => addDocument({
-    clientName: c.clientName, contactoId: c.contactoId || null, boletas: c.boletas || [], ventas: c.ventas || [],
-    plataFavor: c.plataFavor || [], efectivo: c.efectivo || [], cheques: c.cheques || [], transferencias: c.transferencias || [],
-    finalBalance: c.finalBalance, date: c.date || getLocalDateString(),
-    totalBoletas: c.totalBoletas, totalVentas: c.totalVentas, totalPlata: c.totalPlata, totalEfectivo: c.totalEfectivo,
-    totalCheque: c.totalCheque, totalTransferencia: c.totalTransferencia, totalIngresos: c.totalIngresos,
-  });
-
-  return { balances, loading, error, addClientBalance, updateBalance: updateDocument, deleteBalance: deleteDocument };
+  return { balances, loading, error, addClientBalance: crearSaldo, updateBalance: editarSaldo, deleteBalance: eliminarSaldo };
 };
 
 /** Últimos saldos de UN proveedor (por vínculo o por nombre exacto), sin bajar los de los demás. */

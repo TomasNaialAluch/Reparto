@@ -29,7 +29,7 @@ const correr = async (db, nombre, args) => {
       },
     }),
   });
-  const r = await ejecutarAgente({ db, crearModelo, uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], soloLectura: true });
+  const r = await ejecutarAgente({ db, crearModelo, permisos: ['gerente'], uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], soloLectura: true });
   return { ...r, respuestaHerramienta };
 };
 
@@ -107,7 +107,7 @@ test('factura: rechaza boleta ya facturada, anulada, sin monto, de otro cliente,
 test('el modelo ve las dos herramientas nuevas pero sigue sin proponer_cambio genérico', async () => {
   let cfg;
   const crearModelo = (c) => { cfg = c; return { startChat: () => ({ sendMessage: async () => ({ response: { functionCalls: () => [], text: () => 'ok' } }) }) }; };
-  await ejecutarAgente({ db: {}, crearModelo, uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], soloLectura: true });
+  await ejecutarAgente({ db: {}, crearModelo, permisos: ['gerente'], uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], soloLectura: true });
   const nombres = cfg.functionDeclarations.map((d) => d.name);
   assert.ok(nombres.includes('proponer_mercaderia') && nombres.includes('proponer_factura'));
   assert.ok(!nombres.includes('proponer_cambio'));

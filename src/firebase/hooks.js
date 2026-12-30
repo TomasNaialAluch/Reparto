@@ -13,13 +13,15 @@ import {
   where, 
   orderBy, 
   serverTimestamp,
-  writeBatch,
-  arrayUnion,
   onSnapshot 
 } from 'firebase/firestore';
 import { db } from './config';
+import * as acCortes from '../acciones/cortes';
+import * as acTablas from '../acciones/tablas';
+import * as semana from '../acciones/semana';
+import { agregarReparto, eliminarReparto } from '../acciones/miReparto';
+import { crearTransferencia, editarTransferencia, eliminarTransferencia } from '../acciones/saldos';
 import { getLocalDateString } from '../utils/date';
-import { generarIdEntrada } from '../utils/boletas';
 import { useCortes } from '../hooks/useCortes';
 import { normalizarNombre } from '../utils/nombres';
 
@@ -236,160 +238,12 @@ export const useFirestoreRealtime = (collectionName) => {
   return { documents, loading, error };
 };
 
-// Hook específico para repartos
+// Hook específico para repartos (lo que se guarda está en src/acciones/miReparto.js)
 export const useRepartos = () => {
   const { documents, loading, error } = useFirestoreRealtime('repartos');
-  const { addDocument, updateDocument, deleteDocument, getDocumentsByField, getDocumentsByDateId } = useFirestore('repartos');
-
-  // Función específica para eliminar repartos
-  const deleteReparto = async (repartoId) => {
-    try {
-      await deleteDoc(doc(db, 'repartos', repartoId));
-    } catch (error) {
-      console.error('Error al eliminar reparto:', error);
-      throw error;
-    }
-  };
-
-  const addReparto = async (repartoCompleto) => {
-    try {
-      // Validaciones
-      if (!repartoCompleto.clientes || repartoCompleto.clientes.length === 0) {
-        throw new Error('El reparto debe tener al menos un cliente');
-      }
-      
-      if (!repartoCompleto.date) {
-        throw new Error('La fecha del reparto es requerida');
-      }
-
-      // Guardar TODO el reparto como un solo documento
-      const repartoId = await addDocument({
-        date: repartoCompleto.date,
-        clientes: repartoCompleto.clientes,
-        total: repartoCompleto.total || 0,
-        cantidad: repartoCompleto.cantidad || repartoCompleto.clientes.length,
-        // Si el reparto se armó desde Pedidos, guarda su nombre y de dónde vino.
-        ...(repartoCompleto.nombre ? { nombre: repartoCompleto.nombre, origen: repartoCompleto.origen, repartoPedidosId: repartoCompleto.repartoPedidosId } : {}),
-        createdAt: new Date().toISOString()
-      });
-
-      
-      return repartoId;
-    } catch (error) {
-      console.error('Error en addReparto:', error);
-      throw error;
-    }
-  };
-
-  const updatePayment = async (repartoId, paymentStatus, paymentAmount = 0) => {
-    try {
-      if (!repartoId) {
-        throw new Error('ID de reparto requerido');
-      }
-
-      return await updateDocument(repartoId, {
-        paymentStatus,
-        paymentAmount: parseFloat(paymentAmount),
-        updatedAt: new Date().toISOString()
-      });
-    } catch (error) {
-      console.error('Error en updatePayment:', error);
-      throw error;
-    }
-  };
-
-  const getRepartosByDate = async (date) => {
-    try {
-      // Usar búsqueda por ID basado en fecha (más eficiente)
-      return await getDocumentsByDateId(date);
-    } catch (error) {
-      console.error('Error en getRepartosByDate:', error);
-      throw error;
-    }
-  };
-
-  // Filtrar repartos del día actual
-  const todayRepartos = documents.filter(reparto => 
-    reparto.date === getLocalDateString()
-  );
-
-  return {
-    repartos: documents,
-    todayRepartos,
-    loading,
-    error,
-    addReparto,
-    updatePayment,
-    deleteReparto,
-    getRepartosByDate,
-    updateDocument
-  };
-};
-
-// Hook específico para saldos de clientes
-export const useClientBalances = () => {
-  const { documents, loading, error } = useFirestoreRealtime('clientBalances');
-  const { addDocument, updateDocument, deleteDocument } = useFirestore('clientBalances');
-
-  const addClientBalance = async (clientData) => {
-    return await addDocument({
-      clientName: clientData.clientName,
-      contactoId: clientData.contactoId || null, // vínculo opcional al catálogo de contactos
-      boletas: clientData.boletas || [], // Preserva campos adicionales como mercaderiaIndex y esDeMercaderia
-      ventas: clientData.ventas || [],
-      plataFavor: clientData.plataFavor || [],
-      efectivo: clientData.efectivo || [],
-      cheques: clientData.cheques || [],
-      transferencias: clientData.transferencias || [],
-      finalBalance: clientData.finalBalance,
-      date: clientData.date || getLocalDateString(),
-      // Incluir todos los totales calculados si existen
-      totalBoletas: clientData.totalBoletas,
-      totalVentas: clientData.totalVentas,
-      totalPlata: clientData.totalPlata,
-      totalEfectivo: clientData.totalEfectivo,
-      totalCheque: clientData.totalCheque,
-      totalTransferencia: clientData.totalTransferencia,
-      totalIngresos: clientData.totalIngresos
-    });
-  };
-
-  return {
-    balances: documents,
-    loading,
-    error,
-    addClientBalance,
-    updateBalance: updateDocument,
-    deleteBalance: deleteDocument
-  };
-};
-
-// Hook específico para clientes de Facturación
-export const useClientesFacturacion = () => {
-  const { documents, loading, error } = useFirestoreRealtime('facturacion_clientes');
-  const { addDocument, updateDocument, deleteDocument } = useFirestore('facturacion_clientes');
-
-  const clientes = [...documents].sort((a, b) => (a.codigo || 0) - (b.codigo || 0));
-
-  const siguienteCodigo = () => {
-    if (clientes.length === 0) return 1;
-    return Math.max(...clientes.map(c => c.codigo || 0)) + 1;
-  };
-
-  const addCliente = async (data) => {
-    const codigo = siguienteCodigo();
-    return await addDocument({ ...data, codigo });
-  };
-
-  return {
-    clientes,
-    loading,
-    error,
-    siguienteCodigo,
-    addCliente,
-    updateCliente: updateDocument,
-    deleteCliente: deleteDocument
-  };
+  const { updateDocument } = useFirestore('repartos');
+  const todayRepartos = documents.filter((r) => r.date === getLocalDateString());
+  return { repartos: documents, todayRepartos, loading, error, addReparto: agregarReparto, deleteReparto: eliminarReparto, updateDocument };
 };
 
 // Hook específico para productos de Facturación
@@ -411,19 +265,9 @@ export const useProductosFacturacion = () => {
     }))
     .sort((a, b) => (a.codigo ?? 1e9) - (b.codigo ?? 1e9) || a.descripcion.localeCompare(b.descripcion, 'es'));
 
-  const siguienteCodigo = () => {
-    const usados = cortes.map((c) => Number(c.codigoFacturacion) || 0);
-    return (usados.length ? Math.max(...usados) : 0) + 1;
-  };
-
-  const ponerCodigo = (id, codigo) => updateDoc(doc(db, 'cortes', id), { codigoFacturacion: codigo, updatedAt: serverTimestamp() });
-
-  const addProducto = async (data) => {
-    const { id } = await crearCorte(data.descripcion, data.categoria || '');
-    const actual = cortes.find((c) => c.id === id);
-    if (!actual || actual.codigoFacturacion == null) await ponerCodigo(id, siguienteCodigo());
-    return id;
-  };
+  const siguienteCodigo = () => acCortes.siguienteCodigo(cortes);
+  const { ponerCodigo } = acCortes;
+  const addProducto = (data) => acCortes.agregarProducto(cortes, data);
 
   const updateProducto = async (id, data) => {
     if (data.descripcion) {
@@ -451,23 +295,7 @@ export const useProductosFacturacion = () => {
     return ids;
   };
 
-  // Ordenar el catálogo: cada acción { id, accion: 'unir'|'numerar', destinoId, codigo }.
-  // Unir = el producto queda archivado (no se borra) y su nombre pasa a ser alias del que se conserva.
-  const aplicarOrden = async (acciones) => {
-    const lote = writeBatch(db);
-    acciones.forEach((a) => {
-      const origen = cortes.find((c) => c.id === a.id);
-      if (!origen) return;
-      if (a.accion === 'unir') {
-        const nombres = [origen.nombre, ...(origen.alias || [])];
-        lote.update(doc(db, 'cortes', a.destinoId), { alias: arrayUnion(...nombres), ...(a.codigoDestino != null ? { codigoFacturacion: a.codigoDestino } : {}), updatedAt: serverTimestamp() });
-        lote.update(doc(db, 'cortes', a.id), { activo: false, fusionadoCon: a.destinoId, updatedAt: serverTimestamp() });
-      } else {
-        lote.update(doc(db, 'cortes', a.id), { codigoFacturacion: a.codigo, updatedAt: serverTimestamp() });
-      }
-    });
-    await lote.commit();
-  };
+  const aplicarOrden = (acciones) => acCortes.aplicarOrden(cortes, acciones);
 
   return {
     productos, loading, error: null, siguienteCodigo, addProducto, addProductos, aplicarOrden,
@@ -475,58 +303,17 @@ export const useProductosFacturacion = () => {
   };
 };
 
-// Hook específico para facturas de Facturación
-export const useFacturasFacturacion = () => {
-  const { documents, loading, error } = useFirestoreRealtime('facturacion_facturas');
-  const { addDocument, updateDocument, deleteDocument } = useFirestore('facturacion_facturas');
-
-  const facturas = [...documents].sort((a, b) => (b.numero || 0) - (a.numero || 0));
-
-  const siguienteNumero = () => {
-    if (facturas.length === 0) return 1;
-    return Math.max(...facturas.map(f => f.numero || 0)) + 1;
-  };
-
-  const addFactura = async (data) => {
-    const numero = siguienteNumero();
-    return await addDocument({ ...data, numero });
-  };
-
-  return {
-    facturas,
-    loading,
-    error,
-    siguienteNumero,
-    addFactura,
-    updateFactura: updateDocument,
-    deleteFactura: deleteDocument
-  };
-};
-
 // Hook específico para transferencias
 export const useTransferenciasClientes = () => {
   const { documents, loading, error } = useFirestoreRealtime('TransferenciasClientes');
-  const { addDocument, updateDocument, deleteDocument } = useFirestore('TransferenciasClientes');
-
-  const addTransferencia = async (data) => {
-    return await addDocument({
-      nombreCliente: data.nombreCliente,
-      transferencias: data.transferencias || [],
-      boletas: data.boletas || [],
-      totalTransferencias: data.totalTransferencias || 0,
-      totalBoletas: data.totalBoletas || 0,
-      saldoFinal: data.saldoFinal || 0,
-      fecha: data.fecha || getLocalDateString()
-    });
-  };
 
   return {
     transferencias: documents,
     loading,
     error,
-    addTransferencia,
-    updateTransferencia: updateDocument,
-    deleteTransferencia: deleteDocument
+    addTransferencia: crearTransferencia,
+    updateTransferencia: editarTransferencia,
+    deleteTransferencia: eliminarTransferencia
   };
 };
 
@@ -829,424 +616,28 @@ export const useGestionSemanal = (userId) => {
     return () => unsubscribe();
   }, [userId]);
 
-  // Crear nueva semana
-  const crearNuevaSemana = async () => {
-    try {
-      const nuevaSemana = {
-        userId: 'shared', // Usuario compartido para que todos vean los datos
-        fechaInicio: new Date().toISOString(),
-        cerrada: false,
-        mercaderia: [],
-        embutidos: [],
-        empleados: [],
-        adelantos: [],
-        gastos: [],
-        clientesCuenta: []
-      };
-
-      const docRef = await addDoc(collection(db, 'gestion_semanal'), nuevaSemana);
-      return docRef.id;
-    } catch (err) {
-      console.error('Error al crear semana:', err);
-      throw err;
-    }
-  };
-
-  // Cerrar semana actual
-  const cerrarSemana = async () => {
-    if (!semanaActiva) return;
-
-    try {
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        cerrada: true,
-        fechaCierre: new Date().toISOString()
-      });
-    } catch (err) {
-      console.error('Error al cerrar semana:', err);
-      throw err;
-    }
-  };
-
-  // Agregar entrada de mercadería
-  const agregarMercaderia = async (entrada) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        mercaderia: [{ ...entrada, id: entrada.id || generarIdEntrada(), timestamp: new Date().toISOString() }]
-      });
-      return;
-    }
-
-    try {
-      const mercaderiaActual = semanaActiva.mercaderia || [];
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        mercaderia: [...mercaderiaActual, { ...entrada, id: entrada.id || generarIdEntrada(), timestamp: new Date().toISOString() }]
-      });
-    } catch (err) {
-      console.error('Error al agregar mercadería:', err);
-      throw err;
-    }
-  };
-
-  // Eliminar entrada de mercadería
-  const eliminarMercaderia = async (index) => {
-    if (!semanaActiva) return;
-
-    try {
-      const mercaderiaActual = semanaActiva.mercaderia || [];
-      const nuevaMercaderia = mercaderiaActual.filter((_, i) => i !== index);
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        mercaderia: nuevaMercaderia
-      });
-    } catch (err) {
-      console.error('Error al eliminar mercadería:', err);
-      throw err;
-    }
-  };
-
-  // Actualizar entrada de mercadería
-  const actualizarMercaderia = async (index, entradaActualizada) => {
-    if (!semanaActiva) return;
-
-    try {
-      const mercaderiaActual = semanaActiva.mercaderia || [];
-      const nuevaMercaderia = [...mercaderiaActual];
-      // Se parte de la entrada existente para no perder su id estable ni otros campos.
-      nuevaMercaderia[index] = {
-        ...mercaderiaActual[index],
-        ...entradaActualizada,
-        id: mercaderiaActual[index]?.id || entradaActualizada.id || generarIdEntrada(),
-        modificadoEn: new Date().toISOString(),
-        timestamp: mercaderiaActual[index]?.timestamp || new Date().toISOString()
-      };
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        mercaderia: nuevaMercaderia
-      });
-    } catch (err) {
-      console.error('Error al actualizar mercadería:', err);
-      throw err;
-    }
-  };
-
-  // Agregar entrada de embutidos
-  const agregarEmbutidos = async (entrada) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        embutidos: [{ ...entrada, id: entrada.id || generarIdEntrada(), timestamp: new Date().toISOString() }]
-      });
-      return;
-    }
-
-    try {
-      const embutidosActual = semanaActiva.embutidos || [];
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        embutidos: [...embutidosActual, { ...entrada, id: entrada.id || generarIdEntrada(), timestamp: new Date().toISOString() }]
-      });
-    } catch (err) {
-      console.error('Error al agregar embutidos:', err);
-      throw err;
-    }
-  };
-
-  // Eliminar entrada de embutidos
-  const eliminarEmbutidos = async (index) => {
-    if (!semanaActiva) return;
-
-    try {
-      const embutidosActual = semanaActiva.embutidos || [];
-      const nuevosEmbutidos = embutidosActual.filter((_, i) => i !== index);
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        embutidos: nuevosEmbutidos
-      });
-    } catch (err) {
-      console.error('Error al eliminar embutidos:', err);
-      throw err;
-    }
-  };
-
-  // Actualizar entrada de embutidos
-  const actualizarEmbutidos = async (index, entradaActualizada) => {
-    if (!semanaActiva) return;
-
-    try {
-      const embutidosActual = semanaActiva.embutidos || [];
-      const nuevosEmbutidos = [...embutidosActual];
-      nuevosEmbutidos[index] = {
-        ...embutidosActual[index],
-        ...entradaActualizada,
-        id: embutidosActual[index]?.id || entradaActualizada.id || generarIdEntrada(),
-        modificadoEn: new Date().toISOString(),
-        timestamp: embutidosActual[index]?.timestamp || new Date().toISOString(),
-      };
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        embutidos: nuevosEmbutidos
-      });
-    } catch (err) {
-      console.error('Error al actualizar embutidos:', err);
-      throw err;
-    }
-  };
-
-  // Agregar/actualizar empleado
-  const gestionarEmpleado = async (empleado) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        empleados: [empleado]
-      });
-      return;
-    }
-
-    try {
-      const empleadosActual = semanaActiva.empleados || [];
-      const index = empleadosActual.findIndex(e => e.nombre === empleado.nombre);
-      
-      let nuevosEmpleados;
-      if (index !== -1) {
-        nuevosEmpleados = [...empleadosActual];
-        nuevosEmpleados[index] = empleado;
-      } else {
-        nuevosEmpleados = [...empleadosActual, empleado];
-      }
-
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        empleados: nuevosEmpleados
-      });
-    } catch (err) {
-      console.error('Error al gestionar empleado:', err);
-      throw err;
-    }
-  };
-
-  // Agregar adelanto a empleado
-  const agregarAdelanto = async (adelanto) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        adelantos: [{ ...adelanto, timestamp: new Date().toISOString() }]
-      });
-      return;
-    }
-
-    try {
-      const adelantosActual = semanaActiva.adelantos || [];
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        adelantos: [...adelantosActual, { ...adelanto, timestamp: new Date().toISOString() }]
-      });
-    } catch (err) {
-      console.error('Error al agregar adelanto:', err);
-      throw err;
-    }
-  };
-
-  // Eliminar adelanto
-  const eliminarAdelanto = async (index) => {
-    if (!semanaActiva) return;
-
-    try {
-      const adelantosActual = semanaActiva.adelantos || [];
-      const nuevosAdelantos = adelantosActual.filter((_, i) => i !== index);
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        adelantos: nuevosAdelantos
-      });
-    } catch (err) {
-      console.error('Error al eliminar adelanto:', err);
-      throw err;
-    }
-  };
-
-  // Agregar gasto
-  const agregarGasto = async (gasto) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        gastos: [{ ...gasto, timestamp: new Date().toISOString() }]
-      });
-      return;
-    }
-
-    try {
-      const gastosActual = semanaActiva.gastos || [];
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        gastos: [...gastosActual, { ...gasto, timestamp: new Date().toISOString() }]
-      });
-    } catch (err) {
-      console.error('Error al agregar gasto:', err);
-      throw err;
-    }
-  };
-
-  // Eliminar gasto
-  const eliminarGasto = async (index) => {
-    if (!semanaActiva) return;
-
-    try {
-      const gastosActual = semanaActiva.gastos || [];
-      const nuevosGastos = gastosActual.filter((_, i) => i !== index);
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        gastos: nuevosGastos
-      });
-    } catch (err) {
-      console.error('Error al eliminar gasto:', err);
-      throw err;
-    }
-  };
-
-  // Agregar boleta a cliente
-  const agregarBoletaCliente = async (nombreCliente, boleta) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        clientesCuenta: [{
-          nombre: nombreCliente,
-          boletas: [{ ...boleta, timestamp: new Date().toISOString() }]
-        }]
-      });
-      return;
-    }
-
-    try {
-      const clientesActual = semanaActiva.clientesCuenta || [];
-      const clienteIndex = clientesActual.findIndex(c => c.nombre === nombreCliente);
-
-      let nuevosClientes;
-      if (clienteIndex !== -1) {
-        nuevosClientes = [...clientesActual];
-        const boletasActuales = nuevosClientes[clienteIndex].boletas || [];
-        nuevosClientes[clienteIndex].boletas = [...boletasActuales, { ...boleta, timestamp: new Date().toISOString() }];
-      } else {
-        nuevosClientes = [...clientesActual, {
-          nombre: nombreCliente,
-          boletas: [{ ...boleta, timestamp: new Date().toISOString() }]
-        }];
-      }
-
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        clientesCuenta: nuevosClientes
-      });
-    } catch (err) {
-      console.error('Error al agregar boleta a cliente:', err);
-      throw err;
-    }
-  };
-
-  // Eliminar boleta de cliente
-  const eliminarBoletaCliente = async (nombreCliente, boletaIndex) => {
-    if (!semanaActiva) return;
-
-    try {
-      const clientesActual = semanaActiva.clientesCuenta || [];
-      const clienteIndex = clientesActual.findIndex(c => c.nombre === nombreCliente);
-
-      if (clienteIndex === -1) return;
-
-      const nuevosClientes = [...clientesActual];
-      nuevosClientes[clienteIndex].boletas = nuevosClientes[clienteIndex].boletas.filter((_, i) => i !== boletaIndex);
-
-      // Si no quedan boletas, eliminar el cliente
-      if (nuevosClientes[clienteIndex].boletas.length === 0) {
-        nuevosClientes.splice(clienteIndex, 1);
-      }
-
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        clientesCuenta: nuevosClientes
-      });
-    } catch (err) {
-      console.error('Error al eliminar boleta de cliente:', err);
-      throw err;
-    }
-  };
-
-  // Actualizar cliente completo (nombre y boletas)
-  const actualizarCliente = async (clienteIndex, clienteActualizado) => {
-    if (!semanaActiva) return;
-
-    try {
-      const clientesActual = semanaActiva.clientesCuenta || [];
-      const nuevosClientes = [...clientesActual];
-      nuevosClientes[clienteIndex] = clienteActualizado;
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        clientesCuenta: nuevosClientes
-      });
-    } catch (err) {
-      console.error('Error al actualizar cliente:', err);
-      throw err;
-    }
-  };
-
-  // Eliminar cliente completo (y todas sus boletas)
-  const eliminarCliente = async (clienteIndex) => {
-    if (!semanaActiva) return;
-
-    try {
-      const clientesActual = semanaActiva.clientesCuenta || [];
-      const nuevosClientes = clientesActual.filter((_, i) => i !== clienteIndex);
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        clientesCuenta: nuevosClientes
-      });
-    } catch (err) {
-      console.error('Error al eliminar cliente:', err);
-      throw err;
-    }
-  };
-
-  // Agregar pago a proveedor
-  const agregarPagoProveedor = async (pago) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        pagosProveedores: [{ ...pago, timestamp: new Date().toISOString() }]
-      });
-      return;
-    }
-
-    try {
-      const pagosActual = semanaActiva.pagosProveedores || [];
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        pagosProveedores: [...pagosActual, { ...pago, timestamp: new Date().toISOString() }]
-      });
-    } catch (err) {
-      console.error('Error al agregar pago a proveedor:', err);
-      throw err;
-    }
-  };
-
-  // Eliminar pago a proveedor
-  const eliminarPagoProveedor = async (index) => {
-    if (!semanaActiva) return;
-
-    try {
-      const pagosActual = semanaActiva.pagosProveedores || [];
-      const nuevosPagos = pagosActual.filter((_, i) => i !== index);
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        pagosProveedores: nuevosPagos
-      });
-    } catch (err) {
-      console.error('Error al eliminar pago a proveedor:', err);
-      throw err;
-    }
-  };
-
-  // Guardar estado de pagos a proveedores (dinero disponible y pagos de boletas)
-  const guardarEstadoPagosProveedores = async (estado) => {
-    if (!semanaActiva) {
-      const id = await crearNuevaSemana();
-      await updateDoc(doc(db, 'gestion_semanal', id), {
-        pagosProveedoresEstado: estado
-      });
-      return;
-    }
-
-    try {
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), {
-        pagosProveedoresEstado: estado
-      });
-    } catch (err) {
-      console.error('Error al guardar estado de pagos a proveedores:', err);
-      throw err;
-    }
-  };
+  // Lo que se guarda está en src/acciones/semana.js (lo usa también el asistente): acá se le pasa la semana que se ve.
+  const conSemana = (fn) => (...args) => fn(semanaActiva, ...args);
+  const crearNuevaSemana = semana.crearNuevaSemana;
+  const cerrarSemana = conSemana(semana.cerrarSemana);
+  const agregarMercaderia = conSemana(semana.agregarMercaderia);
+  const eliminarMercaderia = conSemana(semana.eliminarMercaderia);
+  const actualizarMercaderia = conSemana(semana.actualizarMercaderia);
+  const agregarEmbutidos = conSemana(semana.agregarEmbutidos);
+  const eliminarEmbutidos = conSemana(semana.eliminarEmbutidos);
+  const actualizarEmbutidos = conSemana(semana.actualizarEmbutidos);
+  const gestionarEmpleado = conSemana(semana.gestionarEmpleado);
+  const agregarAdelanto = conSemana(semana.agregarAdelanto);
+  const eliminarAdelanto = conSemana(semana.eliminarAdelanto);
+  const agregarGasto = conSemana(semana.agregarGasto);
+  const eliminarGasto = conSemana(semana.eliminarGasto);
+  const agregarBoletaCliente = conSemana(semana.agregarBoletaCliente);
+  const eliminarBoletaCliente = conSemana(semana.eliminarBoletaCliente);
+  const actualizarCliente = conSemana(semana.actualizarCliente);
+  const eliminarCliente = conSemana(semana.eliminarCliente);
+  const agregarPagoProveedor = conSemana(semana.agregarPagoProveedor);
+  const eliminarPagoProveedor = conSemana(semana.eliminarPagoProveedor);
+  const guardarEstadoPagosProveedores = conSemana(semana.guardarEstadoPagosProveedores);
 
   // Obtener historial de semanas cerradas
   const getHistorialSemanas = async () => {
@@ -1294,50 +685,8 @@ export const useGestionSemanal = (userId) => {
     }
   };
 
-  // Funciones para configuraciones de usuario
-  const getConfiguracionesUsuario = async () => {
-    try {
-      const q = query(
-        collection(db, 'user_configs'),
-        where('userId', '==', userId)
-      );
-      const querySnapshot = await getDocs(q);
-      
-      if (!querySnapshot.empty) {
-        const doc = querySnapshot.docs[0];
-        return { id: doc.id, ...doc.data() };
-      }
-      return null;
-    } catch (error) {
-      console.error('Error obteniendo configuraciones:', error);
-      return null;
-    }
-  };
-
-  const guardarConfiguracionesUsuario = async (configuraciones) => {
-    try {
-      const configuracionesExistentes = await getConfiguracionesUsuario();
-      
-      if (configuracionesExistentes) {
-        // Actualizar documento existente
-        await updateDoc(doc(db, 'user_configs', configuracionesExistentes.id), {
-          ...configuraciones,
-          lastUpdated: new Date().toISOString()
-        });
-      } else {
-        // Crear nuevo documento
-        await addDoc(collection(db, 'user_configs'), {
-          userId,
-          ...configuraciones,
-          createdAt: new Date().toISOString(),
-          lastUpdated: new Date().toISOString()
-        });
-      }
-    } catch (error) {
-      console.error('Error guardando configuraciones:', error);
-      throw error;
-    }
-  };
+  const getConfiguracionesUsuario = () => semana.getConfiguracionesUsuario(userId);
+  const guardarConfiguracionesUsuario = (configuraciones) => semana.guardarConfiguracionesUsuario(userId, configuraciones);
 
   return {
     semanaActiva,
@@ -1375,105 +724,24 @@ export const useGestionSemanal = (userId) => {
 // Hook para las tablas de precios tipo Excel (colección tablas_precios)
 export const useTablasPrecios = () => {
   const { documents, loading, error } = useFirestoreRealtime('tablas_precios');
-  const { addDocument, updateDocument, deleteDocument } = useFirestore('tablas_precios');
 
   const tablas = [...documents].sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
-  // Nota: Firestore no permite arrays anidados directamente (array de arrays),
-  // por eso cada fila se guarda como { valores: [...] } en vez de un array plano.
-
-  const crearTabla = async (nombre) => {
-    return await addDocument({
-      nombre: nombre.trim() || 'Nueva tabla',
-      columnas: ['Columna 1', 'Columna 2'],
-      filas: [{ valores: ['', ''] }],
-    });
-  };
-
-  const renombrarTabla = async (tablaId, nombre) => {
-    return await updateDocument(tablaId, { nombre });
-  };
-
-  const agregarColumna = async (tabla, nombreColumna) => {
-    const nombre = (nombreColumna || `Columna ${tabla.columnas.length + 1}`).trim();
-    return await updateDocument(tabla.id, {
-      columnas: [...tabla.columnas, nombre],
-      filas: tabla.filas.map(fila => ({ valores: [...fila.valores, ''] })),
-    });
-  };
-
-  const renombrarColumna = async (tabla, colIdx, nombre) => {
-    const nuevasColumnas = [...tabla.columnas];
-    nuevasColumnas[colIdx] = nombre;
-    return await updateDocument(tabla.id, { columnas: nuevasColumnas });
-  };
-
-  const eliminarColumna = async (tabla, colIdx) => {
-    if (tabla.columnas.length <= 1) return;
-    return await updateDocument(tabla.id, {
-      columnas: tabla.columnas.filter((_, i) => i !== colIdx),
-      filas: tabla.filas.map(fila => ({ valores: fila.valores.filter((_, i) => i !== colIdx) })),
-    });
-  };
-
-  const agregarFila = async (tabla) => {
-    return await updateDocument(tabla.id, {
-      filas: [...tabla.filas, { valores: tabla.columnas.map(() => '') }],
-    });
-  };
-
-  const eliminarFila = async (tabla, filaIdx) => {
-    if (tabla.filas.length <= 1) return;
-    return await updateDocument(tabla.id, {
-      filas: tabla.filas.filter((_, i) => i !== filaIdx),
-    });
-  };
-
-  const actualizarCelda = async (tabla, filaIdx, colIdx, valor) => {
-    const nuevasFilas = tabla.filas.map(f => ({ valores: [...f.valores] }));
-    nuevasFilas[filaIdx].valores[colIdx] = valor;
-    return await updateDocument(tabla.id, { filas: nuevasFilas });
-  };
-
-  // Mueve el elemento en `desde` a la posición `hasta` (mismo criterio que arrayMove de @dnd-kit).
-  const moverEnArray = (arr, desde, hasta) => {
-    const copia = [...arr];
-    const [item] = copia.splice(desde, 1);
-    copia.splice(hasta, 0, item);
-    return copia;
-  };
-
-  const reordenarColumnas = async (tabla, desde, hasta) => {
-    if (desde === hasta) return;
-    return await updateDocument(tabla.id, {
-      columnas: moverEnArray(tabla.columnas, desde, hasta),
-      filas: tabla.filas.map(fila => ({ valores: moverEnArray(fila.valores, desde, hasta) })),
-    });
-  };
-
-  const reordenarFilas = async (tabla, desde, hasta) => {
-    if (desde === hasta) return;
-    return await updateDocument(tabla.id, {
-      filas: moverEnArray(tabla.filas, desde, hasta),
-    });
-  };
-
+  // Lo que se guarda está en src/acciones/tablas.js (lo usa también el asistente).
   return {
     tablas,
     loading,
     error,
-    crearTabla,
-    renombrarTabla,
-    agregarColumna,
-    renombrarColumna,
-    eliminarColumna,
-    agregarFila,
-    eliminarFila,
-    actualizarCelda,
-    reordenarColumnas,
-    reordenarFilas,
-    eliminarTabla: deleteDocument,
+    crearTabla: acTablas.crearTabla,
+    renombrarTabla: acTablas.renombrarTabla,
+    agregarColumna: acTablas.agregarColumna,
+    renombrarColumna: acTablas.renombrarColumna,
+    eliminarColumna: acTablas.eliminarColumna,
+    agregarFila: acTablas.agregarFila,
+    eliminarFila: acTablas.eliminarFila,
+    actualizarCelda: acTablas.actualizarCelda,
+    reordenarColumnas: acTablas.reordenarColumnas,
+    reordenarFilas: acTablas.reordenarFilas,
+    eliminarTabla: acTablas.eliminarTabla,
   };
 };
-
-

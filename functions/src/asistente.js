@@ -1,27 +1,27 @@
 // Asistente de IA de Mi Reparto. La lógica de las herramientas está en ../agente.js.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { defineString } from 'firebase-functions/params';
 import { FieldValue } from 'firebase-admin/firestore';
 import { ejecutarAgente, resolverAccion } from '../agente.js';
 import { db } from './datos.js';
-import { GUIA } from './guia.js';
+import { permisosDe } from './equipo.js';
 import { crearModeloVertex } from './modeloAsistente.js';
 import { agregarConsulta, motorValido, MOTORES, resumirMes, sumarUso, TOKENS_CERO } from './motores.js';
 
-// Cuentas de Google que pueden usar el asistente, separadas por coma (functions/.env).
-// Vacía = no entra nadie.
-const ASISTENTE_CORREOS = defineString('ASISTENTE_CORREOS', { default: '' });
 // Tope de consultas por día, para que el costo no se dispare.
 const MAX_POR_DIA = 100;
 
-const exigirAcceso = (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
-  const { email, email_verified: verificado } = request.auth.token;
-  const permitidos = ASISTENTE_CORREOS.value().split(',').map((c) => c.trim().toLowerCase()).filter(Boolean);
-  if (!email || !verificado || !permitidos.includes(email.toLowerCase())) {
-    throw new HttpsError('permission-denied', 'Esta cuenta no tiene acceso al asistente. Entrá con tu cuenta de Google autorizada.');
-  }
-  return request.auth.uid;
+/** Entra cualquiera del equipo dentro de su horario; qué puede ver y hacer depende de sus permisos (los mismos de la página). */
+const exigirAcceso = async (request) => {
+  const { permisos, enHorario } = await permisosDe(request, { mensaje: 'Esta cuenta no tiene acceso al asistente.' });
+  if (enHorario === false) throw new HttpsError('permission-denied', 'Estás fuera de tu horario.');
+  return { uid: request.auth.uid, permisos };
+};
+
+/** Cotización de hoy, de la misma fuente que la pantalla Dólar. */
+const buscarDolar = async () => {
+  const r = await fetch('https://dolarapi.com/v1/dolares', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error(`dolarapi ${r.status}`);
+  return r.json();
 };
 
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
@@ -57,7 +57,7 @@ const contarConsulta = async () => {
 export const chatAsistente = onCall(
   { timeoutSeconds: 120, memory: '512MiB', maxInstances: 5 },
   async (request) => {
-    const uid = exigirAcceso(request);
+    const { uid, permisos } = await exigirAcceso(request);
     const { mensajes, pantalla } = request.data || {};
     const motor = motorValido(request.data?.motor);
     if (!Array.isArray(mensajes) || !mensajes.length) {
@@ -70,8 +70,8 @@ export const chatAsistente = onCall(
       try {
         return await ejecutarAgente({
           db, uid, mensajes, FieldValue, pantalla,
-          guia: GUIA,
-          soloLectura: true,
+          permisos, buscarDolar,
+          soloLectura: true, // sin proponer_cambio (escritura suelta): todo pasa por las acciones del árbol
           crearModelo: crearModeloVertex({ modelo, alUsar: (uso) => { tokens = sumarUso(tokens, uso); } }),
         });
       } catch (err) {
@@ -87,7 +87,8 @@ export const chatAsistente = onCall(
 );
 
 export const confirmarAccion = onCall({ timeoutSeconds: 30, maxInstances: 5 }, async (request) => {
-  const uid = exigirAcceso(request);
+  const { uid, permisos } = await exigirAcceso(request);
+  if (!permisos.includes('gerente')) throw new HttpsError('permission-denied', 'Eso lo confirma un gerente.');
   const { accionId, aceptar } = request.data || {};
   if (typeof accionId !== 'string' || !accionId) throw new HttpsError('invalid-argument', 'Falta el cambio.');
   try {
@@ -99,7 +100,7 @@ export const confirmarAccion = onCall({ timeoutSeconds: 30, maxInstances: 5 }, a
 });
 
 export const consumoAsistente = onCall({ timeoutSeconds: 30, maxInstances: 5 }, async (request) => {
-  exigirAcceso(request);
+  await exigirAcceso(request);
   const fecha = hoy();
   return resumirMes((await refMes(fecha).get()).data(), fecha);
 });

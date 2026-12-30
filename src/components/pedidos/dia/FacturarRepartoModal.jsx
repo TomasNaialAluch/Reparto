@@ -4,7 +4,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PrintDocument from '../../PrintDocument';
-import { useRepartos } from '../../../firebase/hooks';
 import { BuscarOtro } from './PasarABoletaModal';
 import ElegirProducto from './ElegirProductoModal';
 import { leerPrecio } from '../../../utils/datosFiscales';
@@ -20,7 +19,6 @@ const nombreCliente = (c) => String(c || '').split(' · ')[0];
 
 export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, onSoltar, onListaArmada, onCerrar }) {
   const { productos, nombreDe, fichaDe, clientes } = boleta;
-  const { addReparto } = useRepartos(); // el mismo que usa Mi Reparto para guardar sus listas
   const [edits, setEdits] = useState(() => Object.fromEntries(pedidos.filter((p) => !p.boletaId).map((p) => {
     const cliente = fichaDe(p);
     return [p.id, { cliente, filas: filasParaValidar(p, productos, cliente) }];
@@ -95,7 +93,7 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
     return pedidos.map((p) => (creadas[p.id] ? { ...p, boletaId: creadas[p.id].boletaId, boletaTotal: creadas[p.id].total } : p));
   };
   const armarLista = async (ps) => {
-    const id = await armarListaMiReparto({ addReparto, reparto, fecha, clientes: clientesDeLista(ps, fichaDe) });
+    const id = await armarListaMiReparto({ reparto, fecha, clientes: clientesDeLista(ps, fichaDe) });
     await onListaArmada(reparto.id, id);
   };
   // Los comprobantes salen juntos; la lista del reparto se imprime con la ventana que ya usa Mi Reparto.

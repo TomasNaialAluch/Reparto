@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, where,
+  collection, onSnapshot, orderBy, query, where,
   limit, startAfter, getDocs, getAggregateFromServer, sum, count,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import * as acciones from '../acciones/deudas';
 import { formatCurrency } from '../utils/money';
 import { getLocalDateString } from '../utils/date';
 import { coincide, paginar } from '../utils/paginar';
@@ -122,7 +123,7 @@ const GestionDeudas = () => {
   const agregarPersona = async () => {
     if (!nombreNuevo.trim()) return;
     setGuardandoPersona(true);
-    await addDoc(collection(db, COL_PERSONAS), { nombre: nombreNuevo.trim(), createdAt: serverTimestamp() });
+    await acciones.agregarPersona(nombreNuevo);
     setNombreNuevo('');
     setShowFormPersona(false);
     setGuardandoPersona(false);
@@ -130,9 +131,7 @@ const GestionDeudas = () => {
 
   const eliminarPersona = async (personaId) => {
     if (!window.confirm('¿Eliminar esta persona y todos sus movimientos?')) return;
-    const snap = await getDocs(query(collection(db, COL_MOVIMIENTOS), where('personaId', '==', personaId)));
-    await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, COL_MOVIMIENTOS, d.id))));
-    await deleteDoc(doc(db, COL_PERSONAS, personaId));
+    await acciones.eliminarPersona(personaId);
     setPersonaActiva(null);
     refrescar();
   };
@@ -140,13 +139,12 @@ const GestionDeudas = () => {
   const agregarMovimiento = async () => {
     if (!formMov.monto || !personaActiva) return;
     setGuardandoMov(true);
-    await addDoc(collection(db, COL_MOVIMIENTOS), {
+    await acciones.agregarMovimiento({
       personaId: personaActiva.id,
       tipo: showFormMov, // 'suma' | 'resta'
       monto: parseFloat(formMov.monto) || 0,
       fecha: formMov.fecha,
       descripcion: formMov.descripcion,
-      createdAt: serverTimestamp(),
     });
     setFormMov({ monto: '', fecha: getLocalDateString(), descripcion: '' });
     setShowFormMov(null);
@@ -156,7 +154,7 @@ const GestionDeudas = () => {
 
   const eliminarMovimiento = async (movId) => {
     if (!window.confirm('¿Eliminar este movimiento?')) return;
-    await deleteDoc(doc(db, COL_MOVIMIENTOS, movId));
+    await acciones.eliminarMovimiento(movId);
     refrescar();
   };
 

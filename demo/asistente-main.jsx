@@ -25,6 +25,9 @@ const ACCIONES = [
   { id: 'a6', kind: 'contacto', resumen: 'Nuevo contacto: Kiosco Central', datos: { nombre: 'Kiosco Central', roles: { cliente: true, proveedor: false }, telefono: '11 5555-1234', existenteId: null } },
   { id: 'a7', kind: 'gasto', resumen: 'Gasto: Nafta camioneta · $ 35000', datos: { descripcion: 'Nafta camioneta', monto: 35000, fecha: hoy } },
   { id: 'a8', kind: 'cheque', resumen: 'Cheque de Carnicería Don Julio N° 5521 · $ 250000', datos: { librador: 'Carnicería Don Julio', banco: 'Banco Nación', nroCheque: '5521', importe: 250000, fechaCheque: '2027-01-15', fechaEntrada: hoy, endosadoA: '' } },
+  { id: 'c1', kind: 'arbol', accion: 'boleta_corregir', resumen: 'Corregir una boleta: Carnicería Don Julio', datos: { boleta: { id: 'b1', nombre: 'Carnicería Don Julio · 20/12/2026 · $ 105.000' }, fecha: '2026-12-21', renglones: [{ producto: { id: 'p1', nombre: 'Nalga' }, kg: 12.5, precioKg: 10500 }, { producto: { id: 'p2', nombre: 'Peceto' }, kg: 8, precioKg: 12900 }] }, antes: { fecha: '2026-12-20', renglones: 'Nalga · 10 kg · $ 10.500' }, avisos: ['Los precios que no me dijiste son los últimos que tenía guardados.'] },
+  { id: 'c2', kind: 'arbol', accion: 'boleta_borrar', resumen: 'Borrar una boleta: Carnicería Don Julio', datos: { boleta: { id: 'b1', nombre: 'Carnicería Don Julio · 20/12/2026 · $ 105.000' } }, antes: {}, avisos: [] },
+  { id: 'c3', kind: 'arbol', accion: 'precio_cliente', resumen: 'Poner un precio a un cliente: Carnicería Don Julio', datos: { cliente: { id: 'k1', nombre: 'Carnicería Don Julio' }, producto: { id: 'p1', nombre: 'Nalga' }, precioKg: 11200 }, antes: { precioKg: 10500 }, avisos: [] },
 ];
 
 const App = () => {

@@ -2,6 +2,8 @@ import { useState, useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { useGestionSemanal } from '../firebase/hooks';
+import { cerrarYAbrirSemana } from '../acciones/semana';
+import { totalesSemana } from '../utils/balance';
 import { formatCurrency } from '../utils/money';
 import ConfirmModal from '../components/ConfirmModal';
 import { styles } from '../components/gestionSemanal/styles';
@@ -14,7 +16,7 @@ import {
 export default function Balance() {
   const navigate = useNavigate();
   const { user } = useFirebase();
-  const { semanaActiva, loading, getHistorialSemanas, getSemanaById, getConfiguracionesUsuario, guardarConfiguracionesUsuario, cerrarSemana: cerrarSemanaHook, crearNuevaSemana } = useGestionSemanal(user?.uid);
+  const { semanaActiva, loading, getHistorialSemanas, getSemanaById, getConfiguracionesUsuario, guardarConfiguracionesUsuario } = useGestionSemanal(user?.uid);
   const [balanceData, setBalanceData] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showCerrarSemanaModal, setShowCerrarSemanaModal] = useState(false);
@@ -287,38 +289,7 @@ export default function Balance() {
     const semanaAData = semana || semanaActiva;
     if (!semanaAData) return;
 
-    // Calcular gastos totales
-    const gastosTotales = semanaAData.gastos?.reduce((sum, gasto) => sum + gasto.monto, 0) || 0;
-
-    // Calcular sueldos totales
-    const sueldosTotales = semanaAData.empleados?.reduce((sum, emp) => sum + emp.sueldoSemanal, 0) || 0;
-
-    // Calcular adelantos totales
-    const adelantosTotales = semanaAData.adelantos?.reduce((sum, adelanto) => sum + adelanto.monto, 0) || 0;
-
-    // Calcular deudas de clientes
-    const deudasClientes = semanaAData.clientesCuenta?.reduce((sum, cliente) => {
-      return sum + (cliente.boletas?.reduce((clienteSum, boleta) => clienteSum + boleta.monto, 0) || 0);
-    }, 0) || 0;
-
-    // Calcular inventario (aproximado por peso)
-    const totalMercaderia = semanaAData.mercaderia?.reduce((sum, entrada) => {
-      return sum + entrada.cortes.reduce((corteSum, corte) => corteSum + corte.kg, 0);
-    }, 0) || 0;
-
-    const totalEmbutidos = semanaAData.embutidos?.reduce((sum, entrada) => {
-      return sum + entrada.embutidos.reduce((embSum, emb) => embSum + emb.kg, 0);
-    }, 0) || 0;
-
-    setBalanceData({
-      gastos: gastosTotales,
-      sueldos: sueldosTotales,
-      adelantos: adelantosTotales,
-      deudasClientes: deudasClientes,
-      inventarioMercaderia: totalMercaderia,
-      inventarioEmbutidos: totalEmbutidos,
-      saldoPendiente: sueldosTotales - adelantosTotales
-    });
+    setBalanceData(totalesSemana(semanaAData));
   };
 
   const volverAtras = () => {
@@ -340,17 +311,8 @@ export default function Balance() {
 
   const cerrarSemana = async () => {
     try {
-      console.log('🔒 Cerrando semana actual...');
-      
-      // Cerrar la semana actual
-      await cerrarSemanaHook();
-      console.log('✅ Semana cerrada exitosamente');
-      
-      // Crear una nueva semana
-      console.log('📝 Creando nueva semana...');
-      await crearNuevaSemana();
-      console.log('✅ Nueva semana creada exitosamente');
-      
+      await cerrarYAbrirSemana(semanaActiva);
+
       // Scroll suave hacia arriba antes de navegar
       window.scrollTo({
         top: 0,

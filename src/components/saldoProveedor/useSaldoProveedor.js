@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { collection, addDoc, getDocs, query, where, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { parseCurrencyValue } from '../../utils/money';
 
 /**
  * Hook personalizado para manejar saldos a favor de proveedores
@@ -45,74 +44,6 @@ export const useSaldoProveedor = () => {
 
     return () => unsubscribe();
   }, []);
-
-  /**
-   * Guarda una vinculación cuando se crea/guarda un saldo cliente con boletas vinculadas
-   * Se llama desde SaldoClientes.jsx cuando se guarda un saldo cliente
-   * 
-   * @param {object} datos - Datos del saldo cliente guardado
-   * @param {string} datos.saldoClienteId - ID del documento de saldo cliente en Firebase
-   * @param {string} datos.proveedor - Nombre del proveedor/cliente
-   * @param {array} datos.boletasVinculadas - Array de boletas con mercaderiaIndex
-   * @param {number} datos.saldoAFavor - Saldo a favor calculado (finalBalance si es positivo)
-   * @param {object} datos.detalleSaldo - Detalle completo del saldo (ventas, plata, efectivo, etc.)
-   * @returns {Promise<string>} - ID del documento de vinculación creado
-   */
-  const guardarVinculacionSaldoCliente = async (datos) => {
-    try {
-      // Extraer solo las boletas que tienen mercaderiaIndex (vinculadas de mercadería)
-      const boletasConMercaderia = (datos.boletasVinculadas || []).filter(
-        boleta => boleta.mercaderiaIndex !== undefined && boleta.esDeMercaderia === true
-      );
-
-      // Si no hay boletas vinculadas de mercadería, no guardar vinculación
-      if (boletasConMercaderia.length === 0) {
-        console.log('ℹ️ No hay boletas vinculadas de mercadería, no se guarda vinculación');
-        return null;
-      }
-
-      // Si el saldo a favor no es positivo, no guardar vinculación
-      if (!datos.saldoAFavor || datos.saldoAFavor <= 0) {
-        console.log('ℹ️ No hay saldo a favor positivo, no se guarda vinculación');
-        return null;
-      }
-
-      // Extraer los índices de mercadería de las boletas vinculadas
-      const indicesMercaderia = boletasConMercaderia.map(b => b.mercaderiaIndex);
-      // Identidad estable: id de cada entrada y semana a la que pertenecen (no cambian si se
-      // borra o reordena una entrada, a diferencia del índice).
-      const entradaIds = boletasConMercaderia.map(b => b.mercaderiaEntradaId).filter(Boolean);
-      const semanaId = (boletasConMercaderia.find(b => b.mercaderiaSemanaId) || {}).mercaderiaSemanaId || null;
-
-      // Crear documento de vinculación
-      const vinculacionData = {
-        saldoClienteId: datos.saldoClienteId,
-        proveedor: datos.proveedor,
-        boletasVinculadas: indicesMercaderia, // Array de índices de mercadería (legado)
-        entradaIds,
-        semanaId,
-        saldoAFavor: datos.saldoAFavor,
-        detalleSaldo: {
-          totalVentas: datos.detalleSaldo?.totalVentas || 0,
-          totalPlata: datos.detalleSaldo?.totalPlata || 0,
-          totalEfectivo: datos.detalleSaldo?.totalEfectivo || 0,
-          totalCheque: datos.detalleSaldo?.totalCheque || 0,
-          totalTransferencia: datos.detalleSaldo?.totalTransferencia || 0,
-          totalIngresos: datos.detalleSaldo?.totalIngresos || 0,
-          totalBoletas: datos.detalleSaldo?.totalBoletas || 0
-        },
-        fechaCreacion: serverTimestamp(),
-        fechaSaldoCliente: datos.fechaSaldoCliente || new Date().toISOString()
-      };
-
-      const docRef = await addDoc(collection(db, 'saldoProveedorVinculaciones'), vinculacionData);
-      console.log('✅ Vinculación guardada:', docRef.id);
-      return docRef.id;
-    } catch (error) {
-      console.error('❌ Error al guardar vinculación:', error);
-      throw error;
-    }
-  };
 
   /**
    * Obtiene el saldo a favor disponible para un proveedor basado en las boletas seleccionadas
@@ -332,7 +263,6 @@ export const useSaldoProveedor = () => {
     loading,
     
     // Funciones para guardar vinculaciones (llamar desde Saldo Proveedores)
-    guardarVinculacionSaldoCliente,
     
     // Funciones para obtener información
     obtenerSaldoAFavor,

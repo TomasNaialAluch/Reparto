@@ -17,7 +17,8 @@ import PasarABoletaModal from './PasarABoletaModal';
 import NuevoPedidoModal from './NuevoPedidoModal';
 import RepartosBarra from './RepartosBarra';
 import FacturarRepartoModal from './FacturarRepartoModal';
-import { asignarPedidosAReparto, useRepartosPedidos } from '../../../hooks/useRepartosPedidos';
+import { useRepartosPedidos } from '../../../hooks/useRepartosPedidos';
+import { asignarPedidosAReparto } from '../../../acciones/pedidos';
 import { nombreReparto } from '../../../utils/repartosPedidos';
 import { usePasarABoleta } from './usePasarABoleta';
 import { avance, etapaDe, sePuedePasarABoleta, sinKilos } from '../../../utils/avancePedido';
@@ -48,7 +49,7 @@ const PedidosDiaTab = () => {
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const [pasando, setPasando] = useState(null); // pedido que se está pasando a boleta
   const [hecha, setHecha] = useState(null); // { cliente, total } de la última boleta creada
-  const boleta = usePasarABoleta({ vincularBoleta: acciones.vincularBoleta });
+  const boleta = usePasarABoleta();
   const navigate = useNavigate();
   const { activos: cortes } = useCortes();
   const impresion = useImpresionTickets(fecha);

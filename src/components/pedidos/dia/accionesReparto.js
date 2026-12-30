@@ -7,23 +7,9 @@ import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
 import { htmlComprobanteImpreso } from '../../../utils/impresion/htmlComprobante';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
 import { imprimirHtml } from '../../../utils/impresion/imprimir';
-import { nombreReparto } from '../../../utils/repartosPedidos';
+import { armarListaMiReparto, clientesDeLista } from '../../../acciones/miReparto';
 
-const nombreCliente = (c) => String(c || '').split(' · ')[0];
-
-/** Filas de Mi Reparto a partir de los pedidos que ya tienen boleta. `fichaDe(pedido)` da la ficha del cliente (para la dirección). */
-export const clientesDeLista = (pedidos, fichaDe) => pedidos.filter((p) => p.boletaId).map((p) => ({
-  id: p.id, clientName: nombreCliente(p.cliente), billAmount: Number(p.boletaTotal) || 0,
-  paymentStatus: 'pending', paymentAmount: 0,
-  address: fichaDe?.(p)?.domicilioFiscal || fichaDe?.(p)?.fiscal?.domicilioFiscal || '', boletaId: p.boletaId, pedidoId: p.id,
-}));
-
-/** Guarda la lista como un reparto nuevo de Mi Reparto, con el mismo `addReparto` que usa esa pantalla. Devuelve su id. */
-export const armarListaMiReparto = async ({ addReparto, reparto, fecha, clientes }) => {
-  if (!clientes.length) throw new Error('No hay boletas para armar la lista');
-  const total = clientes.reduce((s, c) => s + c.billAmount, 0);
-  return addReparto({ date: fecha, clientes, total, cantidad: clientes.length, nombre: nombreReparto(reparto), origen: 'pedidos', repartoPedidosId: reparto.id });
-};
+export { armarListaMiReparto, clientesDeLista };
 
 /** Imprime todos los comprobantes juntos. La lista del reparto la imprime la pantalla que ya existe en Mi Reparto (PrintDocument). Devuelve las filas de esa lista. */
 export const imprimirComprobantes = async ({ pedidos, fichaDe }) => {

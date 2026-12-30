@@ -6,14 +6,13 @@ import { useCortes } from '../../hooks/useCortes';
 import GestionCortesModal from './GestionCortesModal';
 import AgregarFlotante from './AgregarFlotante';
 import { normalizarNombre } from '../../utils/nombres';
-import { fusionarContactos } from '../../utils/fusionContactos';
+import { fusionarContactos } from '../../acciones/fusionContactos';
 import { idBoleta } from '../../utils/boletas';
 import { BoletaTicket } from '../BoletaTicketModal';
 import { usePreciosReferencia, FACTOR_PRECIO_ATIPICO } from '../../hooks/usePreciosReferencia';
 import { formatCurrency } from '../../utils/money';
 import ConfirmModal from '../ConfirmModal';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../firebase/config';
+import { eliminarCorteDeMercaderia as guardarSinElCorte } from '../../acciones/semana';
 import { IconCheck, IconX, IconEdit, IconTrash, IconPlus } from './icons';
 
 export default function MercaderiaTab({
@@ -426,16 +425,7 @@ export default function MercaderiaTab({
     
     try {
       const { entradaIndex, corteIndex } = corteToDelete;
-      const nuevaMercaderia = [...semanaActiva.mercaderia];
-      nuevaMercaderia[entradaIndex].cortes = nuevaMercaderia[entradaIndex].cortes.filter((_, index) => index !== corteIndex);
-      
-      if (nuevaMercaderia[entradaIndex].cortes.length === 0) {
-        nuevaMercaderia.splice(entradaIndex, 1);
-      }
-      
-      await updateDoc(doc(db, 'gestion_semanal', semanaActiva.id), { 
-        mercaderia: nuevaMercaderia 
-      });
+      await guardarSinElCorte(semanaActiva, entradaIndex, corteIndex);
       addNotification('Corte eliminado exitosamente', 'success');
       setShowDeleteCorteModal(false);
       setCorteToDelete(null);

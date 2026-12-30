@@ -7,12 +7,13 @@
 //    `pedidos_recorridos/especial-{fecha}`. No toca ni reemplaza al fijo de ese día.
 // Una parada: { id, tipo: 'cliente' | 'direccion' | 'barrio' | 'mapa', nombre, detalle, lat, lng }.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { copiarRecorrido, escribirRecorrido, nuevoIdParada, separarDia, unirDias } from '../acciones/zonas';
 import { usePedidos } from './usePedidos';
 import { tienePunto } from '../utils/mapaReparto';
 
-export const nuevoIdParada = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export { nuevoIdParada };
 
 const escuchar = (ruta, alCambiar) => onSnapshot(
   doc(db, 'pedidos_recorridos', ruta),
@@ -42,41 +43,15 @@ export const useResumenRecorridos = () => {
 // Días unidos (ej. martes y viernes): comparten un solo recorrido. `pedidos_recorridos/uniones` = { dias: { '2': '2', '5': '2' } }
 // (día → día que guarda las paradas). Un día sin unir guarda las suyas en su propio `semana-{día}`.
 const docUniones = doc(db, 'pedidos_recorridos', 'uniones');
-const docSemana = (d) => doc(db, 'pedidos_recorridos', `semana-${d}`);
-const leerParadas = async (d) => (await getDoc(docSemana(d))).data()?.paradas || [];
-const grabarParadas = (d, paradas) => setDoc(docSemana(d), { paradas, dia: Number(d), updatedAt: serverTimestamp() }, { merge: true });
-const grabarUniones = (dias) => setDoc(docUniones, { dias, updatedAt: serverTimestamp() });
 
 export const useUniones = () => {
   const [dias, setDias] = useState(null);
   useEffect(() => onSnapshot(docUniones, (s) => setDias(s.data()?.dias || {}), (e) => { console.error('Error en las uniones:', e); setDias({}); }), []);
   const mapa = useMemo(() => dias || {}, [dias]);
   const guarda = (d) => Number(mapa[d] ?? d);
-  const unir = useCallback(async (dia, con) => {
-    const h = Number(mapa[con] ?? con);
-    const nuevo = { ...mapa, [h]: String(h) };
-    Object.keys(nuevo).forEach((k) => { if (Number(nuevo[k]) === Number(dia)) nuevo[k] = String(h); });
-    nuevo[dia] = String(h);
-    await grabarUniones(nuevo);
-  }, [mapa]);
-  const separar = useCallback(async (dia) => {
-    const h = Number(mapa[dia] ?? dia);
-    const paradas = await leerParadas(h);
-    const resto = Object.keys(mapa).filter((k) => Number(mapa[k]) === h && Number(k) !== Number(dia));
-    await grabarParadas(dia, paradas); // cada uno se queda con su copia
-    const nuevo = { ...mapa };
-    delete nuevo[dia];
-    if (resto.length <= 1) resto.forEach((k) => delete nuevo[k]);
-    else if (Number(dia) === h) {
-      const nh = String(Math.min(...resto.map(Number)));
-      await grabarParadas(nh, paradas);
-      resto.forEach((k) => { nuevo[k] = nh; });
-    }
-    await grabarUniones(nuevo);
-  }, [mapa]);
-  const copiar = useCallback(async (origen, destino) => {
-    await grabarParadas(Number(mapa[destino] ?? destino), await leerParadas(Number(mapa[origen] ?? origen)));
-  }, [mapa]);
+  const unir = useCallback((dia, con) => unirDias(mapa, dia, con), [mapa]);
+  const separar = useCallback((dia) => separarDia(mapa, dia), [mapa]);
+  const copiar = useCallback((origen, destino) => copiarRecorrido(mapa, origen, destino), [mapa]);
   return { dias: mapa, cargadas: dias !== null, guarda, unir, separar, copiar };
 };
 
@@ -109,9 +84,8 @@ export const useRecorridoDia = ({ modo = 'fijo', dia, fecha, guardaEn }, contact
     return [...todas].sort((a, b) => pos(a.id) - pos(b.id));
   }, [fijas, extras, puntual]);
 
-  const escribir = useCallback((ruta, datos) => setDoc(doc(db, 'pedidos_recorridos', ruta), { ...datos, updatedAt: serverTimestamp() }, { merge: true }), []);
-  const guardarFijas = useCallback((lista) => escribir(ruta, { paradas: lista, ...(especial ? { fecha } : { dia: diaGuarda }) }), [escribir, ruta, especial, fecha, diaGuarda]);
-  const guardarExtras = useCallback((lista, orden) => escribir(fecha, { paradas: lista, fecha, ...(orden ? { orden } : null) }), [escribir, fecha]);
+  const guardarFijas = useCallback((lista) => escribirRecorrido(ruta, { paradas: lista, ...(especial ? { fecha } : { dia: diaGuarda }) }), [ruta, especial, fecha, diaGuarda]);
+  const guardarExtras = useCallback((lista, orden) => escribirRecorrido(fecha, { paradas: lista, fecha, ...(orden ? { orden } : null) }), [fecha]);
 
   // Clientes con pedido en esa fecha: los ubicados se pueden cargar; los otros se avisan.
   const delDia = useMemo(() => {

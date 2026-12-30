@@ -84,3 +84,6 @@
 .as-btn:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 480px) { .as-msg--bot { max-width: 100%; } .as-lista { grid-template-columns: 1fr 1fr; } }
+
+/* Lo que había antes, en un cambio: tachado y más suave. */
+.as-antes { opacity: .6; font-weight: 400; }

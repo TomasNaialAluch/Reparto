@@ -24,6 +24,7 @@ import MiReparto from './pages/MiReparto';
 import SaldoClientes from './pages/SaldoClientes';
 import Transferencias from './pages/Transferencias';
 import Asistente from './pages/Asistente';
+import AsistenteCelu from './components/asistente/celu/AsistenteCelu';
 import GestionSemanal from './pages/GestionSemanal';
 import Balance from './pages/Balance';
 import Contador from './pages/Contador';
@@ -40,6 +41,11 @@ import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
 import ZonasReparto from './pages/ZonasReparto';
 import Bot from './pages/Bot';
+import Operario from './pages/Operario';
+import Chofer from './pages/Chofer';
+import Entregas from './pages/Entregas';
+import { AvisosContext } from './contexts/avisosContext';
+import { inicioPara } from './utils/permisosRutas';
 
 // Firebase Provider
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
@@ -49,9 +55,16 @@ import { PagosProveedoresProvider } from './contexts/PagosProveedoresContext';
 // (que es fixed + bottom). Ver src/components/floatingNavbar/.
 const PAGE_BOTTOM_PADDING = '96px';
 
+// El operario y el chofer no atienden al bot: no les suenan sus avisos ni bajan esos pedidos.
+const SIN_AVISOS = { avisos: [], docs: [], loading: false, error: null, marcarVisto: () => {}, alertas: [], cerrarAlertas: () => {} };
+const SinAvisos = ({ children }) => <AvisosContext.Provider value={SIN_AVISOS}>{children}</AvisosContext.Provider>;
+
 // Componente interno que usa el contexto
 const AppContent = () => {
-  const { user, loading, error, sinAcceso, auth } = useFirebase();
+  const { user, loading, error, sinAcceso, auth, acceso } = useFirebase();
+  const inicio = acceso?.listo ? inicioPara(acceso) : null; // el operario y el chofer caen directo en lo suyo
+
+  const Avisos = inicio ? SinAvisos : AvisosProvider;
 
   // Mostrar loading mientras se verifica la autenticación
   if (loading) {
@@ -111,13 +124,13 @@ const AppContent = () => {
   // Si está autenticado, mostrar la aplicación
   return (
     <PagosProveedoresProvider>
-      <AvisosProvider>
+      <Avisos>
       <DecisionesProvider>
       <Router>
         <div className="App">
           <PuertaPermisos>
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={inicio ? <Navigate to={inicio} replace /> : <Home />} />
             <Route path="/home-clasico" element={<Home />} />
             <Route path="/home-ai" element={<HomeAI />} />
             <Route path="/hoy" element={
@@ -135,6 +148,9 @@ const AppContent = () => {
                 <ZonasReparto />
               </div>
             } />
+            <Route path="/operario" element={<Operario />} />
+            <Route path="/chofer" element={<Chofer />} />
+            <Route path="/entregas" element={<Entregas />} />
             <Route path="/pedidos/zonas" element={<Navigate to="/zonas" replace />} />
             <Route path="/bot" element={
               <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
@@ -225,6 +241,8 @@ const AppContent = () => {
               </div>
             } />
           <Route path="/equipo" element={<Equipo />} />
+          {/* Asistente reducido para el celular. Como el botón del asistente, todavía solo en local (falta publicar sus funciones). */}
+          {import.meta.env.DEV && <Route path="/celu" element={<AsistenteCelu />} />}
           <Route path="/contactos" element={
               <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Contactos />
@@ -246,7 +264,7 @@ const AppContent = () => {
         </div>
       </Router>
       </DecisionesProvider>
-      </AvisosProvider>
+      </Avisos>
     </PagosProveedoresProvider>
   );
 };

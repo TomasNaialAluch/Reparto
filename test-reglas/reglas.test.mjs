@@ -28,6 +28,10 @@ before(async () => {
     await c.firestore().doc('equipo/factura@prueba.com').set(ficha(['facturar']));
     await c.firestore().doc('equipo/operario@prueba.com').set(ficha(['kilos']));
     await c.firestore().doc('equipo/chofer@prueba.com').set(ficha(['reparto']));
+    await c.firestore().doc('equipo/reparto2@prueba.com').set(ficha(['chofer']));
+    await c.firestore().doc('equipo/mixto@prueba.com').set(ficha(['kilos', 'chofer']));
+    await c.firestore().doc('pedidos/p2').set({ cliente: 'Z', renglones: [{ id: 'r', texto: '10 Asado' }], boletaTotal: 1000, cobros: [{ id: 'a', monto: 100, medio: 'efectivo' }] });
+    await c.firestore().doc('pedidos_recorridos/semana-2').set({ paradas: [] });
     await c.firestore().doc('equipo/jefe@prueba.com').set(ficha(['gerente']));
     await c.firestore().doc('equipo/bloqueado@prueba.com').set(ficha(['gerente'], { activo: false }));
     await c.firestore().doc('equipo/nunca@prueba.com').set(ficha(['kilos'], { horario: { desdeMin: 0, hastaMin: 1, dias: [] } }));
@@ -145,4 +149,71 @@ test('archivos: gerente con ficha lee, operario no', async () => {
   await assertSucceeds(st('jefesiempre@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
   await assertFails(st('jefenunca@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
   await assertFails(st('operario@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
+});
+
+const ubi = (mail, extra = {}) => ({ repartoId: 'r1', fecha: '2026-12-30', chofer: mail, nombre: 'Juan', lat: -34.6, lng: -58.4, precision: 10, velocidad: null, rumbo: null, activo: true, ts: new Date(), ...extra });
+
+test('chofer ("chofer"): ve pedidos y recorridos, informa entregas y cobros, nada más', async () => {
+  const db = clave('reparto2@prueba.com');
+  await assertSucceeds(db.doc('pedidos/p2').get());
+  await assertSucceeds(db.doc('pedidos_recorridos/semana-2').get());
+  await assertFails(db.doc('contactos/c1').get()); // ni clientes ni precios
+  await assertFails(db.doc('pesadas/w1').get());
+  await assertFails(db.doc('repartos/r1').update({ x: 2 })); // no toca la lista de Mi Reparto
+  await assertSucceeds(db.doc('pedidos/p2').update({ entrega: { estado: 'entregado', hora: 'x', por: 'reparto2@prueba.com' }, updatedAt: new Date() }));
+  await assertSucceeds(db.doc('pedidos/p2').update({ entrega: { estado: 'por-entregar', hora: 'x', por: 'reparto2@prueba.com' } })); // deshacer
+  const cobros = [{ id: 'a', monto: 100, medio: 'efectivo' }, { id: 'b', monto: 900, medio: 'transferencia' }];
+  await assertSucceeds(db.doc('pedidos/p2').update({ cobros }));
+});
+test('chofer: no carga mercadería ni cambia renglones, ni borra cobros, ni crea pedidos', async () => {
+  const db = clave('reparto2@prueba.com');
+  await assertFails(db.doc('pedidos/p2').update({ renglones: [{ id: 'r', texto: '99 Lomo', kg: '500' }] }));
+  await assertFails(db.doc('pedidos/p2').update({ boletaTotal: 1 }));
+  await assertFails(db.doc('pedidos/p2').update({ cobros: [] }));
+  await assertFails(db.doc('pedidos/p2').update({ cobros: [{ id: 'a', monto: 1, medio: 'efectivo' }, { id: 'b', monto: 900, medio: 'transferencia' }] })); // cambiar un monto ya anotado
+  await env.withSecurityRulesDisabled((c) => c.firestore().doc('pedidos/p4').set({ cobros: [{ id: 'a', monto: 5 }] }));
+  await assertFails(db.doc('pedidos/p4').set({ entrega: { estado: 'entregado', por: 'reparto2@prueba.com' } })); // borrar el campo entero
+  await assertFails(db.doc('pedidos/p2').update({ entrega: { estado: 'cualquiera' } }));
+  await assertFails(db.doc('pedidos/p3').set({ cliente: 'Nuevo' }));
+  await assertFails(db.doc('pedidos/p2').delete());
+  await assertFails(db.doc('pesadas/w9').set({ kg: 1 }));
+  await assertFails(db.doc('stock_real/asado').set({ kg: 1, por: 'reparto2@prueba.com' }));
+});
+test('chofer: la ubicación solo la escribe a su nombre y con los campos de siempre', async () => {
+  const db = clave('reparto2@prueba.com');
+  await assertSucceeds(db.doc('chofer_ubicaciones/r1').set(ubi('reparto2@prueba.com')));
+  await assertSucceeds(db.doc('chofer_ubicaciones/r1').get());
+  await assertFails(db.doc('chofer_ubicaciones/r1').set(ubi('otro@prueba.com')));
+  await assertFails(db.doc('chofer_ubicaciones/r1').set(ubi('reparto2@prueba.com', { extra: 'x' })));
+  await assertFails(db.doc('chofer_ubicaciones/r1').set(ubi('reparto2@prueba.com', { lat: 'norte' })));
+});
+test('operario no escribe entregas ni ubicación; el que maneja el reparto la ve', async () => {
+  const op = clave('operario@prueba.com');
+  await assertFails(op.doc('pedidos/p2').update({ entrega: { estado: 'entregado' } }));
+  await assertFails(op.doc('pedidos/p2').update({ cobros: [] }));
+  await assertFails(op.doc('pedidos/p2').update({ boletaTotal: 1 }));
+  await assertSucceeds(op.doc('pedidos/p2').update({ renglones: [{ id: 'r', texto: '10 Asado', kg: '10', hecha: true }] }));
+  await assertSucceeds(op.doc('cortes/asado').get());
+  await assertFails(op.doc('cortes/asado').set({ nombre: 'x' }));
+  await assertFails(clave('operario@prueba.com').doc('chofer_ubicaciones/r1').set(ubi('operario@prueba.com')));
+  await assertFails(clave('operario@prueba.com').doc('chofer_ubicaciones/r1').get());
+  await assertSucceeds(clave('chofer@prueba.com').doc('chofer_ubicaciones/r1').get()); // permiso "reparto"
+  await assertSucceeds(clave('jefe@prueba.com').doc('chofer_ubicaciones/r1').get());
+});
+test('operario: cuenta el stock real (a su nombre); el historial no se edita', async () => {
+  const db = clave('operario@prueba.com');
+  const conteo = { corte: 'Asado', kg: 120.5, fecha: '2026-12-30', por: 'operario@prueba.com' };
+  await assertSucceeds(db.doc('stock_conteos/c1').set(conteo));
+  await assertSucceeds(db.doc('stock_real/asado').set(conteo));
+  await assertSucceeds(db.doc('stock_real/asado').get());
+  await assertFails(db.doc('stock_conteos/c2').set({ ...conteo, por: 'otro@prueba.com' }));
+  await assertFails(db.doc('stock_conteos/c3').set({ ...conteo, kg: -5 }));
+  await assertFails(db.doc('stock_conteos/c1').update({ kg: 1 }));
+  await assertFails(db.doc('stock_conteos/c1').delete());
+  await assertSucceeds(clave('jefe@prueba.com').doc('stock_conteos/c1').update({ nota: 'ok' }));
+});
+test('persona con "kilos" y "chofer" tiene las dos cosas', async () => {
+  const db = clave('mixto@prueba.com');
+  await assertSucceeds(db.doc('pesadas/w1').get());
+  await assertSucceeds(db.doc('pedidos/p2').update({ cobros: [{ id: 'a', monto: 100, medio: 'efectivo' }, { id: 'b', monto: 900, medio: 'transferencia' }, { id: 'z', monto: 1, medio: 'efectivo' }] }));
 });

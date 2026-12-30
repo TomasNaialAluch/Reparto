@@ -1,13 +1,13 @@
 // Agenda del día. Colección compartida `agenda`: un documento por tarea, con su fecha.
 // Se guarda por fecha (no por semana), así el calendario puede abrir cualquier día.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where,
-} from 'firebase/firestore';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { horaEn, ordenarTareas } from '../utils/agenda';
+import * as acciones from '../acciones/agenda';
+import { ordenarTareas } from '../utils/agenda';
 
 const COLECCION = 'agenda';
+const { alternarHecha, alternarAlarma, marcarAvisada, posponer, moverAFecha, eliminarTarea } = acciones;
 
 /**
  * @param {string} fecha  día a mostrar (YYYY-MM-DD)
@@ -55,38 +55,7 @@ export const useAgenda = (fecha, { anteriores = false } = {}) => {
     [sinHacer, fecha]
   );
 
-  const agregarTarea = useCallback(async ({ texto, hora = null, alarma = null }) => {
-    const limpio = String(texto || '').trim();
-    if (!limpio) return null;
-    const ref = await addDoc(collection(db, COLECCION), {
-      fecha,
-      hora: hora || null,
-      texto: limpio,
-      hecha: false,
-      // Con hora, la alarma viene prendida por defecto
-      alarma: alarma === null ? !!hora : !!alarma,
-      avisadaAt: null,
-      contactoId: null,
-      creada: new Date().toISOString(),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return ref.id;
-  }, [fecha]);
-
-  const actualizar = useCallback(async (id, cambios) => {
-    await updateDoc(doc(db, COLECCION, id), { ...cambios, updatedAt: serverTimestamp() });
-  }, []);
-
-  const alternarHecha = useCallback((id, hecha) => actualizar(id, { hecha }), [actualizar]);
-  const alternarAlarma = useCallback((id, alarma) => actualizar(id, { alarma, avisadaAt: null }), [actualizar]);
-  const marcarAvisada = useCallback((id) => actualizar(id, { avisadaAt: new Date().toISOString() }), [actualizar]);
-  const posponer = useCallback(
-    (id, minutos = 10) => actualizar(id, { hora: horaEn(minutos), alarma: true, avisadaAt: null }),
-    [actualizar]
-  );
-  const moverAFecha = useCallback((id, nuevaFecha) => actualizar(id, { fecha: nuevaFecha }), [actualizar]);
-  const eliminarTarea = useCallback(async (id) => { await deleteDoc(doc(db, COLECCION, id)); }, []);
+  const agregarTarea = useCallback((datos) => acciones.agregarTarea(fecha, datos), [fecha]);
 
   return {
     tareas, pendientesAnteriores, loading,

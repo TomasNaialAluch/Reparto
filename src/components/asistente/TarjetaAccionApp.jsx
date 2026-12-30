@@ -1,41 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
-import { db } from '../../firebase/config';
+import { GUARDAR } from '../../acciones/ejecutores';
+import { leerUno } from '../../acciones/lecturas';
 import { useCortes } from '../../hooks/useCortes';
-import { agregarItemsPesada, armarItemPesada, crearPesadaDoc } from '../../hooks/usePesadas';
-import { crearBoletaDeVenta, emitirFacturaBoletas } from '../../hooks/useBoletasVenta';
 import { formatCurrency } from '../../utils/money';
 import { formatKg } from '../../utils/pesadas';
+import { buscarAccion } from '../../utils/arbolApp';
 import { formatearComprobante } from '../facturacion/constants';
 import {
   ejecutarBoletaNueva, ejecutarCheque, prepararBoletaNueva, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
-  ejecutarReparto, filaRepartoDeId, prepararFactura, vistaMercaderia,
+  ejecutarReparto, facturaCambio, filaRepartoDeId, prepararFactura, vistaMercaderia,
 } from './accionesApp';
-import * as esc from './escriturasApp';
+import TarjetaArbol from './TarjetaArbol';
+import { Botones, ErrorAccion, Final } from './piezasTarjeta';
+import { abierta } from './vistaArbol';
 import { Aviso, Dato, Fila, Producto, Productos, Tarjeta, Totales } from './cajas';
 
 // Tarjetas de las acciones que el asistente prepara y la persona confirma (mercadería y facturas).
 // Nada se guarda hasta tocar "Confirmar"; antes de guardar se revisa todo de nuevo contra la base.
 
-const buscarPesadaAbierta = async ({ fecha, proveedorId, proveedor }) => {
-  const snap = await getDocs(query(collection(db, 'pesadas'), where('fecha', '==', fecha)));
-  const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => (p.estado || 'abierta') === 'abierta');
-  return docs.find((p) => (proveedorId && p.proveedorId === proveedorId) || (!proveedorId && p.proveedor === proveedor)) || null;
-};
-
-
-const Botones = ({ estado, puede, onConfirmar, onCancelar, textoConfirmar = 'Confirmar' }) => (
-  <div className="as-botones">
-    <button type="button" className="as-btn as-btn--ok" disabled={!puede || estado === 'trabajando'} onClick={onConfirmar}>
-      {estado === 'trabajando' ? 'Guardando…' : textoConfirmar}
-    </button>
-    <button type="button" className="as-btn as-btn--no" disabled={estado === 'trabajando'} onClick={onCancelar}>Cancelar</button>
-  </div>
-);
-
-const Final = ({ texto }) => <div className="as-final">{texto}</div>;
-const abierta = (estado) => estado === 'pendiente' || estado === 'trabajando' || estado === 'error';
-const ErrorAccion = ({ estado, error }) => (estado === 'error' ? <Aviso rojo>No se pudo aplicar{error ? `: ${error}` : ''}</Aviso> : null);
 const kg = (n) => `${String(n).replace('.', ',')} kg`;
 
 const TarjetaMercaderia = ({ accion, alCambiar }) => {
@@ -46,9 +28,7 @@ const TarjetaMercaderia = ({ accion, alCambiar }) => {
   const confirmar = async () => {
     alCambiar(accion.id, { estado: 'trabajando', error: null });
     try {
-      const r = await ejecutarMercaderia(datos, catalogo, {
-        buscarPesadaAbierta, crearPesada: crearPesadaDoc, armarItem: armarItemPesada, agregarItems: agregarItemsPesada,
-      });
+      const r = await ejecutarMercaderia(datos, catalogo, GUARDAR);
       alCambiar(accion.id, { estado: 'ejecutada', resultado: r });
     } catch (e) {
       console.error(e);
@@ -85,51 +65,55 @@ const TarjetaMercaderia = ({ accion, alCambiar }) => {
 const Reviso = ({ reviso, setReviso }) => (
   <label className="as-revise">
     <input type="checkbox" checked={reviso} onChange={(e) => setReviso(e.target.checked)} />
-    <span>Revisé el cliente, los kilos, los precios y el total. Una vez emitida la factura no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
+    <span><b>Tocá acá cuando lo hayas revisado:</b> el cliente, los kilos, los precios y el total. Una vez emitida la factura no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
   </label>
 );
+
+// Las boletas y la ficha tal como están ahora en la base, y la factura que sale de ahí.
+const leerFactura = async (datos) => {
+  const cliente = await leerUno('contactos', datos.clienteId);
+  const boletas = [];
+  for (const id of datos.boletaIds) {
+    // Fila de Mi Reparto que todavía no es boleta propia: se arma desde el reparto, como en Facturación
+    const rid = /^reparto_([^_]+)_/.exec(id)?.[1];
+    const boleta = await leerUno('boletas_venta', id) || (rid ? filaRepartoDeId(id, await leerUno('repartos', rid), cliente) : null);
+    if (boleta) boletas.push(boleta);
+  }
+  return prepararFactura({ datos, boletas, cliente });
+};
 
 const TarjetaFactura = ({ accion, alCambiar }) => {
   const { estado = 'pendiente', datos } = accion;
   const [prep, setPrep] = useState(null);
   const [reviso, setReviso] = useState(false);
 
-  // Se vuelve a leer todo de la base: lo que muestra la tarjeta es lo que de verdad se va a emitir.
+  // Se lee todo de la base al mostrarla: lo que se ve en la tarjeta es lo que de verdad se va a emitir.
   useEffect(() => {
     if (!abierta(estado) || prep) return undefined;
     let vivo = true;
-    (async () => {
-      try {
-        const snapCliente = await getDoc(doc(db, 'contactos', datos.clienteId));
-        const cliente = snapCliente.exists() ? { id: snapCliente.id, ...snapCliente.data() } : null;
-        const boletas = [];
-        for (const id of datos.boletaIds) {
-          const s = await getDoc(doc(db, 'boletas_venta', id));
-          if (s.exists()) { boletas.push({ id: s.id, ...s.data() }); continue; }
-          // Fila de Mi Reparto que todavía no es boleta propia: se arma desde el reparto, como en Facturación
-          const rid = /^reparto_([^_]+)_/.exec(id)?.[1];
-          const sr = rid ? await getDoc(doc(db, 'repartos', rid)) : null;
-          const fila = sr?.exists() ? filaRepartoDeId(id, sr.data(), cliente) : null;
-          if (fila) boletas.push(fila);
-        }
-        if (vivo) setPrep(prepararFactura({ datos, boletas, cliente }));
-      } catch (e) {
+    leerFactura(datos)
+      .then((p) => { if (vivo) setPrep(p); })
+      .catch((e) => {
         console.error(e);
         if (vivo) setPrep({ problema: 'No pude leer los datos. Probá de nuevo.' });
-      }
-    })();
+      });
     return () => { vivo = false; };
   }, [datos, estado, prep]);
 
   const confirmar = async () => {
     alCambiar(accion.id, { estado: 'trabajando', error: null });
     try {
-      const { numero } = await ejecutarFactura(prep, { emitirFactura: emitirFacturaBoletas });
-      alCambiar(accion.id, { estado: 'ejecutada', resultado: { numero, tipo: prep.tipo } });
+      // Pudo pasar un rato desde que se armó: se lee otra vez y, si algo cambió, se muestra de nuevo en vez de emitir.
+      const actual = await leerFactura(datos);
+      if (actual.problema) throw new Error(actual.problema);
+      if (facturaCambio(prep, actual)) throw new Error('los datos cambiaron desde que armé la factura. No se emitió nada: revisala de nuevo.');
+      const { numero } = await ejecutarFactura(actual, GUARDAR);
+      alCambiar(accion.id, { estado: 'ejecutada', resultado: { numero, tipo: actual.tipo } });
     } catch (e) {
       console.error(e);
       alCambiar(accion.id, { estado: 'error', error: e.message || 'No se guardó nada; probá de nuevo.' });
-      setPrep(null); // se vuelve a leer: puede haber cambiado algo
+      setReviso(false); // lo que se vuelve a mostrar hay que revisarlo otra vez
+      setPrep(null);
     }
   };
 
@@ -151,7 +135,7 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
                 subtotal={formatCurrency(i.prTotal)} />
             ))}
           </Productos>
-          <Totales filas={[{ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${prep.ivaPct}%`, valor: formatCurrency(prep.iva) }, { etiqueta: 'Total', valor: formatCurrency(prep.total), fuerte: true }]} />
+          <Totales filas={[{ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${String(prep.ivaPct).replace('.', ',')}%`, valor: formatCurrency(prep.iva) }, { etiqueta: 'Total', valor: formatCurrency(prep.total), fuerte: true }]} />
           <Aviso>El número de factura se asigna recién al emitir.</Aviso>
           {abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
         </>
@@ -159,7 +143,7 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
       <ErrorAccion estado={estado} error={accion.error} />
       {abierta(estado)
         ? <Botones estado={estado} puede={listo && reviso} textoConfirmar="Emitir factura" onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
-        : <Final texto={estado === 'ejecutada' ? `✔ Factura ${formatearComprobante(accion.resultado?.tipo, accion.resultado?.numero)} emitida` : 'Cancelado'} />}
+        : <Final texto={estado === 'ejecutada' ? `✔ ${formatearComprobante(accion.resultado?.tipo, accion.resultado?.numero)} emitida` : 'Cancelado'} />}
     </Tarjeta>
   );
 };
@@ -174,8 +158,8 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
     let vivo = true;
     (async () => {
       try {
-        const s = await getDoc(doc(db, 'contactos', datos.clienteId));
-        if (vivo) setPrep(prepararBoletaNueva({ datos, cliente: s.exists() ? { id: s.id, ...s.data() } : null }));
+        const cliente = await leerUno('contactos', datos.clienteId);
+        if (vivo) setPrep(prepararBoletaNueva({ datos, cliente }));
       } catch (e) {
         console.error(e);
         if (vivo) setPrep({ problema: 'No pude leer la ficha del cliente. Probá de nuevo.' });
@@ -187,18 +171,20 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
   const confirmar = async () => {
     alCambiar(accion.id, { estado: 'trabajando', error: null });
     try {
-      const r = await ejecutarBoletaNueva(prep, { crearBoleta: crearBoletaDeVenta, emitirFactura: emitirFacturaBoletas });
+      const r = await ejecutarBoletaNueva(prep, GUARDAR);
       alCambiar(accion.id, { estado: 'ejecutada', resultado: r });
     } catch (e) {
       console.error(e);
       alCambiar(accion.id, { estado: 'error', error: e.message || 'No se guardó nada; probá de nuevo.' });
+      setReviso(false);
       setPrep(null);
     }
   };
 
   const listo = prep && !prep.problema;
-  const filas = [{ etiqueta: 'Subtotal', valor: listo ? formatCurrency(prep.subtotal) : '…' }];
-  if (listo && prep.facturar) filas.push({ etiqueta: `IVA ${prep.ivaPct}%`, valor: formatCurrency(prep.iva) });
+  const filas = [];
+  // Sin factura no hay IVA: el subtotal sería el mismo número que el total.
+  if (listo && prep.facturar) filas.push({ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${String(prep.ivaPct).replace('.', ',')}%`, valor: formatCurrency(prep.iva) });
   if (listo) filas.push({ etiqueta: 'Total', valor: formatCurrency(prep.facturar ? prep.totalFactura : prep.total), fuerte: true });
   return (
     <Tarjeta tipo={datos.facturar ? 'Boleta y factura nuevas' : 'Boleta nueva'} resumen={accion.resumen} estado={estado}>
@@ -217,12 +203,15 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
         ))}
       </Productos>
       {listo && <Totales filas={filas} />}
-      {listo && abierta(estado) && <Aviso>¿Querés cambiar algún precio o kilo? Escribímelo y armo la tarjeta de nuevo.</Aviso>}
+      {listo && abierta(estado) && <Aviso>¿Querés cambiar algún precio o kilo? Decímelo y armo la tarjeta de nuevo.</Aviso>}
       {listo && prep.facturar && abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
       <ErrorAccion estado={estado} error={accion.error} />
+      {estado === 'ejecutada' && accion.resultado?.facturaError && (
+        <Aviso rojo>La factura NO se emitió: {accion.resultado.facturaError}. La boleta ya quedó creada; facturala desde Facturación.</Aviso>
+      )}
       {abierta(estado)
         ? <Botones estado={estado} puede={listo && (!prep.facturar || reviso)} textoConfirmar={datos.facturar ? 'Crear boleta y emitir factura' : 'Crear boleta'} onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
-        : <Final texto={estado === 'ejecutada' ? (accion.resultado?.numero ? `✔ Boleta creada y factura ${formatearComprobante(accion.resultado.tipo, accion.resultado.numero)} emitida` : '✔ Boleta creada') : 'Cancelado'} />}
+        : <Final texto={estado === 'ejecutada' ? (accion.resultado?.numero ? `✔ Boleta creada y ${formatearComprobante(accion.resultado.tipo, accion.resultado.numero)} emitida` : '✔ Boleta creada') : 'Cancelado'} />}
     </Tarjeta>
   );
 };
@@ -233,38 +222,38 @@ const SIMPLES = {
     titulo: 'Pedido',
     cajas: (d) => [['Cliente', d.cliente], ['Para el día', d.fecha], ...(d.notas ? [['Notas', d.notas, { ancho: true }]] : [])],
     productos: (d) => d.renglones.map((r) => ({ nombre: r })),
-    ejecutar: (d) => ejecutarPedido(d, { crearPedido: esc.crearPedidoDoc }),
+    ejecutar: (d) => ejecutarPedido(d, GUARDAR),
     ok: () => '✔ Pedido cargado en Pedidos',
   },
   reparto: {
     titulo: 'Reparto',
     cajas: (d) => [['Día', d.fecha], ['Descripción', d.descripcion || '—']],
     productos: (d) => (d.pedidos.length ? d.pedidos.map((p) => ({ nombre: p.cliente, chips: [{ texto: 'pedido del día' }] })) : [{ nombre: 'Sin pedidos por ahora', chips: [] }]),
-    ejecutar: (d) => ejecutarReparto(d, { leerPedido: esc.leerPedido, repartosDelDia: esc.repartosDelDia, crearReparto: esc.crearRepartoDoc, asignarPedidos: esc.asignarPedidosAReparto }),
+    ejecutar: (d) => ejecutarReparto(d, GUARDAR),
     ok: (r) => `✔ Reparto ${r?.numero} creado`,
   },
   deuda: {
     titulo: 'Deudas',
     cajas: (d) => [['Persona', d.persona], ['Movimiento', d.tipo === 'resta' ? 'Resta (pago)' : 'Suma', { tono: d.tipo }], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha], ...(d.descripcion ? [['Detalle', d.descripcion, { ancho: true }]] : [])],
-    ejecutar: (d) => ejecutarDeuda(d, { existePersona: esc.existePersonaDeuda, agregarMovimiento: esc.agregarMovimientoDeuda }),
+    ejecutar: (d) => ejecutarDeuda(d, GUARDAR),
     ok: () => '✔ Movimiento registrado en Deudas',
   },
   contacto: {
     titulo: 'Contacto',
     cajas: (d) => [['Nombre', d.nombre, { ancho: true }], ['Es', [d.roles.cliente && 'Cliente', d.roles.proveedor && 'Proveedor'].filter(Boolean).join(' y ')], ...(d.telefono ? [['Teléfono', d.telefono]] : []), ...(d.existenteId ? [['Ya existe', 'se le suma el rol']] : [])],
-    ejecutar: (d) => ejecutarContacto(d, { guardarContacto: esc.guardarContactoDoc }),
+    ejecutar: (d) => ejecutarContacto(d, GUARDAR),
     ok: (r) => (r?.creado ? '✔ Contacto creado' : '✔ Contacto actualizado'),
   },
   gasto: {
     titulo: 'Gasto de la semana',
     cajas: (d) => [['Detalle', d.descripcion, { ancho: true }], ['Monto', formatCurrency(d.monto)], ['Fecha', d.fecha]],
-    ejecutar: (d) => ejecutarGasto(d, { agregarGasto: esc.agregarGastoSemana }),
+    ejecutar: (d) => ejecutarGasto(d, GUARDAR),
     ok: () => '✔ Gasto registrado en Gestión semanal',
   },
   cheque: {
     titulo: 'Cheque',
     cajas: (d) => [['Librador', d.librador || '—'], ['Banco', d.banco || '—'], ['N° de cheque', d.nroCheque || '—'], ['Importe', formatCurrency(d.importe)], ['Fecha del cheque', d.fechaCheque || '—'], ['Recibido', d.fechaEntrada], ...(d.endosadoA ? [['Endosado a', d.endosadoA]] : [])],
-    ejecutar: (d) => ejecutarCheque(d, { ultimoNumero: esc.ultimoNumeroCheque, agregarCheque: esc.agregarChequeDoc }),
+    ejecutar: (d) => ejecutarCheque(d, GUARDAR),
     ok: (r) => `✔ Cheque cargado (N° interno ${r?.numero})`,
   },
 };
@@ -297,11 +286,18 @@ const TarjetaSimple = ({ accion, alCambiar, def }) => {
 };
 
 const TarjetaAccionApp = ({ accion, alCambiar }) => {
+  if (accion.kind === 'arbol' && buscarAccion(accion.accion)) return <TarjetaArbol accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'boleta_nueva') return <TarjetaBoletaNueva accion={accion} alCambiar={alCambiar} />;
   if (SIMPLES[accion.kind]) return <TarjetaSimple accion={accion} alCambiar={alCambiar} def={SIMPLES[accion.kind]} />;
   if (accion.kind === 'mercaderia') return <TarjetaMercaderia accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'factura') return <TarjetaFactura accion={accion} alCambiar={alCambiar} />;
-  return null;
+  // El servidor puede saber hacer algo que esta página, si quedó abierta de antes, todavía no conoce: se avisa.
+  return (
+    <Tarjeta tipo="No se puede confirmar acá" resumen={accion.resumen} estado={accion.estado}>
+      <Aviso rojo>No se guardó nada. Cerrá la página, volvé a abrirla y pedímelo de nuevo.</Aviso>
+      {abierta(accion.estado) && <div className="as-botones"><button type="button" className="as-btn as-btn--no" onClick={() => alCambiar(accion.id, { estado: 'cancelada' })}>Entendido</button></div>}
+    </Tarjeta>
+  );
 };
 
 export default TarjetaAccionApp;
