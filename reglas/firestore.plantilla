@@ -55,6 +55,8 @@ service cloud.firestore {
 
     // Pruebas de la página para saber qué mostrar (no guardan nada).
     match /acceso/prueba { allow read: if esEquipo(); }
+    // El diseño del Inicio es uno solo para todos; lo cambia un gerente.
+    match /config/homeLayout { allow read: if esEquipo(); }
     match /acceso/gerente { allow read: if esGerente(); }
 
     // Cada persona ve su propia ficha; el resto de las fichas y todos los cambios, solo un gerente.

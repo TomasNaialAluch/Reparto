@@ -132,6 +132,7 @@ test('repetir un pedido: los renglones tal cual, desde el menú, arman el pedido
 
 test('comprobante al chat: a las cuentas de ese cliente, una sola vez, y solo quien factura', async () => {
   await db.doc('equipo/factura@ejemplo.com').set({ activo: true, permisos: ['facturar'] });
+  await db.doc('equipo_sesiones/factura_1').set({ abierta: true });
   const mandar = (data, uid = 'factura') => pedir(f.comprobanteAlChat, uid, data);
   const enChat = async (uid) => (await pedir(f.clienteMiCuenta, uid, {})).historial.filter((m) => m.comprobanteId);
   for (const uid of ['ana', 'operario']) await assert.rejects(mandar({ boletaId: 'cA_1', enviar: true }, uid), { code: 'permission-denied' });

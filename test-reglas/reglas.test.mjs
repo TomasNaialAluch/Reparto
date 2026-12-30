@@ -284,6 +284,14 @@ test('sin anotar el ingreso, o con la sesión cerrada por un gerente: nada', asy
     await assertFails(db.doc(`equipo_sesiones/u-otro@prueba.com_${HORA}`).get());
   }
 });
+test('el diseño del Inicio lo ven todos y lo cambia solo un gerente', async () => {
+  for (const u of ['factura', 'chofer', 'operario']) {
+    await assertSucceeds(clave(`${u}@prueba.com`).doc('config/homeLayout').get());
+    await assertFails(clave(`${u}@prueba.com`).doc('config/homeLayout').set({ x: 1 }));
+    await assertFails(clave(`${u}@prueba.com`).doc('config/otro').get());
+  }
+  await assertSucceeds(clave('jefe@prueba.com').doc('config/homeLayout').set({ x: 1 }));
+});
 test('sesiones y aparatos: ni un gerente los lee o escribe directo', async () => {
   const db = google('equipo@prueba.com');
   await assertSucceeds(db.doc('contactos/c1').get());

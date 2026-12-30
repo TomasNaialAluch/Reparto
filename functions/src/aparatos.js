@@ -83,10 +83,10 @@ export const armarAviso = ({ id, mail, nombre, aparato, app, lugar, ip, desde })
 });
 
 /** Manda el aviso y anota cómo salió. Nunca tira error: la persona entra igual. */
-const avisar = async (id, datos) => {
+export const avisar = async (id, datos, { enviar = enviarCorreo } = {}) => {
   const ref = db.collection(APARATOS).doc(id);
   let estado;
-  try { estado = await enviarCorreo({ para: GERENTES, ...armarAviso({ id, ...datos }) }); } catch (error) {
+  try { estado = await enviar({ para: GERENTES, ...armarAviso({ id, ...datos }) }); } catch (error) {
     logger.error('aparatos: no salió el mail', { codigo: error?.code || null, mensaje: String(error?.message || '').slice(0, 200) });
     estado = 'fallo';
   }

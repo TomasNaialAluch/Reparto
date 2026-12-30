@@ -96,10 +96,10 @@ export const FirebaseProvider = ({ children, app = 'reparto' }) => {
               // Una lectura de prueba: si la base la rechaza, esta cuenta no es del equipo.
               entrar()
                 .then(async () => {
-                  const [esGerente, ficha] = await Promise.all([
-                    getDoc(doc(db, 'acceso', 'gerente')).then(() => true, () => false),
-                    getDoc(doc(db, 'equipo', (user.email || '').toLowerCase())).then((d) => (d.exists() ? d.data() : null), () => null),
-                  ]);
+                  const ficha = await getDoc(doc(db, 'equipo', (user.email || '').toLowerCase())).then((d) => (d.exists() ? d.data() : null), () => null);
+                  // Se le pregunta a la base solo si puede ser gerente: cada rechazo de más arriesga que la librería de Firestore se caiga.
+                  const puedeSer = !ficha || ficha.permisos?.includes('gerente') || user.providerData.some((p) => p.providerId === 'google.com');
+                  const esGerente = puedeSer && await getDoc(doc(db, 'acceso', 'gerente')).then(() => true, () => false);
                   if (sigue()) setSesionCerrada(false);
                   if (sigue()) setAcceso({ esGerente, permisos: ficha?.permisos || [], nombre: ficha?.nombre || user.displayName || '', listo: true });
                 })
