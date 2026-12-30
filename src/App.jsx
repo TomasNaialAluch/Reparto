@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 // Components
@@ -47,6 +47,8 @@ import Chofer from './pages/Chofer';
 import Entregas from './pages/Entregas';
 import { AvisosContext } from './contexts/avisosContext';
 import { inicioPara } from './utils/permisosRutas';
+import PantallaNegocio from './pages/PantallaNegocio';
+import PantallaControl from './pages/PantallaControl';
 
 // Firebase Provider
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
@@ -59,6 +61,8 @@ const PAGE_BOTTOM_PADDING = '96px';
 // El operario y el chofer no atienden al bot: no les suenan sus avisos ni bajan esos pedidos.
 const SIN_AVISOS = { avisos: [], docs: [], loading: false, error: null, marcarVisto: () => {}, alertas: [], cerrarAlertas: () => {} };
 const SinAvisos = ({ children }) => <AvisosContext.Provider value={SIN_AVISOS}>{children}</AvisosContext.Provider>;
+// Oculta lo de la barra, avisos y ventanas cuando se muestra la segunda pantalla (la que mira el cliente).
+const SoloFueraDePantalla = ({ children }) => (/^\/pantalla\/?$/.test(useLocation().pathname) ? null : children);
 
 // Componente interno que usa el contexto
 const AppContent = () => {
@@ -245,6 +249,12 @@ const AppContent = () => {
           {/* Asistente reducido para el celular. Como el botón del asistente, todavía solo en local (falta publicar sus funciones). */}
           {import.meta.env.DEV && <Route path="/celu" element={<AsistenteCelu />} />}
           <Route path="/cuentas-clientes" element={<CuentasClientes />} />
+          <Route path="/pantalla" element={<PantallaNegocio />} />
+          <Route path="/pantalla-control" element={
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <PantallaControl />
+              </div>
+            } />
           <Route path="/contactos" element={
               <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Contactos />
@@ -258,11 +268,14 @@ const AppContent = () => {
             } />
         </Routes>
           </PuertaPermisos>
+        {/* La pantalla del cliente va limpia: sin barra, avisos ni ventanas de decisión */}
+        <SoloFueraDePantalla>
         <FloatingNavbar />
         {/* El asistente todavía no tiene publicadas sus funciones: por ahora solo en local */}
         {import.meta.env.DEV && <FabAsistente />}
         <AlertaAviso />
         <VentanaDecision />
+        </SoloFueraDePantalla>
         </div>
       </Router>
       </DecisionesProvider>
