@@ -13,3 +13,9 @@ export { estadoWhatsApp } from './src/estadoWhatsApp.js';
 export { enviarBoleta } from './src/enviarBoleta.js';
 // Equipo sin Google: crear personas, cambiar la clave y bloquearlas (solo un gerente).
 export { equipoCrear, equipoActualizar } from './src/equipo.js';
+// Cuentas de clientes de la página de La Trinidad: registro, chat con datos propios, pedidos y comprobantes,
+// y la vinculación a la ficha que hace un gerente.
+export {
+  clienteRegistrar, clienteMiCuenta, clienteChat, clientePedidos, clienteComprobantes, clienteComprobante,
+  clienteCuentasListar, clienteCuentaSugerencias, clienteCuentaActualizar,
+} from './src/cuentasClientes.js';
