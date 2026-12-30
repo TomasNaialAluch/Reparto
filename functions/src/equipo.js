@@ -13,7 +13,9 @@ const leerGerentes = () => {
 };
 const GERENTES = leerGerentes();
 export const PERMISOS = ['gerente', 'facturar', 'kilos', 'reparto'];
-export const DOMINIO = 'equipo.latrinidad.app'; // los usuarios sin mail real: "juan" -> juan@equipo.latrinidad.app
+// Los usuarios sin mail real: "juan" -> juan@equipo.latrinidad.invalid. ".invalid" está reservado (RFC 2606): nadie puede
+// registrarlo ni recibir ahí un "olvidé mi clave". Es el mismo que usa la página (src/utils/usuarioEquipo.js).
+export const DOMINIO = 'equipo.latrinidad.invalid';
 const MIN_CLAVE = 8;
 
 /** "Juan" o "juan@mail.com" -> mail en minúsculas con el que se guarda la ficha. */
@@ -55,15 +57,27 @@ const validarClave = (clave) => {
   if (String(clave || '').length < MIN_CLAVE) throw new HttpsError('invalid-argument', `La clave tiene que tener al menos ${MIN_CLAVE} caracteres.`);
 };
 
-/** Un gerente (de Google de la lista o con ficha), o una persona activa que tenga `permiso`. Devuelve su mail. */
-export const exigirPermiso = async (request, permiso, { lista = GERENTES, leerFicha, mensaje = 'No tenés permiso para hacer esto.' } = {}) => {
+/** ¿Está dentro de su horario? Misma cuenta que `enHorario` en reglas/firestore.plantilla (Argentina, UTC-3 fijo). */
+export const enHorario = (horario, ahora = Date.now()) => {
+  if (!horario) return true;
+  const local = ahora - 3 * 3600_000;
+  const minutos = (local % 86_400_000) / 60_000;
+  const dia = (Math.floor(local / 86_400_000) + 4) % 7; // 0 = domingo
+  return minutos >= horario.desdeMin && minutos < horario.hastaMin && (horario.dias || []).includes(dia);
+};
+
+/** Un gerente (de Google de la lista o con ficha), o una persona activa, en su horario, que tenga `permiso`. Devuelve su mail. */
+export const exigirPermiso = async (request, permiso, { lista = GERENTES, leerFicha, ahora, mensaje = 'No tenés permiso para hacer esto.' } = {}) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
   const { email, email_verified: verificado, firebase } = request.auth.token;
   const mail = String(email || '').toLowerCase();
   if (!mail || !verificado) throw new HttpsError('permission-denied', mensaje);
   if (firebase?.sign_in_provider === 'google.com' && lista.includes(mail)) return mail;
   const ficha = await (leerFicha || ((m) => db.collection('equipo').doc(m).get().then((d) => (d.exists ? d.data() : null))))(mail);
-  if (ficha?.activo === true && ['gerente', permiso].some((p) => ficha.permisos?.includes(p))) return mail;
+  if (ficha?.activo === true && ['gerente', permiso].some((p) => ficha.permisos?.includes(p))) {
+    if (enHorario(ficha.horario, ahora)) return mail;
+    throw new HttpsError('permission-denied', 'Estás fuera de tu horario.');
+  }
   throw new HttpsError('permission-denied', mensaje);
 };
 
