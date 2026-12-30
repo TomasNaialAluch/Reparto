@@ -35,7 +35,7 @@ const APARTE = {
   'pedidos.marcarListaArmada': 'parte de reparto_dia_a_lista', 'pesadas.agregarItemsPesada': 'parte de pesada_cargar', 'pesadas.armarItemPesada': 'arma un renglón', 'pesadas.marcarIngresada': 'parte de pesada_ingresar',
   'saldos.calcularSaldo': 'cuenta', 'saldos.calcularTransferencia': 'cuenta', 'saldos.guardarVinculacion': 'parte de saldo_crear',
   'semana.semanaAbierta': 'lectura', 'semana.cerrarSemana': 'parte de semana_cerrar', 'semana.agregarPagoProveedor': 'parte de proveedor_pagar', 'semana.guardarEstadoPagosProveedores': 'parte de dinero_disponible',
-  'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
+  'asistente.preguntar': 'el chat: no guarda nada', 'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
   // Se hacen a mano (dicho en `aMano` de su pantalla)
   'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
@@ -44,7 +44,7 @@ const APARTE = {
 // Archivos fuera de src/acciones que escriben o llaman al servidor, y por qué está bien.
 const FUERA = {
   'firebase/hooks.js': 'memoria de la pantalla /asistente (favoritos y correcciones)', 'components/escritorio/ChatIA.jsx': 'el chat habla con el servidor',
-  'components/asistente/useMotor.js': 'elige el motor del chat', 'components/asistente/celu/AsistenteCelu.jsx': 'el chat habla con el servidor', 'hooks/useEstadoWhatsApp.js': 'pregunta el estado',
+  'components/asistente/useMotor.js': 'elige el motor del chat', 'hooks/useEstadoWhatsApp.js': 'pregunta el estado',
   'components/fab/themes/boca/bocaCache.js': 'guarda el próximo partido', 'components/fab/themes/mundial/mundialCache.js': 'guarda el próximo partido',
 };
 

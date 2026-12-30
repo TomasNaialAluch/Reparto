@@ -28,12 +28,15 @@ const paso = async (nombre, fn) => {
   }
 };
 const abiertas = {};
+const bajados = {}; // qué archivos pidió cada uno
 const errores = [];
 const navegador = await chromium.launch();
 const abrir = async (nombre, opciones = {}) => {
   const ctx = await navegador.newContext({ ...devices['Pixel 7'], locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', ...opciones });
   const p = await ctx.newPage();
   p.setDefaultTimeout(12000);
+  bajados[nombre] = [];
+  p.on('request', (r) => bajados[nombre].push(r.url()));
   p.on('pageerror', (e) => errores.push(`${nombre}: ${e.message}`));
   abiertas[nombre] = p;
   return p;
@@ -45,6 +48,15 @@ const entrar = async (p, usuario, ruta = '/') => {
   await p.getByPlaceholder('Clave').fill(CLAVE);
   await p.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await p.getByPlaceholder('Clave').waitFor({ state: 'detached' });
+};
+/** Por la página de La Trinidad, en el celular: es la misma puerta para clientes y equipo. */
+const entrarEquipo = async (p, quien) => {
+  await p.goto(`${TRINIDAD}/cuenta`);
+  await p.getByRole('button', { name: 'Entrar con mi mail y una clave' }).click();
+  await p.locator('[name=mail]').fill(quien);
+  await p.locator('[name=clave]').fill(CLAVE);
+  await p.locator('#enviar-ingreso').click();
+  await p.waitForURL('**/equipo**');
 };
 const entrarCliente = async (p, quien) => {
   await p.goto(`${TRINIDAD}/cuenta`);
@@ -77,7 +89,7 @@ const [ana, beto, operario, chofer, celu, compu] = await Promise.all([
   abrir('chofer', { geolocation: { latitude: -34.6601, longitude: -58.5102 }, permissions: ['geolocation'] }),
   abrir('gerente-celu'), abrir('gerente-compu', COMPU),
 ]);
-await Promise.all([entrarCliente(ana, 'ana'), entrarCliente(beto, 'beto'), entrar(operario, 'operario'), entrar(chofer, 'chofer'), entrar(celu, 'gerente', '/celu'), entrar(compu, 'gerente')]);
+await Promise.all([entrarCliente(ana, 'ana'), entrarCliente(beto, 'beto'), entrarEquipo(operario, 'operario'), entrarEquipo(chofer, 'chofer'), entrarEquipo(celu, 'gerente'), entrar(compu, 'gerente')]);
 
 await paso('operario: entra directo a lo suyo, pesa el pedido de Ana y cuenta la cámara', async () => {
   await operario.getByRole('button', { name: 'Cargar los kilos de los pedidos' }).click();
@@ -89,7 +101,7 @@ await paso('operario: entra directo a lo suyo, pesa el pedido de Ana y cuenta la
   await operario.getByRole('textbox').fill('10'); await operario.getByRole('button', { name: 'Guardar' }).click();
   await operario.getByText('Listo: está todo pesado.').waitFor();
   assert.deepEqual((await leer('pedidos/p-ana')).renglones.map((r) => r.kg), ['20,5', '10']);
-  await operario.goto(`${REPARTO}/operario?ver=camara`);
+  await operario.goto(`${TRINIDAD}/equipo?ver=camara`);
   await operario.getByRole('button', { name: 'Bondiola' }).click();
   await operario.getByRole('textbox').fill('120'); await operario.getByRole('button', { name: 'Guardar' }).click();
   await operario.getByText('Contados 1').waitFor();
@@ -210,18 +222,34 @@ await paso('pantalla del negocio: se muestra la boleta desde el asistente, sin b
 });
 
 const SIN_PERMISO = 'No tenés permiso para esta pantalla';
-const RUTAS = ['/facturacion', '/pedidos', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo', '/gestion-semanal'];
-const PUEDE = { operario: ['/pedidos', '/operario'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/reparto', '/entregas'] };
-await paso('cada persona del equipo abre solo sus pantallas', async () => {
+const RUTAS = ['/facturacion', '/pedidos', '/hoy', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo'];
+const PUEDE = { operario: ['/hoy', '/operario'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
+await paso('cada persona del equipo abre solo sus pantallas en Mi Reparto', async () => {
   await Promise.all(Object.entries(PUEDE).map(async ([quien, puede]) => {
-    const p = abiertas[quien] || await abrir(quien);
-    if (!['operario', 'chofer'].includes(quien)) await entrar(p, quien);
+    const p = await abrir(`${quien}-compu`, COMPU);
+    await entrar(p, quien);
     for (const r of RUTAS) {
-      await p.goto(REPARTO + r); await p.waitForTimeout(1800);
+      await p.goto(REPARTO + r); await p.waitForTimeout(1500);
       assert.equal(await p.getByText(SIN_PERMISO).count() === 0, puede.includes(r), `${quien} en ${r}`);
+      if (['/operario', '/chofer'].includes(r) && puede.includes(r)) await p.getByRole('link', { name: 'Abrir mi pantalla' }).waitFor();
+      if (['/facturacion', '/hoy'].includes(r) && puede.includes(r)) await p.getByRole('button', { name: 'Asistente' }).waitFor();
       if (['/operario', '/chofer'].includes(r)) assert.equal(await p.locator('.fab-asistente').count(), 0, `${quien}: botón del asistente en ${r}`);
     }
   }));
+});
+await paso('en el celular cada uno recibe solo su parte, y un cliente no baja nada del equipo', async () => {
+  const deEquipo = (nombre) => bajados[nombre].filter((u) => /mireparto-react|\/src\/equipo\/|\/equipo/.test(u));
+  assert.deepEqual([...deEquipo('ana'), ...deEquipo('beto')], []);
+  const tiene = (nombre, archivo) => bajados[nombre].some((u) => u.includes(`/src/equipo/${archivo}.jsx`));
+  for (const [nombre, suyo] of [['operario', 'Operario'], ['chofer', 'Chofer'], ['gerente-celu', 'Gerente']]) {
+    for (const archivo of ['Operario', 'Chofer', 'Gerente']) assert.equal(tiene(nombre, archivo), archivo === suyo, `${nombre} y ${archivo}`);
+  }
+  const factura = await abrir('factura-celu'); await entrarEquipo(factura, 'factura');
+  await factura.getByText('Tu trabajo se hace en la compu.').waitFor();
+  await factura.getByRole('button', { name: 'Salir de mi cuenta' }).click();
+  await factura.getByRole('button', { name: 'Entrar con Google' }).waitFor();
+  await beto.goto(`${TRINIDAD}/equipo`);
+  await beto.getByText('Ahora no podés entrar.').waitFor();
 });
 await paso('un cliente no entra a Mi Reparto', async () => {
   const p = await abrir('intruso'); await entrar(p, 'ana@ejemplo.com');
