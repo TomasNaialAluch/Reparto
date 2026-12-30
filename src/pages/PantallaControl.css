@@ -14,3 +14,7 @@
 .pc-lista { list-style: none; margin: 12px 0 0; padding: 0; } .pc-lista li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e3e8ed; } .pc-lista li span { flex: 1; }
 .pc-lista button { background: none; border: 0; color: #9a2a2a; font: inherit; cursor: pointer; text-decoration: underline; min-height: 36px; }
 .pc-nota { margin: 0 0 10px; color: var(--fz-suave, #3e4c59); } .pc-aviso { margin: 10px 0 0; } .pc-error { margin: 8px 0 0; color: #9a2a2a; }
+.pc-sub { margin: 16px 0 8px; font-size: .95rem; font-weight: 700; color: var(--fz-azul, #0f2336); }
+.pc-campo select { min-height: 40px; padding: 0 8px; border: 1px solid var(--fz-borde, #c3ccd5); border-radius: 4px; }
+.pc-campo input[type='checkbox'] { width: auto; min-height: 0; } .pc-campo input.pc-volumen { width: 200px; padding: 0; }
+.pc-fuera span { opacity: .5; text-decoration: line-through; }
