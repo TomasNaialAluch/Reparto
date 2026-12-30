@@ -140,11 +140,11 @@ textarea.gx-input { min-height: 120px; }
 .gx-tema { --bs-border-radius: 4px; --bs-border-radius-sm: 3px; --bs-border-radius-lg: 4px; --bs-primary: #0f2336; --bs-success: #166534; }
 :is(.gx-viejo, .modal) .card { border: 1px solid #d3d9de; border-radius: 4px !important; box-shadow: none !important; background: #fff; }
 :is(.gx-viejo, .modal) .card-header {
-  background: #0f2336 !important; color: #e8c277 !important; border: 0 !important; border-bottom: 3px solid #b7892b !important; border-radius: 0 !important;
+  background: #0f2336 !important; color: #fff !important; border: 0 !important; border-bottom: 2px solid #6A8899 !important; border-radius: 0 !important;
   font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 10px 14px;
 }
 :is(.gx-viejo, .modal) .card-header :is(h1, h2, h3, h4, h5, h6, .h6) { font-size: inherit; font-weight: inherit; margin: 0; color: inherit !important; text-transform: inherit; letter-spacing: inherit; }
-:is(.gx-viejo, .modal) .card-header small { color: #e8c277 !important; opacity: .8; text-transform: none; letter-spacing: 0; }
+:is(.gx-viejo, .modal) .card-header small { color: #cfd8df !important; opacity: .8; text-transform: none; letter-spacing: 0; }
 :is(.gx-viejo, .modal) .card-footer { background: #f3f6f8; border-top: 1px solid #d3d9de; border-radius: 0 !important; }
 :is(.gx-viejo, .modal) .card-body { color: #212529; }
 
@@ -203,18 +203,18 @@ textarea.gx-input { min-height: 120px; }
 
 /* Ventanas */
 .gx-tema .modal-content { border: 1px solid #d3d9de; border-radius: 4px; overflow: hidden; box-shadow: 0 18px 40px rgba(15,35,54,.25); }
-.gx-tema .modal-header { background: #0f2336; color: #e8c277; border: 0; border-bottom: 3px solid #b7892b; border-radius: 0; padding: 12px 16px; }
-.gx-tema .modal-header .modal-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #e8c277; }
+.gx-tema .modal-header { background: #0f2336; color: #fff; border: 0; border-bottom: 2px solid #6A8899; border-radius: 0; padding: 12px 16px; }
+.gx-tema .modal-header .modal-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #fff; }
 .gx-tema .modal-header .btn-close { filter: invert(1) grayscale(1) brightness(1.6); }
 .gx-tema .modal-footer { background: #f3f6f8; border-top: 1px solid #d3d9de; }
 
 /* Pestañas de Gestión Semanal: títulos y textos de las listas */
 .gx-viejo h1, .gx-viejo h2, .gx-viejo h3, .gx-viejo h4, .gx-viejo h5, .gx-viejo h6 { color: #0f2336; }
 @media (max-width: 767px) { .gx-viejo .gs-content { padding: 10px !important; } }
-:is(.gx-viejo, .modal) .card-header *:not(.badge):not(svg):not(button):not(input):not(select) { color: #e8c277 !important; }
-:is(.gx-viejo, .modal) .card-header .badge { background: rgba(232,194,119,.18) !important; color: #e8c277 !important; }
+:is(.gx-viejo, .modal) .card-header *:not(.badge):not(svg):not(button):not(input):not(select) { color: #fff !important; }
+:is(.gx-viejo, .modal) .card-header .badge { background: rgba(255,255,255,.16) !important; color: #fff !important; }
 :is(.gx-viejo, .modal) a:not(.btn) { color: #0f2336; }
-.gs-agregar-flotante.btn { background: #0f2336 !important; border: 1px solid #b7892b !important; color: #e8c277 !important; border-radius: 4px !important; box-shadow: 0 6px 18px rgba(15,35,54,.3) !important; font-weight: 700; }
-.gx-banda { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #0f2336; border-bottom: 3px solid #b7892b; padding: 10px 14px; color: #e8c277; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
-.gx-banda small { color: #e8c277; opacity: .8; font-size: 0.72rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
-:is(.gx-viejo, .modal) .card-header [style*="background"] { background: rgba(232,194,119,.18) !important; border-radius: 3px; }
+.gs-agregar-flotante.btn { background: #0f2336 !important; border: 1px solid #6A8899 !important; color: #fff !important; border-radius: 4px !important; box-shadow: 0 6px 18px rgba(15,35,54,.3) !important; font-weight: 700; }
+.gx-banda { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #0f2336; border-bottom: 2px solid #6A8899; padding: 10px 14px; color: #fff; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.gx-banda small { color: #cfd8df; opacity: .8; font-size: 0.72rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+:is(.gx-viejo, .modal) .card-header [style*="background"] { background: rgba(255,255,255,.16) !important; border-radius: 3px; }

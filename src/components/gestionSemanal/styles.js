@@ -109,7 +109,7 @@ export const styles = `
 
   /* Bordes de color completos -> acento izquierdo (regla NEWLOOK) */
   .gs-content .card.border-primary   { border: 1px solid #d3d9de !important; border-left: 3px solid #0f2336 !important; }
-  .gs-content .card.border-success   { border: 1px solid #d3d9de !important; border-left: 3px solid #b7892b !important; }
+  .gs-content .card.border-success   { border: 1px solid #d3d9de !important; border-left: 3px solid #6A8899 !important; }
   .gs-content .card.border-danger    { border: 1px solid #d3d9de !important; border-left: 3px solid #dc3545 !important; }
   .gs-content .card.border-warning   { border: 1px solid #d3d9de !important; border-left: 3px solid #FFD166 !important; }
   .gs-content .card.border-secondary { border: 1px solid #d3d9de !important; }
@@ -119,15 +119,15 @@ export const styles = `
      Sin barra de acento (era repetitiva con el patrón de cards). */
   .gs-content .card-header {
     background: #0f2336 !important;
-    color: #e8c277 !important;
-    border-bottom: 3px solid #b7892b;
+    color: #fff !important;
+    border-bottom: 2px solid #6A8899;
     border-left: none !important;
     border-radius: 0 !important;
     padding: 11px 16px;
   }
   .gs-content .card-header h5,
   .gs-content .card-header h6 {
-    color: #e8c277 !important;
+    color: #fff !important;
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -435,7 +435,7 @@ export const styles = `
   .gs-cortes-vacio { padding: 14px 0; text-align: center; color: #9ca3af; font-size: 0.85rem; }
 
   /* Sin brillos ni bordes giratorios: caja con filo dorado */
-  .gs-totales-glow { box-shadow: none !important; background: #b7892b !important; animation: none !important; }
+  .gs-totales-glow { box-shadow: none !important; background: #6A8899 !important; animation: none !important; }
   .gs-totales-glow::before, .gs-totales-glow::after { display: none !important; }
 `;
 

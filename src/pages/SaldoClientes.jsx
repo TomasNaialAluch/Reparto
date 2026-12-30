@@ -45,7 +45,7 @@ const FormSection = ({ label, children }) => (
 const ToggleRow = ({ id, label, checked, onChange }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer' }} onClick={() => onChange({ target: { checked: !checked } })}>
     <div style={{ width: '36px', height: '20px', borderRadius: '4px', background: checked ? '#0f2336' : '#d3d9de', position: 'relative', flexShrink: 0, transition: 'background 0.2s', cursor: 'pointer' }}>
-      <div style={{ width: '16px', height: '16px', borderRadius: '2px', background: checked ? '#e8c277' : 'white', position: 'absolute', top: '2px', left: checked ? '18px' : '2px', transition: 'left 0.2s cubic-bezier(.4,0,.2,1)', boxShadow: 'none' }} />
+      <div style={{ width: '16px', height: '16px', borderRadius: '2px', background: 'white', position: 'absolute', top: '2px', left: checked ? '18px' : '2px', transition: 'left 0.2s cubic-bezier(.4,0,.2,1)', boxShadow: 'none' }} />
     </div>
     <label htmlFor={id} style={{ fontSize: '0.85rem', color: '#212529', cursor: 'pointer', margin: 0 }}>{label}</label>
   </div>
