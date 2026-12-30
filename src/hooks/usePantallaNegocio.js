@@ -2,10 +2,10 @@
 // Van por BroadcastChannel (ventanas del mismo navegador, sin servidor). Lo último enviado se guarda en el
 // navegador de la compu para que la pantalla, si se abre o se recarga, arranque con lo que corresponde.
 // Más adelante el programa de la compu puede mandar estos mismos mensajes: el formato no cambia.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   CANAL, CLAVE_ESTADO, CLAVE_AJUSTES, ESTADO_INICIAL,
-  normalizarAjustes, normalizarEstado,
+  facturaVencida, normalizarAjustes, normalizarEstado,
 } from '../utils/pantallaNegocio';
 
 const leer = (clave) => {
@@ -27,6 +27,31 @@ export const enviarEstadoPantalla = (estado) => {
   return completo;
 };
 
+/** ¿Hay una pantalla del cliente abierta? Se le pregunta por el canal; si nadie contesta enseguida, no hay. */
+export const hayPantallaAbierta = (espera = 500) => new Promise((resolver) => {
+  if (typeof BroadcastChannel === 'undefined') { resolver(false); return; }
+  const canal = new BroadcastChannel(CANAL);
+  const terminar = (hay) => { canal.close(); resolver(hay); };
+  const reloj = setTimeout(() => terminar(false), espera);
+  canal.onmessage = (e) => { if (e.data?.tipo === 'presente') { clearTimeout(reloj); terminar(true); } };
+  canal.postMessage({ tipo: 'hay-alguien' });
+});
+
+/** Manda una boleta solo si la pantalla está abierta: si no, no queda guardada para aparecer después. */
+export const mostrarBoletaEnPantalla = async (factura) => {
+  if (!(await hayPantallaAbierta())) return false;
+  enviarEstadoPantalla({ modo: 'factura', factura });
+  return true;
+};
+
+// Al abrir o recargar: una boleta que ya venció no se vuelve a ver ni un instante, y se borra.
+const estadoAlAbrir = () => {
+  const e = normalizarEstado(leer(CLAVE_ESTADO));
+  if (!facturaVencida(e)) return e;
+  guardar(CLAVE_ESTADO, ESTADO_INICIAL);
+  return ESTADO_INICIAL;
+};
+
 /** Guarda los ajustes (diapositivas, precios, voz) y avisa a la pantalla abierta. */
 export const guardarAjustesPantalla = (ajustes) => {
   const limpios = normalizarAjustes(ajustes);
@@ -43,16 +68,16 @@ export const ajustesGuardados = () => normalizarAjustes(leer(CLAVE_AJUSTES));
 
 /** Lo que ve y escucha la pantalla: estado + ajustes, siempre al día. */
 export const usePantallaNegocio = () => {
-  const [estado, setEstado] = useState(() => normalizarEstado(leer(CLAVE_ESTADO)));
+  const [estado, setEstado] = useState(estadoAlAbrir);
   const [ajustes, setAjustes] = useState(() => ajustesGuardados());
-  const ultimoRef = useRef(estado.enviadoEn);
 
   useEffect(() => {
+    let canal = null;
     const recibir = (m) => {
-      if (m?.tipo === 'estado') { ultimoRef.current = m.estado.enviadoEn; setEstado(normalizarEstado(m.estado)); }
+      if (m?.tipo === 'estado') setEstado(normalizarEstado(m.estado));
+      if (m?.tipo === 'hay-alguien') canal?.postMessage({ tipo: 'presente' });
       if (m?.tipo === 'ajustes') setAjustes(normalizarAjustes(m.ajustes));
     };
-    let canal = null;
     if (typeof BroadcastChannel !== 'undefined') {
       canal = new BroadcastChannel(CANAL);
       canal.onmessage = (e) => recibir(e.data);
@@ -66,6 +91,10 @@ export const usePantallaNegocio = () => {
     return () => { if (canal) canal.close(); window.removeEventListener('storage', almacen); };
   }, []);
 
-  const volverAlCarrusel = useCallback(() => setEstado((e) => ({ ...ESTADO_INICIAL, enviadoEn: e.enviadoEn })), []);
+  // También se borra de la compu: los datos del cliente no quedan guardados después de mostrarse.
+  const volverAlCarrusel = useCallback(() => {
+    guardar(CLAVE_ESTADO, ESTADO_INICIAL);
+    setEstado(ESTADO_INICIAL);
+  }, []);
   return { estado, ajustes, volverAlCarrusel };
 };

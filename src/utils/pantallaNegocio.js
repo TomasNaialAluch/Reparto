@@ -3,7 +3,8 @@
 // Nada de acá sale de la compu: no toca la base ni manda datos a ningún servidor.
 
 import { DATOS_LA_TRINIDAD } from '../config/datosLaTrinidad';
-import { pesos } from './comprobanteNoFiscal';
+import { datosComprobante, pesos } from './comprobanteNoFiscal';
+import { esDeCuenta } from './ajustesBoleta';
 
 export const CANAL = 'pantalla-negocio';
 export const CLAVE_ESTADO = 'pantalla-negocio:estado';
@@ -81,6 +82,17 @@ export const facturaParaPantalla = (datos) => ({
   })),
 });
 
+/**
+ * Boleta → lo que ve el cliente. La pantalla la mira cualquiera que esté en el local: lo de la CUENTA (saldo anterior,
+ * saldo a favor) no se muestra ni se dice. Si la boleta lo tiene, el total es el de la compra y se rotula así.
+ */
+export const boletaParaPantalla = (boleta) => {
+  const ajustes = boleta?.ajustes || [];
+  const tieneCuenta = ajustes.some(esDeCuenta);
+  const datos = datosComprobante({ ...boleta, ajustes: ajustes.filter((a) => !esDeCuenta(a)), aPagar: tieneCuenta ? null : boleta?.aPagar ?? null });
+  return { ...facturaParaPantalla(datos), soloCompra: tieneCuenta };
+};
+
 /** Estado guardado → estado válido. Una factura anulada o rota no se muestra. */
 export const normalizarEstado = (e) => {
   if (!e || typeof e !== 'object') return ESTADO_INICIAL;
@@ -95,23 +107,22 @@ export const normalizarEstado = (e) => {
 export const facturaVencida = (estado, ahora = Date.now(), segundos = SEGUNDOS_FACTURA) =>
   estado.modo === 'factura' && ahora - (estado.enviadoEn || 0) >= segundos * 1000;
 
-const letrasDe = (n) => String(Math.round(n));
-
-/** Total dicho como lo diría una persona: "veintitrés mil quinientos pesos" se lo dejamos a la voz; acá va con cifras y centavos si hay. */
+/** Total para leer en voz alta: pesos enteros y, si hay, centavos. */
 export const totalHablado = (total) => {
-  const n = Math.abs(Number(total) || 0);
-  const enteros = Math.floor(n);
-  const centavos = Math.round((n - enteros) * 100);
+  const enCentavos = Math.round(Math.abs(Number(total) || 0) * 100);
+  const enteros = Math.floor(enCentavos / 100);
+  const centavos = enCentavos % 100;
   const base = `${enteros.toLocaleString('es-AR')} pesos`;
-  return centavos ? `${base} con ${letrasDe(centavos)} centavos` : base;
+  return centavos ? `${base} con ${centavos} centavos` : base;
 };
 
 /** Frase que dice la pantalla en voz alta al mostrar una factura. */
 export const fraseFactura = (factura) => {
   const nombre = String(factura?.cliente || '').trim();
+  const rotulo = factura?.soloCompra ? 'El total de la compra es' : 'El total a pagar es';
   const quien = nombre && !/^consumidor final$/i.test(nombre) ? nombre : '';
   const total = totalHablado(factura?.total);
-  return quien ? `${quien}. El total a pagar es ${total}.` : `El total a pagar es ${total}.`;
+  return quien ? `${quien}. ${rotulo} ${total}.` : `${rotulo} ${total}.`;
 };
 
 /** Textos de las diapositivas fijas. Salen de los datos del negocio, nada inventado. */

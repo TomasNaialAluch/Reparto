@@ -9,8 +9,8 @@ import { telefonosConNombre, textoTelefono, normalizarTelefonoAR } from '../../.
 import logoNegro from '../../../assets/facturacion/logo-trinidad-negro.png';
 import logoBlanco from '../../../assets/facturacion/logo-trinidad-blanco.png';
 import { datosComprobante } from '../../../utils/comprobanteNoFiscal';
-import { facturaParaPantalla } from '../../../utils/pantallaNegocio';
-import { enviarEstadoPantalla } from '../../../hooks/usePantallaNegocio';
+import { boletaParaPantalla } from '../../../utils/pantallaNegocio';
+import { mostrarBoletaEnPantalla } from '../../../hooks/usePantallaNegocio';
 import { htmlComprobanteImpreso } from '../../../utils/impresion/htmlComprobante';
 import { htmlComprobanteWhatsapp, htmlComprobanteMail, htmlComprobanteDigital, MEDIDAS } from '../../../utils/impresion/htmlComprobanteColor';
 import { fuentesComprobanteCss } from '../../../utils/impresion/fuentesComprobante';
@@ -52,6 +52,7 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
   const [pagina, setPagina] = useState(0);
   const [repeticion, setRepeticion] = useState(0);
   const [caja, setCaja] = useState({ w: 0, h: 0 });
+  const [enPantalla, setEnPantalla] = useState(''); // '' | 'si' | 'no' (la pantalla del cliente no está abierta)
   const [bajando, setBajando] = useState(false);
   const [errorBajada, setErrorBajada] = useState('');
   const cajaRef = useRef(null);
@@ -173,7 +174,7 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
               </button>
             )}
             {!datos.anulada && (
-              <button type="button" className="vc-bajar vc-bajar--sec" onClick={() => enviarEstadoPantalla({ modo: 'factura', factura: facturaParaPantalla(datos) })}
+              <button type="button" className="vc-bajar vc-bajar--sec" onClick={async () => setEnPantalla((await mostrarBoletaEnPantalla(boletaParaPantalla(boleta))) ? 'si' : 'no')}
                 title="Si la pantalla del cliente está abierta, muestra esta boleta y dice el total">
                 <span>Mostrar en la pantalla</span>
               </button>
@@ -181,6 +182,11 @@ export default function VistaComprobanteModal({ boleta, ficha, onCerrar }) {
             <button type="button" className="fz-btn fz-btn--sec" onClick={onCerrar}>Cerrar</button>
           </div>
         </header>
+        {enPantalla && (
+          <p className="vc-aviso" role="status">{enPantalla === 'si'
+            ? 'La boleta se está viendo en la pantalla del cliente.'
+            : 'La pantalla del cliente no está abierta. Abrila desde Herramientas > Pantalla del negocio y volvé a tocar el botón.'}</p>
+        )}
         <p className="vc-aviso">Podés <b>descargar</b> cada versión para adjuntarla a mano. Solo la imagen de <b>WhatsApp</b> se puede enviar desde acá, y siempre te pregunto antes.</p>
         <div className="vc-cuerpo">
           <nav className="vc-tabs" aria-label="Versiones del comprobante">

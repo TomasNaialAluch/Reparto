@@ -1,5 +1,5 @@
 // Panel de control de la segunda pantalla del negocio. Escritorio: se maneja desde la compu del local.
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DIAPOSITIVAS, SEGUNDOS_FACTURA, leerPrecio, textoPrecio } from '../utils/pantallaNegocio';
 import { ajustesGuardados, enviarEstadoPantalla, guardarAjustesPantalla } from '../hooks/usePantallaNegocio';
@@ -24,11 +24,12 @@ export default function PantallaControl() {
     const n = leerPrecio(precio);
     if (!nombre.trim() || n === null) { setError('Poné el nombre del corte y un precio válido, por ejemplo 9.500.'); return; }
     setError('');
-    cambiar({ precios: [...ajustes.precios, { id: `p${Date.now()}`, nombre: nombre.trim(), precio: n }] });
+    // Al cargar el primero, la diapositiva de precios se prende sola.
+    cambiar({ activas: ajustes.precios.length ? ajustes.activas : [...ajustes.activas, 'precios'], precios: [...ajustes.precios, { id: `p${Date.now()}`, nombre: nombre.trim(), precio: n }] });
     setNombre(''); setPrecio('');
   };
   const quitar = (id) => cambiar({ precios: ajustes.precios.filter((p) => p.id !== id) });
-  const segundos = useMemo(() => ajustes.segundos, [ajustes.segundos]);
+  const [segundos, setSegundos] = useState(ajustes.segundos); // se guarda al salir del campo, para poder escribir "20"
 
   return (
     <main className="pc">
@@ -52,7 +53,8 @@ export default function PantallaControl() {
           ))}
         </div>
         <label className="pc-campo">Segundos por diapositiva
-          <input type="number" min="5" max="60" value={segundos} onChange={(e) => cambiar({ segundos: e.target.value })} />
+          <input type="number" min="5" max="60" value={segundos} onChange={(e) => setSegundos(e.target.value)}
+            onBlur={() => { const s = guardarAjustesPantalla({ ...ajustes, segundos }); setAjustes(s); setSegundos(s.segundos); }} />
         </label>
         <label className="pc-checks"><span><input type="checkbox" checked={ajustes.voz} onChange={(e) => cambiar({ voz: e.target.checked })} /> Decir en voz alta el nombre y el total cuando se muestra una boleta</span></label>
         <div className="pc-fila">
@@ -80,7 +82,7 @@ export default function PantallaControl() {
 
       <section className="pc-caja">
         <h2>4. Mostrar una boleta</h2>
-        <p className="pc-nota">En Facturación, abrí el comprobante de la boleta y tocá <b>Mostrar en la pantalla</b>. Queda {SEGUNDOS_FACTURA} segundos y vuelve sola a las animaciones. Las boletas anuladas no se muestran.</p>
+        <p className="pc-nota">En Facturación, abrí el comprobante de la boleta y tocá <b>Mostrar en la pantalla</b>. Queda {SEGUNDOS_FACTURA} segundos y vuelve sola a las animaciones. Las boletas anuladas no se muestran, y el saldo del cliente tampoco: si la boleta lo incluye, se ve solo el total de la compra.</p>
       </section>
     </main>
   );

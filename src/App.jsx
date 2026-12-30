@@ -52,7 +52,7 @@ import { PagosProveedoresProvider } from './contexts/PagosProveedoresContext';
 const PAGE_BOTTOM_PADDING = '96px';
 
 // Oculta lo de la barra, avisos y ventanas cuando se muestra la segunda pantalla (la que mira el cliente).
-const SoloFueraDePantalla = ({ children }) => (useLocation().pathname === '/pantalla' ? null : children);
+const SoloFueraDePantalla = ({ children }) => (/^\/pantalla\/?$/.test(useLocation().pathname) ? null : children);
 
 // Componente interno que usa el contexto
 const AppContent = () => {

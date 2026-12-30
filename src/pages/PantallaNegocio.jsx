@@ -53,10 +53,11 @@ const Bot = ({ t }) => (
     <p className="pn-kicker">Pedí sin moverte</p>
     <h2 className="pn-titulo">Escribinos o mandá un audio</h2>
     <p className="pn-numero">{t.whatsapp}</p>
-    <p className="pn-linea">Decinos qué necesitás y para cuándo. El bot arma tu pedido y te confirma.</p>
+    <p className="pn-linea">Decinos qué cortes necesitás, cuántos kilos y para cuándo.</p>
   </div>
 );
 
+const MAX_FILAS = 6; // más no entran sin tapar el total
 const Factura = ({ f }) => (
   <div className="pn-factura">
     <header>
@@ -65,16 +66,16 @@ const Factura = ({ f }) => (
       <p className="pn-linea pn-linea--suave">Comprobante N° {f.numero} · {f.fecha}</p>
     </header>
     <div className="pn-factura-tabla" role="table" aria-label="Detalle de la compra">
-      {f.filas.slice(0, 9).map((r, i) => (
+      {f.filas.slice(0, MAX_FILAS).map((r, i) => (
         <div key={i} className={`pn-fila${r.ajuste ? ' pn-fila--ajuste' : ''}`} role="row" style={{ animationDelay: `${0.05 * i}s` }}>
           <span role="cell">{r.producto}</span>
           <span role="cell">{r.kg !== null ? `${kg(r.kg)} kg` : ''}</span>
           <b role="cell">{textoPrecio(r.importe)}</b>
         </div>
       ))}
-      {f.filas.length > 9 && <div className="pn-fila pn-fila--mas">y {f.filas.length - 9} renglones más</div>}
+      {f.filas.length > MAX_FILAS && <div className="pn-fila pn-fila--mas">y {f.filas.length - MAX_FILAS} renglones más</div>}
     </div>
-    <footer className="pn-total"><span>Total a pagar</span><b>{textoPrecio(f.total)}</b></footer>
+    <footer className="pn-total"><span>{f.soloCompra ? 'Total de la compra' : 'Total a pagar'}</span><b>{textoPrecio(f.total)}</b></footer>
   </div>
 );
 
@@ -99,8 +100,11 @@ export default function PantallaNegocio() {
     if (estado.modo !== 'factura') return undefined;
     const id = setInterval(() => setAhora(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [estado.modo]);
+  }, [estado.modo, estado.enviadoEn]);
   useEffect(() => { if (facturaVencida(estado, ahora)) volverAlCarrusel(); }, [estado, ahora, volverAlCarrusel]);
+
+  // Si la boleta se va antes de terminar de hablar, se calla.
+  useEffect(() => { if (estado.modo !== 'factura') window.speechSynthesis?.cancel(); }, [estado.modo]);
 
   // Voz: una sola vez por factura enviada.
   useEffect(() => {
@@ -119,7 +123,7 @@ export default function PantallaNegocio() {
   };
 
   const actual = giran.length ? giran[indice % giran.length] : 'bienvenida';
-  const restante = Math.max(0, SEGUNDOS_FACTURA - Math.floor((ahora - estado.enviadoEn) / 1000));
+  const restante = Math.min(SEGUNDOS_FACTURA, Math.max(0, SEGUNDOS_FACTURA - Math.floor((ahora - estado.enviadoEn) / 1000)));
 
   return (
     <div className="pn" data-modo={estado.modo} onClick={vozLista ? undefined : pantallaCompleta}>

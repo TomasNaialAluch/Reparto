@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   leerPrecio, normalizarAjustes, diapositivasQueGiran, facturaParaPantalla, normalizarEstado,
-  facturaVencida, textoPrecio, totalHablado, fraseFactura, ESTADO_INICIAL, SEGUNDOS_FACTURA,
+  boletaParaPantalla, facturaVencida, textoPrecio, totalHablado, fraseFactura, ESTADO_INICIAL, SEGUNDOS_FACTURA,
 } from './pantallaNegocio';
 
 describe('leerPrecio', () => {
@@ -75,5 +75,21 @@ describe('textoPrecio', () => {
   it('sin centavos si es redondo', () => {
     expect(textoPrecio(12500)).toBe('$ 12.500');
     expect(textoPrecio(12500.5)).toBe('$ 12.500,50');
+  });
+});
+
+describe('boletaParaPantalla', () => {
+  const base = { id: 'x1', clienteNombre: 'Sur', fecha: '2026-12-30', total: 900, renglones: [{ producto: 'Asado', kg: 1, precioKg: 1000, subtotal: 1000 }] };
+  it('nunca muestra ni dice el saldo del cliente', () => {
+    const f = boletaParaPantalla({ ...base, aPagar: 5900, ajustes: [{ tipo: 'descuento', monto: -100 }, { tipo: 'saldoAnterior', motivo: 'debe', monto: 5000 }] });
+    expect(JSON.stringify(f)).not.toMatch(/saldo|debe|5000|5900/i);
+    expect(f.total).toBe(900);
+    expect(f.filas).toHaveLength(2);
+    expect(fraseFactura(f)).toBe('Sur. El total de la compra es 900 pesos.');
+  });
+  it('sin saldo, el total es lo que paga', () => {
+    const f = boletaParaPantalla({ ...base, aPagar: 900, ajustes: [{ tipo: 'descuento', monto: -100 }] });
+    expect(f.total).toBe(900);
+    expect(f.soloCompra).toBe(false);
   });
 });
