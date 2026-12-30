@@ -21,6 +21,16 @@ describe('datosComprobante', () => {
     const d = datosComprobante({ id: 'x1', clienteNombre: 'A', fecha: '2026-12-01', total: 5000, renglones: [] });
     expect(d.filas).toEqual([{ producto: 'Venta', kg: null, precioKg: null, importe: 5000 }]);
   });
+  it('el redondeo no sale como renglón, pero el total sigue redondeado', () => {
+    const ajustes = [{ tipo: 'descuento', motivo: '', monto: -500 }, { tipo: 'redondeo', motivo: 'Redondeo', monto: 1000 }];
+    const d = datosComprobante({ ...boleta, total: 1211000, ajustes });
+    expect(d.filas.map((f) => f.producto)).toEqual(['Carre', 'Bondiola', 'Descuento']);
+    expect(d.total).toBe(1211000);
+  });
+  it('si el redondeo deja la venta en 0, el total sigue en 0', () => {
+    const d = datosComprobante({ ...boleta, total: 0, ajustes: [{ tipo: 'redondeo', motivo: 'Redondeo', monto: -1210500 }] });
+    expect(d.total).toBe(0);
+  });
 });
 
 describe('formato', () => {
