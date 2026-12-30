@@ -1,14 +1,32 @@
-// La segunda pantalla del negocio. No pasa por la base: se habla con la ventana abierta en ESTA misma computadora.
-import { enviarEstadoPantalla, hayPantallaAbierta, mostrarBoletaEnPantalla } from '../hooks/usePantallaNegocio';
+// El monitor del negocio. Las órdenes pasan por la base (`pantallas/monitor`): se manda desde cualquier lado, también el celular.
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import {
+  COLECCION_PANTALLAS, ID_MONITOR, ID_PRESENCIA, monitorAbierto, ordenApagada, ordenBoleta, ordenPlanta, ordenPublicidad,
+} from '../utils/ordenPantalla';
 import { boletaParaPantalla } from '../utils/pantallaNegocio';
 
-const CERRADA = 'La pantalla del cliente no está abierta en esta computadora. Abrila desde Herramientas > Pantalla del negocio.';
+const CERRADA = 'La pantalla del negocio no está abierta, así que no se mostró. Hay que abrirla en la computadora del local: Herramientas > Pantalla del negocio.';
 
-export const mostrarBoleta = async (boleta) => {
-  if (!(await mostrarBoletaEnPantalla(boletaParaPantalla(boleta)))) throw new Error(CERRADA);
+const mandar = (orden) => setDoc(doc(db, COLECCION_PANTALLAS, ID_MONITOR), orden);
+
+export const estaAbierta = async () => {
+  const s = await getDoc(doc(db, COLECCION_PANTALLAS, ID_PRESENCIA));
+  return s.exists() && monitorAbierto(s.data());
 };
-/** modo: 'carrusel' (las animaciones) o 'apagada' (en negro). */
-export const cambiarPantalla = async (modo) => {
-  if (!(await hayPantallaAbierta())) throw new Error(CERRADA);
-  enviarEstadoPantalla({ modo });
+
+/** Con el monitor cerrado no se manda: aparecería después, con otro cliente adelante. */
+export const mostrarBoleta = async (boleta, { leer = true, conSaldo = false } = {}) => {
+  if (!(await estaAbierta())) throw new Error(CERRADA);
+  await mandar(ordenBoleta(boletaParaPantalla(boleta, { conSaldo }), { leer }));
 };
+
+/** que: { mostrar: 'pedidos' | 'repartos' | 'publicidad' | 'apagada', fecha, repartoId, pedidosIds }. */
+export const cambiarPantalla = ({ mostrar, ...que }) => mandar(
+  mostrar === 'apagada' ? ordenApagada()
+    : mostrar === 'publicidad' ? ordenPublicidad()
+      : ordenPlanta({ ...que, vista: mostrar }),
+);
+
+/** Lo manda solo el monitor, mientras está abierto. */
+export const avisarPresencia = () => setDoc(doc(db, COLECCION_PANTALLAS, ID_PRESENCIA), { vistaEn: serverTimestamp() });

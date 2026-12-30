@@ -84,7 +84,8 @@ export const serverTimestamp = () => new Date().toISOString(); export const dele
 export const Timestamp = { now: () => new Date(), fromDate: (d) => d };
 export const increment = (n) => n; export const arrayUnion = (...a) => ({ __sumar: a }); export const arrayRemove = (...a) => ({ __sacar: a });
 
-export const onSnapshot = (ref, cb) => {
+export const onSnapshot = (ref, ...resto) => {
+  const cb = resto.find((x) => typeof x === 'function'); // las opciones son optativas
   if (ref.id && !ref.__q) { // un solo documento
     const emitir = () => { const d = (datos[ref.__col] ||= new Map()).get(ref.id); cb({ id: ref.id, exists: () => !!d, data: () => structuredClone(d) }); };
     const f = () => emitir(); (oyentes[ref.__col] ||= new Set()).add(f); setTimeout(emitir, 0);

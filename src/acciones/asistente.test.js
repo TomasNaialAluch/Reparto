@@ -1,6 +1,6 @@
 // De punta a punta: el servidor prepara la tarjeta, la tarjeta viaja, la persona confirma y la página guarda.
 // Todo con una base de mentira (demo/firebase-demo.js). Si una acción del árbol no tiene su caso acá, la prueba avisa.
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase/app', () => import('../../demo/firebase-demo.js'));
 vi.mock('firebase/auth', async () => { const m = await import('../../demo/firebase-demo.js'); const auth = { currentUser: { uid: 'u1', displayName: 'Prueba' } }; return { ...m, getAuth: () => auth }; });
@@ -66,6 +66,7 @@ const SEMILLA = () => ({
   libroCheques: [{ id: 'ch', numero: 1, nroCheque: '555', librador: 'Pérez', banco: 'Nación', importe: 1000, fechaEntrada: hoy, fechaCheque: hoy }],
   proveedores: [{ id: 'pr', nombre: 'Mayorista', contacto: '11' }], pronelis: [{ id: 'pq', nombre: 'Básico', productos: [{ nombre: 'Sal' }] }],
   listasPrecios: [{ id: 'lp', proveedorId: 'pr', proveedorNombre: 'Mayorista', nombrePrónelis: 'Básico', fecha: hoy, productos: [{ nombre: 'Sal', precio: 10 }] }],
+  pantallas: [{ id: 'presencia', vistaEn: new Date().toISOString() }],
   config: [{ id: 'homeLayout', diseno: [] }], user_configs: [],
 });
 
@@ -92,12 +93,7 @@ const confirmar = async (accion, datos) => {
   return ejecutarAccion(tarjeta.accion, tarjeta.datos);
 };
 
-const NO_TOCAN_LA_BASE = ['boleta_al_chat', 'pantalla_boleta', 'pantalla_modo'];
-// La ventana del monitor: contesta que está abierta y anota lo que le mandan.
-const enMonitor = [];
-let monitor;
-beforeAll(() => { monitor = new BroadcastChannel('pantalla-negocio'); monitor.onmessage = (e) => { if (e.data.tipo === 'hay-alguien') monitor.postMessage({ tipo: 'presente' }); if (e.data.tipo === 'estado') enMonitor.push(e.data); }; });
-afterAll(() => monitor.close());
+const NO_TOCAN_LA_BASE = ['boleta_al_chat'];
 const pedidas = [];
 beforeEach(() => {
   Object.keys(base).forEach((c) => base[c].clear());
@@ -125,8 +121,7 @@ const SECC = ['boletas', 'ventas', 'plataFavor', 'efectivo', 'cheques', 'transfe
 /** acción → [lo que manda el asistente, cómo tiene que quedar]. */
 const CASOS = {
   inicio_restaurar: [{}, no('config', 'homeLayout')],
-  pantalla_boleta: [{ boleta: 'b1' }, () => enMonitor.at(-1)?.estado.factura.cliente === 'Carnicería Sol' && !JSON.stringify(enMonitor.at(-1)).includes('costo')],
-  pantalla_modo: [{ modo: 'apagada' }, () => enMonitor.at(-1)?.estado.modo === 'apagada'],
+  pantalla_boleta: [{ boleta: 'b1' }, () => { const o = uno('pantallas', 'monitor'); return o.modo === 'boleta' && o.leer && o.factura.cliente === 'Carnicería Sol' && !JSON.stringify(o).includes('costo'); }],
   entrega_informar: [{ pedido: 'p2', estado: 'entregado' }, () => P('p2').entrega.estado === 'entregado'],
   cobro_anotar: [{ pedido: 'p2', monto: 600, medio: 'transferencia' }, () => P('p2').cobros.length === 2 && P('p2').cobros[1].monto === 600],
   cobro_anular: [{ pedido: 'p2', cobro: 1 }, () => P('p2').cobros.length === 2 && P('p2').cobros[1].anula === 'cb1'],
@@ -155,6 +150,7 @@ const CASOS = {
   pedido_tildar: [{ pedido: 'p1', renglon: 1, hecha: true }, () => P().renglones[0].hecha === true],
   pedido_tildar_todo: [{ pedido: 'p1', hecha: true }, () => P().renglones.every((r) => r.hecha)],
   pedido_pesar: [{ pedido: 'p1', renglon: 'asado', kg: 4.5 }, () => Number(String(P().renglones[1].kg).replace(',', '.')) === 4.5],
+  pedido_completar_kilos: [{ pedido: 'p1', kilos: [{ renglon: 'nalga', kg: 9.8 }, { renglon: 'asado', kg: 5 }] }, () => P().renglones.map((r) => r.kg).join() === '9,8,5' && P().renglones.every((r) => r.hecha) && P().estado === 'armado'],
   pedido_entregado: [{ pedido: 'p1', entregado: true }, () => JSON.stringify(P()).includes('entregado')],
   pedido_confirmar: [{ pedido: 'p1' }, () => !!P().confirmadoEn],
   pedido_visto: [{ pedido: 'p1' }, () => true],
@@ -311,7 +307,6 @@ describe('cada acción del árbol, del chat a la base', () => {
     expect(JSON.stringify(Object.keys(base).map(todos))).toBe(foto); // preparar no guarda nada
     expect(tarjeta).toMatchObject({ tipo: 'app', kind: 'arbol', accion: id });
     await ejecutarAccion(tarjeta.accion, tarjeta.datos);
-    if (id.startsWith('pantalla_')) await vi.waitFor(() => expect(quedo()).toBeTruthy()); // llega por el canal, un instante después
     expect(quedo()).toBeTruthy();
     if (!NO_TOCAN_LA_BASE.includes(id)) expect(JSON.stringify(Object.keys(base).map(todos))).not.toBe(foto);
   });
@@ -326,6 +321,21 @@ describe('lo que no deja hacer', () => {
         expect([a.id, p, !!r.error, tarjeta]).toEqual([a.id, p, true, undefined]);
       }
     }
+  });
+  it('la boleta no se manda a un monitor cerrado, y un renglón repetido no se guarda', async () => {
+    base.pantallas.set('presencia', { vistaEn: '2020-01-01T00:00:00Z' });
+    await expect(confirmar('pantalla_boleta', { boleta: 'b1' })).rejects.toThrow(/no está abierta/);
+    expect(uno('pantallas', 'monitor')).toBeUndefined();
+    await expect(confirmar('pedido_completar_kilos', { pedido: 'p1', kilos: [{ renglon: 1, kg: 2 }, { renglon: 1, kg: 3 }] })).rejects.toThrow(/repetido/);
+  });
+  it('la boleta avisa de quién es, cuánto, y que el saldo no va', async () => {
+    Object.assign(base.boletas_venta.get('b1'), { ajustes: [{ tipo: 'saldoAnterior', motivo: 'debe', monto: 555 }], aPagar: base.boletas_venta.get('b1').total + 555 });
+    const sin = (await preparar('pantalla_boleta', { boleta: 'b1' })).tarjeta;
+    expect(sin.avisos.join(' ')).toMatch(/Carnicería Sol, total .*no se muestra ni se lee/s);
+    expect(sin.avisos.join(' ')).not.toMatch(/555/);
+    await ejecutarAccion(sin.accion, sin.datos);
+    expect(JSON.stringify(uno('pantallas', 'monitor'))).not.toMatch(/555/);
+    expect((await preparar('pantalla_boleta', { boleta: 'b1', conSaldo: true })).tarjeta.avisos.join(' ')).toMatch(/con su saldo anterior/);
   });
   it('si algo cambió después de mostrar la tarjeta, no lo pisa', async () => {
     const { tarjeta } = await preparar('mercaderia_borrar', { entrada: 1 });

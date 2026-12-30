@@ -90,12 +90,12 @@ export const ARBOL = [
       },
       {
         id: 'pantalla_negocio', nombre: 'Pantalla del negocio', ruta: '/pantalla-control', otras: ['/pantalla'],
-        que: 'El monitor que miran los clientes en el local: animaciones, precios del día y la boleta con su total. Esta pantalla la maneja; /pantalla es la que se ve en el monitor.',
-        lleva: ['facturacion'], colecciones: [], consultas: ['Qué se puede mostrar y cómo se abre'],
+        que: 'El monitor del local, uno solo para todo: los pedidos y repartos del día para preparar y pesar, la publicidad para los clientes, y la boleta de quien está ahí, leída en voz alta. Se maneja desde el chat, también desde el celular; /pantalla es la que se ve en el monitor.',
+        lleva: ['facturacion', 'pedidos'], colecciones: ['pedidos', 'pedidos_repartos'], consultas: ['Qué se puede mostrar y cómo se abre'],
         aMano: ['Abrir la pantalla y pasarla al monitor', 'Elegir las animaciones, la voz y los precios del día: quedan guardados en esa computadora'],
         acciones: [
-          accion('pantalla_boleta', 'Mostrar una boleta en la pantalla', 'La ve el cliente en el monitor y se dice el total en voz alta. Se va sola a los 45 segundos.', { permiso: ['facturar'], funcion: 'pantalla.mostrarBoleta', campos: [boleta('boleta', 'Boleta')], aviso: 'Anda solo si la pantalla está abierta en esta misma computadora.' }),
-          accion('pantalla_modo', 'Volver a las animaciones o apagar la pantalla', 'Saca la boleta que se esté viendo, o deja el monitor en negro.', { funcion: 'pantalla.cambiarPantalla', campos: [opcion('modo', 'Queda', ['animaciones', 'apagada'])], aviso: 'Anda solo si la pantalla está abierta en esta misma computadora.' }),
+          accion('pantalla_boleta', 'Mostrar una boleta en la pantalla', 'La ve el cliente en el monitor y se le lee en voz alta: quién es, el detalle y el total. Después se va sola y vuelve la publicidad. El saldo anterior no se muestra ni se lee, salvo que la persona lo pida para esa boleta.', { permiso: ['facturar'], funcion: 'pantalla.mostrarBoleta', campos: [boleta('boleta', 'Boleta'), siNo('leer', 'Leerla en voz alta', { porDefecto: true }), siNo('conSaldo', 'Con el saldo anterior', opcional)] }),
+          accion('pantalla_cambiar', 'Cambiar lo que se ve en la pantalla', 'Pone los pedidos o los repartos de un día, un pedido o un reparto solo, la publicidad, o la deja en negro. Es en el momento, sin confirmar: no cambia ningún dato.', { funcion: 'pantalla.cambiarPantalla', herramienta: 'cambiar_pantalla' }),
         ],
       },
       {
@@ -143,6 +143,7 @@ export const ARBOL = [
           accion('pedido_tildar', 'Tildar un renglón', 'Marca un renglón como preparado, o lo destilda.', { permiso: ['kilos'], funcion: 'pedidos.marcarRenglon', campos: [pedido('pedido', 'Pedido'), item('renglon', 'Renglón', 'pedido.renglones', ['texto', 'kg']), siNo('hecha', 'Preparado', { antes: 'renglon.hecha' })] }),
           accion('pedido_tildar_todo', 'Tildar el pedido entero', 'Marca todo como preparado, o lo destilda.', { permiso: ['kilos'], funcion: 'pedidos.armarTodo', campos: [pedido('pedido', 'Pedido'), siNo('hecha', 'Preparado')] }),
           accion('pedido_pesar', 'Pesar un renglón', 'Anota los kilos reales y lo tilda.', { permiso: ['kilos'], funcion: 'pedidos.pesarRenglon', campos: [pedido('pedido', 'Pedido'), item('renglon', 'Renglón', 'pedido.renglones', ['texto', 'kg']), kg('kg', 'Kilos', { antes: 'renglon.kg' })] }),
+          accion('pedido_completar_kilos', 'Completar los kilos de un pedido', 'Anota los kilos reales de varios renglones juntos y los tilda.', { permiso: ['kilos'], funcion: 'pedidos.pesarRenglones', campos: [pedido('pedido', 'Pedido'), lista('kilos', 'Kilos', [item('renglon', 'Renglón', 'pedido.renglones', ['texto', 'kg']), kg('kg', 'Kilos')], { minimo: 1 })] }),
           accion('pedido_entregado', 'Marcar un pedido entregado', 'Lo da por entregado (o resuelto), o lo vuelve atrás.', { permiso: ['kilos'], funcion: 'pedidos.marcarEntregado', campos: [pedido('pedido', 'Pedido'), siNo('entregado', 'Entregado')] }),
           accion('pedido_confirmar', 'Confirmar un pedido del bot', 'Alguien habló con la persona y es de verdad: pasa a los pedidos para armar.', { permiso: ['kilos'], funcion: 'pedidos.confirmarPedido', campos: [pedido('pedido', 'Pedido')] }),
           accion('pedido_visto', 'Marcar un aviso como visto', 'Deja de sonar y de avisar por ese pedido.', { permiso: ['kilos'], funcion: 'pedidos.marcarVisto', campos: [pedido('pedido', 'Pedido')] }),
@@ -466,7 +467,7 @@ const FACTURA = ['facturar'];
 const LEEN = {
   facturacion_facturas: FACTURA, facturacion_notas_credito: FACTURA, facturacion_actividad: FACTURA, facturacion_config: FACTURA, boletas_venta: FACTURA,
   pesadas: ['kilos'], cortes: ['kilos', 'facturar'], stock_real: ['kilos'], stock_conteos: ['kilos'], chofer_ubicaciones: ['chofer', 'reparto'],
-  repartos: ['reparto'], pedidos_repartos: ['reparto', 'chofer'], pedidos_recorridos: ['reparto', 'chofer'], pedidos_zonas: ['reparto'], pedidos_grupos: ['reparto'],
+  repartos: ['reparto'], pedidos_repartos: ['reparto', 'chofer', 'kilos'], pedidos_recorridos: ['reparto', 'chofer'], pedidos_zonas: ['reparto'], pedidos_grupos: ['reparto'],
   contactos: PERMISOS, pedidos: [...PERMISOS, 'chofer'], listasPrecios: PERMISOS, pedidos_config: PERMISOS,
 };
 

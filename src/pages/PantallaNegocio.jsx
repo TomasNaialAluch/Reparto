@@ -175,7 +175,7 @@ export default function PantallaNegocio() {
     if (ajustes.voz && leer !== 'nada' && dichaRef.current !== enviadoEn) {
       dichaRef.current = enviadoEn;
       setLeyendo(true);
-      decir(leer === 'todo' ? lecturaCompleta(factura) : fraseFactura(factura), { volumen: ajustes.volumen }).then(() => setLeyendo(false));
+      decir(leer === 'todo' ? lecturaCompleta(factura) : fraseFactura(factura), { volumen: ajustes.volumen }).then(() => { if (dichaRef.current === enviadoEn) setLeyendo(false); });
     }
     return undefined;
   }, [modo, enviadoEn, factura, leer, ajustes.voz, ajustes.volumen, vozLista]);

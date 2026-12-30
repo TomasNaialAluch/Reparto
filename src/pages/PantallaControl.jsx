@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DIAPOSITIVAS, SEGUNDOS_FACTURA, leerPrecio, textoPrecio } from '../utils/pantallaNegocio';
+import ControlMonitor from '../components/pantallaNegocio/ControlMonitor';
 import PanelPublicidad from '../components/pantallaNegocio/PanelPublicidad';
 import { ajustesGuardados, guardarAjustesPantalla } from '../hooks/usePantallaNegocio';
 import './PantallaControl.css';
@@ -44,6 +45,8 @@ export default function PantallaControl() {
         <button type="button" className="pc-btn" onClick={abrir}>Abrir pantalla del cliente</button>
         {aviso && <p className="pc-aviso" role="status">{aviso}</p>}
       </section>
+
+      <ControlMonitor />
 
       <section className="pc-caja">
         <h2>2. Diapositivas y boletas</h2>

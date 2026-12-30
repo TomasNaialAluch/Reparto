@@ -16,6 +16,8 @@ const PANTALLAS = [
   { prefijo: '/operario', alguno: ['kilos'] },
   { prefijo: '/chofer', alguno: ['chofer'] },
   { prefijo: '/entregas', alguno: ['reparto'] },
+  // El monitor del negocio queda abierto solo: conviene una cuenta que nada más cargue kilos. Qué se ve lo elige un gerente.
+  { prefijo: '/pantalla', alguno: ['kilos'] },
 ];
 const LIBRES = ['/']; // el inicio lo ve cualquiera del equipo
 

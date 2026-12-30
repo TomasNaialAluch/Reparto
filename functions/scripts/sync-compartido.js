@@ -10,7 +10,7 @@ const origen = join(aqui, '..', '..', 'src', 'utils');
 const destino = join(aqui, '..', 'src', 'compartido');
 
 export const ARCHIVOS = ['nombres', 'pesadas', 'cortes', 'interpretarRespuesta', 'pedidosBot', 'whatsapp', 'clientesFijos', 'datosFiscales', 'textoBoleta', 'armadoBoleta', 'sinonimosCortes',
-  'arbolApp', 'camposAccion', 'boletas', 'boletasVenta', 'ajustesBoleta', 'mapaReparto', 'deudores', 'cuentaContacto', 'balance'];
+  'arbolApp', 'camposAccion', 'boletas', 'boletasVenta', 'ajustesBoleta', 'mapaReparto', 'deudores', 'cuentaContacto', 'balance', 'ordenPantalla', 'repartosPedidos'];
 
 const CABECERA = '// COPIA AUTOMÁTICA de src/utils (no editar acá: se corre `npm run sync` en functions/).\n';
 

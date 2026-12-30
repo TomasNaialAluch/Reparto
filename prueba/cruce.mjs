@@ -223,7 +223,7 @@ await paso('pantalla del negocio: se muestra la boleta desde el asistente, sin b
 
 const SIN_PERMISO = 'No tenés permiso para esta pantalla';
 const RUTAS = ['/facturacion', '/pedidos', '/hoy', '/reparto', '/entregas', '/operario', '/chofer', '/cuentas-clientes', '/pantalla-control', '/pantalla', '/celu', '/equipo'];
-const PUEDE = { operario: ['/hoy', '/operario'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
+const PUEDE = { operario: ['/hoy', '/operario', '/pantalla'], chofer: ['/chofer'], factura: ['/facturacion'], reparto: ['/hoy', '/reparto', '/entregas'] };
 await paso('cada persona del equipo abre solo sus pantallas en Mi Reparto', async () => {
   await Promise.all(Object.entries(PUEDE).map(async ([quien, puede]) => {
     const p = await abrir(`${quien}-compu`, COMPU);

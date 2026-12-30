@@ -157,6 +157,12 @@ const DIA = {
   pedido_tildar: async (d) => pedidos.marcarRenglon(...await renglonDe(d), d.hecha),
   pedido_tildar_todo: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await pedidos.armarTodo(p.id, d.hecha); },
   pedido_pesar: async (d) => pedidos.pesarRenglon(...await renglonDe(d), String(d.kg).replace('.', ',')),
+  pedido_completar_kilos: async (d) => {
+    const p = await traer('pedidos', d.pedido, 'Ese pedido');
+    const pesos = d.kilos.map((k) => ({ id: p.renglones[lugar(p.renglones, k.renglon, 'Un renglón')].id, kg: String(k.kg).replace('.', ',') }));
+    if (new Set(pesos.map((x) => x.id)).size !== pesos.length) throw new Error('Hay un renglón repetido. No se guardó nada: pedímelo de nuevo.');
+    await pedidos.pesarRenglones(p.id, pesos);
+  },
   pedido_entregado: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await pedidos.marcarEntregado(p.id, d.entregado); },
   pedido_confirmar: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await pedidos.confirmarPedido(p.id); },
   pedido_visto: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await pedidos.marcarVisto(p.id); },
@@ -247,9 +253,8 @@ const CALLE = {
   pantalla_boleta: async (d) => {
     const b = await traer('boletas_venta', d.boleta, 'Esa boleta');
     if (b.anulada) throw new Error('Esa boleta está anulada.');
-    await pantalla.mostrarBoleta(b);
+    await pantalla.mostrarBoleta(b, { leer: d.leer !== false, conSaldo: d.conSaldo === true });
   },
-  pantalla_modo: (d) => pantalla.cambiarPantalla(d.modo === 'apagada' ? 'apagada' : 'carrusel'),
 };
 
 const MAPA = {
