@@ -31,10 +31,17 @@ export const destinoDelChat = (cuentas) => `${cuentas[0]?.nombre || 'el cliente'
 /** Texto para invitar a un cliente sin cuenta. El link va al final. */
 export const invitacion = (cliente) => `Hola ${cliente}, ahora podés ver tus comprobantes y hacer pedidos en la página de La Trinidad. Creá tu cuenta acá: ${PAGINA_CUENTA}`;
 
+/** Link que abre el WhatsApp de quien manda, con el mensaje escrito (lo manda la persona). '' si no hay número. */
+export const enlaceWhatsApp = (w) => {
+  const numero = String(w?.numero || '').replace(/\D/g, '');
+  return numero.length >= 8 ? `https://wa.me/${numero}?text=${encodeURIComponent(w.texto || '')}` : '';
+};
+
 /** Qué decir si falla la consulta o el envío al chat. */
 export const errorDelChat = (e) => {
   const code = String(e?.code || '');
-  if (code.endsWith('not-found') || code.endsWith('internal')) return 'El envío al chat de La Trinidad todavía no está disponible. Usá Imprimir o Mail.';
+  // Si la función no está publicada, Firebase contesta con el código pelado; los errores nuestros traen una frase.
+  if (/^(not[-_ ]found|internal)$/i.test(String(e?.message || '')) || (!e?.message && code.endsWith('not-found'))) return 'El envío al chat de La Trinidad todavía no está disponible. Podés imprimirlo o mandarlo por mail.';
   if (code.endsWith('permission-denied')) return 'Tu usuario no puede mandar comprobantes.';
   if (code.endsWith('unavailable') || code.endsWith('deadline-exceeded')) return 'Se cortó la conexión. Tocá de nuevo el chat para ver si llegó a mandarse.';
   return e?.message || 'No se pudo mandar. Probá de nuevo.';

@@ -8,7 +8,7 @@ import { htmlComprobanteMail, MEDIDAS } from '../../../utils/impresion/htmlCompr
 import { descargarPdf, nombreDeArchivo } from '../../../utils/impresion/descargarComprobante';
 import { imprimirComprobante } from '../../facturacion/boletas/imprimirComprobante';
 import { consultarChat, mandarAlChat } from './chatLaTrinidad';
-import { destinoDelChat, enlaceMail, errorDelChat, invitacion, mailDeFicha } from './comprobanteCelu';
+import { destinoDelChat, enlaceMail, enlaceWhatsApp, errorDelChat, invitacion, mailDeFicha } from './comprobanteCelu';
 
 const abs = (url) => new URL(url, window.location.href).href;
 const cuantas = (html, clase) => Math.max(1, (html.match(new RegExp(`class="${clase}"`, 'g')) || []).length);
@@ -23,8 +23,9 @@ const Opciones = ({ boletaId, conFactura }) => {
   const [modo, setModo] = useState(null); // null | 'chat'
   const [chat, setChat] = useState(null); // { cuentas, enviado }: quién lo recibiría. Se pregunta recién al tocar el botón.
   const [trabajando, setTrabajando] = useState('');
-  const [resultado, setResultado] = useState(null); // { ok, texto }
+  const [resultado, setResultado] = useState(null); // { ok, texto, avisar? }: `avisar` es el link para avisarle por WhatsApp
   const raiz = useRef(null);
+  const aparecio = useRef(0);
 
   useEffect(() => {
     let vivo = true;
@@ -53,6 +54,10 @@ const Opciones = ({ boletaId, conFactura }) => {
   // Al aparecer (y al abrirse la confirmación del chat) se trae a la vista: está debajo de la tarjeta recién confirmada.
   useEffect(() => { raiz.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [datos, modo, resultado]);
 
+  // Lo que recién aparece no se toca por error: se ignora el toque que ya venía en camino.
+  useEffect(() => { aparecio.current = Date.now(); }, [datos, modo]);
+  const recienAparece = (e) => { if (Date.now() - aparecio.current < 500) { e.preventDefault(); e.stopPropagation(); } };
+
   if (problema) return <p className="cq-aviso cq-aviso--rojo">{problema}</p>;
   if (!datos) return <p className="cq-aviso">Preparando el comprobante…</p>;
 
@@ -79,8 +84,8 @@ const Opciones = ({ boletaId, conFactura }) => {
   const mandarChat = async () => {
     setTrabajando('chat'); setResultado(null);
     try {
-      await mandarAlChat(boletaId, { reenviar: !!chat.enviado });
-      setResultado({ ok: true, texto: `Listo, quedó en el chat de ${destinoDelChat(chat.cuentas)}.` });
+      const { whatsapp } = await mandarAlChat(boletaId, { reenviar: !!chat.enviado });
+      setResultado({ ok: true, texto: `Listo. Ya está en el chat de ${destinoDelChat(chat.cuentas)}.`, avisar: enlaceWhatsApp(whatsapp) });
       setModo(null);
     } catch (e) {
       console.error(e);
@@ -117,50 +122,57 @@ const Opciones = ({ boletaId, conFactura }) => {
   };
 
   return (
-    <section className="cq" ref={raiz} aria-label="¿Qué hacemos con el comprobante?">
-      <h3 className="cq__titulo">¿Qué hacemos con el comprobante de {comprobante.cliente}?</h3>
-      {conFactura && <p className="cq__nota">Es el comprobante de la boleta, sin el IVA de la factura. La factura se imprime desde Facturación.</p>}
-      <div className="cq__botones">
-        <button type="button" className="cq__btn" disabled={!!trabajando} onClick={imprimir}>
-          <b>Imprimir</b><span>Media hoja, blanco y negro</span>
-        </button>
-        <button type="button" className="cq__btn" disabled={!!trabajando || !boleta.clienteId || comprobante.anulada} onClick={abrirChat}>
-          <b>Chat de La Trinidad</b>
-          <span>{trabajando === 'consulta' ? 'Buscando su cuenta…' : comprobante.anulada ? 'La boleta está anulada' : boleta.clienteId ? 'A la cuenta del cliente' : 'La boleta no tiene ficha de cliente'}</span>
-        </button>
-        <button type="button" className="cq__btn" disabled={!!trabajando} onClick={mandarMail}>
-          <b>{trabajando === 'mail' ? 'Armando…' : 'Mail'}</b><span>{mail ? `PDF para ${mail}` : 'Baja el PDF'}</span>
-        </button>
-        <button type="button" className="cq__btn" disabled title="Se activa cuando esté lista la segunda pantalla del local">
-          <b>Pantalla del local</b><span>Próximamente</span>
-        </button>
-      </div>
+    <section className="cq" ref={raiz} onClickCapture={recienAparece} aria-label="¿Qué hacemos con el comprobante?">
+      {modo !== 'chat' && (
+        <>
+          <h3 className="cq__titulo">¿Qué hacemos con el comprobante?</h3>
+          {conFactura && <p className="cq__nota">Es el comprobante de la boleta, sin el IVA. La factura se imprime desde la compu.</p>}
+          <div className="cq__botones">
+            <button type="button" className="cq__btn" disabled={!!trabajando} onClick={imprimir}>Imprimirlo</button>
+            {/* Si no se puede mandar por el chat, no se muestra un botón apagado. */}
+            {boleta.clienteId && !comprobante.anulada && (
+              <button type="button" className="cq__btn" disabled={!!trabajando} onClick={abrirChat}>
+                {trabajando === 'consulta' ? 'Un momento…' : 'Mandarlo al chat de La Trinidad'}
+              </button>
+            )}
+            <button type="button" className="cq__btn" disabled={!!trabajando} onClick={mandarMail}>
+              {trabajando === 'mail' ? 'Un momento…' : 'Mandarlo por mail'}
+              {mail && <span>{mail}</span>}
+            </button>
+          </div>
+        </>
+      )}
       {modo === 'chat' && chat.cuentas.length > 0 && (
         <div className="cq__confirma" role="group" aria-label="Confirmar el envío al chat de La Trinidad">
-          <p>{chat.enviado ? 'Ya se lo mandaste. ¿Se lo mando otra vez?' : '¿Se lo mando?'} Comprobante de <b>{comprobante.cliente}</b>, total <b>{pesos(comprobante.total)}</b>.</p>
-          <p>{chat.cuentas.length === 1 ? 'Lo recibe:' : `Lo reciben las ${chat.cuentas.length} cuentas de este cliente:`}</p>
+          <h3 className="cq__titulo">{chat.enviado ? 'Ya se lo mandaste. ¿Lo mando otra vez?' : '¿Se lo mando?'}</h3>
+          <p>Comprobante de <b>{comprobante.cliente}</b> por <b>{pesos(comprobante.total)}</b>.</p>
+          <p>{chat.cuentas.length === 1 ? 'Le llega a:' : `Les llega a estas ${chat.cuentas.length} personas:`}</p>
           <ul className="cq__cuentas">
-            {chat.cuentas.map((c, i) => <li key={i}><b>{c.nombre}</b>{c.local ? ` · ${c.local}` : ''}</li>)}
+            {chat.cuentas.map((c, i) => <li key={i}><b>{c.nombre}</b>{c.local && <span>{c.local}</span>}</li>)}
           </ul>
           <div className="as-botones">
             <button type="button" className="as-btn as-btn--ok" disabled={!!trabajando} onClick={mandarChat}>
-              {trabajando === 'chat' ? 'Mandando…' : chat.enviado ? 'Mandar otra vez' : 'Mandar'}
+              {trabajando === 'chat' ? 'Mandando…' : 'Sí, mandar'}
             </button>
-            <button type="button" className="as-btn as-btn--no" disabled={!!trabajando} onClick={() => setModo(null)}>Cancelar</button>
+            <button type="button" className="as-btn as-btn--no" disabled={!!trabajando} onClick={() => setModo(null)}>No, volver</button>
           </div>
         </div>
       )}
       {modo === 'chat' && !chat.cuentas.length && (
         <div className="cq__confirma" role="status">
-          <p><b>{comprobante.cliente} todavía no tiene una cuenta confirmada</b> en la página, así que no se mandó nada.</p>
-          <p>Invitalo a crearla y, cuando se registre, confirmalo en Cuentas de clientes. Mientras tanto, usá Imprimir o Mail.</p>
+          <h3 className="cq__titulo">No se mandó</h3>
+          <p><b>{comprobante.cliente}</b> todavía no tiene cuenta en la página de La Trinidad.</p>
+          <p>Podés invitarlo a crearla, o volver e imprimir el comprobante.</p>
           <div className="as-botones">
-            <button type="button" className="as-btn as-btn--ok" onClick={invitar}>Compartir invitación</button>
-            <button type="button" className="as-btn as-btn--no" onClick={() => setModo(null)}>Cerrar</button>
+            {enlaceWhatsApp(chat.whatsapp)
+              ? <a className="as-btn as-btn--ok cq__link" href={enlaceWhatsApp(chat.whatsapp)} target="_blank" rel="noreferrer">Invitarlo por WhatsApp</a>
+              : <button type="button" className="as-btn as-btn--ok" onClick={invitar}>Invitarlo</button>}
+            <button type="button" className="as-btn as-btn--no" onClick={() => setModo(null)}>Volver</button>
           </div>
         </div>
       )}
-      {resultado && <p className={`cq-aviso${resultado.ok ? '' : ' cq-aviso--rojo'}`}>{resultado.texto}</p>}
+      {resultado && <p className={`cq-aviso ${resultado.ok ? 'cq-aviso--ok' : 'cq-aviso--rojo'}`} role="status">{resultado.texto}</p>}
+      {resultado?.avisar && <a className="as-abrir" href={resultado.avisar} target="_blank" rel="noreferrer">Avisarle por WhatsApp</a>}
     </section>
   );
 };
@@ -168,7 +180,7 @@ const Opciones = ({ boletaId, conFactura }) => {
 // Recién confirmada se abre sola; en las de antes queda un botón, así no se leen de la base boletas que nadie pidió.
 const QueHacerConComprobante = ({ abierto, ...props }) => {
   const [ver, setVer] = useState(abierto);
-  return ver ? <Opciones {...props} /> : <button type="button" className="as-abrir" onClick={() => setVer(true)}>Imprimir o mandar el comprobante</button>;
+  return ver ? <Opciones {...props} /> : <button type="button" className="as-abrir" onClick={() => setVer(true)}>Ver opciones del comprobante</button>;
 };
 
 export default QueHacerConComprobante;

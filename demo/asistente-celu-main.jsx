@@ -17,9 +17,9 @@ window.__llamadas = [];
 window.__demoFunciones = { comprobanteAlChat: async (d) => {
   window.__llamadas.push(d);
   if (window.__fallo) throw window.__fallo;
-  if (!d.enviar) return { cuentas: location.search.includes('sincuenta') ? [] : [{ nombre: 'Julio Pérez', local: 'Carnicería Don Julio' }], enviado };
+  if (!d.enviar) return { cuentas: location.search.includes('sincuenta') ? [] : [{ nombre: 'Julio Pérez', local: 'Carnicería Don Julio' }], enviado, whatsapp: location.search.includes('sincuenta') ? { numero: '5491155551234', texto: 'Hola, creá tu cuenta' } : null };
   enviado = new Date().toISOString();
-  return { ok: true, cuentas: 1 };
+  return { ok: true, cuentas: 1, whatsapp: { numero: '5491155551234', texto: 'Te dejé el comprobante en el chat' } };
 } };
 
 // Respuestas de mentira: "sin facturar" arma la factura de la boleta b1; "factura" arma boleta y factura; lo demás, solo boleta.

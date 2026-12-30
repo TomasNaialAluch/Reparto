@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boletaIdDeAccion, destinoDelChat, enlaceMail, errorDelChat, invitacion, mailDeFicha, sumarDictado } from './comprobanteCelu';
+import { armarPedido, OTRAS, PRINCIPALES } from './tareas';
+import { boletaIdDeAccion, enlaceWhatsApp, destinoDelChat, enlaceMail, errorDelChat, invitacion, mailDeFicha, sumarDictado } from './comprobanteCelu';
 
 const ok = { tipo: 'app', estado: 'ejecutada' };
 
@@ -30,7 +31,8 @@ describe('chat de La Trinidad', () => {
   });
   it('si se corta la conexión no afirma que no se mandó', () => {
     expect(errorDelChat({ code: 'functions/unavailable' })).toMatch(/ver si llegó/);
-    expect(errorDelChat({ code: 'functions/not-found' })).toMatch(/todavía no está disponible/);
+    expect(errorDelChat({ code: 'functions/not-found', message: 'not-found' })).toMatch(/todavía no está disponible/);
+    expect(errorDelChat({ code: 'functions/not-found', message: 'No encontramos esa boleta.' })).toBe('No encontramos esa boleta.');
     expect(errorDelChat({ code: 'functions/failed-precondition', message: 'La boleta está anulada.' })).toBe('La boleta está anulada.');
   });
 });
@@ -56,5 +58,24 @@ describe('enlaceMail', () => {
     const e = enlaceMail({ mail: 'a@b.com', cliente: 'Don Julio', fecha: '30/12/2026' });
     expect(e.startsWith('mailto:a@b.com?subject=')).toBe(true);
     expect(decodeURIComponent(e)).toContain('Hola Don Julio');
+  });
+});
+
+describe('enlaceWhatsApp', () => {
+  it('abre wa.me solo si hay número', () => {
+    expect(enlaceWhatsApp({ numero: '+54 9 11 5555-1234', texto: 'Hola, ¿qué tal?' })).toBe('https://wa.me/5491155551234?text=Hola%2C%20%C2%BFqu%C3%A9%20tal%3F');
+    expect(enlaceWhatsApp(null)).toBe('');
+  });
+});
+
+describe('tareas del inicio', () => {
+  it('pocas opciones a la vez y cada una dice qué contestar', () => {
+    expect(PRINCIPALES.length).toBeLessThanOrEqual(3);
+    expect(OTRAS.length).toBeLessThanOrEqual(4);
+    [...PRINCIPALES, ...OTRAS].filter((t) => !t.directo).forEach((t) => expect(t.pregunta && t.ejemplo).toBeTruthy());
+  });
+  it('el mensaje lleva la tarea y lo que dijo la persona', () => {
+    expect(armarPedido(PRINCIPALES[0], ' don Julio 30 de nalga ')).toBe('Quiero hacer una boleta: don Julio 30 de nalga');
+    expect(armarPedido(null, 'son 20 kilos')).toBe('son 20 kilos');
   });
 });

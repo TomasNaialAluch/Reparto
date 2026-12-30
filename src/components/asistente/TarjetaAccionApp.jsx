@@ -85,7 +85,7 @@ const TarjetaMercaderia = ({ accion, alCambiar }) => {
 const Reviso = ({ reviso, setReviso }) => (
   <label className="as-revise">
     <input type="checkbox" checked={reviso} onChange={(e) => setReviso(e.target.checked)} />
-    <span>Revisé el cliente, los kilos, los precios y el total. Una vez emitida la factura no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
+    <span><b>Tocá acá cuando lo hayas revisado:</b> el cliente, los kilos, los precios y el total. Una vez emitida la factura no se puede borrar ni editar: si hay un error se anula con una nota de crédito.</span>
   </label>
 );
 
@@ -159,7 +159,7 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
                 subtotal={formatCurrency(i.prTotal)} />
             ))}
           </Productos>
-          <Totales filas={[{ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${prep.ivaPct}%`, valor: formatCurrency(prep.iva) }, { etiqueta: 'Total', valor: formatCurrency(prep.total), fuerte: true }]} />
+          <Totales filas={[{ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${String(prep.ivaPct).replace('.', ',')}%`, valor: formatCurrency(prep.iva) }, { etiqueta: 'Total', valor: formatCurrency(prep.total), fuerte: true }]} />
           <Aviso>El número de factura se asigna recién al emitir.</Aviso>
           {abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
         </>
@@ -206,8 +206,9 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
   };
 
   const listo = prep && !prep.problema;
-  const filas = [{ etiqueta: 'Subtotal', valor: listo ? formatCurrency(prep.subtotal) : '…' }];
-  if (listo && prep.facturar) filas.push({ etiqueta: `IVA ${prep.ivaPct}%`, valor: formatCurrency(prep.iva) });
+  const filas = [];
+  // Sin factura no hay IVA: el subtotal sería el mismo número que el total.
+  if (listo && prep.facturar) filas.push({ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${String(prep.ivaPct).replace('.', ',')}%`, valor: formatCurrency(prep.iva) });
   if (listo) filas.push({ etiqueta: 'Total', valor: formatCurrency(prep.facturar ? prep.totalFactura : prep.total), fuerte: true });
   return (
     <Tarjeta tipo={datos.facturar ? 'Boleta y factura nuevas' : 'Boleta nueva'} resumen={accion.resumen} estado={estado}>
@@ -226,7 +227,7 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
         ))}
       </Productos>
       {listo && <Totales filas={filas} />}
-      {listo && abierta(estado) && <Aviso>¿Querés cambiar algún precio o kilo? Escribímelo y armo la tarjeta de nuevo.</Aviso>}
+      {listo && abierta(estado) && <Aviso>¿Querés cambiar algún precio o kilo? Decímelo y armo la tarjeta de nuevo.</Aviso>}
       {listo && prep.facturar && abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
       <ErrorAccion estado={estado} error={accion.error} />
       {estado === 'ejecutada' && accion.resultado?.facturaError && (
