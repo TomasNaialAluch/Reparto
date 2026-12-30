@@ -47,7 +47,7 @@ import Entregas from './pages/Entregas';
 import { AvisosContext } from './contexts/avisosContext';
 import { inicioPara, puedeVerRuta } from './utils/permisosRutas';
 import { ES_PRUEBA } from './firebase/config';
-import PantallaNegocio from './pages/PantallaNegocio';
+import Monitor from './pages/Monitor';
 import PantallaControl from './pages/PantallaControl';
 
 // Firebase Provider
@@ -61,7 +61,7 @@ const PAGE_BOTTOM_PADDING = '96px';
 // Quien no atiende al bot: no le suenan sus avisos ni baja esos pedidos.
 const SIN_AVISOS = { avisos: [], docs: [], loading: false, error: null, marcarVisto: () => {}, alertas: [], cerrarAlertas: () => {} };
 const SinAvisos = ({ children }) => <AvisosContext.Provider value={SIN_AVISOS}>{children}</AvisosContext.Provider>;
-// Oculta lo de la barra, avisos y ventanas cuando se muestra la segunda pantalla (la que mira el cliente).
+// Oculta lo de la barra, avisos y ventanas cuando se muestra el monitor del negocio.
 const SoloFueraDePantalla = ({ children }) => (/^\/pantalla\/?$/.test(useLocation().pathname) ? null : children);
 
 // Componente interno que usa el contexto
@@ -69,12 +69,14 @@ const AppContent = () => {
   const { user, loading, error, sinAcceso, auth, acceso, revisandoAcceso } = useFirebase();
   const inicio = acceso?.listo ? inicioPara(acceso) : null; // el operario y el chofer caen directo en lo suyo
 
+  // El monitor del negocio lee solo lo que muestra: ni avisos ni la semana.
+  const esMonitor = /^\/pantalla\/?$/.test(window.location.pathname);
   // Los avisos del bot llevan a Pedidos: a quien no la puede abrir no le suenan.
-  const Avisos = acceso?.listo && !puedeVerRuta('/pedidos', acceso) ? SinAvisos : AvisosProvider;
+  const Avisos = esMonitor || (acceso?.listo && !puedeVerRuta('/pedidos', acceso)) ? SinAvisos : AvisosProvider;
   // El asistente es para quien tiene algún permiso. Lo que ve y hace cada uno lo decide el servidor (functions/src/asistente.js).
   const conAsistente = acceso?.listo && (acceso.esGerente || acceso.permisos.length > 0);
   // La semana de proveedores la lee solo un gerente (Saldo Proveedores): a los demás la base se la niega.
-  const PagosProveedores = !acceso?.listo || acceso.esGerente ? PagosProveedoresProvider : Fragment;
+  const PagosProveedores = !esMonitor && (!acceso?.listo || acceso.esGerente) ? PagosProveedoresProvider : Fragment;
 
   // Mostrar loading mientras se verifica la autenticación
   if (loading || (user && revisandoAcceso)) {
@@ -254,7 +256,7 @@ const AppContent = () => {
           <Route path="/equipo" element={<Equipo />} />
           <Route path="/celu" element={<EnLaTrinidad />} />
           <Route path="/cuentas-clientes" element={<CuentasClientes />} />
-          <Route path="/pantalla" element={<PantallaNegocio />} />
+          <Route path="/pantalla" element={<Monitor />} />
           <Route path="/pantalla-control" element={
               <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <PantallaControl />
@@ -273,7 +275,7 @@ const AppContent = () => {
             } />
         </Routes>
           </PuertaPermisos>
-        {/* La pantalla del cliente va limpia: sin barra, avisos ni ventanas de decisión */}
+        {/* El monitor va limpio: sin barra, avisos ni ventanas de decisión */}
         <SoloFueraDePantalla>
         {ES_PRUEBA && <div className="cinta-prueba" role="note">Prueba: datos de mentira</div>}
         {/* Corriendo en esta compu pero contra la base de verdad: que se vea, para no confundirla con la de prueba */}
