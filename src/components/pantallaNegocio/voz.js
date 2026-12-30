@@ -1,6 +1,6 @@
 // La voz de la segunda pantalla, una sola para la publicidad y para las boletas.
 //  1. Textos fijos: una grabación (src/assets/pantalla/voz/<id>.mp3).
-//  2. Textos que cambian (boletas, clima, noticias): la misma voz, armada en esta compu (vozArgentina.worker.js).
+//  2. Textos que cambian (boletas, clima, noticias): la misma voz, armada en esta compu (vozLocal.worker.js).
 //  3. Mientras esa voz se baja, o si la compu no puede: la voz del navegador en español.
 // `decir` termina cuando termina de hablar, y devuelve si se llegó a escuchar.
 const GRABACIONES = Object.fromEntries(Object.entries(import.meta.glob('../../assets/pantalla/voz/*.mp3', { eager: true, query: '?url', import: 'default' }))
@@ -20,7 +20,7 @@ const reproducir = (url, volumen) => new Promise((listo) => {
   audio.play().catch(() => fin(false));
 });
 
-// ── La voz argentina, en esta compu ─────────────────────────────────────────
+// ── La voz, armada en esta compu ─────────────────────────────────────────
 // Armar una frase tarda más que decirla, así que se reparten entre varios procesos y se escuchan en orden.
 let obreros = [];
 let lista = false;
@@ -48,13 +48,14 @@ const caido = (o) => {
   if (!obreros.length) { pendientes.forEach((t) => t.ok(null)); pendientes = []; }
 };
 const contratar = () => {
-  const o = new Worker(new URL('./vozArgentina.worker.js', import.meta.url), { type: 'module' });
+  const o = new Worker(new URL('./vozLocal.worker.js', import.meta.url), { type: 'module' });
   o.onmessage = ({ data }) => {
-    if (data.lista === false) { console.warn('Sin la voz argentina:', data.error); caido(o); return; }
+    if (data.lista === false) { console.warn('Sin la voz propia:', data.error); caido(o); return; }
     if (data.lista) {
       o.lista = true; lista = true;
       // Los demás se suman cuando la voz ya está bajada: la bajada es una sola.
-      if (obreros.length < Math.min(3, (navigator.hardwareConcurrency || 2) - 1)) contratar();
+      // Dos y no más: cada uno ocupa bastante memoria.
+      if (obreros.length < 2 && navigator.hardwareConcurrency >= 4 && (navigator.deviceMemory || 8) >= 8) contratar();
     } else { const t = o.tarea; o.tarea = null; t?.ok(data.pcm ? data : null); }
     seguir();
   };

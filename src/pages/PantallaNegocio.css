@@ -35,6 +35,9 @@
 .pn-fondo i:nth-child(1) { left: -20vh; top: 34vh; } .pn-fondo i:nth-child(2) { right: -10vh; top: -22vh; animation-duration: 61s; } .pn-fondo i:nth-child(3) { left: 45vw; top: 48vh; animation-duration: 77s; }
 .pn[data-modo='apagada'] .pn-fondo { display: none; }
 .pn:has(.es--rosita) .pn-logo { display: none; }
+/* Lo pide la licencia de la voz */
+.pn-ia { position: absolute; right: 2.4vw; bottom: 1.6vh; margin: 0; z-index: 3; font-size: 1.9vh; color: #a9bccd; }
+.pn:has(.es--rosita) .pn-ia { color: #6d3345; }
 .pn-escena-publicidad { position: absolute; inset: 0; animation: pn-aparece .7s both; }
 @keyframes pn-aparece { from { opacity: 0; } }
 @keyframes pn-deriva { to { transform: translate(8vw, -9vh) rotate(24deg) scale(1.2); } }
