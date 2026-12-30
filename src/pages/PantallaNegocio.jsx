@@ -215,6 +215,7 @@ export default function PantallaNegocio() {
       {modo === 'factura' && <Factura f={factura} />}
       {modo !== 'apagada' && <img className="pn-logo" src={logoBlanco} alt="Frigorífico La Trinidad" />}
       {modo === 'factura' && <div className="pn-cuenta" aria-hidden="true">{restante}s</div>}
+      {vozLista && modo !== 'apagada' && <p className="pn-ia">Voz hecha con inteligencia artificial</p>}
       {!vozLista && modo !== 'apagada' && <p className="pn-activar">Tocá una vez esta pantalla para activar la voz y el modo pantalla completa</p>}
     </div>
   );

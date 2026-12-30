@@ -1,12 +1,14 @@
-"""Graba los textos fijos de la publicidad con la voz argentina (Piper, "Daniela", es_AR).
-Se corre solo si cambia un texto de src/utils/presentacion.js:
-  pip install piper-tts   (y tener ffmpeg y node)
-  python scripts/grabar-voz.py es_AR-daniela-high.onnx
-La voz se baja de huggingface.co/rhasspy/piper-voices (datos OpenSLR 61, CC BY-SA 4.0). Mismos valores que vozArgentina.worker.js.
-Cada toma sale un poco distinta: escuchar el resultado y repetir la que no se entienda.
+"""Graba los textos fijos de la publicidad con la misma voz que lee las boletas (Supertonic 3, voz F3).
+Se corre solo si cambia un texto de src/utils/presentacion.js (hacen falta node y ffmpeg):
+  pip install supertonic
+  python scripts/grabar-voz.py          todos
+  python scripts/grabar-voz.py qr chat  solo esos
+Licencia de la voz: OpenRAIL-M (huggingface.co/Supertone/supertonic-3). Mismos valores que vozLocal.worker.js.
+Cada toma sale un poco distinta: escuchar el resultado y repetir la que no guste.
 """
-import json, pathlib, subprocess, sys, tempfile, wave
-from piper import PiperVoice, SynthesisConfig
+import json, pathlib, subprocess, sys
+import numpy as np
+from supertonic import TTS
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / 'src/assets/pantalla/voz'
@@ -14,16 +16,13 @@ JS = "import('./src/utils/presentacion.js').then((m) => console.log(JSON.stringi
 textos = json.loads(subprocess.check_output(['node', '-e', JS], cwd=RAIZ, text=True))
 textos += [['boleta', '¡Listo! Esta es tu boleta.'], ['prueba', '¡Gracias por venir!']]
 
-voz = PiperVoice.load(sys.argv[1])
-SALIDA.mkdir(parents=True, exist_ok=True)
+tts = TTS(auto_download=True)
+voz = tts.get_voice_style(voice_name='F3')
 for id_, texto in textos:
-    with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
-        with wave.open(tmp.name, 'wb') as w:
-            for i, parte in enumerate(voz.synthesize(texto, SynthesisConfig(length_scale=1.2, noise_scale=0.4, noise_w_scale=0.5))):
-                if i == 0:
-                    w.setframerate(parte.sample_rate); w.setsampwidth(2); w.setnchannels(1)
-                else:
-                    w.writeframes(bytes(int(parte.sample_rate * 0.18) * 2))
-                w.writeframes(parte.audio_int16_bytes)
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', tmp.name, '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '44100', '-b:a', '80k', str(SALIDA / f'{id_}.mp3')], check=True)
-    print(id_)
+    if len(sys.argv) > 1 and id_ not in sys.argv[1:]:
+        continue
+    wav, _ = tts.synthesize(texto, voice_style=voz, lang='es', total_steps=8, speed=0.98)
+    audio = np.concatenate([np.zeros(int(tts.sample_rate * 0.12)), np.asarray(wav).reshape(-1)]).astype(np.float32)
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(tts.sample_rate), '-ac', '1', '-i', '-',
+                    '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '44100', '-b:a', '80k', str(SALIDA / f'{id_}.mp3')], input=audio.tobytes(), check=True)
+    print(id_, flush=True)
