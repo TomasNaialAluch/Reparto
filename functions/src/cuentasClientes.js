@@ -54,12 +54,36 @@ const textosDe = (p) => (p.renglones || []).map((r) => (typeof r === 'string' ? 
 /** En `pedidos` también hay avisos internos ("⚠ Quiere hablar con una persona", presupuestos, descartados): no son pedidos. */
 export const esPedidoReal = (p) => !p.etiqueta && textosDe(p).length > 0 && !textosDe(p).some((t) => t.startsWith('⚠'));
 
+/** En qué está el pedido. La entrega la confirma el chofer en `entrega.estado`, sin cambiar el `estado` del pedido. */
+export const estadoDePedido = (p) => {
+  if (p.estado === 'entregado' || p.entrega?.estado === 'entregado') return 'entregado';
+  if (p.entrega?.estado === 'no-entregado') return 'no-entregado';
+  return p.estado === 'armado' ? 'armado' : 'pendiente';
+};
+
+/** ¿Se puede preguntar por dónde viene? Solo el día del reparto, si está en uno y todavía no se entregó. */
+export const seSigue = (p, hoy) => esPedidoReal(p) && !!p.repartoId && p.fecha === hoy && ['pendiente', 'armado'].includes(estadoDePedido(p));
+
+const MINUTOS_EN_VIVO = 5;
+/**
+ * La camioneta para el cliente: solo el punto (redondeado a unos 100 metros) y la hora. Nunca quién maneja ni el recorrido.
+ * null si no está en vivo. `ubicacion` es chofer_ubicaciones/{repartoId} (ver README-OPERARIOS-CHOFERES.md).
+ */
+export const ubicacionParaCliente = (ubicacion, ahora) => {
+  const ts = ubicacion?.ts?.toMillis?.();
+  if (!ubicacion?.activo || !ts || ahora - ts > MINUTOS_EN_VIVO * 60_000) return null;
+  const [lat, lng] = [ubicacion.lat, ubicacion.lng].map((n) => Math.round(n * 1000) / 1000);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat, lng, hora: new Date(ts).toISOString() };
+};
+
 /** Lo que puede ver el cliente de un pedido suyo, o null si es un aviso interno. Sin notas, teléfonos ni nada interno. */
-export const pedidoParaCliente = (id, p) => (esPedidoReal(p) ? {
+export const pedidoParaCliente = (id, p, hoy = null) => (esPedidoReal(p) ? {
   id,
   fecha: p.fecha || '',
-  estado: ['pendiente', 'armado', 'entregado'].includes(p.estado) ? p.estado : 'pendiente',
+  estado: estadoDePedido(p),
   renglones: textosDe(p).slice(0, 60),
+  ...(hoy && seSigue(p, hoy) ? { seSigue: true } : {}),
 } : null);
 
 /** Lo que puede ver el cliente de una boleta suya (el comprobante). Sin factura interna, costos ni quién la cargó. */
@@ -158,7 +182,6 @@ const cuentaDe = async (uid, { vinculada = false } = {}) => {
 /** Lectura de una página: pedidos o boletas de un cliente, de la más nueva a la más vieja. */
 const leerPagina = async ({ coleccion, clienteId, filtros, desde, lote }) => {
   let q = db.collection(coleccion).where('clienteId', '==', clienteId);
-  if (filtros.estado) q = q.where('estado', '==', filtros.estado);
   if (filtros.desde) q = q.where('fecha', '>=', filtros.desde);
   if (filtros.hasta) q = q.where('fecha', '<=', filtros.hasta);
   q = q.orderBy('fecha', 'desc').orderBy(FieldPath.documentId(), 'desc');
@@ -169,7 +192,6 @@ const leerPagina = async ({ coleccion, clienteId, filtros, desde, lote }) => {
 const filtrosDe = (data) => ({
   desde: fechaValida(data?.desde),
   hasta: fechaValida(data?.hasta),
-  estado: ['pendiente', 'armado', 'entregado'].includes(data?.estado) ? data.estado : null,
 });
 
 const limitar = async (clave, maximo) => {
@@ -214,12 +236,12 @@ const resumenDe = async (clienteId) => {
   const sumar = (q) => q.where('fecha', '>=', mes).aggregate({ cantidad: AggregateField.count(), total: AggregateField.sum('total') }).get().then((r) => r.data());
   const [enCurso, todas, anuladas] = await Promise.all([
     db.collection('pedidos').where('clienteId', '==', clienteId).where('estado', 'in', ['pendiente', 'armado'])
-      .select('renglones', 'etiqueta').limit(50).get(),
+      .select('renglones', 'etiqueta', 'estado', 'entrega').limit(50).get(),
     sumar(boletas),
     sumar(boletas.where('anulada', '==', true)), // las anuladas no suman (muchas boletas no tienen el campo: por eso se restan)
   ]);
   return {
-    pedidosEnCurso: enCurso.docs.filter((d) => esPedidoReal(d.data())).length,
+    pedidosEnCurso: enCurso.docs.filter((d) => esPedidoReal(d.data()) && ['pendiente', 'armado'].includes(estadoDePedido(d.data()))).length,
     comprobantesDelMes: todas.cantidad - anuladas.cantidad,
     compradoDelMes: (Number(todas.total) || 0) - (Number(anuladas.total) || 0),
   };
@@ -245,19 +267,37 @@ export const clientePedidos = onCall({ region: REGION, maxInstances: 5 }, async 
   const { uid } = identidad(request);
   const cuenta = await cuentaDe(uid, { vinculada: true });
   const { cursor, limite, buscar } = request.data || {};
+  // El estado que ve el cliente sale de dos campos (pedido y entrega): se filtra acá, no en la consulta.
+  const estado = ['pendiente', 'armado', 'entregado', 'no-entregado'].includes(request.data?.estado) ? request.data.estado : null;
+  const hoy = ahoraAR(new Date()).fecha;
   return paginar({
-    coleccion: 'pedidos', clienteId: cuenta.clienteId, filtros: filtrosDe(request.data), cursor, limite, buscar,
-    armar: pedidoParaCliente, coincide: coincidePedido, leer: leerPagina,
+    coleccion: 'pedidos', clienteId: cuenta.clienteId, filtros: filtrosDe(request.data), cursor, limite, buscar: buscar || estado,
+    armar: (id, p) => pedidoParaCliente(id, p, hoy), coincide: (p) => (!estado || p.estado === estado) && coincidePedido(p, buscar), leer: leerPagina,
   });
+});
+
+/** Por dónde viene un pedido suyo. Se deja de ver apenas se entrega. */
+export const clienteSeguimiento = onCall({ region: REGION, maxInstances: 5 }, async (request) => {
+  const { uid } = identidad(request);
+  const cuenta = await cuentaDe(uid, { vinculada: true });
+  const id = String(request.data?.id || '');
+  if (!id || id.includes('/') || id.length > 120) throw new HttpsError('invalid-argument', 'Pedido no válido.');
+  const snap = await db.collection('pedidos').doc(id).get();
+  if (!snap.exists || snap.data().clienteId !== cuenta.clienteId) throw new HttpsError('not-found', 'No encontramos ese pedido.');
+  const p = snap.data();
+  const ahora = new Date();
+  const estado = estadoDePedido(p);
+  if (!seSigue(p, ahoraAR(ahora).fecha)) return { estado, ubicacion: null };
+  const camioneta = (await db.collection('chofer_ubicaciones').doc(String(p.repartoId)).get()).data();
+  return { estado, ubicacion: ubicacionParaCliente(camioneta, ahora.getTime()) };
 });
 
 export const clienteComprobantes = onCall({ region: REGION, maxInstances: 5 }, async (request) => {
   const { uid } = identidad(request);
   const cuenta = await cuentaDe(uid, { vinculada: true });
   const { cursor, limite, buscar } = request.data || {};
-  const { estado: _sin, ...filtros } = filtrosDe(request.data); // las boletas no tienen estado de pedido
   return paginar({
-    coleccion: 'boletas_venta', clienteId: cuenta.clienteId, filtros, cursor, limite, buscar,
+    coleccion: 'boletas_venta', clienteId: cuenta.clienteId, filtros: filtrosDe(request.data), cursor, limite, buscar,
     armar: boletaParaCliente, coincide: coincideBoleta, leer: leerPagina,
   });
 });

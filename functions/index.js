@@ -16,6 +16,6 @@ export { equipoCrear, equipoActualizar } from './src/equipo.js';
 // Cuentas de clientes de la página de La Trinidad: registro, chat con datos propios, pedidos y comprobantes,
 // y la vinculación a la ficha que hace un gerente.
 export {
-  clienteRegistrar, clienteMiCuenta, clienteChat, clientePedidos, clienteComprobantes, clienteComprobante,
+  clienteRegistrar, clienteMiCuenta, clienteChat, clientePedidos, clienteSeguimiento, clienteComprobantes, clienteComprobante,
   clienteCuentasListar, clienteCuentaSugerencias, clienteCuentaActualizar,
 } from './src/cuentasClientes.js';

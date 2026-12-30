@@ -92,6 +92,25 @@ test('vinculado: ve lo suyo, completo y de a páginas, y nada de otro', async ()
   assert.equal((await db.doc('clientes_cuentas/ana').get()).data().clienteId, 'cA');
 });
 
+test('seguimiento: solo su pedido, solo en vivo, sin datos del chofer, y se corta al entregar', async () => {
+  const pedido = { fecha: hoy, estado: 'armado', repartoId: 'r1', renglones: ['5 kg paleta'] };
+  await db.doc('pedidos/segA').set({ ...pedido, clienteId: 'cA' });
+  await db.doc('pedidos/segB').set({ ...pedido, clienteId: 'cB' });
+  await db.doc('chofer_ubicaciones/r1').set({ lat: -34.65784, lng: -58.50361, activo: true, ts: new Date(), chofer: 'x@y.com', nombre: 'Chofer' });
+  const r = await pedir(f.clienteSeguimiento, 'ana', { id: 'segA' });
+  assert.deepEqual(Object.keys(r.ubicacion).sort(), ['hora', 'lat', 'lng']);
+  assert.equal(r.ubicacion.lat, -34.658);
+  assert.equal((await pedir(f.clientePedidos, 'ana', { limite: 1 })).items[0].seSigue, true);
+  await assert.rejects(pedir(f.clienteSeguimiento, 'ana', { id: 'segB' }), { code: 'not-found' });
+  await db.doc('chofer_ubicaciones/r1').update({ ts: new Date(Date.now() - 6 * 60_000) });
+  assert.equal((await pedir(f.clienteSeguimiento, 'ana', { id: 'segA' })).ubicacion, null);
+  await db.doc('chofer_ubicaciones/r1').update({ ts: new Date() });
+  await db.doc('pedidos/segA').update({ entrega: { estado: 'entregado' } });
+  assert.deepEqual(await pedir(f.clienteSeguimiento, 'ana', { id: 'segA' }), { estado: 'entregado', ubicacion: null });
+  assert.deepEqual((await pedir(f.clientePedidos, 'ana', { estado: 'armado' })).items, []);
+  await db.doc('pedidos/segA').delete();
+});
+
 test('chat: el pedido queda a nombre de su cliente y con origen web', async () => {
   let r;
   for (const texto of ['1', '10 kg de bondiola', 'si', '1', 'si']) {

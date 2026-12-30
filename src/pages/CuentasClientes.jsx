@@ -79,7 +79,7 @@ export default function CuentasClientes() {
       {items && !items.length && <div className="eq__aviso">No hay cuentas con ese filtro.</div>}
       {(items || []).map((c) => (
         <div key={c.uid} className={`eq__fila${c.estado === 'bloqueada' ? ' eq__fila--off' : ''}`} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <div>
               <b>{c.local}</b> <span className="eq__sub">· {c.nombre}</span>
               <div className="eq__sub">{c.direccion} · {c.telefono}</div>
@@ -107,7 +107,7 @@ export default function CuentasClientes() {
               {abierta.sugeridos && !abierta.sugeridos.length && <div className="eq__sub" style={{ marginTop: 8 }}>No hay fichas parecidas. Probá buscando por nombre.</div>}
               {(abierta.sugeridos || []).map((f) => (
                 <div key={f.id} className="eq__fila" style={{ marginTop: 6 }}>
-                  <div><b>{f.nombre}</b>{f.mismoTel && <span className="eq__etq">Mismo teléfono</span>}<div className="eq__sub">{f.direccion}</div></div>
+                  <div><b>{f.nombre}</b> {f.mismoTel && <span className="eq__etq">Mismo teléfono</span>}<div className="eq__sub">{f.direccion}</div></div>
                   <div className="eq__acc"><button type="button" className="eq__btn eq__btn--principal eq__btn--chico" disabled={trabajando} onClick={() => ejecutar({ uid: c.uid, accion: 'vincular', clienteId: f.id }, `Vinculada a ${f.nombre}.`)}>Vincular acá</button></div>
                 </div>
               ))}
