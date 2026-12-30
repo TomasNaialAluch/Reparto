@@ -91,6 +91,9 @@
 .nb-tag--ok { border-color: #2e7d4f; color: #1f5f3a; background: #eaf5ee; }
 .nb-tag--falta { border-color: var(--fz-dorado); color: #6b4e0e; background: #fbf3e2; }
 
+.nb-repetir { background: none; border: 0; padding: 4px 0; color: var(--fz-azul); font-size: .82rem; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.nb-repetir:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 1px; }
+
 /* Buscador (cliente y producto) */
 .nb-buscador { position: relative; }
 .nb-buscador-campo { display: flex; align-items: center; gap: 10px; border: 2px solid var(--fz-azul); background: #fff; padding: 0 14px; }
@@ -303,6 +306,8 @@ tr.fz-anulada td strong, tr.fz-anulada td:nth-child(5) { text-decoration: line-t
 /* Ajustes de la boleta: descuentos, saldo a favor, aumentos, redondeo */
 .nb-en-ficha { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 8px 12px; background: #f2f6f4; font-size: .9rem; cursor: pointer; }
 .nb-en-ficha input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+.nb-en-ficha--varios { flex-wrap: wrap; align-items: center; }
+.nb-en-ficha--varios .nb-select { width: auto; }
 .nb-ajustes { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #b8c2cc; }
 .nb-ajuste { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
 .nb-ajuste-motivo { flex: 1; min-width: 140px; }

@@ -8,6 +8,7 @@ import { useDecisiones } from '../../../contexts/decisionesContext';
 import { decisionPrecioFaltante } from '../../../utils/decisiones';
 import { consumidorFinalDe, esConsumidorFinal } from '../../../utils/consumidorFinal';
 import { normalizarTelefonoAR, telefonosConNombre } from '../../../utils/whatsapp';
+import { calcular } from '../../../utils/armadoBoleta';
 import { faltaPrecio, renglonesFinales } from '../../../utils/pedidoABoleta';
 
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
@@ -38,14 +39,16 @@ export const usePasarABoleta = () => {
   /** Completa los precios que faltan preguntando uno por uno. Devuelve las filas completas, o null si se dejó algo sin responder. */
   const completarPrecios = useCallback(async (filas, cliente, pedido) => {
     let lista = filas;
-    for (const f of faltaPrecio(filas)) {
+    // Un corte con varias pesadas se pregunta una sola vez: el precio va a todas las que no tenían.
+    const faltan = faltaPrecio(filas);
+    for (const f of faltan.filter((x, i) => faltan.findIndex((y) => y.productoId === x.productoId) === i)) {
       const resp = await decisiones.pedir(decisionPrecioFaltante({
         clienteId: cliente.id, cliente: cliente.nombre, productoId: f.productoId, producto: nombreDe(f.productoId),
-        kg: f.kg, para: `la boleta del pedido de ${nombreCliente(pedido.cliente)}`,
+        kg: calcular(faltan.filter((x) => x.productoId === f.productoId)).kg, para: `la boleta del pedido de ${nombreCliente(pedido.cliente)}`,
       }));
       if (!resp) return null;
       if (resp.guardarEnFicha) await contactosApi.guardarPrecioKg(cliente.id, f.productoId, resp.precioKg, nombreDe(f.productoId));
-      lista = lista.map((x) => (x.renglonId === f.renglonId ? { ...x, precioKg: String(resp.precioKg) } : x));
+      lista = lista.map((x) => (faltan.some((y) => y.renglonId === x.renglonId) && x.productoId === f.productoId ? { ...x, precioKg: String(resp.precioKg) } : x));
     }
     return lista;
   }, [decisiones, contactosApi, nombreDe]);

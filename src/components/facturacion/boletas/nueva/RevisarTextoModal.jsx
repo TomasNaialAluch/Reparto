@@ -69,7 +69,7 @@ export default function RevisarTextoModal({ filas: iniciales, productos, cliente
                             {ordenados.map((p) => <option key={p.id} value={p.id}>{p.descripcion}</option>)}
                           </optgroup>
                         </select>
-                        {f.productoId && yaEnBoleta.includes(f.productoId) && <div className="nb-fila-nota">Ya está en la boleta: se suman los kilos.</div>}
+                        {f.productoId && yaEnBoleta.includes(f.productoId) && <div className="nb-fila-nota">Ya está en la boleta: va en otro renglón.</div>}
                       </td>
                       <td className="nb-num">
                         <input className={`nb-in${leerPrecio(f.kgTexto) > 0 ? '' : ' nb-in--falta'}`} inputMode="decimal" placeholder="kilos"

@@ -3,7 +3,7 @@ import { nuevaBoleta } from '../../../utils/boletasVenta';
 import { getLocalDateString } from '../../../utils/date';
 import {
   preciosParaFicha, agregarProducto, aplicarPreciosDeFicha, calcular, cambiarRenglon, faltaParaGuardar,
-  quitarProducto, renglonesParaGuardar, sumarKilos, tieneProducto,
+  quitarRenglon, renglonesParaGuardar, repetirRenglon, sumarKilos,
 } from '../../../utils/armadoBoleta';
 import { BuscarCliente, TarjetaCliente } from './nueva/ElegirCliente';
 import FechaSelector from './nueva/FechaSelector';
@@ -35,7 +35,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   // Los precios que la ficha no tiene se guardan salvo que se destilde; pisar uno que ya está hay que pedirlo.
-  const [guardarPrecios, setGuardarPrecios] = useState({ nuevos: true, distintos: false });
+  const [guardarPrecios, setGuardarPrecios] = useState({ nuevos: true, distintos: false, varios: {} });
   const [enfocar, setEnfocar] = useState(null);
   const tabla = useRef(null);
 
@@ -53,7 +53,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
 
   // Al sumar un producto, el cursor va a sus kilos.
   useEffect(() => {
-    if (enfocar) { tabla.current?.enfocarKilos(enfocar); setEnfocar(null); }
+    if (enfocar != null) { tabla.current?.enfocarKilos(enfocar); setEnfocar(null); }
   }, [enfocar, renglones]);
 
   const elegirCliente = (c) => {
@@ -71,8 +71,8 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
     }
   };
 
-  const sumar = (p) => { setRenglones((rs) => agregarProducto(rs, p.id, efectivo)); setEnfocar(p.id); };
-  const alternar = (p) => (tieneProducto(renglones, p.id) ? setRenglones((rs) => quitarProducto(rs, p.id)) : sumar(p));
+  const sumar = (p) => { setRenglones((rs) => agregarProducto(rs, p.id, efectivo)); setEnfocar(renglones.length); };
+  const repetir = (i) => { setRenglones((rs) => repetirRenglon(rs, i)); setEnfocar(i + 1); };
 
   const guardar = async () => {
     if (falta) { setError(falta); return; }
@@ -82,7 +82,11 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
       const quien = efectivo.virtual && onCrearCliente ? await onCrearCliente(NOMBRE_CONSUMIDOR_FINAL) : efectivo;
       await onGuardar(nuevaBoleta({ cliente: quien, fecha, renglones: renglonesParaGuardar(renglones, nombreDe), ajustes: resultado.items }), {
         clienteId: quien.id,
-        precios: ['nuevos', 'distintos'].flatMap((k) => (guardarPrecios[k] ? precios[k] : [])).map((p) => ({ ...p, producto: nombreDe(p.productoId) })),
+        precios: [
+          ...['nuevos', 'distintos'].flatMap((k) => (guardarPrecios[k] ? precios[k] : [])),
+          // Con más de un precio, solo el que se eligió (y si sigue en la boleta).
+          ...precios.varios.map((p) => ({ productoId: p.productoId, precioKg: guardarPrecios.varios[p.productoId] })).filter((p, i) => precios.varios[i].precios.includes(p.precioKg)),
+        ].map((p) => ({ ...p, producto: nombreDe(p.productoId) })),
       });
     } catch (e) {
       console.error(e); setError('No se pudo guardar la boleta. Probá de nuevo.'); setGuardando(false);
@@ -117,11 +121,11 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
               <IngresarComoTexto productos={productos} cliente={efectivo} yaEnBoleta={renglones.map((r) => r.productoId)}
                 onAceptar={(nuevos) => setRenglones((rs) => sumarKilos(rs, nuevos, efectivo))} />
               {cliente && (
-                <ProductosDeFicha cliente={cliente} productos={productos} elegidos={renglones.map((r) => r.productoId)} onAlternar={alternar} />
+                <ProductosDeFicha cliente={cliente} productos={productos} elegidos={renglones.map((r) => r.productoId)} onSumar={sumar} />
               )}
               <TablaRenglones ref={tabla} renglones={renglones} calculo={calculo} nombreDe={nombreDe}
-                onCambiar={(id, cambios) => setRenglones((rs) => cambiarRenglon(rs, id, cambios))}
-                onQuitar={(id) => setRenglones((rs) => quitarProducto(rs, id))} />
+                onCambiar={(i, cambios) => setRenglones((rs) => cambiarRenglon(rs, i, cambios))} onRepetir={repetir}
+                onQuitar={(i) => setRenglones((rs) => quitarRenglon(rs, i))} />
               <AgregarProducto productos={productos} cliente={efectivo} hayRenglones={renglones.length > 0} onElegir={sumar} />
               <PreciosEnFicha precios={precios} cliente={efectivo} nombreDe={nombreDe} elegido={guardarPrecios} onElegir={setGuardarPrecios} />
               {renglones.length > 0 && <AjustesBoleta ajustes={ajustes} redondeo={redondeo} resultado={resultado} onAjustes={setAjustes} onRedondeo={setRedondeo} />}

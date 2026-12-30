@@ -1,12 +1,13 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { formatCurrency } from '../../../../utils/money';
 import { leerPrecio } from '../../../../utils/datosFiscales';
+import { nombreDeRenglon } from '../../../../utils/armadoBoleta';
 
 /** Renglones de la boleta: producto, kilos, precio por kg (de la ficha o escrito) y subtotal. */
-const TablaRenglones = forwardRef(function TablaRenglones({ renglones, calculo, nombreDe, onCambiar, onQuitar }, ref) {
+const TablaRenglones = forwardRef(function TablaRenglones({ renglones, calculo, nombreDe, onCambiar, onRepetir, onQuitar }, ref) {
   const kilos = useRef({});
-  // Desde afuera se puede pedir el foco en los kilos de un producto (al sumarlo).
-  useImperativeHandle(ref, () => ({ enfocarKilos: (id) => kilos.current[id]?.focus() }), []);
+  // Desde afuera se puede pedir el foco en los kilos de un renglón (al sumarlo).
+  useImperativeHandle(ref, () => ({ enfocarKilos: (i) => kilos.current[i]?.focus() }), []);
   if (renglones.length === 0) return null;
   // Flechas del teclado: ↑↓ cambian de renglón en la misma columna; ←→ pasan de kilos a precio
   // (solo cuando el cursor ya está en el borde del texto, para no pisar el editar).
@@ -32,27 +33,29 @@ const TablaRenglones = forwardRef(function TablaRenglones({ renglones, calculo, 
       <thead><tr><th scope="col">Producto</th><th scope="col" className="nb-num">Kilos</th><th scope="col" className="nb-num">$ por kg</th><th scope="col" className="nb-num">Subtotal</th><th scope="col"><span className="visually-hidden">Quitar</span></th></tr></thead>
       <tbody onKeyDown={moverConFlechas}>
         {renglones.map((r, i) => {
-          const nombre = nombreDe(r.productoId);
+          const nombre = nombreDeRenglon(renglones, i, nombreDe);
           const sinPrecio = !(leerPrecio(r.precioKg) > 0);
           const subtotal = calculo.renglones[i]?.subtotal;
           return (
-            <tr key={r.productoId}>
+            <tr key={i}>
               <td>
                 <b>{nombre}</b>{' '}
                 {r.deFicha
                   ? <span className="nb-tag nb-tag--ok">precio de su ficha</span>
                   : <span className="nb-tag nb-tag--falta">{sinPrecio ? 'sin precio en su ficha' : 'precio escrito a mano'}</span>}
+                <button type="button" className="nb-repetir" title="Otro renglón del mismo corte, para separar las pesadas"
+                  aria-label={`Agregar otra pesada de ${nombre}`} onClick={() => onRepetir(i)}>+ otra pesada</button>
               </td>
               <td className="nb-num">
-                <input ref={(el) => { kilos.current[r.productoId] = el; }} className="nb-in" data-fila={i} data-col={0} inputMode="decimal" aria-label={`Kilos de ${nombre}`}
-                  value={r.kg} onChange={(e) => onCambiar(r.productoId, { kg: e.target.value })} />
+                <input ref={(el) => { kilos.current[i] = el; }} className="nb-in" data-fila={i} data-col={0} inputMode="decimal" aria-label={`Kilos de ${nombre}`}
+                  value={r.kg} onChange={(e) => onCambiar(i, { kg: e.target.value })} />
               </td>
               <td className="nb-num">
                 <input className={`nb-in${sinPrecio ? ' nb-in--falta' : ''}`} data-fila={i} data-col={1} inputMode="decimal" aria-label={`Precio por kg de ${nombre}`}
-                  placeholder="escribilo" value={r.precioKg} onChange={(e) => onCambiar(r.productoId, { precioKg: e.target.value, deFicha: false })} />
+                  placeholder="escribilo" value={r.precioKg} onChange={(e) => onCambiar(i, { precioKg: e.target.value, deFicha: false })} />
               </td>
               <td className="nb-num nb-sub">{subtotal ? formatCurrency(subtotal) : '—'}</td>
-              <td><button type="button" className="nb-quitar" aria-label={`Quitar ${nombre}`} onClick={() => onQuitar(r.productoId)}>×</button></td>
+              <td><button type="button" className="nb-quitar" aria-label={`Quitar ${nombre}`} onClick={() => onQuitar(i)}>×</button></td>
             </tr>
           );
         })}

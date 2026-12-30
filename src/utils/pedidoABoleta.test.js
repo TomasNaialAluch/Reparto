@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faltaPrecio, faltaProducto, filasDeBoleta, renglonesFinales, totalDeFilas, unirRepetidos } from './pedidoABoleta';
+import { faltaPrecio, faltaProducto, filasDeBoleta, renglonesFinales, totalDeFilas } from './pedidoABoleta';
 
 const productos = [
   { id: 'carre', descripcion: 'Carré', alias: [] },
@@ -40,9 +40,8 @@ describe('total y renglones finales', () => {
       { producto: 'bondiola', productoId: 'bondiola', kg: 13.6, precioKg: 9000 },
     ]);
   });
-  it('une dos renglones del mismo producto', () => {
-    const u = unirRepetidos([{ productoId: 'carre', kg: '10', precioKg: '7600' }, { productoId: 'carre', kg: '5,5', precioKg: '7600' }]);
-    expect(u).toHaveLength(1);
-    expect(u[0].kg).toBe('15,5');
+  it('dos pesadas del mismo producto quedan separadas, cada una con su precio', () => {
+    const u = renglonesFinales([{ productoId: 'carre', kg: '10', precioKg: '7600' }, { productoId: 'carre', kg: '5,5', precioKg: '7000' }], (id) => id);
+    expect(u.map((r) => [r.kg, r.precioKg])).toEqual([[10, 7600], [5.5, 7000]]);
   });
 });

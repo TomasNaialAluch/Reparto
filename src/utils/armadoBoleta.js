@@ -1,5 +1,6 @@
 // Armado de una boleta de venta, paso a paso y sin pantalla: lo usa la página y lo va a poder usar el bot
 // (un mensaje de WhatsApp con kilos → boleta). Cada función recibe los renglones y devuelve renglones nuevos.
+// Un mismo producto puede estar en varios renglones (una pesada en cada uno), así que un renglón se nombra por su posición.
 // Renglón en armado: { productoId, kg: texto, precioKg: texto, deFicha: bool }  (textos tal como se escriben)
 import { leerPrecio, precioKgDe, totalizar } from './datosFiscales';
 import { leerTextoBoleta } from './textoBoleta';
@@ -12,23 +13,36 @@ export const renglonNuevo = (productoId, cliente, kg = '') => {
   return { productoId, kg: kg === '' ? '' : aTexto(kg), precioKg: precio != null ? String(precio) : '', deFicha: precio != null };
 };
 
-export const tieneProducto = (renglones, productoId) => renglones.some((r) => r.productoId === productoId);
+/** Otro renglón del producto. Si ya está en la boleta, arranca con el precio que tiene ahí; si no, con el de la ficha. */
+const otroRenglon = (renglones, productoId, cliente, kg) => {
+  const ya = renglones.findLast((r) => r.productoId === productoId && leerPrecio(r.precioKg) > 0);
+  const nuevo = renglonNuevo(productoId, cliente, kg);
+  return ya ? { ...nuevo, precioKg: ya.precioKg, deFicha: Boolean(ya.deFicha) } : nuevo;
+};
 
-/** Agrega el producto (si ya está, no lo repite). */
-export const agregarProducto = (renglones, productoId, cliente) => (tieneProducto(renglones, productoId)
-  ? renglones : [...renglones, renglonNuevo(productoId, cliente)]);
+/** Agrega un renglón del producto al final, aunque el producto ya esté. */
+export const agregarProducto = (renglones, productoId, cliente) => [...renglones, otroRenglon(renglones, productoId, cliente)];
 
-export const quitarProducto = (renglones, productoId) => renglones.filter((r) => r.productoId !== productoId);
+/** Otra pesada del mismo producto: un renglón sin kilos justo debajo del renglón `i`. */
+export const repetirRenglon = (renglones, i) => [...renglones.slice(0, i + 1), { ...renglones[i], kg: '' }, ...renglones.slice(i + 1)];
 
-export const cambiarRenglon = (renglones, productoId, cambios) => renglones
-  .map((r) => (r.productoId === productoId ? { ...r, ...cambios } : r));
+export const quitarRenglon = (renglones, i) => renglones.filter((_, k) => k !== i);
 
-/** Suma kilos leídos ({ productoId, kg }): si el producto ya está, se suman los kilos. */
+export const cambiarRenglon = (renglones, i, cambios) => renglones.map((r, k) => (k === i ? { ...r, ...cambios } : r));
+
+/** Suma lo leído ({ productoId, kg }): cada pesada en su renglón. Primero completa los que estaban sin kilos. */
 export const sumarKilos = (renglones, nuevos, cliente) => nuevos.reduce((lista, { productoId, kg }) => {
-  const ya = lista.find((r) => r.productoId === productoId);
-  if (!ya) return [...lista, renglonNuevo(productoId, cliente, kg)];
-  return cambiarRenglon(lista, productoId, { kg: aTexto((leerPrecio(ya.kg) || 0) + kg) });
+  const vacio = lista.findIndex((r) => r.productoId === productoId && !String(r.kg ?? '').trim());
+  return vacio >= 0 ? cambiarRenglon(lista, vacio, { kg: aTexto(kg) }) : [...lista, otroRenglon(lista, productoId, cliente, kg)];
 }, renglones);
+
+/** Nombre del renglón `i`: si el producto está más de una vez, dice cuál es ("Pecho (2 de 3)"). */
+export const nombreDeRenglon = (renglones, i, nombreDe = (id) => id) => {
+  const id = renglones[i].productoId;
+  const iguales = renglones.filter((r) => r.productoId === id).length;
+  if (iguales < 2) return nombreDe(id);
+  return `${nombreDe(id)} (${renglones.slice(0, i + 1).filter((r) => r.productoId === id).length} de ${iguales})`;
+};
 
 /** Al cambiar de cliente, los precios pasan a ser los de su ficha (los que no tiene quedan como estaban). */
 export const aplicarPreciosDeFicha = (renglones, cliente) => renglones.map((r) => {
@@ -48,10 +62,10 @@ export const calcular = (renglones) => {
 export const faltaParaGuardar = (renglones, cliente, nombreDe = (id) => id) => {
   if (!cliente) return 'Primero elegí el cliente.';
   if (renglones.length === 0) return 'Sumá al menos un producto.';
-  const sinKg = renglones.find((r) => !(leerPrecio(r.kg) > 0));
-  if (sinKg) return `Faltan los kilos de ${nombreDe(sinKg.productoId)}.`;
-  const sinPrecio = renglones.find((r) => !(leerPrecio(r.precioKg) > 0));
-  if (sinPrecio) return `Falta el precio de ${nombreDe(sinPrecio.productoId)}. Escribilo para poder guardar.`;
+  const sinKg = renglones.findIndex((r) => !(leerPrecio(r.kg) > 0));
+  if (sinKg >= 0) return `Faltan los kilos de ${nombreDeRenglon(renglones, sinKg, nombreDe)}.`;
+  const sinPrecio = renglones.findIndex((r) => !(leerPrecio(r.precioKg) > 0));
+  if (sinPrecio >= 0) return `Falta el precio de ${nombreDeRenglon(renglones, sinPrecio, nombreDe)}. Escribilo para poder guardar.`;
   return '';
 };
 
@@ -60,22 +74,35 @@ export const renglonesParaGuardar = (renglones, nombreDe = (id) => id) => renglo
   producto: nombreDe(r.productoId), productoId: r.productoId, kg: leerPrecio(r.kg), precioKg: leerPrecio(r.precioKg),
 }));
 
+/** Los precios escritos de cada producto, sin repetir: Map productoId → [precioKg]. */
+export const preciosPorProducto = (renglones) => {
+  const mapa = new Map();
+  renglones.forEach((r) => {
+    const precioKg = leerPrecio(r.precioKg);
+    if (!r.productoId || !(precioKg > 0)) return;
+    const lista = mapa.get(r.productoId) || [];
+    if (!lista.includes(precioKg)) mapa.set(r.productoId, [...lista, precioKg]);
+  });
+  return mapa;
+};
+
 /**
  * Precios de la boleta que la ficha del cliente no tiene (`nuevos`) o tiene distintos (`distintos`, con `antes`), para
- * ofrecer guardarlos. Sin ficha (Consumidor final sin crear) no hay dónde guardarlos.
+ * ofrecer guardarlos. Si un producto va con más de un precio queda en `varios` ({ precios, antes }): lo elige la persona. Sin ficha (Consumidor final sin crear) no hay dónde guardarlos.
  */
 export const preciosParaFicha = (renglones, cliente) => {
   const nuevos = [];
   const distintos = [];
-  if (!cliente || cliente.virtual) return { nuevos, distintos };
-  renglones.forEach((r) => {
-    const precioKg = leerPrecio(r.precioKg);
-    if (!(precioKg > 0)) return;
-    const antes = precioKgDe(cliente, r.productoId);
-    if (antes == null) nuevos.push({ productoId: r.productoId, precioKg });
-    else if (antes !== precioKg) distintos.push({ productoId: r.productoId, precioKg, antes });
+  const varios = [];
+  if (!cliente || cliente.virtual) return { nuevos, distintos, varios };
+  preciosPorProducto(renglones).forEach((precios, productoId) => {
+    const antes = precioKgDe(cliente, productoId);
+    const [precioKg] = precios;
+    if (precios.length > 1) varios.push({ productoId, precios, antes });
+    else if (antes == null) nuevos.push({ productoId, precioKg });
+    else if (antes !== precioKg) distintos.push({ productoId, precioKg, antes });
   });
-  return { nuevos, distintos };
+  return { nuevos, distintos, varios };
 };
 
 /**
