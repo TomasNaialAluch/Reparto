@@ -37,6 +37,7 @@ import Facturacion from './pages/Facturacion';
 import TablasPrecios from './pages/TablasPrecios';
 import Contactos from './pages/Contactos';
 import Equipo from './pages/Equipo';
+import CuentasClientes from './pages/CuentasClientes';
 import Hoy from './pages/Hoy';
 import Pedidos from './pages/Pedidos';
 import ZonasReparto from './pages/ZonasReparto';
@@ -243,6 +244,7 @@ const AppContent = () => {
           <Route path="/equipo" element={<Equipo />} />
           {/* Asistente reducido para el celular. Como el botón del asistente, todavía solo en local (falta publicar sus funciones). */}
           {import.meta.env.DEV && <Route path="/celu" element={<AsistenteCelu />} />}
+          <Route path="/cuentas-clientes" element={<CuentasClientes />} />
           <Route path="/contactos" element={
               <div style={{ backgroundColor: '#e9edf1', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <Contactos />
