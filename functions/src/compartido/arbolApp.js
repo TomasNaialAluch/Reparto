@@ -373,9 +373,10 @@ export const ARBOL = [
       {
         id: 'equipo', nombre: 'Equipo y accesos', decir: ['usuarios', 'claves', 'quién puede entrar', 'permisos del personal', 'empleados con acceso'], ruta: '/equipo', que: 'Quién entra a la app, qué puede hacer y en qué horario. Solo gerentes.',
         lleva: [], colecciones: ['equipo'], consultas: ['Quién tiene acceso y con qué permisos'],
-        aMano: ['Agregar una persona o cambiarle la clave: las claves no se escriben en el chat, quedarían guardadas en la charla'],
+        aMano: ['Agregar una persona o cambiarle la clave: las claves no se escriben en el chat, quedarían guardadas en la charla', 'Ver desde qué aparatos entra cada uno y cerrarles la sesión'],
         seBusca: {
           'Agregar una persona o cambiarle la clave': { decir: ['nuevo usuario', 'dar de alta un empleado', 'crear acceso para alguien', 'se olvidó la contraseña', 'cambiar contraseña', 'resetear clave'], ir: ['persona-nueva'] },
+          'Ver desde qué aparatos entra cada uno y cerrarles la sesión': { decir: ['desde dónde entraron', 'cerrar sesión en otra compu', 'aparatos nuevos', 'quién entró', 'me robaron el celular'], ir: ['aparatos'] },
         },
         acciones: [
           accion('equipo_permisos', 'Cambiar los permisos de una persona', 'Qué puede hacer en la app.', { decir: ['darle permiso a un empleado', 'que pueda facturar', 'hacer gerente a alguien', 'sacarle permisos'], funcion: 'equipo.actualizarPersona', campos: [delEquipo('persona', 'Persona'), varias('permisos', 'Permisos', ['gerente', 'facturar', 'kilos', 'reparto', 'chofer'], { antes: 'persona.permisos' })], aviso: 'Con "gerente" puede ver y cambiar todo.' }),

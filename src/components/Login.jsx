@@ -4,7 +4,7 @@ import { useFirebase } from '../contexts/FirebaseContext';
 import { mailDeIngreso } from '../utils/usuarioEquipo';
 
 const Login = () => {
-  const { auth, firebaseInitialized, loading: firebaseLoading } = useFirebase();
+  const { auth, firebaseInitialized, loading: firebaseLoading, sesionCerrada } = useFirebase();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [usuario, setUsuario] = useState('');
@@ -64,6 +64,7 @@ const Login = () => {
           <p className="text-muted">Ingresá con tu cuenta de Google</p>
         </div>
         
+        {sesionCerrada && !error && <div className="alert alert-warning" role="status">Un gerente cerró tu sesión en este aparato. Podés volver a entrar con tu cuenta.</div>}
         {error && (
           <div className="alert alert-danger" role="alert">
             {error}

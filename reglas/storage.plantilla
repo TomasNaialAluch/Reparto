@@ -3,6 +3,10 @@ rules_version = '2';
 // ARCHIVO GENERADO por scripts/generar-reglas.mjs. No se edita a mano (ver reglas/storage.plantilla).
 service firebase.storage {
   match /b/{bucket}/o {
+    // El ingreso tiene que estar anotado y abierto (igual que en firestore.plantilla).
+    function sesionAbierta() {
+      return firestore.get(/databases/(default)/documents/equipo_sesiones/$(request.auth.uid + '_' + string(request.auth.token.auth_time))).data.abierta == true;
+    }
     function gerenteGoogle() {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'google.com'
@@ -28,7 +32,7 @@ service firebase.storage {
     // Comprobantes de pago de clientes: los guarda el bot (con permisos de administrador, que no pasa por
     // estas reglas) y los ve solo el equipo. Nadie puede escribir desde la página.
     match /comprobantes/{clienteId}/{archivo} {
-      allow read: if gerenteGoogle() || gerentePersona();
+      allow read: if (gerenteGoogle() || gerentePersona()) && sesionAbierta();
       allow write: if false;
     }
     match /{otro=**} {
