@@ -116,6 +116,7 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
                 .filter((g) => g.items.length)
                 .map((g) => <Seccion key={g.clave} grupo={g} />)}
               {acceso.esGerente && <Link className="home-enlace-equipo" to="/equipo" style={{ display: 'block', margin: '16px 4px', fontWeight: 600 }}>Equipo y accesos</Link>}
+              {acceso.esGerente && <Link className="home-enlace-equipo" to="/cuentas-clientes" style={{ display: 'block', margin: '16px 4px', fontWeight: 600 }}>Cuentas de clientes</Link>}
             </div>
           </div>
         )}

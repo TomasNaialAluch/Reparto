@@ -394,11 +394,13 @@ export const clienteCuentaSugerencias = onCall({ region: REGION, maxInstances: 3
   if (!snap.exists) throw new HttpsError('not-found', 'Esa cuenta no existe.');
   const c = snap.data();
   const buscado = normalizarTelefonoAR(c.telefono);
-  const palabras = limpiar(`${c.local} ${c.nombre}`, 140).toLowerCase().split(' ').filter((p) => p.length >= 4);
+  // Sin texto se sugiere por teléfono y nombre de la cuenta; con texto, el gerente busca a mano por nombre de la ficha.
+  const manual = limpiar(request.data?.buscar, 60).toLowerCase();
+  const palabras = (manual.length >= 2 ? manual : limpiar(`${c.local} ${c.nombre}`, 140).toLowerCase()).split(' ').filter((p) => p.length >= (manual ? 2 : 4));
   const fichas = (await db.collection('contactos').get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((f) => f.activo !== false && f.roles?.cliente);
   const sugeridos = fichas
     .map((f) => {
-      const mismoTel = !!buscado && [f.contacto?.telefono, ...(f.contacto?.telefonosExtra || [])].some((t) => normalizarTelefonoAR(t) === buscado);
+      const mismoTel = !manual && !!buscado && [f.contacto?.telefono, ...(f.contacto?.telefonosExtra || [])].some((t) => normalizarTelefonoAR(t) === buscado);
       const parecido = palabras.some((p) => String(f.nombre || '').toLowerCase().includes(p));
       return { id: f.id, nombre: f.nombre || '', direccion: f.contacto?.direccion || '', mismoTel, parecido };
     })
