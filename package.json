@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "demo": "vite --config vite.demo.config.js",
+    "mapa": "node scripts/mapa-html.mjs",
     "reglas": "node scripts/generar-reglas.mjs",
     "test:reglas": "firebase emulators:exec --only firestore,storage --project demo-reglas \"node --test test-reglas/reglas.test.mjs\""
   },
