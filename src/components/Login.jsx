@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from 'firebase/auth';
 import { useFirebase } from '../contexts/FirebaseContext';
+import { mailDeIngreso } from '../utils/usuarioEquipo';
 
 const Login = () => {
   const { auth, firebaseInitialized, loading: firebaseLoading } = useFirebase();
@@ -44,9 +45,8 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    const t = usuario.trim().toLowerCase();
     try {
-      await signInWithEmailAndPassword(auth, t.includes('@') ? t : `${t}@equipo.latrinidad.app`, clave);
+      await signInWithEmailAndPassword(auth, mailDeIngreso(usuario), clave);
     } catch (err) {
       setError(['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(err.code)
         ? 'Usuario o clave incorrectos.'

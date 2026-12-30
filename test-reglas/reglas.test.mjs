@@ -31,6 +31,9 @@ before(async () => {
     await c.firestore().doc('equipo/jefe@prueba.com').set(ficha(['gerente']));
     await c.firestore().doc('equipo/bloqueado@prueba.com').set(ficha(['gerente'], { activo: false }));
     await c.firestore().doc('equipo/nunca@prueba.com').set(ficha(['kilos'], { horario: { desdeMin: 0, hastaMin: 1, dias: [] } }));
+    const todoElDia = { desdeMin: 0, hastaMin: 1440, dias: [0, 1, 2, 3, 4, 5, 6] };
+    await c.firestore().doc('equipo/jefenunca@prueba.com').set(ficha(['gerente'], { horario: { ...todoElDia, dias: [] } }));
+    await c.firestore().doc('equipo/jefesiempre@prueba.com').set(ficha(['gerente'], { horario: todoElDia }));
     await c.firestore().doc('equipo/siempre@prueba.com').set(ficha(['kilos'], { horario: { desdeMin: 0, hastaMin: 1440, dias: [0, 1, 2, 3, 4, 5, 6] } }));
   });
 });
@@ -139,6 +142,8 @@ test('sin ficha, aunque tenga cuenta de clave: nada', async () => {
 test('archivos: gerente con ficha lee, operario no', async () => {
   const st = (email) => env.authenticatedContext('s-' + email, { email, email_verified: true, firebase: { sign_in_provider: 'password' } }).storage();
   await assertSucceeds(st('jefe@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
+  await assertSucceeds(st('jefesiempre@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
+  await assertFails(st('jefenunca@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
   await assertFails(st('operario@prueba.com').ref('comprobantes/c1/a.txt').getDownloadURL());
 });
 
