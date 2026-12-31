@@ -1,15 +1,13 @@
 import { ajusteNuevo } from '../../../../utils/ajustesBoleta';
-import { formatCurrency } from '../../../../utils/money';
+import RedondeoTotal from './RedondeoTotal';
 
 const ROTULOS = { descuento: 'Descuento', saldo: 'Saldo a favor', saldoAnterior: 'Saldo anterior', aumento: 'Aumento' };
-const MULTIPLOS = ['10', '100', '500', '1000'];
 
 /** Descuentos, saldo a favor, aumentos y redondeo del total. Todo es opcional. */
 export default function AjustesBoleta({ ajustes, redondeo, resultado, onAjustes, onRedondeo }) {
   const cambiar = (id, c) => onAjustes(ajustes.map((a) => (a.id === id ? { ...a, ...c } : a)));
   const sumar = (tipo) => onAjustes([...ajustes, ajusteNuevo(tipo)]);
   const quitar = (id) => onAjustes(ajustes.filter((a) => a.id !== id));
-  const rd = resultado.items.find((i) => i.tipo === 'redondeo');
   return (
     <section className="nb-ajustes" aria-label="Descuentos, aumentos y redondeo">
       <div className="nb-lbl">Descuentos, aumentos, saldos y redondeo <span className="nb-gris">(opcional)</span></div>
@@ -31,23 +29,7 @@ export default function AjustesBoleta({ ajustes, redondeo, resultado, onAjustes,
         {Object.keys(ROTULOS).map((t) => <button key={t} type="button" className="fz-btn fz-btn--sec" onClick={() => sumar(t)}>+ {ROTULOS[t]}</button>)}
       </div>
 
-      <div className="nb-redondeo">
-        <span className="nb-lbl">Redondear el total</span>
-        <select className="nb-in" aria-label="Cómo redondear" value={redondeo?.modo || ''}
-          onChange={(e) => onRedondeo(e.target.value ? { modo: e.target.value, valor: '' } : null)}>
-          <option value="">No redondear</option>
-          <option value="multiplo">Para arriba, de a…</option>
-          <option value="total">Dejar el total en…</option>
-        </select>
-        {redondeo && (
-          <input className="nb-in nb-ajuste-valor" inputMode="decimal" aria-label="Valor del redondeo" placeholder={redondeo.modo === 'total' ? 'total que querés' : '1000'}
-            value={redondeo.valor} onChange={(e) => onRedondeo({ ...redondeo, valor: e.target.value })} />
-        )}
-        {redondeo?.modo === 'multiplo' && MULTIPLOS.map((m) => (
-          <button key={m} type="button" className={`fz-btn ${redondeo.valor === m ? '' : 'fz-btn--sec'}`} onClick={() => onRedondeo({ ...redondeo, valor: m })}>${m}</button>
-        ))}
-        {rd && <span className="nb-gris">Ajuste por redondeo: {rd.monto > 0 ? '+' : '−'}{formatCurrency(Math.abs(rd.monto))}</span>}
-      </div>
+      <RedondeoTotal redondeo={redondeo} resultado={resultado} onRedondeo={onRedondeo} />
     </section>
   );
 }
