@@ -14,12 +14,12 @@ const cajaTotal = (d) => `
 
 const pie = () => `
   <div class="pie">
-    <div><div>No válido como factura</div></div>
-    <div class="pie-der"><b>Pedidos por WhatsApp: ${esc(DATOS_LA_TRINIDAD.whatsappPedidos)}</b><div>Gracias por elegirnos</div></div>
+    <div><div>No válido como factura</div><div>Gracias por elegirnos</div></div>
+    <div class="pie-wa">Pedidos por WhatsApp <b>${esc(DATOS_LA_TRINIDAD.whatsappPedidos)}</b></div>
   </div>`;
 
 const tabla = (filas) => `
-  <table>
+  <table${filas.length > 12 ? ' class="densa"' : ''}>
     <thead><tr><th>DETALLE</th><th class="der">KILOS</th><th class="der">PRECIO POR KG</th><th class="der">IMPORTE</th></tr></thead>
     <tbody>${filas.map((f) => `<tr><td>${esc(f.producto)}</td><td class="der">${f.kg != null ? esc(kilos(f.kg)) : ''}</td><td class="der">${f.precioKg != null ? esc(pesos(f.precioKg)) : ''}</td><td class="der imp">${esc(pesos(f.importe))}</td></tr>`).join('')}</tbody>
   </table>`;
@@ -57,7 +57,7 @@ const hoja = (d, filas, n, de, { logo }) => {
  */
 export const htmlComprobanteImpreso = (d, { logo = '', fuentesCss = '' } = {}) => {
   const lista = Array.isArray(d) ? d : [d];
-  const hojas = lista.flatMap((x) => { const hs = paginar(x.filas); return hs.map((filas, i) => hoja(x, filas, i + 1, hs.length, { logo })); });
+  const hojas = lista.flatMap((x) => { const hs = paginar(x.filas, { siguientes: 12 }); return hs.map((filas, i) => hoja(x, filas, i + 1, hs.length, { logo })); });
   const titulo = lista.length > 1 ? `Comprobantes (${lista.length})` : `Comprobante ${esc(lista[0].cliente)} ${esc(lista[0].fecha)}`;
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${titulo}</title>
 <style>
@@ -84,10 +84,12 @@ th { font-family: Oswald, Arial, sans-serif; font-weight: 500; font-size: 6.5pt;
 td { font-size: 9pt; padding: 1.1mm 0; border-bottom: .15mm solid #000; }
 .der { text-align: right; }
 .imp { font-weight: 700; }
+.densa td { padding: .6mm 0; }
 .sigue { text-align: right; font-size: 8pt; font-weight: 700; margin-top: 2mm; }
 .total-final { position: absolute; right: 14mm; bottom: 15mm; }
-.pie { position: absolute; left: 14mm; right: 14mm; bottom: 4mm; display: flex; justify-content: space-between; gap: 6mm; border-top: .3mm solid #000; padding-top: 1.5mm; font-size: 6.5pt; }
-.pie-der { text-align: right; }
+.pie { position: absolute; left: 14mm; right: 14mm; bottom: 4mm; display: flex; justify-content: space-between; align-items: center; gap: 6mm; border-top: .3mm solid #000; padding-top: 1.5mm; font-size: 6.5pt; }
+.pie-wa { font-size: 10pt; font-weight: 500; line-height: 1; white-space: nowrap; }
+.pie-wa b { font-size: 17pt; margin-left: 2mm; }
 </style></head><body>
 ${hojas.join('\n')}
 </body></html>`;
