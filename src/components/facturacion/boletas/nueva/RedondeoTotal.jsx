@@ -14,9 +14,13 @@ export default function RedondeoTotal({ redondeo, resultado, onRedondeo }) {
   const monto = resultado.items.find((i) => i.tipo === 'redondeo')?.monto || 0;
   // Al elegir una forma aparecen más cosas abajo: que no queden tapadas por la barra de guardar.
   const caja = useRef(null);
+  const campoTotal = useRef(null);
   const antes = useRef(modo);
   useEffect(() => {
-    if (antes.current !== modo) caja.current?.scrollIntoView({ block: 'nearest' });
+    if (antes.current !== modo) {
+      caja.current?.scrollIntoView({ block: 'nearest' });
+      if (modo === 'total') campoTotal.current?.focus({ preventScroll: true }); // solo al elegirlo, no al abrir una boleta ya redondeada
+    }
     antes.current = modo;
   }, [modo]);
   const elegir = (m) => { setOtro(''); onRedondeo(m ? { modo: m, valor: m === 'multiplo' ? '1000' : '' } : null); };
@@ -45,7 +49,7 @@ export default function RedondeoTotal({ redondeo, resultado, onRedondeo }) {
         )}
         {modo === 'total' && (
           <label className="nb-red-campo nb-red-campo--total"><span aria-hidden="true">$</span>
-            <input autoFocus inputMode="decimal" aria-label="Total que querés" placeholder="total que querés" value={valor} onChange={(e) => cambiar(e.target.value)} />
+            <input ref={campoTotal} inputMode="decimal" aria-label="Total que querés" placeholder="total que querés" value={valor} onChange={(e) => cambiar(e.target.value)} />
           </label>
         )}
       </div>
