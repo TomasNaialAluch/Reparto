@@ -8,7 +8,7 @@ const crearDb = (tablas) => {
   return {
     tablas,
     collection: (col) => ({
-      where: (campo, _op, valor) => ({ limit: () => ({ get: async () => { const docs = Object.keys(tablas[col] || {}).filter((id) => tablas[col][id][campo] === valor).map((id) => snap(col, id)); return { docs, size: docs.length, empty: !docs.length }; } }) }),
+      where: (campo, _op, valor) => ({ orderBy() { return this; }, limit: () => ({ get: async () => { const docs = Object.keys(tablas[col] || {}).filter((id) => tablas[col][id][campo] === valor).map((id) => snap(col, id)); return { docs, size: docs.length, empty: !docs.length }; } }) }),
       limit: () => ({ get: async () => { const docs = Object.keys(tablas[col] || {}).map((id) => snap(col, id)); return { docs, size: docs.length, empty: !docs.length }; } }),
       doc: (id) => ({ id, get: async () => snap(col, id) }),
     }),
@@ -16,7 +16,7 @@ const crearDb = (tablas) => {
 };
 
 // Modelo falso: llama una herramienta y devuelve lo que ella contestó.
-const correr = async (db, nombre, args) => {
+const correr = async (db, nombre, args, { pantalla, dice = 'ok' } = {}) => {
   let respuestaHerramienta;
   let turno = 0;
   const crearModelo = () => ({
@@ -25,11 +25,11 @@ const correr = async (db, nombre, args) => {
         turno += 1;
         if (turno === 1) return { response: { functionCalls: () => [{ id: '1', name: nombre, args }], text: () => '' } };
         respuestaHerramienta = entrada[0].functionResponse.response.contenido;
-        return { response: { functionCalls: () => [], text: () => 'ok' } };
+        return { response: { functionCalls: () => [], text: () => dice } };
       },
     }),
   });
-  const r = await ejecutarAgente({ db, crearModelo, permisos: ['gerente'], uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], soloLectura: true });
+  const r = await ejecutarAgente({ db, crearModelo, permisos: ['gerente'], uid: 'u', mensajes: [{ rol: 'user', texto: 'hola' }], soloLectura: true, pantalla });
   return { ...r, respuestaHerramienta };
 };
 
@@ -177,7 +177,7 @@ test('boleta nueva: usa el precio de la ficha, pide el que falta y muestra cómo
   assert.equal(ok.respuestaHerramienta.subtotal, 100000);
   assert.equal(ok.respuestaHerramienta.total, 121000);
   assert.equal(ok.acciones[0].datos.facturar, true);
-  const sinPrecio = await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga', kg: 10 }, { producto: 'peceto', kg: 5 }], ivaPct: 21 });
+  const sinPrecio = await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga', kg: 10 }, { producto: 'peceto', kg: 5 }], ivaPct: 21 }, { pantalla: '/celu' });
   assert.equal(sinPrecio.acciones.length, 0);
   assert.deepEqual(sinPrecio.respuestaHerramienta.faltaPrecio, ['Peceto']);
   const conPrecio = await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga', kg: 10, precioKg: 11000 }, { producto: 'peceto', kg: 5, precioKg: 13000 }], facturar: false });
@@ -185,4 +185,45 @@ test('boleta nueva: usa el precio de la ficha, pide el que falta y muestra cómo
   assert.equal(conPrecio.acciones[0].datos.facturar, false);
   assert.match((await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'nalga', kg: 10 }], facturar: true })).respuestaHerramienta.error, /IVA/);
   assert.match((await correr(db, 'proponer_boleta_nueva', { cliente: 'ana', renglones: [{ producto: 'zzz', kg: 10 }], facturar: false })).respuestaHerramienta.error, /No encuentro/);
+});
+
+const conBoletas = () => crearDb({
+  contactos: { cf: { nombre: 'Consumidor final', roles: { cliente: true }, activo: true }, c1: { nombre: 'Kiosco Ana', roles: { cliente: true }, activo: true, precios: { k1: { precioKg: 8000 } } } },
+  cortes: { k1: { nombre: 'Pecho', activo: true }, k2: { nombre: 'Peceto', activo: true } },
+  boletas_venta: {
+    b1: { clienteId: 'cf', fecha: '2026-12-29', renglones: [{ productoId: 'k1', producto: 'Pecho', kg: 5, precioKg: 8100 }] },
+    b2: { clienteId: 'cf', fecha: '2026-12-31', anulada: true, renglones: [{ productoId: 'k1', producto: 'Pecho', kg: 5, precioKg: 1 }] },
+    b3: { clienteId: 'cf', fecha: '2026-12-30', renglones: [{ producto: 'pecho', kg: 5, precioKg: 8500 }] },
+    b4: { clienteId: 'c1', fecha: '2026-12-31', renglones: [{ productoId: 'k1', producto: 'Pecho', kg: 5, precioKg: 9900 }] },
+  },
+});
+const pecho = (cliente, mas) => ({ cliente, renglones: [{ producto: 'pecho', kg: 60, ...mas }] });
+
+test('boleta en una frase: sin precio en la ficha usa el último cobrado, sin factura ni IVA', async () => {
+  const r = await correr(conBoletas(), 'proponer_boleta_nueva', pecho('consumidor final'));
+  const { datos } = r.acciones[0];
+  assert.equal(datos.facturar, false);
+  assert.equal(datos.renglones[0].fuente, 'ultimo');
+  assert.equal(datos.renglones[0].subtotal, 510000);
+  assert.deepEqual(datos.renglones[0].conocido, { fuente: 'ultimo', precioKg: 8500, fecha: '2026-12-30' });
+  const lista = await correr(conBoletas(), 'proponer_boleta_nueva', pecho('ana'));
+  assert.equal(lista.acciones[0].datos.renglones[0].precioKg, 8000);
+  const dicho = (await correr(conBoletas(), 'proponer_boleta_nueva', pecho('consumidor final', { precioKg: 9000 }))).acciones[0].datos.renglones[0];
+  assert.equal(dicho.fuente, 'indicado');
+  assert.equal(dicho.conocido.precioKg, 8500);
+});
+
+test('boleta sin ningún precio: en la compu va igual la tarjeta, con el precio vacío; en el celular se pregunta', async () => {
+  const args = { cliente: 'ana', renglones: [{ producto: 'peceto', kg: 5 }] };
+  const compu = await correr(conBoletas(), 'proponer_boleta_nueva', args);
+  assert.equal(compu.acciones[0].datos.renglones[0].fuente, 'falta');
+  assert.match(compu.respuestaHerramienta.mensaje, /Escribí el precio/);
+  const celu = await correr(conBoletas(), 'proponer_boleta_nueva', args, { pantalla: '/celu' });
+  assert.equal(celu.acciones.length, 0);
+});
+
+test('boleta: el texto no repite lo que ya muestra la tarjeta', async () => {
+  const dice = (t) => correr(conBoletas(), 'proponer_boleta_nueva', pecho('ana'), { dice: t }).then((r) => r.texto);
+  assert.equal(await dice('Armé la boleta.\n- **Cliente:** Ana\n- Pecho: 60 kg a $ 8.000\n- Total: $ 480.000'), 'Armé la boleta.');
+  assert.equal(await dice('- Pecho: 60 kg\n[Tarjeta: Boleta; sin confirmar]'), 'Revisala y tocá Crear boleta.');
 });

@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { GUARDAR } from '../../acciones/ejecutores';
 import { leerUno } from '../../acciones/lecturas';
 import { useCortes } from '../../hooks/useCortes';
-import { formatCurrency } from '../../utils/money';
+import { formatCurrency, parseCurrencyValue } from '../../utils/money';
 import { formatKg } from '../../utils/pesadas';
 import { buscarAccion } from '../../utils/arbolApp';
 import { formatearComprobante } from '../facturacion/constants';
 import {
-  ejecutarBoletaNueva, ejecutarCheque, prepararBoletaNueva, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
+  conPrecio, ejecutarBoletaNueva, ejecutarCheque, precioDistinto, prepararBoletaNueva, ejecutarContacto, ejecutarDeuda, ejecutarFactura, ejecutarGasto, ejecutarMercaderia, ejecutarPedido,
   ejecutarReparto, facturaCambio, filaRepartoDeId, prepararFactura, vistaMercaderia,
 } from './accionesApp';
 import TarjetaArbol from './TarjetaArbol';
@@ -148,25 +148,58 @@ const TarjetaFactura = ({ accion, alCambiar }) => {
   );
 };
 
-const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
+const origenPrecio = (r) => ({
+  ficha: { texto: 'precio de su lista' },
+  ultimo: { texto: `último precio${r.conocido?.fecha ? ` (${r.conocido.fecha.split('-').reverse().join('/')})` : ''}` },
+  indicado: { texto: 'precio que pusiste vos', tono: 'indicado' },
+  falta: { texto: 'falta el precio', tono: 'alerta' },
+}[r.fuente]);
+
+const avisoPrecio = (r) => {
+  const d = precioDistinto(r);
+  if (!d) return null;
+  return `${r.producto}: pusiste ${formatCurrency(r.precioKg)} y ${d.fuente === 'ficha' ? 'en su lista está a' : 'la última vez se cobró'} ${formatCurrency(d.antes)}. Son ${formatCurrency(Math.abs(d.diferencia))} ${d.diferencia > 0 ? 'más' : 'menos'} en ${kg(r.kg)}.`;
+};
+
+/** El precio por kg se escribe en la misma tarjeta, sin volver a pedirlo por el chat. */
+const PrecioKg = ({ renglon, fijo, alCambiar }) => {
+  const [texto, setTexto] = useState(renglon.precioKg > 0 ? renglon.precioKg.toLocaleString('es-AR') : '');
+  return (
+    <label className={`as-precio${renglon.precioKg > 0 ? '' : ' as-precio--falta'}`}>
+      <span>$</span>
+      <input inputMode="decimal" value={texto} disabled={fijo} placeholder="precio" size={8} aria-label={`Precio por kg de ${renglon.producto}`}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => { setTexto(e.target.value); alCambiar(Math.max(0, parseCurrencyValue(e.target.value))); }}
+        onBlur={() => setTexto(renglon.precioKg > 0 ? renglon.precioKg.toLocaleString('es-AR') : '')} />
+      <span>/kg</span>
+    </label>
+  );
+};
+
+// `alPedir(texto)` manda un mensaje al chat y `alCorregir()` deja escribiendo el cambio. Sin ellos la tarjeta anda igual, sin esos botones.
+const TarjetaBoletaNueva = ({ accion, alCambiar, alPedir, alCorregir }) => {
   const { estado = 'pendiente', datos } = accion;
-  const [prep, setPrep] = useState(null);
+  const [ficha, setFicha] = useState(null); // { cliente } leído de la base, o { problema }
   const [reviso, setReviso] = useState(false);
 
   useEffect(() => {
-    if (!abierta(estado) || prep) return undefined;
+    if (!abierta(estado) || ficha) return undefined;
     let vivo = true;
-    (async () => {
-      try {
-        const cliente = await leerUno('contactos', datos.clienteId);
-        if (vivo) setPrep(prepararBoletaNueva({ datos, cliente }));
-      } catch (e) {
+    leerUno('contactos', datos.clienteId)
+      .then((cliente) => { if (vivo) setFicha({ cliente }); })
+      .catch((e) => {
         console.error(e);
-        if (vivo) setPrep({ problema: 'No pude leer la ficha del cliente. Probá de nuevo.' });
-      }
-    })();
+        if (vivo) setFicha({ problema: 'No pude leer la ficha del cliente. Probá de nuevo.' });
+      });
     return () => { vivo = false; };
-  }, [datos, estado, prep]);
+  }, [datos.clienteId, estado, ficha]);
+
+  const prep = ficha && (ficha.problema ? ficha : prepararBoletaNueva({ datos, cliente: ficha.cliente }));
+
+  const cambiarPrecio = (i, precioKg) => {
+    setReviso(false); // con otro precio cambia el total: se revisa de nuevo
+    alCambiar(accion.id, { datos: { ...datos, renglones: datos.renglones.map((r, k) => (k === i ? conPrecio(r, precioKg) : r)) } });
+  };
 
   const confirmar = async () => {
     alCambiar(accion.id, { estado: 'trabajando', error: null });
@@ -177,11 +210,18 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
       console.error(e);
       alCambiar(accion.id, { estado: 'error', error: e.message || 'No se guardó nada; probá de nuevo.' });
       setReviso(false);
-      setPrep(null);
+      setFicha(null);
     }
   };
 
-  const listo = prep && !prep.problema;
+  // Solo si la persona lo toca: se lo pide al asistente, que pregunta el IVA y arma la tarjeta de la factura.
+  const facturar = () => {
+    const total = datos.renglones.reduce((s, r) => s + (r.subtotal ?? r.kg * r.precioKg), 0);
+    alPedir(`Facturame la boleta de ${datos.cliente} del ${datos.fecha.split('-').reverse().join('/')} por ${formatCurrency(total)}`);
+    alCambiar(accion.id, { facturaPedida: true });
+  };
+
+  const listo = prep && !prep.problema && !prep.falta;
   const filas = [];
   // Sin factura no hay IVA: el subtotal sería el mismo número que el total.
   if (listo && prep.facturar) filas.push({ etiqueta: 'Subtotal', valor: formatCurrency(prep.subtotal) }, { etiqueta: `IVA ${String(prep.ivaPct).replace('.', ',')}%`, valor: formatCurrency(prep.iva) });
@@ -198,20 +238,31 @@ const TarjetaBoletaNueva = ({ accion, alCambiar }) => {
       <Productos>
         {datos.renglones.map((r, k) => (
           <Producto key={k} nombre={r.producto}
-            chips={[{ texto: kg(r.kg) }, { texto: `${formatCurrency(r.precioKg)} /kg`, tono: r.fuente === 'indicado' ? 'indicado' : undefined }, ...(r.fuente === 'indicado' ? [{ texto: 'precio indicado por vos', tono: 'indicado' }] : [])]}
-            subtotal={formatCurrency(r.subtotal ?? r.kg * r.precioKg)} />
+            chips={[
+              { texto: kg(r.kg) },
+              abierta(estado)
+                ? { campo: <PrecioKg renglon={r} fijo={estado === 'trabajando'} alCambiar={(n) => cambiarPrecio(k, n)} /> }
+                : { texto: `${formatCurrency(r.precioKg)} /kg` },
+              origenPrecio(r),
+            ].filter(Boolean)}
+            subtotal={r.precioKg > 0 ? formatCurrency(r.subtotal ?? r.kg * r.precioKg) : null} />
         ))}
       </Productos>
+      {prep?.falta && abierta(estado) && <Aviso>{prep.falta}</Aviso>}
+      {abierta(estado) && datos.renglones.map(avisoPrecio).filter(Boolean).map((t) => <Aviso key={t} rojo>{t}</Aviso>)}
       {listo && <Totales filas={filas} />}
-      {listo && abierta(estado) && <Aviso>¿Querés cambiar algún precio o kilo? Decímelo y armo la tarjeta de nuevo.</Aviso>}
+      {listo && abierta(estado) && !alCorregir && <Aviso>¿Querés cambiar los kilos o un producto? Decímelo y armo la tarjeta de nuevo.</Aviso>}
       {listo && prep.facturar && abierta(estado) && <Reviso reviso={reviso} setReviso={setReviso} />}
       <ErrorAccion estado={estado} error={accion.error} />
       {estado === 'ejecutada' && accion.resultado?.facturaError && (
         <Aviso rojo>La factura NO se emitió: {accion.resultado.facturaError}. La boleta ya quedó creada; facturala desde Facturación.</Aviso>
       )}
       {abierta(estado)
-        ? <Botones estado={estado} puede={listo && (!prep.facturar || reviso)} textoConfirmar={datos.facturar ? 'Crear boleta y emitir factura' : 'Crear boleta'} onConfirmar={confirmar} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
+        ? <Botones estado={estado} puede={listo && (!prep.facturar || reviso)} textoConfirmar={datos.facturar ? 'Crear boleta y emitir factura' : 'Crear boleta'} onConfirmar={confirmar} onCambiar={alCorregir} onCancelar={() => alCambiar(accion.id, { estado: 'cancelada' })} />
         : <Final texto={estado === 'ejecutada' ? (accion.resultado?.numero ? `✔ Boleta creada y ${formatearComprobante(accion.resultado.tipo, accion.resultado.numero)} emitida` : '✔ Boleta creada') : 'Cancelado'} />}
+      {estado === 'ejecutada' && !datos.facturar && alPedir && !accion.facturaPedida && (
+        <button type="button" className="as-btn as-btn--no" onClick={facturar}>¿La facturo?</button>
+      )}
     </Tarjeta>
   );
 };
@@ -285,9 +336,9 @@ const TarjetaSimple = ({ accion, alCambiar, def }) => {
   );
 };
 
-const TarjetaAccionApp = ({ accion, alCambiar }) => {
+const TarjetaAccionApp = ({ accion, alCambiar, alPedir, alCorregir }) => {
   if (accion.kind === 'arbol' && buscarAccion(accion.accion)) return <TarjetaArbol accion={accion} alCambiar={alCambiar} />;
-  if (accion.kind === 'boleta_nueva') return <TarjetaBoletaNueva accion={accion} alCambiar={alCambiar} />;
+  if (accion.kind === 'boleta_nueva') return <TarjetaBoletaNueva accion={accion} alCambiar={alCambiar} alPedir={alPedir} alCorregir={alCorregir} />;
   if (SIMPLES[accion.kind]) return <TarjetaSimple accion={accion} alCambiar={alCambiar} def={SIMPLES[accion.kind]} />;
   if (accion.kind === 'mercaderia') return <TarjetaMercaderia accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'factura') return <TarjetaFactura accion={accion} alCambiar={alCambiar} />;
