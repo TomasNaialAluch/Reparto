@@ -254,9 +254,9 @@ test('un audio en el medio no tapa el pedido', async () => {
   const m = mundo();
   m.agenda.push({ en: T0 + 1000, hacer: () => m.llega('', { media: 'audio' }) });
   await m.llega('2 carre');
-  assert.equal(m.enviados.length, 2);
+  assert.equal(m.enviados.length, 1);
   assert.match(m.enviados[0].texto, /2 Carre/);
-  assert.equal(m.enviados[1].texto, TEXTOS.audio);
+  assert.ok(m.enviados[0].texto.endsWith(TEXTOS.audio));
   assert.equal(m.ultimo().conversacion.estado, 'completar');
 });
 
@@ -274,6 +274,38 @@ test('la cuenta de la página se recomienda al confirmar, sin repetir ni si ya t
   assert.equal((await pedir(m)).length, 1);
   assert.equal((await pedir(mundo({ config: { recomendarCuenta: true }, cuenta: true }))).length, 0);
   assert.equal((await pedir(mundo())).length, 0);
+});
+
+test('la charla de la captura: "Bueno" y "Gracias" no se contestan ni gastan IA', async () => {
+  const m = mundo({ llm: async () => ({ respondible: true, respuesta: 'Si querés hacer un pedido, avisame.' }) });
+  m.conv[NUMERO] = { estado: 'menu', historial: [{ de: 'bot', texto: TEXTOS.revisar, en: '' }] };
+  for (const x of ['Bueno', 'Gracias', '👍', 'Ok, muchas gracias!', 'dale 👌🏽', 'listo gracias, hasta mañana']) await m.rafaga([x]);
+  assert.equal(m.enviados.length, 0);
+  assert.equal(m.consultas, 0);
+  assert.equal(m.vistos.size, 6);
+  // Lo que pide algo se sigue contestando, y con un solo mensaje.
+  await m.rafaga(['se puede estacionar cerca']);
+  assert.deepEqual(m.enviados.map((e) => e.texto), ['Si querés hacer un pedido, avisame.']);
+});
+
+test('"dale" contesta una pregunta del bot; "bueno" con un pedido no tapa el pedido', async () => {
+  const m = mundo({ llm: async () => ({ respondible: true, respuesta: '¿Querés que te cuente los horarios?' }) });
+  await m.rafaga(['tengo una duda']);
+  await m.rafaga(['dale']);
+  assert.equal(m.enviados.length, 2);
+  await m.rafaga(['bueno', '2 carre']);
+  assert.match(m.enviados.at(-1).texto, /^Anoté:\n2 Carre/);
+  await m.rafaga(['dale']);
+  assert.equal(m.ultimo().conversacion.estado, 'entrega');
+});
+
+test('un aviso y el menú salen en un solo mensaje', async () => {
+  const m = mundo();
+  const listas = [];
+  m.deps.enviarLista = async (l) => { listas.push(l); };
+  await m.rafaga(['9']);
+  assert.equal(m.enviados.length + listas.length, 1);
+  assert.match(listas[0].cuerpo, /^Esa opción no existe\.\n\nHola! Somos/);
 });
 
 test('los mensajes se ordenan por la hora en que los mandó, no por como llegaron', () => {

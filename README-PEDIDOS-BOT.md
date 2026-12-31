@@ -141,3 +141,4 @@ Un solo grupo de clientes que recibe la plantilla `reparto_fijo` antes de cada r
 - **Cuenta**: al terminar un pedido o un pago, cada 30 días como mucho, y no a quien ya tiene cuenta.
 - Los dos enlaces se prenden en Bot > Precios y respuestas > Página (`pedidos_config/bot`: `enlaceChat`, `recomendarCuenta`). Arrancan apagados.
 - Pruebas: `functions/test/tanda.test.js` y, contra la base del emulador, `npm run test:tanda`.
+- **Un solo mensaje por respuesta** (31/12/2026): en WhatsApp todo sale junto (un aviso va arriba del menú) y no se agrega 'escribí "menú"'. Un "bueno", "gracias" o un emoji sueltos no se contestan, salvo que el bot acabara de preguntar algo.

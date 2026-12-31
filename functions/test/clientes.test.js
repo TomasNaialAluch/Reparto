@@ -51,7 +51,8 @@ const mundo = ({ contactos = [ana], falloArchivo = false } = {}) => {
     return atenderMensaje({ id: `w${n}`, de, nombre: 'Perfil', numeroId: '123', texto, media: null, ...extra }, m.deps);
   };
   m.foto = (de = TITULAR, mime = 'image/jpeg') => m.escribir('', { media: 'imagen', archivo: { id: 'media1', mime } }, de);
-  m.texto = () => m.enviados.map((e) => e.texto).join('\n---\n');
+  // El aviso va arriba del menú, en el mismo mensaje.
+  m.texto = () => [...m.enviados.map((e) => e.texto), ...m.listas.map((l) => l.cuerpo)].join('\n---\n');
   return m;
 };
 
