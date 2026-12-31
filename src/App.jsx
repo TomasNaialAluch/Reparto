@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 // Components
-import Navbar from './components/Navbar';
+import EncabezadoZona from './components/marca/EncabezadoZona';
 import './styles-rediseno.css';
 import NavbarAI from './components/NavbarAI';
 import Login from './components/Login';
@@ -183,68 +183,68 @@ const AppContent = () => {
             {/* Ruta anterior: se mantiene redirigiendo para no romper marcadores ni enlaces guardados */}
             <Route path="/saldo-clientes" element={<Navigate to="/saldo-proveedores" replace />} />
             <Route path="/saldo-proveedores" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <EncabezadoZona titulo="SALDO PROVEEDORES" />
                 <SaldoClientes />
               </div>
             } />
           <Route path="/dolar" element={
-            <div style={{ backgroundColor: '#F0F8FF', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <EncabezadoZona titulo="DÓLAR HOY" />
               <DolarHoy />
             </div>
           } />
           <Route path="/transferencias" element={
-            <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <EncabezadoZona titulo="TRANSFERENCIAS" />
               <Transferencias />
             </div>
           } />
           <Route path="/asistente" element={
-            <div style={{ backgroundColor: '#FAFBFF', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <EncabezadoZona titulo="ASISTENTE" />
               <Asistente />
             </div>
           } />
           <Route path="/gestion-semanal" element={
-            <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <EncabezadoZona titulo="GESTIÓN SEMANAL" />
               <GestionSemanal />
             </div>
           } />
           <Route path="/balance" element={
-            <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <EncabezadoZona titulo="BALANCE" />
               <Balance />
             </div>
           } />
           <Route path="/contador" element={
-            <div style={{ backgroundColor: '#FAFBFF', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <EncabezadoZona titulo="CONTADOR" />
               <Contador />
             </div>
           } />
           <Route path="/lista-precios" element={
-            <div style={{ backgroundColor: '#FAFBFF', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <EncabezadoZona titulo="LISTA DE PRECIOS" />
               <ListaPrecios />
             </div>
           } />
           <Route path="/precios-clientes" element={
-              <div style={{ backgroundColor: '#FAFBFF', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <EncabezadoZona titulo="PRECIOS DE CLIENTES" />
                 <PreciosClientes />
               </div>
             } />
           <Route path="/gestion-deudas" element={
-              <div style={{ backgroundColor: '#FAFBFF', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <EncabezadoZona titulo="GESTIÓN DE DEUDAS" />
                 <GestionDeudas />
               </div>
             } />
           <Route path="/libro-cheques" element={
-              <div style={{ backgroundColor: '#FAFBFF', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <EncabezadoZona titulo="LIBRO DE CHEQUES" />
                 <LibroCheques />
               </div>
             } />
@@ -268,8 +268,8 @@ const AppContent = () => {
               </div>
             } />
           <Route path="/tablas-precios" element={
-              <div style={{ backgroundColor: 'rgba(106,136,153,0.08)', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-                <Navbar />
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <EncabezadoZona titulo="TABLAS DE PRECIOS" />
                 <TablasPrecios />
               </div>
             } />

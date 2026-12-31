@@ -27,3 +27,23 @@
 .rd .reparto-page h1, .rd .reparto-page h2, .rd .reparto-page h3 { color: var(--fz-texto); }
 .rd .reparto-page .table thead th { background: #eef2f6; border-bottom: 2px solid var(--fz-azul); color: #243b53; }
 .rd .fz-zona > div:first-child { text-align: left; }
+
+/* Encabezados de tarjeta y etiquetas con colores de Bootstrap (amarillo, celeste, azul): pasan al azul noche y dorado */
+.rd .card-header.bg-warning,
+.rd .card-header.bg-info,
+.rd .card-header.bg-primary,
+.rd .card-header.bg-success {
+  background-color: #0f2336 !important;
+  color: #fff !important;
+  border-bottom: 2px solid #b7892b;
+}
+.rd .badge.bg-info,
+.rd .badge.bg-primary { background-color: #0f2336 !important; color: #fff !important; }
+.rd .badge.bg-warning { background-color: #b7892b !important; color: #fff !important; }
+.rd .progress-bar.bg-info { background-color: #b7892b !important; }
+.rd .btn-warning, .rd .btn-info { background-color: #0f2336; border-color: #0f2336; color: #fff; }
+.rd .btn-warning:hover, .rd .btn-info:hover { background-color: #1b3a56; border-color: #1b3a56; color: #fff; }
+.rd .btn-warning:disabled, .rd .btn-info:disabled { background-color: #0f2336; border-color: #0f2336; opacity: .5; }
+.rd .btn-outline-warning, .rd .btn-outline-info { color: #0f2336; border-color: #0f2336; }
+.rd .btn-outline-warning:hover, .rd .btn-outline-info:hover { background-color: #0f2336; color: #fff; }
+.rd [style*="106, 136, 153"][style*="color: white"], .rd [style*="106, 136, 153"][style*="color: rgb(255, 255, 255)"] { background: #0f2336 !important; }
