@@ -59,6 +59,12 @@ const aRespuestaFijos = ({ salida, mensaje, escrito, cliente, programacion, relo
   return { fechaReparto, clienteId: cliente.id, cliente: cliente.nombre, texto: escrito, tipo };
 };
 
+/** ¿Lo último que dijo el bot fue una pregunta? El menú no cuenta. */
+const dejoPregunta = (historial = []) => {
+  const ultimo = historial.at(-1);
+  return ultimo?.de === 'bot' && /\?/.test(ultimo.texto) && !/¿Qué querés hacer\?/.test(ultimo.texto) && !/\n1\. /.test(ultimo.texto);
+};
+
 /** El saludo lleva el nombre guardado del cliente. */
 const conNombre = (texto, nombre) => (nombre ? texto.replace(/^Hola! Somos/, `Hola ${nombre}! Somos`) : texto);
 
@@ -85,6 +91,7 @@ export const atenderPreparado = async (mensaje, deps) => {
     {
       canal: 'whatsapp', estado: previa.estado, pendiente: previa.pendiente, texto: mensaje.texto,
       media: mensaje.media, archivo: mensaje.archivo || null, ahora, identificado: !!cliente, titular,
+      preguntaAbierta: dejoPregunta(previa.historial),
     },
     {
       ...catalogo,
@@ -176,11 +183,24 @@ export const atenderPreparado = async (mensaje, deps) => {
   return { resultado: 'atendido', envios, esPregunta: !salida.accion };
 };
 
+const MAX_LISTA = 1024; // lo que Meta deja escribir arriba de una lista
+const MAX_MENSAJE = 4096;
+
+/** Todo en un solo mensaje, si entra. Con menú, lo demás va escrito arriba de la lista. */
+export const enUnMensaje = (envios) => {
+  if (envios.length < 2) return envios;
+  const texto = envios.map((e) => e.texto).join('\n\n');
+  const menu = envios.findLast((e) => e.lista);
+  const cuerpo = menu && envios.map((e) => (e === menu ? e.lista.cuerpo : e.lista ? null : e.texto)).filter(Boolean).join('\n\n');
+  if (texto.length > MAX_MENSAJE || (menu && cuerpo.length > MAX_LISTA)) return envios;
+  return [{ texto, ...(menu ? { lista: { ...menu.lista, cuerpo } } : {}) }];
+};
+
 const probarDosVeces = async (enviar) => { try { await enviar(); } catch { await enviar(); } };
 
 /** Manda las respuestas. Ya está guardado: si falla no se rehace todo, para no anotar dos veces; se insiste una vez. */
 export const enviarTodo = async (envios, { numeroId, de }, deps) => {
-  for (const { texto, lista } of envios) {
+  for (const { texto, lista } of enUnMensaje(envios)) {
     if (lista && deps.enviarLista) {
       try {
         await deps.enviarLista({ numeroId, para: de, ...lista });
