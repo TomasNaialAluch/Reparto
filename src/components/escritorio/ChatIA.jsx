@@ -10,6 +10,7 @@ import { Aviso, Dato, Fila, Tarjeta, TextoRico } from '../asistente/cajas';
 import '../asistente/asistente.css';
 import { useFirebase } from '../../contexts/FirebaseContext';
 import { interpretar } from '../../acciones/asistente';
+import { textoParaHistorial } from '../asistente/textoRespuesta';
 import { soltarReemplazadas } from '../asistente/vistaArbol';
 import NotaDeVoz, { IconMic } from '../asistente/voz/NotaDeVoz';
 import useNotaDeVoz from '../asistente/voz/useNotaDeVoz';
@@ -18,7 +19,7 @@ const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
   '¿Quiénes me deben más plata?',
   'Anotá mercadería que entró',
-  'Armame una factura nueva',
+  'Haceme una boleta',
   '¿Qué tengo anotado en la agenda?',
   'Resumime la semana actual',
 ];
@@ -98,10 +99,33 @@ const ChatIA = () => {
   const conGoogle = !!user && !user.isAnonymous;
   const { motor, elegirMotor, resumen, actualizarResumen, sinPermiso } = useMotor(conGoogle ? user.uid : null);
   const finRef = useRef(null);
+  const msgsRef = useRef(null);
+  const siguiendo = useRef(true);
   const inputRef = useRef(null);
+
+  // La tarjeta crece después de aparecer (termina de leer la ficha): se sigue el final para que los botones no queden
+  // abajo, salvo que la persona haya movido la conversación.
+  useEffect(() => {
+    const ultimo = [...(msgsRef.current?.querySelectorAll('.as-msg') || [])].pop();
+    if (!ultimo || typeof ResizeObserver === 'undefined') return undefined;
+    siguiendo.current = true;
+    let alto = ultimo.offsetHeight;
+    const ojo = new ResizeObserver(() => {
+      const crecio = ultimo.offsetHeight - alto;
+      alto = ultimo.offsetHeight;
+      if (siguiendo.current) finRef.current?.scrollIntoView({ block: 'end' });
+      // Escribiendo un precio aparece el aviso: se corre solo eso, para que el casillero siga a la vista.
+      else if (crecio > 0 && ultimo.contains(document.activeElement)) msgsRef.current?.scrollBy(0, crecio);
+    });
+    ojo.observe(ultimo);
+    return () => ojo.disconnect();
+  }, [mensajes.length]);
 
   useEffect(() => {
     finRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [mensajes.length, pensando]);
+
+  useEffect(() => {
     try {
       // Las acciones pendientes no se guardan: no tendrían sentido tras recargar
       const limpio = mensajes.slice(-40).map((m) => ({ ...m, acciones: (m.acciones || []).filter((a) => (a.tipo !== 'cambio' && a.tipo !== 'app') || a.estado === 'ejecutada' || a.estado === 'cancelada') }));
@@ -109,7 +133,7 @@ const ChatIA = () => {
     } catch {
       /* ignorar */
     }
-  }, [mensajes, pensando]);
+  }, [mensajes]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -127,7 +151,7 @@ const ChatIA = () => {
       try {
         const payload = historial
           .filter((m) => m.id !== 'bienvenida' && !m.error)
-          .map((m) => ({ rol: m.rol, texto: m.texto }));
+          .map((m) => ({ rol: m.rol, texto: textoParaHistorial(m) }));
         const pantalla = `${window.location.pathname}${window.location.search}`;
         const { data } = await chatAsistente({ mensajes: payload, pantalla, motor });
         const acciones = (data.acciones || []).map((a) => (a.tipo === 'cambio' || a.tipo === 'app' ? { ...a, estado: 'pendiente' } : a));
@@ -161,6 +185,11 @@ const ChatIA = () => {
     }
   };
 
+  const corregir = () => {
+    setTexto((t) => t || 'Cambiá ');
+    inputRef.current?.focus();
+  };
+
   const limpiarChat = () => setMensajes([BIENVENIDA]);
 
   if (!conGoogle || sinPermiso) {
@@ -174,7 +203,7 @@ const ChatIA = () => {
   return (
     <div className="as-chat">
       <BarraMotor motor={motor} onElegir={elegirMotor} resumen={resumen} />
-      <div className="as-msgs">
+      <div className="as-msgs" ref={msgsRef} onWheel={() => { siguiendo.current = false; }} onTouchMove={() => { siguiendo.current = false; }} onFocus={() => { siguiendo.current = false; }}>
         {mensajes.map((m) => (
           <div key={m.id} className={`as-msg ${m.rol === 'user' ? 'as-msg--user' : 'as-msg--bot'}`}>
             <div className={`as-burbuja ${m.rol === 'user' ? 'as-burbuja--user' : 'as-burbuja--bot'}${m.error ? ' as-burbuja--error' : ''}`}>
@@ -182,7 +211,7 @@ const ChatIA = () => {
             </div>
             {(m.acciones || []).map((a) =>
               a.tipo === 'app' ? (
-                <TarjetaAccionApp key={a.id} accion={a} alCambiar={actualizarAccion} />
+                <TarjetaAccionApp key={a.id} accion={a} alCambiar={actualizarAccion} alPedir={enviar} alCorregir={corregir} />
               ) : a.tipo === 'cambio' ? (
                 <TarjetaCambio key={a.id} accion={a} onResolver={resolver} />
               ) : (

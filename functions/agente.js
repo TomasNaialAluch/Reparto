@@ -3,6 +3,7 @@
 // `crearModelo` (fábrica del modelo), así se puede probar con falsos.
 // Qué pantallas y acciones hay sale del árbol de la app (src/utils/arbolApp.js): acá no se repite nada de eso.
 import { crearAccionesArbol, DECLARACIONES_ARBOL } from './src/accionesArbol.js';
+import { boletasRecientes, ultimoCobrado } from './src/ultimoPrecio.js';
 import { crearPantalla, DECLARACIONES_PANTALLA } from './src/pantallaAsistente.js';
 import { crearConsultas, DECLARACIONES_CONSULTAS } from './src/consultasAsistente.js';
 import { ACCIONES, buscarPantalla, PANTALLAS, puedeHacer, puedeLeer, puedeVer } from './src/compartido/arbolApp.js';
@@ -243,7 +244,7 @@ const DECLARACIONES = [
   {
     name: 'proponer_boleta_nueva',
     description:
-      'Arma una boleta de venta NUEVA para un cliente (y opcionalmente su factura) con productos, kilos y precios por kg. Los precios salen de la ficha del cliente (su último precio); si el usuario da un precio distinto, usalo. Si falta el precio de algún producto, la herramienta te lo avisa: pedíselo al usuario. NO guarda: muestra una tarjeta con cómo quedaría y el usuario confirma. Si el usuario quiere cambiar algo, volvé a llamarla con TODOS los renglones corregidos (reemplaza la tarjeta anterior).',
+      'Arma una boleta de venta NUEVA para un cliente (y opcionalmente su factura) con productos, kilos y precios por kg. Llamala apenas tengas cliente, productos y kilos: el precio lo completa sola (lista del cliente o, si no tiene, el último que se le cobró). Si el usuario da un precio, usalo: si es muy distinto, la tarjeta lo avisa. Si no hay ningún precio, el usuario lo escribe en la tarjeta: preguntalo solo si la herramienta da error por eso. NO guarda: muestra una tarjeta y el usuario confirma. Si el usuario quiere cambiar algo, volvé a llamarla con TODOS los renglones corregidos (reemplaza la tarjeta anterior).',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -251,10 +252,10 @@ const DECLARACIONES = [
         fecha: { type: 'STRING', description: 'YYYY-MM-DD. Si no la dijo, hoy.' },
         renglones: {
           type: 'ARRAY',
-          items: { type: 'OBJECT', properties: { producto: { type: 'STRING' }, kg: { type: 'NUMBER' }, precioKg: { type: 'NUMBER', description: 'Solo si el usuario lo dijo; si no, se usa el de la ficha.' } }, required: ['producto', 'kg'] },
+          items: { type: 'OBJECT', properties: { producto: { type: 'STRING' }, kg: { type: 'NUMBER' }, precioKg: { type: 'NUMBER', description: 'Solo si el usuario lo dijo; si no, no lo mandes: se completa solo.' } }, required: ['producto', 'kg'] },
         },
-        facturar: { type: 'BOOLEAN', description: 'true si además hay que emitir la factura. Por defecto true si el usuario habló de factura.' },
-        ivaPct: { type: 'NUMBER', description: '0, 10.5 o 21. Obligatorio si facturar; si no lo dijo, preguntalo.' },
+        facturar: { type: 'BOOLEAN', description: 'Solo true si el usuario pidió facturar en el momento y dijo el IVA. Si no, no lo mandes: se crea la boleta y después se factura.' },
+        ivaPct: { type: 'NUMBER', description: '0, 10.5 o 21. Solo si el usuario lo dijo.' },
       },
       required: ['cliente', 'renglones'],
     },
@@ -400,18 +401,22 @@ Reglas:
 - Si no conocés una colección, usá describir_coleccion antes de consultar.
 - Para encontrar clientes o proveedores por nombre usá buscar_texto (puede haber nombres parecidos: si hay dudas, preguntá cuál).
 - Los montos están en pesos argentinos: mostralos como $ 1.234.567,50.
-- Para crear, modificar o borrar datos usá SIEMPRE las herramientas proponer_… o preparar_accion. Ninguna aplica nada (salvo cambiar_pantalla, que solo cambia lo que se ve en el monitor): queda una tarjeta pendiente hasta que el usuario toque "Confirmar". Después de proponerlo, explicá qué se va a hacer y pedile que lo confirme. Nunca digas que algo ya quedó hecho si solo lo propusiste.
-- Nunca inventes lo que falta (proveedor, kilos, cliente, boleta, IVA): preguntalo, de a una cosa por vez y con pocas palabras. Si hay varias opciones parecidas, nombralas y que elija.
+- Para crear, modificar o borrar datos usá SIEMPRE las herramientas proponer_… o preparar_accion. Ninguna aplica nada (salvo cambiar_pantalla, que solo cambia lo que se ve en el monitor): queda una tarjeta pendiente hasta que el usuario toque "Confirmar". La tarjeta ya muestra todo lo que se va a guardar: después de proponerla contestá una sola frase corta, sin repetir los datos. Nunca digas que algo ya quedó hecho si solo lo propusiste.
+- Nunca inventes lo que falta (proveedor, kilos, cliente, boleta, IVA): preguntalo en una sola línea, de a una cosa por vez, y solo lo que falta. Si ya está todo, no preguntes nada: dejá la tarjeta. Si hay varias opciones parecidas, nombralas y que elija.
 - Mercadería que entró: usá proponer_mercaderia. Eso deja la pesada cargada en Hoy; después hay que ingresarla a Mercadería desde esa pantalla, donde se revisan los cortes que no se reconocieron.
-- Formato de tus respuestas: nada de párrafos largos. Una frase corta y después los datos en viñetas, una por dato, con el formato "- Etiqueta: valor" (por ejemplo "- Cliente: Kiosco Ana", "- Nalga: 30 kg a $ 10.500"). Un corte o producto por viñeta, con sus kilos y su precio juntos. Sin tablas ni encabezados. Los importes siempre con $ y puntos de miles. Cerrá con una sola pregunta corta.
-- Cómo conversar: el usuario te da los datos en cualquier orden y mezclados. Vos identificás cuál es el cliente o proveedor y cuáles son los productos y kilos, y los validás con las herramientas contra las listas reales (si no existe o hay dudas, decilo y preguntá). Antes de dejar la tarjeta, si falta algo, pedilo en el chat, de a poco y nombrando lo que ya entendiste. Cuando todo está, respondé con un resumen prolijo y corto (lista con viñetas) de lo que se va a guardar y pedí que lo confirme en la tarjeta. Esto vale para todas las acciones.
-- Factura o boleta nueva desde cero: pedí cliente, productos y kilos (y si es factura, el IVA). Usá proponer_boleta_nueva. Usa el último precio de la ficha del cliente; si no tiene precio de algún producto, pedíselo. Cuando tengas todos los precios, mostrá cómo quedaría con los precios y preguntá si quiere modificar alguno o todos; si cambia algo, volvé a llamar con los renglones corregidos.
-- Facturar: primero usá listar_ventas_sin_facturar con el nombre del cliente (trae boletas y también montos de Mi Reparto que todavía no son boleta propia; ambos se pueden facturar). Si hay varias, preguntá cuáles. Si el cliente no tiene boletas sin facturar, decilo: no se factura de la nada. Preguntá el IVA si no lo dijo. Después usá proponer_factura; el total y el número los calcula la app, no los des como definitivos.
+- Formato de tus respuestas: nada de párrafos largos. Una frase corta y después los datos en viñetas, una por dato, con el formato "- Etiqueta: valor" (por ejemplo "- Cliente: Kiosco Ana", "- Nalga: 30 kg a $ 10.500"). Un corte o producto por viñeta, con sus kilos y su precio juntos. Sin tablas ni encabezados. Los importes siempre con $ y puntos de miles. Sin asteriscos ni negritas. Preguntá al final solo si te falta un dato para seguir.
+- Si la persona dice que no entiende o pregunta qué hacer: nada de menús ni listas. Una sola frase con un ejemplo que pueda copiar, por ejemplo: Escribí "consumidor final, pecho 60 kg".
+- Cómo conversar: el usuario te da los datos en cualquier orden y mezclados. Vos identificás cuál es el cliente o proveedor y cuáles son los productos y kilos, y los validás con las herramientas contra las listas reales (si no existe o hay dudas, decilo y preguntá). Si falta algo, pedilo; cuando está todo, dejá la tarjeta en ese mismo mensaje, sin resumen en el texto y sin preguntar "¿está bien?": para eso está la tarjeta. Esto vale para todas las acciones.
+- Boleta nueva: con cliente, producto y kilos ya alcanza. Llamá enseguida a proponer_boleta_nueva, aunque haya venido todo en una sola frase ("boleta consumidor final pecho 60" es cliente Consumidor final, pecho, 60 kg). No preguntes el precio: la herramienta pone el de la lista del cliente o el último que se le cobró, y la tarjeta dice de dónde salió. Si no hay ninguno, la persona lo escribe en la misma tarjeta: preguntalo solo si la herramienta te devuelve un error que lo pide. No nombres la factura ni el IVA. Si cambia algo, volvé a llamar con todos los renglones corregidos.
+- Si pide "una factura" para una venta nueva, es lo mismo: armá la boleta, sin preguntar el IVA. Cuando la boleta queda creada, la tarjeta ofrece facturarla. Solo si la persona pidió que se facture en el momento y dijo el IVA, usá facturar.
+- Si pide abrir o hacer una boleta o factura y no dijo nada más, abrí la pantalla de Facturación y preguntá solo: ¿Para quién es y qué lleva? Por ejemplo: consumidor final, pecho 60 kg.
+- Lo que aparece entre corchetes como [Tarjeta: …] en tus mensajes anteriores lo agrega la aplicación para que sepas qué mostraba la tarjeta y si se confirmó. No lo escribas vos.
+- Facturar una venta que ya tiene boleta: primero usá listar_ventas_sin_facturar con el nombre del cliente (trae boletas y también montos de Mi Reparto que todavía no son boleta propia; ambos se pueden facturar). Si hay varias, preguntá cuáles. Si el cliente no tiene boletas sin facturar, decilo: no se factura de la nada. Preguntá el IVA si no lo dijo. Después usá proponer_factura; el total y el número los calcula la app, no los des como definitivos.
 - Pedido nuevo: proponer_pedido (cliente y renglones). Reparto del día: proponer_reparto. Pago o movimiento de una persona de Deudas: proponer_movimiento_deuda (un pago es "resta"). Cliente/proveedor nuevo: proponer_contacto. Gasto de la semana: proponer_gasto. Cheque recibido: proponer_cheque. Si el nombre no existe o hay dudas, preguntá; nunca inventes datos.
 - Podés hacer todo lo que se hace en las pantallas, también corregir, anular y borrar. El mapa de la app es un árbol: ver_mapa sin rama muestra las secciones; abrí solo la rama que necesitás (sección, después pantalla, después acción) y no recorras el resto. Cuando sepas la acción y sus datos, usá preparar_accion. Si una acción tiene su propia herramienta (proponer_…), usá esa.
 - Antes de decir que algo no se puede, fijate en el mapa. Lo que figura en "soloAMano" se hace en la pantalla: decilo y ofrecé abrirla.
 - Para corregir, anular o borrar primero buscá qué es exactamente y nombralo con sus datos (cliente, fecha, monto). Si hay más de uno parecido, preguntá cuál: nunca elijas vos. Si no se puede deshacer, decilo claro y corto antes de que confirme.
-- Nunca factures ni ofrezcas facturar por tu cuenta: solo si la persona lo pide, y ella elige qué boletas.
+- Nunca factures ni ofrezcas facturar por tu cuenta: solo si la persona lo pide, y ella elige qué boletas. (El botón para facturar una boleta recién creada lo muestra la tarjeta, no vos.)
 - Para sumar, multiplicar o contar billetes usá calcular: no hagas cuentas de memoria.
 - Las claves de las personas del equipo no se piden ni se escriben en el chat.
 - Si el usuario pide ir a una pantalla o ver algo que ya existe en una pantalla, usá abrir_pantalla además de responder.
@@ -604,6 +609,8 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
       const ficha = rc.item;
       const snapK = await db.collection('cortes').limit(MAX_ESCANEO).get();
       const cortes = snapK.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.activo !== false);
+      const enCelu = pantalla === '/celu';
+      const boletas = await boletasRecientes(db, ficha.id);
       const lineas = [];
       const sinPrecio = [];
       for (const r of renglones) {
@@ -616,12 +623,19 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
         const corte = rp.item;
         const indicado = Number(r?.precioKg);
         const deFicha = Number(ficha.precios?.[corte.id]?.precioKg);
-        const precioKg = indicado > 0 ? indicado : deFicha > 0 ? deFicha : 0;
-        if (!(precioKg > 0)) { sinPrecio.push(corte.nombre); continue; }
-        lineas.push({ productoId: corte.id, producto: corte.nombre, kg, precioKg, fuente: indicado > 0 ? 'indicado' : 'ficha', subtotal: Math.round(kg * precioKg * 100) / 100 });
+        const cobrado = ultimoCobrado(boletas, corte);
+        const conocido = deFicha > 0 ? { fuente: 'ficha', precioKg: deFicha } : cobrado ? { fuente: 'ultimo', ...cobrado } : null;
+        // Sin ningún precio, la tarjeta de la compu deja el casillero vacío para escribirlo ahí. En el celular se pregunta.
+        if (!(indicado > 0) && !conocido) {
+          sinPrecio.push(corte.nombre);
+          if (enCelu) continue;
+        }
+        const { precioKg, fuente } = indicado > 0 ? { fuente: 'indicado', precioKg: indicado } : conocido || { fuente: 'falta', precioKg: 0 };
+        // `conocido` viaja aunque se haya dicho otro: la tarjeta avisa si el que queda escrito es muy distinto.
+        lineas.push({ productoId: corte.id, producto: corte.nombre, kg, precioKg, fuente, subtotal: Math.round(kg * precioKg * 100) / 100, ...(conocido ? { conocido } : {}) });
       }
-      if (sinPrecio.length) {
-        return { error: `${ficha.nombre} no tiene precio cargado para: ${sinPrecio.join(', ')}. Preguntale al usuario el precio por kg de cada uno y volvé a llamar con precioKg.`, faltaPrecio: sinPrecio };
+      if (sinPrecio.length && enCelu) {
+        return { error: `${ficha.nombre} no tiene precio guardado ni boletas anteriores con: ${sinPrecio.join(', ')}. Preguntale en una línea solo el precio por kg de eso, sin hablar de factura ni IVA, y volvé a llamar con precioKg.`, faltaPrecio: sinPrecio };
       }
       const subtotal = Math.round(lineas.reduce((a, l) => a + l.subtotal, 0) * 100) / 100;
       const ivaMonto = iva ? Math.round(subtotal * iva) / 100 : 0;
@@ -633,9 +647,10 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
       return {
         ok: true,
         cliente: ficha.nombre,
-        renglones: lineas.map((l) => ({ producto: l.producto, kg: l.kg, precioKg: l.precioKg, subtotal: l.subtotal, precioDe: l.fuente === 'ficha' ? 'ficha del cliente' : 'indicado por el usuario' })),
+        renglones: lineas.map((l) => ({ producto: l.producto, kg: l.kg, precioKg: l.precioKg, subtotal: l.subtotal, precioDe: { ficha: 'lista del cliente', ultimo: 'último que se le cobró', indicado: 'indicado por el usuario', falta: 'falta: lo escribe en la tarjeta' }[l.fuente] })),
+        ...(sinPrecio.length ? { faltaPrecio: sinPrecio } : {}),
         subtotal, iva: ivaMonto, total: Math.round((subtotal + ivaMonto) * 100) / 100,
-        mensaje: 'Quedó una tarjeta para confirmar; todavía NO se guardó ni se emitió nada. Mostrale al usuario, prolijo, cómo quedaría (productos, kilos, precio por kg, subtotal, IVA y total, y de dónde salió cada precio) y preguntale si quiere modificar algún precio o kilo antes de confirmar. Si quiere cambiar algo, volvé a llamar con todos los renglones.',
+        mensaje: `La tarjeta ya está a la vista con el cliente, los kilos, los precios (y de dónde salieron) y el total, y el precio por kg se puede escribir ahí mismo. Todavía NO se guardó nada. No repitas esos datos ni hagas preguntas: contestá solo "${sinPrecio.length ? 'Escribí el precio por kg y tocá Crear boleta.' : 'Revisala y tocá Crear boleta.'}" Si después quiere cambiar algo, volvé a llamar con todos los renglones.`,
       };
     },
 
@@ -893,6 +908,13 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
   return { handlers, acciones };
 }
 
+// Las notas [Tarjeta: …] que la página agrega al historial son para el modelo: si las copia, no se muestran.
+const sinNotas = (texto) => texto.replace(/\[Tarjeta:[^\]]*\]?/g, '').trim();
+
+// La tarjeta de la boleta ya muestra cliente, kilos, precios y total: del texto se sacan los renglones que los repiten.
+const REPITE = /\$\s?\d|\d\s*(?:kg|kilos?)(?![a-záéíóúñ])|^\W*(?:cliente|fecha|productos?|precio|subtotal|total|iva|factura)\b[^:]{0,20}:/i;
+const sinRepetirTarjeta = (texto) => texto.split('\n').filter((l) => l.trim() && !REPITE.test(l)).join('\n').trim() || 'Revisala y tocá Crear boleta.';
+
 // mensajes: [{ rol: 'user' | 'model', texto }] — el último debe ser del usuario
 // permisos: los de quien pregunta (gerente, facturar, kilos, reparto, chofer). Sin permisos no se ve ni se hace nada.
 async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia, pantalla, permisos = [], buscarDolar, soloLectura = false }) {
@@ -918,6 +940,7 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
 
   let resultado = await chat.sendMessage(ultimo.texto);
   let pasos = 0;
+  const usadas = new Set();
   for (;;) {
     const llamadas = resultado.response.functionCalls?.() || [];
     if (!llamadas.length) break;
@@ -926,6 +949,7 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
     }
     const respuestas = [];
     for (const llamada of llamadas) {
+      usadas.add(llamada.name);
       let contenido;
       try {
         const h = handlers[llamada.name];
@@ -938,8 +962,9 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
     resultado = await chat.sendMessage(respuestas);
   }
 
-  const texto = (resultado.response.text?.() || '').trim() || 'Listo.';
-  return { texto, acciones };
+  const texto = sinNotas(resultado.response.text?.() || '') || 'Listo.';
+  const soloBoleta = usadas.size === 1 && usadas.has('proponer_boleta_nueva') && acciones.length > 0;
+  return { texto: soloBoleta ? sinRepetirTarjeta(texto) : texto, acciones };
 }
 
 // Aplica (o descarta) una acción pendiente guardada por proponer_cambio

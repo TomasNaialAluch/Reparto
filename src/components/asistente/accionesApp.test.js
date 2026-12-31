@@ -167,7 +167,7 @@ describe('fila de Mi Reparto', () => {
   });
 });
 
-import { ejecutarBoletaNueva, prepararBoletaNueva } from './accionesApp';
+import { ejecutarBoletaNueva, conPrecio, precioDistinto, prepararBoletaNueva } from './accionesApp';
 describe('boleta nueva', () => {
   const cliente = { id: 'c1', nombre: 'Kiosco Ana', roles: { cliente: true }, fiscal: { condicionIVA: 'CONSUMIDOR FINAL' } };
   const datos = { clienteId: 'c1', fecha: '2026-12-29', facturar: true, ivaPct: 21, renglones: [{ productoId: 'k1', producto: 'Nalga', kg: 10, precioKg: 10000 }] };
@@ -178,7 +178,7 @@ describe('boleta nueva', () => {
     expect(p.facturaBase.items[0].descripcion).toBe('Nalga');
   });
   it('rechaza precios inválidos y clientes sin CUIT', () => {
-    expect(prepararBoletaNueva({ datos: { ...datos, renglones: [{ ...datos.renglones[0], precioKg: 0 }] }, cliente }).problema).toMatch(/no son válidos/);
+    expect(prepararBoletaNueva({ datos: { ...datos, renglones: [{ ...datos.renglones[0], precioKg: 0 }] }, cliente }).falta).toMatch(/precio por kg/);
     expect(prepararBoletaNueva({ datos, cliente: { ...cliente, fiscal: { condicionIVA: 'RESP. INSCRIPTO' } } }).problema).toMatch(/CUIT/);
     expect(prepararBoletaNueva({ datos: { ...datos, facturar: false }, cliente: { ...cliente, fiscal: { condicionIVA: 'RESP. INSCRIPTO' } } }).problema).toBeUndefined();
   });
@@ -201,4 +201,15 @@ describe('facturaCambio', () => {
     expect(facturaCambio(f, { ...f, total: 133100, items: [{ ...f.items[0], cantidad: 11 }] })).toBe(true);
     expect(facturaCambio(f, { ...f, tipo: 'Factura B' })).toBe(true);
   });
+});
+
+it('precio escrito en la tarjeta: recalcula, dice de dónde sale y avisa si es muy distinto', () => {
+  const r = { producto: 'Pecho', productoId: 'p', kg: 60, precioKg: 8500, fuente: 'ultimo', conocido: { fuente: 'ultimo', precioKg: 8500, fecha: '2026-12-31' } };
+  const caro = conPrecio(r, 9000);
+  expect(caro).toMatchObject({ fuente: 'indicado', subtotal: 540000 });
+  expect(precioDistinto(caro)).toEqual({ antes: 8500, fuente: 'ultimo', diferencia: 30000 });
+  expect(precioDistinto(conPrecio(r, 8600))).toBeNull();
+  expect(conPrecio(caro, 8500).fuente).toBe('ultimo');
+  expect(conPrecio(r, 0).fuente).toBe('falta');
+  expect(prepararBoletaNueva({ datos: { fecha: '2026-12-31', renglones: [conPrecio(r, 0)] }, cliente: { id: 'c', nombre: 'Ana' } }).falta).toMatch(/Pecho/);
 });
