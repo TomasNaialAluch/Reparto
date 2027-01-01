@@ -36,8 +36,7 @@ const Celular = ({ pasos, segundos }) => {
     <div className="es-celu" aria-hidden="true">
       <div className="es-celu-vidrio">
         {pasos.map((p, i) => (
-          <div key={i} className={`es-captura${i === paso ? ' es-captura--on' : ''}`}
-            style={p.toque && { transformOrigin: `${p.toque[0]}% ${p.toque[1]}%`, '--demora': `${cada * 0.35}s` }} data-zoom={p.toque ? '' : undefined}>
+          <div key={i} className={`es-captura${i === paso ? ' es-captura--on' : ''}`}>
             <img src={IMAGENES[p.img]} alt="" />
             {p.toque && i === paso && <i className="es-toque" style={{ left: `${p.toque[0]}%`, top: `${p.toque[1]}%`, animationDelay: `${cada * 0.55}s` }} />}
           </div>
