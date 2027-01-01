@@ -121,7 +121,7 @@ const IngresarMercaderiaModal = ({
         width: 'min(620px, 94vw)', maxHeight: '90vh', display: 'flex', flexDirection: 'column',
         background: '#fff', borderRadius: 4, boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1061, overflow: 'hidden',
       }}>
-        <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid #f3f4f6' }}>
+        <div className="mod-cab" style={{ padding: '16px 20px 12px', borderBottom: '1px solid #f3f4f6' }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             Ingresar a Mercadería
           </div>
@@ -161,7 +161,7 @@ const IngresarMercaderiaModal = ({
           {pendientes.length > 0 && (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <div style={{ fontWeight: 700, color: '#3a5060' }}>Revisar cortes</div>
+                <div style={{ fontWeight: 700, color: '#243b53' }}>Revisar cortes</div>
                 <div style={{ fontSize: '0.8rem', color: '#b45309' }}>
                   {pendientes.length} {pendientes.length === 1 ? 'pendiente' : 'pendientes'}
                 </div>
@@ -183,7 +183,7 @@ const IngresarMercaderiaModal = ({
             </>
           )}
 
-          <div style={{ fontWeight: 700, color: '#3a5060', marginTop: pendientes.length > 0 ? 18 : 0 }}>
+          <div style={{ fontWeight: 700, color: '#243b53', marginTop: pendientes.length > 0 ? 18 : 0 }}>
             Precios <span style={{ fontWeight: 500, color: '#9ca3af', fontSize: '0.8rem' }}>(opcional, se puede completar en Mercadería)</span>
           </div>
           <table className="table table-sm" style={{ marginTop: 6, marginBottom: 0, fontSize: '0.9rem' }}>

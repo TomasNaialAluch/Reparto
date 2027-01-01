@@ -104,10 +104,10 @@ export default function FacturaPrintDocument({ data, onClose }) {
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 2050 }} />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: 'min(700px, 94vw)', maxHeight: '90vh', background: 'white', borderRadius: '16px',
+        width: 'min(700px, 94vw)', maxHeight: '90vh', background: 'white', borderRadius: '4px',
         boxShadow: '0 24px 48px rgba(0,0,0,0.2)', zIndex: 2051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+        <div className="mod-cab" style={{ padding: '16px 20px', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Vista previa</div>
             <div style={{ fontWeight: 700, fontSize: '1rem', color: '#212529' }}>Impresión</div>
@@ -164,12 +164,12 @@ export default function FacturaPrintDocument({ data, onClose }) {
 
         <div style={{ padding: '14px 20px', borderTop: '1px solid #f3f4f6', display: 'flex', gap: '10px', flexShrink: 0 }}>
           <button onClick={onClose}
-            style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
+            style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
             Cancelar
           </button>
           <button onClick={handlePrint}
             className="d-inline-flex align-items-center justify-content-center gap-2"
-            style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer' }}>
+            style={{ flex: 2, padding: '10px', borderRadius: '4px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer' }}>
             <IconPrinter size={14} /> Imprimir
           </button>
         </div>

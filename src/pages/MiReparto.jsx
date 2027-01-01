@@ -564,7 +564,7 @@ const MiReparto = () => {
             className="d-inline-flex align-items-center justify-content-center gap-2"
             style={{
               width: '100%', padding: '11px', borderRadius: '10px', border: 'none',
-              background: !clientName.trim() || !billAmount ? '#e9ecef' : '#6A8899',
+              background: !clientName.trim() || !billAmount ? '#e9ecef' : '#0f2336',
               color: !clientName.trim() || !billAmount ? '#8a939c' : 'white',
               fontSize: '0.9rem', fontWeight: 700,
               cursor: !clientName.trim() || !billAmount ? 'not-allowed' : 'pointer',
@@ -590,7 +590,7 @@ const MiReparto = () => {
             {currentReparto.clients.length > 0 && (
               <button onClick={saveCurrentReparto}
                 className="d-inline-flex align-items-center gap-2"
-                style={{ border: 'none', borderRadius: '8px', padding: '6px 14px', background: '#28a745', color: 'white', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>
+                style={{ border: 'none', borderRadius: '8px', padding: '6px 14px', background: '#2e7d4f', color: 'white', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>
                 <IconSave size={13} /> Guardar
               </button>
             )}
@@ -607,8 +607,8 @@ const MiReparto = () => {
         </div>
 
         {/* Tip de uso */}
-        <div className="no-print" style={{ background: 'rgba(106,136,153,0.08)', borderLeft: '3px solid #6A8899', borderRadius: '0 8px 8px 0', padding: '8px 12px', marginBottom: '14px' }}>
-          <div style={{ fontSize: '0.7rem', color: '#3a5060', lineHeight: 1.6 }}>
+        <div className="no-print" style={{ background: 'rgba(15, 35, 54,0.08)', borderLeft: '3px solid #0f2336', borderRadius: '0 8px 8px 0', padding: '8px 12px', marginBottom: '14px' }}>
+          <div style={{ fontSize: '0.7rem', color: '#243b53', lineHeight: 1.6 }}>
             <strong>Pago:</strong> clic = pago completo · doble clic = monto parcial<br />
             <strong>Monto:</strong> clic sobre el importe para editar · Enter para guardar
           </div>
@@ -649,9 +649,9 @@ const MiReparto = () => {
                 <div style={{ fontSize: '0.68rem', color: '#6c757d', marginBottom: '2px' }}>Subtotal</div>
                 <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#212529' }}>{formatCurrency(subtotal)}</div>
               </div>
-              <div style={{ background: totalPendiente > 0 ? 'rgba(220,53,69,0.07)' : 'rgba(40,167,69,0.07)', borderRadius: '8px', padding: '8px 12px', borderLeft: `3px solid ${totalPendiente > 0 ? '#dc3545' : '#28a745'}` }}>
+              <div style={{ background: totalPendiente > 0 ? 'rgba(220,53,69,0.07)' : 'rgba(46, 125, 79,0.07)', borderRadius: '8px', padding: '8px 12px', borderLeft: `3px solid ${totalPendiente > 0 ? '#dc3545' : '#2e7d4f'}` }}>
                 <div style={{ fontSize: '0.68rem', color: '#6c757d', marginBottom: '2px' }}>Pendiente</div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: totalPendiente > 0 ? '#dc3545' : '#28a745' }}>{formatCurrency(totalPendiente)}</div>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: totalPendiente > 0 ? '#dc3545' : '#2e7d4f' }}>{formatCurrency(totalPendiente)}</div>
               </div>
             </div>
           </>
@@ -698,16 +698,16 @@ const MiReparto = () => {
               borderRadius: '12px', background: 'white',
               border: '1px solid #d3d9de', boxShadow: 'none',
               padding: '10px 14px', marginBottom: '8px',
-              borderLeft: `3px solid ${loading ? '#6c757d' : error ? '#dc3545' : '#28a745'}`,
+              borderLeft: `3px solid ${loading ? '#6c757d' : error ? '#dc3545' : '#2e7d4f'}`,
               display: 'flex', alignItems: 'center', gap: '10px',
             }}
           >
             <div style={{
               width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0,
-              background: loading ? '#adb5bd' : error ? '#dc3545' : '#28a745',
+              background: loading ? '#adb5bd' : error ? '#dc3545' : '#2e7d4f',
               boxShadow: loading ? 'none' : error
                 ? '0 0 0 3px rgba(220,53,69,0.15)'
-                : '0 0 0 3px rgba(40,167,69,0.15)',
+                : '0 0 0 3px rgba(46, 125, 79,0.15)',
             }} />
             <div style={{ minWidth: 0 }}>
               {loading ? (

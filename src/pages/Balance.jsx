@@ -904,7 +904,7 @@ export default function Balance() {
             >
               <div 
                 className="modal-header border-0 pb-0 text-white"
-                style={{ backgroundColor: '#6A8899' }}
+                style={{ backgroundColor: '#0f2336' }}
               >
                 <h5 className="modal-title fw-bold d-inline-flex align-items-center gap-2">
                   <IconFilter size={17} />

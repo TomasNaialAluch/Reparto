@@ -148,13 +148,13 @@ const DollarAI = () => {
           style={{
             width: '16px',
             height: '16px',
-            border: '2px solid #A9D6E5',
+            border: '2px solid #e8c277',
             borderTop: '2px solid transparent',
             borderRadius: '50%',
             animation: 'spin 1s linear infinite'
           }}
         ></div>
-        <span style={{ color: '#333', fontSize: '14px' }}>Cargando cotización...</span>
+        <span style={{ color: '#fff', fontSize: '14px' }}>Cargando cotización...</span>
       </div>
     );
   }
@@ -162,8 +162,8 @@ const DollarAI = () => {
   if (!dollarData) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <i className="fas fa-dollar-sign" style={{ color: '#A9D6E5', fontSize: '16px' }}></i>
-        <span style={{ color: '#666', fontSize: '14px' }}>Cotización no disponible</span>
+        <i className="fas fa-dollar-sign" style={{ color: '#e8c277', fontSize: '16px' }}></i>
+        <span style={{ color: '#c5d3e0', fontSize: '14px' }}>Cotización no disponible</span>
       </div>
     );
   }
@@ -172,28 +172,28 @@ const DollarAI = () => {
     <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
       {/* Dólar Oficial */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <i className="fas fa-dollar-sign" style={{ color: '#28a745', fontSize: '16px' }}></i>
+        <i className="fas fa-dollar-sign" style={{ color: '#e8c277', fontSize: '16px' }}></i>
         <div>
-          <div style={{ fontSize: '14px', fontWeight: '600', color: '#333' }}>
+          <div style={{ fontSize: '14px', fontWeight: '600', color: '#fff' }}>
             Oficial: ${dollarData.oficial.venta}
           </div>
-          <div style={{ fontSize: '11px', color: '#28a745' }}>
+          <div style={{ fontSize: '11px', color: '#e8c277' }}>
             {dollarData.oficial.variacion}
           </div>
         </div>
       </div>
 
       {/* Separador */}
-      <div style={{ width: '1px', height: '30px', backgroundColor: '#ddd' }}></div>
+      <div style={{ width: '1px', height: '30px', backgroundColor: '#35506a' }}></div>
 
       {/* Dólar MEP */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <i className="fas fa-exchange-alt" style={{ color: '#17a2b8', fontSize: '16px' }}></i>
+        <i className="fas fa-exchange-alt" style={{ color: '#e8c277', fontSize: '16px' }}></i>
         <div>
-          <div style={{ fontSize: '14px', fontWeight: '600', color: '#333' }}>
+          <div style={{ fontSize: '14px', fontWeight: '600', color: '#fff' }}>
             MEP: ${dollarData.mep.venta}
           </div>
-          <div style={{ fontSize: '11px', color: '#17a2b8' }}>
+          <div style={{ fontSize: '11px', color: '#e8c277' }}>
             {dollarData.mep.variacion}
           </div>
         </div>

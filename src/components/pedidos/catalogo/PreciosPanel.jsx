@@ -156,7 +156,7 @@ const PreciosPanel = ({ cortes, cargandoCortes, precios, actualizado, onGuardar,
               style={{ ...INPUT, paddingLeft: 30 }}
             />
           </div>
-          <Pill fondo="rgba(106,136,153,0.12)" color={COLORES.aceroOscuro}>{conPrecio} de {enLista.length} con precio</Pill>
+          <Pill fondo="rgba(15, 35, 54,0.12)" color={COLORES.aceroOscuro}>{conPrecio} de {enLista.length} con precio</Pill>
         </div>
 
         <div className="precio-filtros" role="group" aria-label="Filtrar por categoría">

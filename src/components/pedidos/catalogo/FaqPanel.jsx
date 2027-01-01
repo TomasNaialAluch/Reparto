@@ -62,7 +62,7 @@ const Formulario = ({ inicial, onGuardar, onCancelar }) => {
 const TarjetaFaq = ({ item, onEditar, onQuitar, onActivar }) => {
   const [confirmando, setConfirmando] = useState(false);
   return (
-    <div style={card(item.activa !== false ? '#28a745' : '#d3d9de')}>
+    <div style={card(item.activa !== false ? '#2e7d4f' : '#d3d9de')}>
       <div className="pedidos-fila" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, rowGap: 8 }}>
         <div style={{ flex: 1, minWidth: 160 }}>
           <div style={{ fontWeight: 600, color: COLORES.texto, fontSize: '0.9rem' }}>{item.tema}</div>

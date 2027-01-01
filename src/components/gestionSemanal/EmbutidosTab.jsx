@@ -304,7 +304,7 @@ export default function EmbutidosTab({
           style={{
             cursor: editando ? 'default' : 'pointer',
             border: '1px solid #d3d9de',
-            borderLeft: `3px solid ${costoTotal > 0 ? '#0f2336' : '#FFD166'}`,
+            borderLeft: `3px solid ${costoTotal > 0 ? '#0f2336' : '#b7892b'}`,
             borderRadius: '4px',
             boxShadow: 'none',
             background: '#fff',
@@ -314,7 +314,7 @@ export default function EmbutidosTab({
           {!isExpanded ? (
             <div className="card-body p-2">
               <div className="d-flex justify-content-between align-items-center mb-1">
-                <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
+                <span style={{ background: 'rgba(15, 35, 54,0.12)', color: '#243b53', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
                   {entrada.dia}
                 </span>
                 <button
@@ -329,7 +329,7 @@ export default function EmbutidosTab({
                   <IconX size={14} />
                 </button>
               </div>
-              <div style={{ fontWeight: 700, fontSize: '1.15rem', color: '#3a5060', lineHeight: 1.2 }}>
+              <div style={{ fontWeight: 700, fontSize: '1.15rem', color: '#243b53', lineHeight: 1.2 }}>
                 {Math.round(totalKilos)} kg
               </div>
               {costoTotal > 0 ? (
@@ -346,7 +346,7 @@ export default function EmbutidosTab({
               )}
               <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
                 {entrada.embutidos.slice(0, 3).map((emb) => (
-                  <span key={emb.tipo} style={{ background: 'rgba(106,136,153,0.1)', color: '#3a5060', fontSize: '0.68rem', padding: '1px 7px', borderRadius: '3px' }}>
+                  <span key={emb.tipo} style={{ background: 'rgba(15, 35, 54,0.1)', color: '#243b53', fontSize: '0.68rem', padding: '1px 7px', borderRadius: '3px' }}>
                     {emb.tipo}
                   </span>
                 ))}
@@ -372,7 +372,7 @@ export default function EmbutidosTab({
                       ))}
                     </select>
                   ) : (
-                    <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.78rem', padding: '3px 11px', borderRadius: '3px' }}>
+                    <span style={{ background: 'rgba(15, 35, 54,0.12)', color: '#243b53', fontWeight: 600, fontSize: '0.78rem', padding: '3px 11px', borderRadius: '3px' }}>
                       {entrada.dia}
                     </span>
                   )}
@@ -578,7 +578,7 @@ export default function EmbutidosTab({
             ))}
           </div>
           <div style={{ fontSize: '0.74rem', color: '#6c757d' }}>
-            {visibles.length} {visibles.length === 1 ? 'entrada' : 'entradas'} · <strong style={{ color: '#3a5060' }}>{Math.round(totalKg)} kg</strong>
+            {visibles.length} {visibles.length === 1 ? 'entrada' : 'entradas'} · <strong style={{ color: '#243b53' }}>{Math.round(totalKg)} kg</strong>
             {totalCosto > 0 && <> · <strong style={{ color: '#1a5c2a' }}>{formatCurrency(totalCosto)}</strong></>}
           </div>
         </div>

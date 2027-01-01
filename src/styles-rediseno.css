@@ -57,3 +57,44 @@
 @media (max-width: 370px) {
   .rd .fz-zona > div:first-child { flex-basis: 100%; padding-right: 0; }
 }
+
+/* Ventanas emergentes hechas a mano: cabecera azul noche con línea dorada (van también fuera de .rd) */
+.mod-cab { background: #0f2336 !important; color: #fff; border-bottom: 3px solid #b7892b !important; }
+.mod-cab > div > div, .mod-cab > span { color: #fff !important; }
+.mod-cab > div > div:first-child:not(:only-child), .mod-cab > div > div:first-child:not(:only-child) * { color: #e3c27a !important; }
+.mod-cab button { background: transparent !important; color: #fff !important; border-color: rgba(255, 255, 255, .5) !important; border-radius: 4px !important; }
+.mod-cab button:hover { background: rgba(255, 255, 255, .18) !important; }
+.mod-cab button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.rd .modal-header { background: #0f2336 !important; color: #fff; border-radius: 0; border-bottom: 3px solid #b7892b !important; padding: 12px 18px; }
+.rd .modal-header .modal-title { color: #fff; font-size: 1.05rem; font-weight: 700; }
+.rd .modal-header .modal-title i { color: #e3c27a !important; }
+.rd .modal-header .btn-close { filter: invert(1) grayscale(1) brightness(1.8); opacity: .9; }
+.rd .modal-content { overflow: hidden; border: 1px solid #c3ccd5; }
+
+/* Colores de Bootstrap que quedaban en botones, textos y avisos. El verde y el rojo siguen queriendo decir pagado / debe, más sobrios. */
+.rd .btn-success { background-color: #0f2336; border-color: #0f2336; color: #fff; }
+.rd .btn-success:hover, .rd .btn-success:focus { background-color: #1b3a56; border-color: #1b3a56; color: #fff; }
+.rd .btn-success:disabled { background-color: #0f2336; border-color: #0f2336; opacity: .5; }
+.rd .btn-secondary, .rd .btn-light { background-color: #fff; border-color: #c3ccd5; color: #0f2336; }
+.rd .btn-secondary:hover, .rd .btn-light:hover { background-color: #eef2f6; border-color: #0f2336; color: #0f2336; }
+.rd .btn-outline-secondary { color: #243b53; border-color: #c3ccd5; background-color: #fff; }
+.rd .btn-outline-secondary:hover { background-color: #eef2f6; border-color: #0f2336; color: #0f2336; }
+.rd .btn-danger { background-color: #a12b37; border-color: #a12b37; }
+.rd .btn-danger:hover { background-color: #7d1a25; border-color: #7d1a25; }
+.rd .text-primary, .rd .text-info { color: #0f2336 !important; }
+.rd .text-success { color: #1f6b3a !important; }
+.rd .text-warning { color: #8a6414 !important; }
+.rd .text-danger { color: #a12b37 !important; }
+.rd .bg-success:not(.badge):not(.progress-bar), .rd .bg-primary:not(.badge):not(.progress-bar) { background-color: #0f2336 !important; color: #fff !important; }
+.rd .badge.bg-success { background-color: #d6efe0 !important; color: #0b4a24 !important; }
+.rd .badge.bg-secondary { background-color: #dfe7ee !important; color: #243b53 !important; }
+.rd .badge.bg-danger { background-color: #fbe3e6 !important; color: #94202e !important; }
+.rd .progress-bar.bg-success, .rd .progress-bar.bg-primary { background-color: #0f2336 !important; }
+.rd .alert { border-radius: 4px; }
+.rd .alert-info, .rd .alert-light, .rd .alert-secondary { background-color: #eef2f6; color: #243b53; border-left: 4px solid #0f2336; }
+.rd .alert-warning { background-color: #fff8e1; color: #4a3300; border-left: 4px solid #b7892b; }
+.rd .alert-danger { background-color: #fbe3e6; color: #7d1a25; border-left: 4px solid #a12b37; }
+.rd .alert-success { background-color: #d6efe0; color: #0b4a24; border-left: 4px solid #2e7d4f; }
+.rd .card { border: 1px solid #c3ccd5; }
+.rd .form-check-input:checked { background-color: #0f2336; border-color: #0f2336; }
+.rd input[type="checkbox"], .rd input[type="radio"] { accent-color: #0f2336; }

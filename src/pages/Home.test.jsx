@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../components/avisos/PanelAvisos', () => ({ default: () => <div>avisos</div> }));
+vi.mock('../components/avisos/CampanaAvisos', () => ({ default: () => <button type="button">campana</button> }));
 vi.mock('../components/home/MisAccesos', () => ({ default: () => <div>accesos</div> }));
 vi.mock('../components/home/home.css', () => ({}));
 vi.mock('../components/home/useDisenoHome', () => ({ useDisenoHome: () => ({ guardado: null, esAdmin: false }) }));

@@ -8,7 +8,7 @@
 .zr-grilla { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; gap: 16px; align-items: start; }
 .zr-lado { min-width: 0; padding-bottom: 120px; } /* espacio para que la barra de abajo no tape las últimas paradas */
 .zr-solapas { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--zr-borde); margin-bottom: 14px; }
-.zr-solapa { min-height: 44px; padding: 8px 14px; background: #e9eef2; color: #3a5060; border: 1px solid var(--zr-borde); border-bottom: 0; margin-right: -1px; font-weight: 500; font-size: 0.875rem; cursor: pointer; touch-action: manipulation; }
+.zr-solapa { min-height: 44px; padding: 8px 14px; background: #e9eef2; color: #243b53; border: 1px solid var(--zr-borde); border-bottom: 0; margin-right: -1px; font-weight: 500; font-size: 0.875rem; cursor: pointer; touch-action: manipulation; }
 .zr-solapa[aria-current="page"] { font-weight: 700; background: #fff; color: var(--zr-azul); border-top: 3px solid var(--zr-azul); }
 .zr-solapa:focus-visible, .zr-pagina button:focus-visible, .zr-pagina input:focus-visible, .zr-pagina select:focus-visible, .zr-pagina summary:focus-visible { outline: 2px solid var(--zr-dorado); outline-offset: 2px; }
 .zr-pagina .pedidos-mono { font-variant-numeric: tabular-nums; }

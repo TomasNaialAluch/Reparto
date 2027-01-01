@@ -4,13 +4,13 @@ import { IconChart, IconChevronDown, IconTrophy, IconTrendDown } from './gestion
 const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 const BAR_COLORS = {
-  Lunes:     '#6A8899',
-  Martes:    '#BEE3DB',
-  Miércoles: '#90C3D4',
-  Jueves:    '#A3D2CA',
-  Viernes:   '#FFD166',
-  Sábado:    '#DDA0DD',
-  Domingo:   '#98D8C8',
+  Lunes:     '#0f2336',
+  Martes:    '#35587a',
+  Miércoles: '#6f8fae',
+  Jueves:    '#a9bccd',
+  Viernes:   '#b7892b',
+  Sábado:    '#d3ae62',
+  Domingo:   '#8a6414',
 };
 
 const formatCurrency = (v) => new Intl.NumberFormat('es-AR', {
@@ -122,8 +122,8 @@ const ReportesGraficos = ({ repartos }) => {
           {/* Stats compactos — siempre visibles */}
           <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '10px 12px', marginBottom: '12px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px', borderBottom: isExpanded ? '1px solid #dde2e6' : 'none', paddingBottom: isExpanded ? '10px' : 0 }}>
-              <StatBox label="Repartos"   value={totales.totalRepartos}               color="#6A8899" />
-              <StatBox label="Ventas"     value={formatCurrency(totales.totalVentas)} color="#28a745" small />
+              <StatBox label="Repartos"   value={totales.totalRepartos}               color="#0f2336" />
+              <StatBox label="Ventas"     value={formatCurrency(totales.totalVentas)} color="#1f6b3a" small />
               <StatBox label="Promedio"   value={formatCurrency(totales.promedio)}    color="#6c757d" small />
               <StatBox label={<><IconTrophy size={11} /> Mejor</>} value={<>{mejorDia.dia}<br/><span style={{ fontSize: '0.65rem', fontWeight: 400 }}>{formatCurrency(mejorDia.total)}</span></>} color="#e6a817" small />
             </div>
@@ -193,7 +193,7 @@ const ReportesGraficos = ({ repartos }) => {
                         <div style={{ height: '6px', borderRadius: '3px', background: '#e9ecef', overflow: 'hidden' }}>
                           <div style={{ height: '100%', width: `${pct}%`, background: BAR_COLORS[dia], borderRadius: '3px', transition: 'width 0.4s ease' }} />
                         </div>
-                        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#28a745', textAlign: 'right' }}>{formatCurrency(s.total)}</div>
+                        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#1f6b3a', textAlign: 'right' }}>{formatCurrency(s.total)}</div>
                         <div style={{ fontSize: '0.67rem', color: '#6c757d', textAlign: 'right' }}>{s.cantidad} rep.</div>
                       </div>
                     );

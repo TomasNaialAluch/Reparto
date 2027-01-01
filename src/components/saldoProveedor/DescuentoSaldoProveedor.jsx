@@ -22,7 +22,7 @@ const DescuentoSaldoProveedor = ({
   const totalConDescuento = Math.max(0, totalBoletasSeleccionadas - descuentoAplicado);
 
   return (
-    <div className="alert alert-warning mb-3" style={{ borderLeft: '4px solid #ffc107' }}>
+    <div className="alert alert-warning mb-3" style={{ borderLeft: '4px solid #b7892b' }}>
       <div className="d-flex justify-content-between align-items-start mb-2">
         <div className="flex-grow-1">
           <h6 className="mb-1 fw-bold">

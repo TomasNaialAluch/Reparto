@@ -73,7 +73,7 @@ const MiddleNavbarAI = ({ onToggleChat, isChatOpen }) => {
             border: 'none',
             borderRadius: '8px',
             padding: '8px 16px',
-            color: isChatOpen ? '#A9D6E5' : '#fff',
+            color: isChatOpen ? '#b7892b' : '#fff',
             fontSize: '14px',
             fontWeight: '600',
             cursor: 'pointer',
@@ -94,13 +94,13 @@ const MiddleNavbarAI = ({ onToggleChat, isChatOpen }) => {
           onMouseEnter={(e) => {
             if (!isChatOpen) {
               e.target.style.backgroundColor = '#fff';
-              e.target.style.color = '#A9D6E5';
+              e.target.style.color = '#b7892b';
               e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.1)';
               // Cambiar color del ícono y texto
               const icon = e.target.querySelector('i');
               const text = e.target.querySelector('span');
-              if (icon) icon.style.color = '#A9D6E5';
-              if (text) text.style.color = '#A9D6E5';
+              if (icon) icon.style.color = '#b7892b';
+              if (text) text.style.color = '#b7892b';
             }
           }}
           onMouseLeave={(e) => {
@@ -117,7 +117,7 @@ const MiddleNavbarAI = ({ onToggleChat, isChatOpen }) => {
           }}
           onMouseDown={(e) => {
             if (!isChatOpen) {
-              e.target.style.backgroundColor = '#A9D6E5';
+              e.target.style.backgroundColor = '#b7892b';
               e.target.style.color = '#333';
               e.target.style.boxShadow = 'inset 0 1px 2px rgba(0,0,0,0.2)';
               // Cambiar color del ícono y texto al hacer click
@@ -130,18 +130,18 @@ const MiddleNavbarAI = ({ onToggleChat, isChatOpen }) => {
           onMouseUp={(e) => {
             if (!isChatOpen) {
               e.target.style.backgroundColor = '#fff';
-              e.target.style.color = '#A9D6E5';
+              e.target.style.color = '#b7892b';
               e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.1)';
               // Restaurar color del ícono y texto
               const icon = e.target.querySelector('i');
               const text = e.target.querySelector('span');
-              if (icon) icon.style.color = '#A9D6E5';
-              if (text) text.style.color = '#A9D6E5';
+              if (icon) icon.style.color = '#b7892b';
+              if (text) text.style.color = '#b7892b';
             }
           }}
         >
-          <i className="fas fa-brain" style={{ color: isChatOpen ? '#A9D6E5' : 'inherit' }}></i>
-          <span style={{ color: isChatOpen ? '#A9D6E5' : 'inherit' }}>AI</span>
+          <i className="fas fa-brain" style={{ color: isChatOpen ? '#b7892b' : 'inherit' }}></i>
+          <span style={{ color: isChatOpen ? '#b7892b' : 'inherit' }}>AI</span>
         </button>
       </div>
     </div>

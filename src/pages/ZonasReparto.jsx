@@ -123,7 +123,7 @@ export default function ZonasReparto() {
     if (solapa === 'clientes') {
       return fijos.filter((c) => tienePunto(c.ubicacion)).map((c) => {
         const u = c.id === ajustando && puntoMovido ? puntoMovido : c.ubicacion;
-        return { id: c.id, lat: u.lat, lng: u.lng, etiqueta: c.nombre.slice(0, 2).toUpperCase(), titulo: c.nombre, color: c.ubicacion.verificada ? '#166534' : '#3a5060' };
+        return { id: c.id, lat: u.lat, lng: u.lng, etiqueta: c.nombre.slice(0, 2).toUpperCase(), titulo: c.nombre, color: c.ubicacion.verificada ? '#166534' : '#243b53' };
       });
     }
     if (solapa === 'grupos') {

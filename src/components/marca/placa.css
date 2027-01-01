@@ -1,0 +1,22 @@
+.placa { display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 20px 16px 96px; background: #e9edf1; color: #14212b; }
+.placa__caja { width: 100%; background: #fff; border: 1px solid #c3ccd5; border-radius: 4px; overflow: hidden; box-shadow: 0 14px 34px rgba(15, 35, 54, .16); }
+.placa__cab { display: flex; justify-content: center; padding: 18px; background: #0f2336; border-bottom: 4px solid #b7892b; }
+.placa__logo { height: 84px; width: auto; }
+.placa__cuerpo { padding: 26px 24px 28px; text-align: center; font-size: 1.1rem; line-height: 1.45; }
+.placa__cuerpo h1 { margin: 0 0 10px; font-size: 1.45rem; font-weight: 800; color: #0f2336; }
+.placa__cuerpo p { margin: 0 0 18px; color: #3e4c59; }
+.placa__btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px; padding: 10px 16px; border: 1px solid #0f2336; border-bottom: 3px solid #b7892b; border-radius: 4px; background: #0f2336; color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.placa__btn + .placa__btn { margin-top: 12px; }
+.placa__btn:hover:not(:disabled) { background: #1b3a56; color: #fff; }
+.placa__btn:disabled { opacity: .55; cursor: default; }
+.placa__btn--sec { background: #fff; color: #0f2336; border-bottom: 1px solid #0f2336; }
+.placa__btn--sec:hover:not(:disabled) { background: #eef2f6; color: #0f2336; }
+.placa__btn:focus-visible { outline: 3px solid #b7892b; outline-offset: 2px; }
+.placa__form { display: grid; gap: 12px; margin-top: 22px; }
+.placa__o { color: #3e4c59; font-size: 1rem; }
+.placa__form input { width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid #7b8794; border-radius: 4px; font: inherit; color: #14212b; background: #fff; }
+.placa__form input:focus { border-color: #b7892b; box-shadow: 0 0 0 .2rem rgba(183, 137, 43, .25); outline: none; }
+.placa__aviso { margin-bottom: 16px; padding: 12px; border-left: 4px solid #b7892b; background: #fff8e1; color: #4a3300; text-align: left; font-size: 1rem; }
+.placa__aviso--mal { border-left-color: #a12b37; background: #fbe3e6; color: #7d1a25; }
+.placa__cuerpo .placa__pie { margin: 20px 0 0; font-size: .95rem; }
+.placa .spinner-border { color: #b7892b; }

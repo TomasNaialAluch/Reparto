@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconSparkles } from '../components/gestionSemanal/icons';
 import { NAV_ITEMS } from '../config/navItems';
-import BotonBuscador from '../components/buscador/BotonBuscador';
+import EncabezadoZona from '../components/marca/EncabezadoZona';
 import PanelAvisos from '../components/avisos/PanelAvisos';
 import MisAccesos from '../components/home/MisAccesos';
 import { agruparHome, idDe, CON_CANDADO } from '../config/homeSecciones';
@@ -13,7 +13,7 @@ import '../components/home/home.css';
 import { useAcceso } from '../contexts/FirebaseContext';
 import { puedeVerRuta } from '../utils/permisosRutas';
 
-// Cada opción es una tecla grande, de goma: el ícono arriba y el nombre abajo.
+// Cada opción es una tecla grande, azul noche con filo dorado: el ícono arriba y el nombre abajo.
 // Si la opción tiene un submenú, la tecla lo abre en un panel debajo del bloque.
 // Home AI no está en el menú de arriba, pero en el Inicio es un botón más y se puede mover.
 const HOME_AI = { path: '/home-ai', key: 'home-ai', label: 'Home AI', Icon: IconSparkles };
@@ -57,49 +57,22 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
   const grupos = agruparHome(CATALOGO, guardado);
   const cerrarDespues = (fn) => async (...a) => { await fn(...a); setEditando(false); };
   return (
-    <div className="home-fondo" style={{
-      fontFamily: "'Montserrat', sans-serif",
-      backgroundImage: 'url(/fondo.jpg)',
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
-      minHeight: '100vh',
-      margin: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center',
-      position: 'relative',
-      padding: '40px 20px 96px',
-    }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'rgba(15, 24, 32, 0.58)', backdropFilter: 'blur(1.5px)' }} />
+    <div className="rd home-fondo">
+      <EncabezadoZona titulo="Mi Reparto" subtitulo="¿Qué necesitás hacer hoy?" textoBuscador={editando ? undefined : 'Buscar qué hacer'} />
 
-      {!editando && <BotonBuscador className="buscador-en-inicio" texto="Buscar qué hacer" />}
-
-      <main className="home-contenido" style={{ position: 'relative', zIndex: 1, width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-          <div style={{ fontSize: '0.68rem', fontWeight: 600, color: 'rgba(255,255,255,0.75)', textTransform: 'uppercase', letterSpacing: '0.18em', marginBottom: '8px' }}>
-            Panel de control
+      <main className="home-contenido">
+        {!editando && (
+          <div className="home-editar-fila">
+            <button type="button" className="home-editar" onClick={() => (esAdmin ? setEditando(true) : setAviso(true))}>
+              <span aria-hidden="true">✎ </span>Editar inicio
+            </button>
+            {aviso && !esAdmin && (
+              <p role="alert" className="home-editar-aviso">
+                Para editar el inicio tenés que entrar con tu cuenta de Google (la de quien administra). Ahora estás como invitado.
+              </p>
+            )}
           </div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'white', letterSpacing: '-0.02em', lineHeight: 1.1, margin: 0 }}>
-            Mi Reparto
-          </h1>
-          <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', marginTop: '6px', fontWeight: 400 }}>
-            ¿Qué necesitás hacer hoy?
-          </div>
-          {!editando && (
-            <>
-              <button type="button" className="home-editar" onClick={() => (esAdmin ? setEditando(true) : setAviso(true))}>
-                <span aria-hidden="true">✎ </span>Editar inicio
-              </button>
-              {aviso && !esAdmin && (
-                <p role="alert" className="home-editar-aviso">
-                  Para editar el inicio tenés que entrar con tu cuenta de Google (la de quien administra). Ahora estás como invitado.
-                </p>
-              )}
-            </>
-          )}
-        </div>
+        )}
 
         {editando ? (
           <EditorInicio

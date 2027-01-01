@@ -4,12 +4,8 @@
 .buscador-lupa:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .buscador-lupa--texto { width: auto; padding: 0 16px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px; background: rgba(15,35,54,.55); font-size: .9rem; font-weight: 600; }
 .buscador-en-navbar { position: absolute; top: 50%; right: 60px; transform: translateY(-50%); z-index: 1001; }
-.buscador-en-inicio { position: absolute; top: 16px; right: 16px; z-index: 2; }
-/* En las cajas angostas de Equipo y Cuentas de clientes */
-.eq__cab { position: relative; }
-.buscador-en-cab { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); }
 /* La campana va pegada a la lupita */
-.buscador-lupa + .avisos-campana { margin-left: -10px; }
+.buscador-lupa:not(.buscador-lupa--texto) + .avisos-campana { margin-left: -10px; }
 
 .buscador { width: min(680px, calc(100vw - 24px)); max-width: none; max-height: none; margin: 9vh auto auto; padding: 0; border: 0; background: transparent; color: #14212b; overflow: visible; }
 .buscador::backdrop { background: rgba(10,22,34,.55); }
@@ -51,6 +47,10 @@
 }
 @media (max-width: 700px) {
   .fz-zona .buscador-lupa { position: absolute; top: 12px; right: 58px; }
+  /* El título deja lugar a la lupita y la campana, sin quedar debajo */
+  .fz-zona > div:first-child:has(> h1) { flex: 1 1 180px; min-width: 0; padding-right: 92px; }
+  .fz-zona > .fz-zona__sp { display: none; }
+  .fz-zona .buscador-lupa--texto { width: 44px; padding: 0; } .fz-zona .buscador-lupa--texto span { display: none; }
   .buscador { margin-top: 12px; }
   .buscador__pie { display: none; }
 }

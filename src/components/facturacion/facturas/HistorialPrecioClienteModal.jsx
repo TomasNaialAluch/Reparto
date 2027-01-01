@@ -53,7 +53,7 @@ export default function HistorialPrecioClienteModal({ clienteNombre, productoLab
         boxShadow: '0 20px 44px rgba(0,0,0,0.26)', border: '1px solid #c3ccd5',
         zIndex: 1071, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
-        <div style={{ padding: '12px 14px', borderBottom: '1px solid #eef2f6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div className="mod-cab" style={{ padding: '12px 14px', borderBottom: '1px solid #eef2f6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#3e4c59', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Historial de precio · {clienteNombre || 'Cliente'}

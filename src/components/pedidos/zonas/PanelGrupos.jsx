@@ -94,7 +94,7 @@ export default function PanelGrupos({ grupos, clientes, zonas, activo, onActivar
           <div role="group" aria-label="Tipo de grupo" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', margin: '8px 0' }}>
             {TIPOS_GRUPO.map(([k, t]) => (
               <button key={k} type="button" aria-pressed={g.tipo === k} onClick={() => onCambiar(g.id, { tipo: k })}
-                style={{ minHeight: 36, borderRadius: 4, padding: '0 10px', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', border: '1px solid #3a5060', background: g.tipo === k ? '#3a5060' : '#fff', color: g.tipo === k ? '#fff' : '#3a5060' }}>{t}</button>
+                style={{ minHeight: 36, borderRadius: 4, padding: '0 10px', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', border: '1px solid #243b53', background: g.tipo === k ? '#243b53' : '#fff', color: g.tipo === k ? '#fff' : '#243b53' }}>{t}</button>
             ))}
           </div>
           <input aria-label="Descripción" placeholder="Descripción (opcional): por ejemplo, 'Carnicerías de Morón'" style={entrada} value={g.descripcion || ''} onChange={(e) => onCambiar(g.id, { descripcion: e.target.value })} />

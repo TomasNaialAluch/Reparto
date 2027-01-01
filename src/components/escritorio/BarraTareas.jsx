@@ -8,7 +8,7 @@ const Reloj = () => {
     return () => clearInterval(t);
   }, []);
   return (
-    <span style={{ fontSize: 12, fontWeight: 600, color: '#1d3442' }}>
+    <span style={{ fontSize: 12, fontWeight: 600, color: '#fff' }}>
       {ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
     </span>
   );
@@ -23,9 +23,9 @@ const BarraTareas = ({ gestor }) => {
         onClick={minimizarTodas}
         title="Mostrar escritorio"
         style={{
-          background: 'rgba(255,255,255,0.55)',
+          background: '#fff',
           border: '1px solid rgba(29,52,66,0.25)',
-          borderRadius: 8,
+          borderRadius: 4,
           padding: '4px 12px',
           fontSize: 12,
           fontWeight: 700,
@@ -49,10 +49,10 @@ const BarraTareas = ({ gestor }) => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
-                background: activa ? 'white' : 'rgba(255,255,255,0.35)',
-                border: `1px solid ${activa ? '#6A8899' : 'rgba(29,52,66,0.2)'}`,
-                borderBottom: activa ? '3px solid #6A8899' : undefined,
-                borderRadius: 8,
+                background: activa ? 'white' : '#dfe7ee',
+                border: `1px solid ${activa ? '#b7892b' : 'rgba(29,52,66,0.2)'}`,
+                borderBottom: activa ? '3px solid #b7892b' : undefined,
+                borderRadius: 4,
                 padding: '4px 12px',
                 fontSize: 12,
                 fontWeight: 600,

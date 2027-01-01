@@ -1,3 +1,4 @@
+import './DolarHoy.css';
 import React, { useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import {
@@ -43,24 +44,24 @@ const DolarHoy = () => {
         {
           label: 'Dólar Oficial',
           data: datos.map(d => d.oficial),
-          borderColor: 'rgb(75, 192, 192)',
-          backgroundColor: 'rgba(75, 192, 192, 0.1)',
+          borderColor: '#0f2336',
+          backgroundColor: 'rgba(15, 35, 54, 0.06)',
           fill: true,
           tension: 0.4
         },
         {
           label: 'Dólar Blue',
           data: datos.map(d => d.blue),
-          borderColor: 'rgb(54, 162, 235)',
-          backgroundColor: 'rgba(54, 162, 235, 0.1)',
+          borderColor: '#5b8db8',
+          backgroundColor: 'rgba(91, 141, 184, 0.08)',
           fill: true,
           tension: 0.4
         },
         {
           label: 'Dólar MEP',
           data: datos.map(d => d.mep),
-          borderColor: 'rgb(255, 159, 64)',
-          backgroundColor: 'rgba(255, 159, 64, 0.1)',
+          borderColor: '#b7892b',
+          backgroundColor: 'rgba(183, 137, 43, 0.08)',
           fill: true,
           tension: 0.4
         }
@@ -124,7 +125,7 @@ const DolarHoy = () => {
           <div className="spinner-border text-primary" style={{ width: '3rem', height: '3rem' }} role="status">
             <span className="visually-hidden">Cargando...</span>
           </div>
-          <h3 className="mt-3">💵 Cargando cotizaciones del dólar...</h3>
+          <h3 className="mt-3">Cargando cotizaciones del dólar...</h3>
           <p className="text-muted">Obteniendo datos de DolarAPI.com</p>
         </div>
       </div>
@@ -149,10 +150,8 @@ const DolarHoy = () => {
     <div className="container mt-4">
       <div className="row mb-4">
         <div className="col-12">
-          <h1 className="display-4 mb-2">
-            💵 Dólar Hoy
-          </h1>
-          <p className="text-muted">
+          <h2 className="dolar-titulo">Cotizaciones del dólar</h2>
+          <p className="text-muted mb-0">
             Cotizaciones en tiempo real • Actualizado: {new Date().toLocaleString('es-AR')}
           </p>
         </div>
@@ -166,29 +165,29 @@ const DolarHoy = () => {
           
           return (
             <div key={index} className="col-lg-3 col-md-4 col-sm-6 mb-3">
-              <div className="card h-100 shadow-sm">
+              <div className="card h-100 dolar-caja">
                 <div className="card-body">
-                  <h5 className="card-title text-uppercase text-primary mb-3">
+                  <h5 className="dolar-nombre">
                     {dolar.nombre}
                   </h5>
                   
                   <div className="mb-2">
                     <small className="text-muted">Compra</small>
-                    <div className="h4 mb-0 text-success">
+                    <div className="dolar-precio">
                       ${dolar.compra?.toFixed(2) || 'N/A'}
                     </div>
                   </div>
 
                   <div className="mb-2">
                     <small className="text-muted">Venta</small>
-                    <div className="h4 mb-0 text-danger">
+                    <div className="dolar-precio">
                       ${dolar.venta?.toFixed(2) || 'N/A'}
                     </div>
                   </div>
 
                   {variacion !== null && (
                     <div className="mt-3">
-                      <span className={`badge ${isPositive ? 'bg-success' : 'bg-danger'}`}>
+                      <span className={"dolar-dif"}>
                         {isPositive ? '↑' : '↓'} {Math.abs(variacion).toFixed(2)}%
                       </span>
                     </div>
@@ -207,7 +206,7 @@ const DolarHoy = () => {
         }) : (
           <div className="col-12">
             <div className="alert alert-info">
-              <h5>📊 Sin datos de cotizaciones</h5>
+              <h5>Sin datos de cotizaciones</h5>
               <p>No se pudieron cargar las cotizaciones. Haz clic en "Actualizar ahora" para reintentar.</p>
             </div>
           </div>
@@ -223,14 +222,14 @@ const DolarHoy = () => {
               className={`btn ${vistaGrafico === 'semanal' ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => setVistaGrafico('semanal')}
             >
-              📊 Vista Semanal
+              Vista Semanal
             </button>
             <button
               type="button"
               className={`btn ${vistaGrafico === 'anual' ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => setVistaGrafico('anual')}
             >
-              📈 Vista Anual
+              Vista Anual
             </button>
           </div>
         </div>
@@ -239,7 +238,7 @@ const DolarHoy = () => {
       {/* Gráfico de evolución */}
       <div className="row mb-4">
         <div className="col-12">
-          <div className="card shadow-sm">
+          <div className="card">
             <div className="card-body">
               <div style={{ height: '400px' }}>
                 {historico ? (
@@ -258,9 +257,9 @@ const DolarHoy = () => {
       {/* Información adicional */}
       <div className="row mb-4">
         <div className="col-md-6 mb-3">
-          <div className="card bg-light">
+          <div className="card">
             <div className="card-body">
-              <h5 className="card-title">ℹ️ Sobre las cotizaciones</h5>
+              <h5 className="card-title">Sobre las cotizaciones</h5>
               <ul className="mb-0">
                 <li><strong>Dólar Oficial:</strong> Cotización del Banco Central (BCRA)</li>
                 <li><strong>Dólar Blue:</strong> Cotización del mercado paralelo</li>
@@ -272,9 +271,9 @@ const DolarHoy = () => {
         </div>
 
         <div className="col-md-6 mb-3">
-          <div className="card bg-light">
+          <div className="card">
             <div className="card-body">
-              <h5 className="card-title">🔄 Actualización</h5>
+              <h5 className="card-title">Actualización</h5>
               <p className="mb-2">
                 Las cotizaciones se actualizan automáticamente cada 5 minutos.
               </p>
@@ -294,7 +293,7 @@ const DolarHoy = () => {
                     Actualizando...
                   </>
                 ) : (
-                  <>🔄 Actualizar ahora</>
+                  <>Actualizar ahora</>
                 )}
               </button>
             </div>
@@ -306,7 +305,7 @@ const DolarHoy = () => {
       <div className="row">
         <div className="col-12">
           <div className="alert alert-warning" role="alert">
-            <strong>⚠️ Importante:</strong> Los valores mostrados son informativos y pueden variar según la fuente. 
+            <strong>Importante:</strong> Los valores mostrados son informativos y pueden variar según la fuente. 
             Para operaciones financieras, consultar con entidades oficiales.
           </div>
         </div>

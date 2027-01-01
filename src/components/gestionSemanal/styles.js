@@ -109,9 +109,9 @@ export const styles = `
 
   /* Bordes de color completos -> acento izquierdo (regla NEWLOOK) */
   .gs-content .card.border-primary   { border: 1px solid #d3d9de !important; border-left: 3px solid #0f2336 !important; }
-  .gs-content .card.border-success   { border: 1px solid #d3d9de !important; border-left: 3px solid #6A8899 !important; }
+  .gs-content .card.border-success   { border: 1px solid #d3d9de !important; border-left: 3px solid #0f2336 !important; }
   .gs-content .card.border-danger    { border: 1px solid #d3d9de !important; border-left: 3px solid #dc3545 !important; }
-  .gs-content .card.border-warning   { border: 1px solid #d3d9de !important; border-left: 3px solid #FFD166 !important; }
+  .gs-content .card.border-warning   { border: 1px solid #d3d9de !important; border-left: 3px solid #b7892b !important; }
   .gs-content .card.border-secondary { border: 1px solid #d3d9de !important; }
 
   /* Headers de card: estilo "eyebrow / overline" (kicker).
@@ -120,7 +120,7 @@ export const styles = `
   .gs-content .card-header {
     background: #0f2336 !important;
     color: #fff !important;
-    border-bottom: 2px solid #6A8899;
+    border-bottom: 2px solid #b7892b;
     border-left: none !important;
     border-radius: 0 !important;
     padding: 11px 16px;
@@ -150,7 +150,7 @@ export const styles = `
     background: #0f2336; border-color: #0f2336; color: #fff;
   }
   .gs-content .btn-primary:hover { background: #1b3a56; border-color: #1b3a56; }
-  .gs-content .btn-outline-primary { color: #3a5060; border-color: #0f2336; }
+  .gs-content .btn-outline-primary { color: #243b53; border-color: #0f2336; }
   .gs-content .btn-outline-primary:hover { background: #0f2336; border-color: #0f2336; color: #fff; }
   .gs-content .btn-success { background: #0f2336; border-color: #0f2336; color: #fff; }
   .gs-content .btn-success:hover { background: #1b3a56; border-color: #1b3a56; }
@@ -160,16 +160,17 @@ export const styles = `
   .gs-content .btn-lg { font-size: 0.95rem; padding: 10px 18px; }
 
   /* Badges sólidos -> pills suaves (regla NEWLOOK, 8-25% opacidad) */
-  .gs-content .badge.bg-primary   { background: rgba(106,136,153,0.15) !important; color: #3a5060 !important; font-weight: 600; }
+  .gs-content .badge.bg-primary   { background: rgba(15, 35, 54,0.15) !important; color: #243b53 !important; font-weight: 600; }
   .gs-content .badge.bg-secondary { background: #eef1f3 !important; color: #6c757d !important; font-weight: 600; }
   .gs-content .badge.bg-danger    { background: rgba(220,53,69,0.12) !important; color: #8b1c26 !important; font-weight: 600; }
-  .gs-content .badge.bg-success   { background: rgba(40,167,69,0.12) !important; color: #1a5c2a !important; font-weight: 600; }
-  .gs-content .badge.bg-warning   { background: rgba(255,209,102,0.25) !important; color: #856404 !important; font-weight: 600; }
-  .gs-content .badge.bg-info      { background: rgba(106,136,153,0.15) !important; color: #3a5060 !important; font-weight: 600; }
+  .gs-content .badge.bg-success   { background: rgba(46, 125, 79,0.12) !important; color: #1a5c2a !important; font-weight: 600; }
+  .gs-content .badge.bg-warning   { background: rgba(183, 137, 43,0.25) !important; color: #856404 !important; font-weight: 600; }
+  .gs-content .badge.bg-info      { background: rgba(15, 35, 54,0.15) !important; color: #243b53 !important; font-weight: 600; }
+  .gs-content .card-header .badge.bg-warning { background: #e8c277 !important; color: #5a3d00 !important; }
   .gs-content .badge { border-radius: 3px; padding: 3px 10px; }
 
   /* Texto de acento -> acero */
-  .gs-content .text-primary { color: #3a5060 !important; }
+  .gs-content .text-primary { color: #243b53 !important; }
   .gs-content .text-info { color: #5a7585 !important; }
 
   /* Tablas limpias: sin bordes duros, header uppercase gris */
@@ -195,10 +196,10 @@ export const styles = `
 
   /* Alerts -> cajas suaves redondeadas sin borde */
   .gs-content .alert { border: none; border-radius: 4px; }
-  .gs-content .alert-info    { background: rgba(106,136,153,0.10); color: #3a5060; }
-  .gs-content .alert-success { background: rgba(40,167,69,0.10);  color: #1a5c2a; }
+  .gs-content .alert-info    { background: rgba(15, 35, 54,0.10); color: #243b53; }
+  .gs-content .alert-success { background: rgba(46, 125, 79,0.10);  color: #1a5c2a; }
   .gs-content .alert-danger  { background: rgba(220,53,69,0.10);  color: #8b1c26; }
-  .gs-content .alert-warning { background: rgba(255,209,102,0.15); color: #856404; }
+  .gs-content .alert-warning { background: rgba(183, 137, 43,0.15); color: #856404; }
 
   /* Inputs: borde visible + foco con color de marca */
   .gs-content .form-control,
@@ -207,7 +208,7 @@ export const styles = `
   .gs-content .form-control:focus,
   .gs-content .form-select:focus {
     border-color: #0f2336;
-    box-shadow: 0 0 0 0.2rem rgba(106,136,153,0.15);
+    box-shadow: 0 0 0 0.2rem rgba(15, 35, 54,0.15);
   }
   .gs-content .form-control-lg,
   .gs-content .form-select-lg { font-size: 0.95rem; }
@@ -226,7 +227,7 @@ export const styles = `
   }
   .gs-content .form-check-input:focus {
     border-color: #0f2336;
-    box-shadow: 0 0 0 0.2rem rgba(106,136,153,0.15);
+    box-shadow: 0 0 0 0.2rem rgba(15, 35, 54,0.15);
   }
 
   /* Separadores visibles pero suaves */
@@ -254,7 +255,7 @@ export const styles = `
     padding: 2.5px;            /* grosor del borde animado */
     overflow: hidden;
     isolation: isolate;
-    box-shadow: 0 2px 14px rgba(40,167,69,0.16);
+    box-shadow: 0 2px 14px rgba(46, 125, 79,0.16);
   }
   .gs-totales-glow::before {
     content: '';
@@ -435,7 +436,7 @@ export const styles = `
   .gs-cortes-vacio { padding: 14px 0; text-align: center; color: #9ca3af; font-size: 0.85rem; }
 
   /* Sin brillos ni bordes giratorios: caja con filo dorado */
-  .gs-totales-glow { box-shadow: none !important; background: #6A8899 !important; animation: none !important; }
+  .gs-totales-glow { box-shadow: none !important; background: #0f2336 !important; animation: none !important; }
   .gs-totales-glow::before, .gs-totales-glow::after { display: none !important; }
 `;
 

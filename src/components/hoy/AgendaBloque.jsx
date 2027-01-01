@@ -75,7 +75,7 @@ const Renglon = ({ tarea, onHecha, onAlarma, onEliminar, extra }) => {
           disabled={borrando}
           onClick={() => setConfirmando(false)}
           style={{
-            border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060',
+            border: '1px solid var(--color-primary-border)', background: '#fff', color: '#243b53',
             borderRadius: 3, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 600,
           }}
         >
@@ -96,7 +96,7 @@ const Renglon = ({ tarea, onHecha, onAlarma, onEliminar, extra }) => {
     <span
       style={{
         width: 46, flexShrink: 0, fontSize: '0.8rem', fontWeight: 700,
-        color: tarea.hora ? '#3a5060' : '#d1d5db',
+        color: tarea.hora ? '#243b53' : '#d1d5db',
       }}
     >
       {tarea.hora || '— —'}
@@ -177,7 +177,7 @@ const AgendaBloque = ({ agenda, esHoy, hoy }) => {
   return (
     <section className="hoy-zona" data-ir="agenda-anotar">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontWeight: 700, color: '#3a5060' }}>Agenda</div>
+        <div style={{ fontWeight: 700, color: '#243b53' }}>Agenda</div>
         {pendientes > 0 && (
           <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6c757d' }}>
             {pendientes} {pendientes === 1 ? 'pendiente' : 'pendientes'}
@@ -200,7 +200,7 @@ const AgendaBloque = ({ agenda, esHoy, hoy }) => {
       />
       <div style={{ fontSize: '0.74rem', minHeight: 18, marginTop: 4, color: '#9ca3af' }}>
         {parseado.texto
-          ? <>→ {parseado.hora ? <strong style={{ color: '#3a5060' }}>{parseado.hora}</strong> : 'sin hora'} · {parseado.texto} · Enter agrega</>
+          ? <>→ {parseado.hora ? <strong style={{ color: '#243b53' }}>{parseado.hora}</strong> : 'sin hora'} · {parseado.texto} · Enter agrega</>
           : 'Con hora al principio queda ordenada y con alarma: 10 llamar a Sur · 16:30 pagar flete'}
       </div>
       {error && <div style={{ color: '#b45309', fontSize: '0.8rem' }}>{error}</div>}
@@ -244,7 +244,7 @@ const AgendaBloque = ({ agenda, esHoy, hoy }) => {
                     type="button"
                     onClick={() => moverAFecha(t.id, hoy)}
                     style={{
-                      border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060',
+                      border: '1px solid var(--color-primary-border)', background: '#fff', color: '#243b53',
                       borderRadius: 3, padding: '0 8px', fontSize: '0.72rem', fontWeight: 600,
                     }}
                   >
