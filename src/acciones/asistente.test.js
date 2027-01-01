@@ -119,6 +119,7 @@ const T = () => uno('tablas_precios', 'tb');
 const nalga = [{ producto: 'nalga', kg: 12, precioKg: 110 }];
 const SECC = ['boletas', 'ventas', 'plataFavor', 'efectivo', 'cheques', 'transferencias', 'deudas'];
 
+const conVendedor = () => { (base.pedidos_config ||= new Map()).set('vendedores', { lista: [{ id: 'vt', nombre: 'Tommy' }] }); };
 /** acción → [lo que manda el asistente, cómo tiene que quedar]. */
 const CASOS = {
   inicio_restaurar: [{}, no('config', 'homeLayout')],
@@ -129,6 +130,12 @@ const CASOS = {
   cobros_a_lista: [{ reparto: 'g1' }, () => { const [a, b] = uno('repartos', 'l1').clientes; return b.paymentAmount === 400 && b.paymentStatus === 'partial' && !a.paymentAmount; },
     () => { const l = base.repartos.get('l1'); l.repartoPedidosId = 'g1'; l.clientes[1].pedidoId = 'p2'; }],
   stock_contar: [{ corte: 'Nalga', kg: 0 }, () => uno('stock_real', 'nalga').kg === 0 && todos('stock_conteos').length === 1],
+  vendedor_crear: [{ nombre: 'Tommy', ganancia: 'Es suya, aparte' }, () => { const [v] = uno('pedidos_config', 'vendedores').lista; return v.nombre === 'Tommy' && v.mercaderia === 'trinidad' && v.ganancia === 'suya'; }],
+  vendedor_cambiar: [{ vendedor: 'tommy', nombre: 'Tomás', mercaderia: 'La compra afuera' }, () => { const [v] = uno('pedidos_config', 'vendedores').lista; return v.nombre === 'Tomás' && v.mercaderia === 'afuera' && !v.ganancia; }, () => conVendedor()],
+  vendedor_quitar: [{ vendedor: 'Tommy' }, () => uno('pedidos_config', 'vendedores').lista[0].quitado === true, () => conVendedor()],
+  cliente_vendedor: [{ cliente: 'Carnicería Sol', vendedor: 'Tommy' }, () => C().vendedorId === 'vt', () => conVendedor()],
+  cliente_canal: [{ cliente: 'Carnicería Sol', canal: 'Local' }, () => C().canal === 'local'],
+  boleta_venta: [{ boleta: 'b1', vendedor: 'La Trinidad', canal: 'Local' }, () => { const b = uno('boletas_venta', 'b1'); return b.vendedorId === 'trinidad' && b.canal === 'local' && b.ventaAMano; }],
   cuenta_vincular: [{ cuenta: 'Lo de Sol', cliente: 'Carnicería Sol' }, () => uno('clientes_cuentas', 'cu1').clienteId === 'c1'],
   cuenta_desvincular: [{ cuenta: 'cu1' }, () => uno('clientes_cuentas', 'cu1').estado === 'pendiente' && !uno('clientes_cuentas', 'cu1').clienteId, () => { Object.assign(base.clientes_cuentas.get('cu1'), { estado: 'vinculada', clienteId: 'c1' }); }],
   cuenta_bloquear: [{ cuenta: 'cu1', bloqueada: true }, () => uno('clientes_cuentas', 'cu1').estado === 'bloqueada'],

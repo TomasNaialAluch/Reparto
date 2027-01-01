@@ -59,6 +59,8 @@ const vender = async (p, [corte, kg], cliente) => {
 
 await cargar();
 await db.doc('cortes/lomo').set({ nombre: 'Lomo', nombreNormalizado: 'lomo', activo: true, codigoFacturacion: 9 }); // sin precio en ninguna ficha
+await db.doc('pedidos_config/vendedores').set({ lista: [{ id: 'v1', nombre: 'Vendedor de prueba', mercaderia: 'trinidad', ganancia: 'negocio' }] });
+await db.doc('contactos/c-ana').update({ vendedorId: 'v1' });
 const [op, ge, otro] = await Promise.all([abrir('operario'), abrir('gerente'), abrir('gerente', { viewport: { width: 320, height: 640 } })]);
 
 await paso('operario: vende dos productos a un cliente, sin ver precios, y lo manda', async () => {
@@ -114,6 +116,7 @@ await paso('gerente: le llega solo, corrige kilos, pone el precio que falta y ap
   assert.equal(v.revision.estado, 'aprobada'); assert.equal(v.estado, 'entregado'); assert.equal(v.revision.enviado[0].kg, '12,5');
   const b = (await db.doc(`boletas_venta/${v.boletaId}`).get()).data();
   assert.equal(b.total, 168000); assert.equal(b.factura, null); assert.equal(b.pedidoId, v.id);
+  assert.equal(b.vendedorId, 'v1'); assert.equal(b.canal, 'local'); // el vendedor sale de la ficha y el canal, de lo que eligió
   await hasta(async () => (await db.doc('contactos/c-ana').get()).data().precios.lomo?.precioKg === 15000);
   await boton(ge, 'Terminé').click();
   await ge.getByText('No hay ventas para aprobar.').waitFor();
@@ -138,7 +141,7 @@ await paso('nombre anotado a mano, a Consumidor final y para el reparto', async 
   const v = (await ventas()).find((x) => x.cliente === 'Juan del kiosco');
   assert.equal(v.repartoId, 'reparto-hoy'); assert.equal(v.estado, 'armado');
   const b = (await db.doc(`boletas_venta/${v.boletaId}`).get()).data();
-  assert.equal(b.clienteNombre, 'Consumidor final'); assert.ok(b.clienteId);
+  assert.equal(b.clienteNombre, 'Consumidor final'); assert.ok(b.clienteId); assert.equal(b.canal, 'reparto');
   await boton(ge, 'Terminé').click();
 });
 

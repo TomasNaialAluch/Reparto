@@ -12,6 +12,7 @@ import { normalizarNombre } from '../utils/nombres';
 import { renglonesFinales } from '../utils/pedidoABoleta';
 import { generarIdPesada } from '../utils/pesadas';
 import { faltaRevisar, huella, ORIGEN_OPERARIO } from '../utils/ventasOperario';
+import { selloDeVenta } from '../utils/vendedores';
 import { crearContacto, guardarPrecioKg } from './contactos';
 import { leerDonde, leerUno } from './lecturas';
 
@@ -70,7 +71,7 @@ export const aprobarVenta = async ({ venta, cliente, filas, nombreDe, destino, r
     const actual = snap.data();
     if (actual.boletaId || !faltaRevisar(actual)) throw new Error('Esta venta ya la aprobó otro gerente.');
     if (huella(actual) !== huella(venta)) throw Object.assign(new Error('Cambiaron algo de esta venta recién. Volvé a mirarla antes de aprobar.'), { cambio: true });
-    tx.set(refBoleta, { ...datos, createdAt: serverTimestamp() });
+    tx.set(refBoleta, { ...selloDeVenta({ cliente: ficha }), canal: destino, ...datos, createdAt: serverTimestamp() }); // el canal es el que eligió el gerente
     tx.update(refPedido, {
       // Un nombre anotado a mano se conserva en el pedido, aunque la boleta salga a Consumidor final.
       ...(cliente.id === actual.clienteId || (actual.sinFicha && consumidorFinalDe([cliente]) === cliente) ? {} : { cliente: ficha.nombre, clienteId: ficha.id, sinFicha: false }),

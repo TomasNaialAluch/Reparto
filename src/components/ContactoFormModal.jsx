@@ -1,6 +1,9 @@
 // Modal para crear o editar un contacto (proveedor y/o cliente). Lo usan Proveedores y Clientes y Pedidos.
 // Se monta solo mientras está abierto, así el formulario siempre arranca con los valores correctos.
 // Las funciones de guardado vienen de useContactos() de la página que lo abre.
+import { useVendedores } from '../hooks/useVendedores';
+import { CANALES, canalHabitual } from '../utils/vendedores';
+import { esConsumidorFinal } from '../utils/consumidorFinal';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { EditorEtiquetas } from './Etiquetas';
 const MapaGoogle = lazy(() => import('./pedidos/zonas/MapaGoogle')); // solo se baja (y cuenta como carga de mapa) si se activa
@@ -47,6 +50,7 @@ const ContactoFormModal = ({
   variante = null, // 'facturacion': mismo formulario con el estilo sobrio de la zona de Facturación
 }) => {
   const seguro = variante === 'facturacion';
+  const { activos: vendedores } = useVendedores();
   const [form, setForm] = useState(() => (contacto ? {
     nombre: contacto.nombre || '',
     proveedor: !!contacto.roles?.proveedor,
@@ -56,6 +60,8 @@ const ContactoFormModal = ({
     alias: (contacto.alias || []).join(', '),
     etiquetas: contacto.etiquetas || [],
     notas: contacto.notas || '',
+    vendedorId: contacto.vendedorId || '',
+    canal: canalHabitual(contacto),
     fiscal: fiscalDeContacto(contacto),
   } : {
     nombre: nombreInicial,
@@ -66,6 +72,8 @@ const ContactoFormModal = ({
     alias: '',
     etiquetas: etiquetasIniciales,
     notas: '',
+    vendedorId: '',
+    canal: 'reparto',
     fiscal: fiscalDeContacto(null),
   }));
   // Dirección validada con Google (Geocoding): una sola consulta al salir del campo, no por cada tecla.
@@ -113,13 +121,14 @@ const ContactoFormModal = ({
     const alias = form.alias.split(',').map((a) => a.trim()).filter(Boolean);
     const etiquetas = form.etiquetas;
     const roles = { proveedor: form.proveedor, cliente: form.cliente };
+    const venta = form.cliente ? { vendedorId: form.vendedorId, canal: form.canal } : {};
     setGuardando(true);
     try {
       if (contacto) {
         const res = await actualizarContacto(contacto.id, {
           nombre, roles, telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas,
           ...(ubicacionValida ? { ubicacion: ubicacionValida } : {}),
-          ...(form.cliente ? { fiscal } : {}),
+          ...(form.cliente ? { fiscal } : {}), ...venta,
         });
         if (!res.ok) { setErrorForm(res.motivo); return; }
         onGuardado?.({ id: contacto.id, nombre, creado: false, roles });
@@ -133,7 +142,7 @@ const ContactoFormModal = ({
         }
         const creado = await crearContacto(nombre, roles);
         // Datos extra que crearContacto no recibe: se completan a continuación.
-        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas, ...(ubicacionValida ? { ubicacion: ubicacionValida } : {}), ...(form.cliente ? { fiscal } : {}) });
+        await actualizarContacto(creado.id, { telefonos, direccion: form.direccion, notas: form.notas, alias, etiquetas, ...(ubicacionValida ? { ubicacion: ubicacionValida } : {}), ...(form.cliente ? { fiscal } : {}), ...venta });
         onGuardado?.({ id: creado.id, nombre, creado: true, roles });
       }
       onClose();
@@ -300,6 +309,26 @@ const ContactoFormModal = ({
               </div>
             )}
           </div>
+
+          {form.cliente && (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 200px' }}>
+                <label htmlFor="ct-vendedor"><Label>Vendedor</Label></label>
+                <select id="ct-vendedor" style={inputStyle} value={form.vendedorId} onChange={(e) => setForm((f) => ({ ...f, vendedorId: e.target.value }))}>
+                  <option value="">Sin vendedor</option>
+                  {vendedores.map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}
+                </select>
+              </div>
+              {!esConsumidorFinal(form) && (
+                <div style={{ flex: '1 1 160px' }}>
+                  <label htmlFor="ct-canal"><Label>Compra por</Label></label>
+                  <select id="ct-canal" style={inputStyle} value={form.canal} onChange={(e) => setForm((f) => ({ ...f, canal: e.target.value }))}>
+                    {Object.entries(CANALES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
 
           {form.cliente && (
             <fieldset style={{ border: `1px solid ${C.borderSoft}`, borderRadius: '10px', padding: '12px', margin: 0 }}>

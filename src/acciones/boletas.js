@@ -6,6 +6,7 @@ import { db, auth } from '../firebase/config';
 import { estaFacturada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable, nuevaBoleta } from '../utils/boletasVenta';
 import { getLocalDateString } from '../utils/date';
 import { faltaRevisar } from '../utils/ventasOperario';
+import { CANALES, selloDeVenta } from '../utils/vendedores';
 import { leerUno } from './lecturas';
 import { vincularBoleta } from './pedidos';
 import { entradaActividad, motivoNoAnulable, errorMotivo, boletasALiberar } from '../utils/anulacion';
@@ -29,9 +30,19 @@ export class BoletaYaFacturadaError extends Error {
   }
 }
 
+/**
+ * El vendedor y el canal que se le copian a una boleta, mirando la ficha del cliente. Nadie los tiene que cargar.
+ * Si la ficha no se puede leer, la boleta se hace igual: la pantalla los saca del cliente (ver ventaDe).
+ */
+const selloPara = async ({ clienteId, clienteNombre, repartoId }, enReparto = false) => {
+  try {
+    return selloDeVenta({ cliente: (await leerUno('contactos', clienteId)) || { nombre: clienteNombre }, enReparto: enReparto || Boolean(repartoId) });
+  } catch (e) { console.error('Vendedor de la boleta:', e); return {}; }
+};
+
 /** Crea una boleta de venta nueva (y deja asentado quién la creó). Se usa desde Facturación y desde Pedidos. */
-export const crearBoletaDeVenta = async (datos) => {
-  const ref = await addDoc(collection(db, COLECCION), { ...datos, factura: null, createdAt: serverTimestamp() });
+export const crearBoletaDeVenta = async (datos, { enReparto = false } = {}) => {
+  const ref = await addDoc(collection(db, COLECCION), { ...await selloPara(datos, enReparto), ...datos, factura: null, createdAt: serverTimestamp() });
   await addDoc(collection(db, ACTIVIDAD), entradaActividad({ accion: 'boleta_creada', usuario: usuarioActual(), detalle: `${datos.clienteNombre} · $ ${datos.total}`, refId: ref.id }));
   return ref.id;
 };
@@ -43,7 +54,7 @@ export const boletaDePedido = async ({ pedido, cliente, renglones }) => {
   if (actual.boletaId) throw new Error('Ese pedido ya tiene su boleta.');
   const datos = { ...nuevaBoleta({ cliente, fecha: pedido.fecha || getLocalDateString(), renglones }), pedidoId: pedido.id };
   if (!datos.renglones.length) throw new Error('Faltan los kilos o los precios.');
-  const boletaId = await crearBoletaDeVenta(datos);
+  const boletaId = await crearBoletaDeVenta(datos, { enReparto: Boolean(actual.repartoId) });
   let aviso;
   try { await vincularBoleta(pedido.id, boletaId, datos.total, { revisada: faltaRevisar(actual) }); } catch (e) {
     // La boleta ya está: si se mostrara como error, un segundo intento haría otra igual.
@@ -63,6 +74,7 @@ export const boletaDePedido = async ({ pedido, cliente, renglones }) => {
  */
 export const emitirFacturaBoletas = async ({ boletas: filas, facturaBase }) => {
   const minimoNumero = (await ultimoNumeroEmitido()) + 1;
+  const sellos = await Promise.all(filas.map((f) => (f.soloMonto ? selloPara(f) : {})));
   return runTransaction(db, async (tx) => {
     const refs = filas.map((f) => doc(db, COLECCION, f.id));
     const snaps = await Promise.all(refs.map((r) => tx.get(r)));
@@ -87,7 +99,7 @@ export const emitirFacturaBoletas = async ({ boletas: filas, facturaBase }) => {
       else {
         const { soloMonto: _s, ...datos } = f; // fila de Mi Reparto que pasa a ser boleta propia
         delete datos.id;
-        tx.set(refs[i], { ...datos, factura: marca, createdAt: serverTimestamp() });
+        tx.set(refs[i], { ...sellos[i], ...datos, factura: marca, createdAt: serverTimestamp() });
       }
     });
     return { id: facturaRef.id, numero };
@@ -96,11 +108,12 @@ export const emitirFacturaBoletas = async ({ boletas: filas, facturaBase }) => {
 
 /** Le carga los kilos a una boleta que vino de Mi Reparto (solo monto). Usa el mismo id: no crea otra boleta. */
 export const cargarKilos = async (id, datos) => {
+  const sello = await selloPara(datos);
   await runTransaction(db, async (tx) => {
     const ref = doc(db, COLECCION, id);
     const snap = await tx.get(ref);
     if (snap.exists() && estaFacturada(snap.data())) throw new BoletaYaFacturadaError({ id, ...snap.data() });
-    tx.set(ref, { ...datos, factura: null, updatedAt: serverTimestamp(), ...(snap.exists() ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+    tx.set(ref, { ...(snap.data()?.ventaAMano ? {} : sello), ...datos, factura: null, updatedAt: serverTimestamp(), ...(snap.exists() ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
     tx.set(doc(collection(db, ACTIVIDAD)), entradaActividad({ accion: 'boleta_creada', usuario: usuarioActual(), detalle: `Kilos cargados · ${datos.clienteNombre} · $ ${datos.total}`, refId: id }));
   });
 };
@@ -170,7 +183,7 @@ const cambiarBoleta = async (id, { validar, cambios, borrar = false, soltarPedid
     // Si vino de un pedido, el pedido vuelve a quedar disponible para pasar a boleta.
     const pedidoRef = soltarPedido && actual.pedidoId ? doc(db, 'pedidos', actual.pedidoId) : null;
     const pedidoSnap = pedidoRef ? await tx.get(pedidoRef) : null;
-    if (borrar) tx.delete(ref); else tx.update(ref, { ...cambios, updatedAt: serverTimestamp() });
+    if (borrar) tx.delete(ref); else tx.update(ref, { ...(typeof cambios === 'function' ? cambios(actual) : cambios), updatedAt: serverTimestamp() });
     if (pedidoSnap?.exists() && pedidoSnap.data().boletaId === id) {
       tx.update(pedidoRef, { boletaId: deleteField(), boletaTotal: deleteField(), updatedAt: serverTimestamp() });
     }
@@ -179,11 +192,24 @@ const cambiarBoleta = async (id, { validar, cambios, borrar = false, soltarPedid
 };
 
 /** Edita cliente, renglones, kilos, precios y fecha de una boleta sin facturar. */
-export const editarBoleta = (id, datos) => cambiarBoleta(id, {
-  validar: motivoNoEditable,
-  cambios: { clienteId: datos.clienteId, clienteNombre: datos.clienteNombre, fecha: datos.fecha, renglones: datos.renglones, ajustes: datos.ajustes || [], subtotal: datos.subtotal ?? datos.total, aPagar: datos.aPagar ?? null, total: datos.total, editadaEn: new Date().toISOString(), editadaPor: usuarioActual() },
-  accion: 'boleta_editada',
-  detalle: (antes) => `${antes.clienteNombre} · $ ${antes.total} → ${datos.clienteNombre} · $ ${datos.total}`,
+export const editarBoleta = async (id, datos) => {
+  const sello = await selloPara(datos);
+  return cambiarBoleta(id, {
+    validar: motivoNoEditable,
+    // Si pasa a otro cliente, pasa a su vendedor. Lo que salió en un reparto o se corrigió a mano queda como estaba.
+    cambios: (antes) => ({ ...(antes.clienteId === datos.clienteId || antes.ventaAMano ? {} : { ...sello, ...(antes.canal === 'reparto' && (antes.pedidoId || antes.repartoId) ? { canal: 'reparto' } : {}) }),
+      clienteId: datos.clienteId, clienteNombre: datos.clienteNombre, fecha: datos.fecha, renglones: datos.renglones, ajustes: datos.ajustes || [], subtotal: datos.subtotal ?? datos.total, aPagar: datos.aPagar ?? null, total: datos.total, editadaEn: new Date().toISOString(), editadaPor: usuarioActual() }),
+    accion: 'boleta_editada',
+    detalle: (antes) => `${antes.clienteNombre} · $ ${antes.total} → ${datos.clienteNombre} · $ ${datos.total}`,
+  });
+};
+
+/** Corrige a mano de qué vendedor o canal es una venta. No toca el importe, así que también sirve si ya está facturada. */
+export const corregirVenta = (id, { vendedorId, canal }) => cambiarBoleta(id, {
+  validar: (b) => (b.anulada ? 'Está anulada: no suma en ninguna cuenta.' : canal !== undefined && !CANALES[canal] ? 'El canal es Reparto o Local.' : ''),
+  cambios: { ventaAMano: true, ...(vendedorId !== undefined ? { vendedorId: vendedorId || null } : {}), ...(canal !== undefined ? { canal } : {}) },
+  accion: 'boleta_venta_corregida',
+  detalle: (b) => `${b.clienteNombre} · $ ${b.total}${canal ? ` · ${CANALES[canal]}` : ''}${vendedorId !== undefined ? ' · otro vendedor' : ''}`,
 });
 
 /** Anula una boleta: queda en la lista marcada, no suma a los totales y su pedido vuelve a estar disponible. */
