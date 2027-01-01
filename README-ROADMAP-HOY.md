@@ -14,7 +14,7 @@ Plan de trabajo para construir la página **Hoy** (agenda, pesadas, pedidos para
 | ⬜ | Sin empezar |
 | ⏸ | En pausa: falta una definición |
 
-> **Todo lo ✅ y 🟡 está escrito y compila, pero todavía no se probó con datos reales** (la app pide login y no se probó en pantalla). Ver [Pendiente de verificar](#pendiente-de-verificar).
+> **Todo lo ✅ se probó en pantalla con datos de mentira; todavía no con datos reales.** Ver [Pendiente de verificar](#pendiente-de-verificar).
 
 | Sección del diseño | Qué aporta |
 |---|---|
@@ -296,7 +296,7 @@ Se redujeron las lecturas a Firestore como parte de este trabajo:
 
 ## Pendiente de verificar
 
-Nada de esto se probó en pantalla ni con datos reales. Antes de seguir conviene hacer esta ronda (`npm run dev`, entrar a `/hoy`):
+Las 14 pasan en pantalla con datos de mentira (1/1/2027): `npm run prueba:hoja`, con el emulador y la página de prueba andando. Falta usarla con datos reales, en un celular de verdad y oír la alarma.
 
 1. **Crear una pesada** con un proveedor existente y con uno nuevo.
 2. **Cargar kg** con corte conocido, con corte parcial (`bondi`), con error de tipeo y con un nombre inventado.
@@ -336,6 +336,6 @@ Resumen; el detalle está en [10. Preguntas abiertas](README-PAGINA-HOY.md#10-pr
 
 ## Próximo paso sugerido
 
-1. **Probar todo lo hecho** (ronda de [Pendiente de verificar](#pendiente-de-verificar)) y corregir lo que aparezca. Es lo que más importa ahora: las fases 1 a 6 compilan pero ninguna se vio funcionando con datos reales.
+1. **Probar todo lo hecho** (ronda de [Pendiente de verificar](#pendiente-de-verificar)) y corregir lo que aparezca. Con datos de mentira ya pasa todo; falta con datos reales.
 2. **Cerrar las dudas** de deudores y del cuaderno (siglas, fondo, vueltos) para poder encarar la Fase 7 y el bloque de Caja.
 3. **Fase 8 (Twilio)** solo después de definir el formato de los mensajes y tener cuenta; requiere backend.
