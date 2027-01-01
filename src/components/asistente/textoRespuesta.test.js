@@ -23,3 +23,12 @@ it('el historial lleva qué mostraba la tarjeta y si se confirmó', () => {
   expect(textoParaHistorial({ texto: 'Revisala.', acciones: [a] })).toBe('Revisala.\n[Tarjeta: Boleta nueva para Ana (1 producto); Pecho 60 kg a $ 8500; ya confirmada y guardada]');
   expect(textoParaHistorial({ texto: 'Hola' })).toBe('Hola');
 });
+
+it('el historial cuenta los pedidos dictados y las vistas', () => {
+  const t = textoParaHistorial({ texto: 'Ahí van.', acciones: [
+    { tipo: 'app', kind: 'pedidos_varios', resumen: '2 pedidos', estado: 'pendiente', datos: { pedidos: [{ cliente: 'Ana', renglones: ['5 kg de nalga'] }, { cliente: 'Beto', renglones: ['1 kg de asado', '2 chorizos'] }] } },
+    { tipo: 'vista', fecha: '2026-12-30' },
+  ] });
+  expect(t).toContain('Beto: 1 kg de asado, 2 chorizos; sin confirmar');
+  expect(t).toContain('pedidos del 2026-12-30');
+});
