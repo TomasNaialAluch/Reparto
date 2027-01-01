@@ -7,7 +7,8 @@ const NavbarAI = ({ onToggleChat, isChatOpen }) => {
     <nav 
       className="navbar navbar-expand-lg" 
       style={{ 
-        backgroundColor: '#A9D6E5', 
+        backgroundColor: '#0f2336',
+        borderBottom: '3px solid #b7892b',
         minHeight: '50px',
         position: 'relative',
         zIndex: 1000 // Alto z-index para que los dropdowns aparezcan por encima del contenido

@@ -21,6 +21,7 @@ import * as boletas from './boletas';
 import * as bot from './bot';
 import * as cheques from './cheques';
 import * as contactos from './contactos';
+import * as costos from './costos';
 import * as cortes from './cortes';
 import * as cuentasClientes from './cuentasClientes';
 import * as deudas from './deudas';
@@ -390,6 +391,7 @@ const VENTAS = {
     await boletas.cargarKilos(d.boleta.id, base.repartoId ? { ...datos, origen: 'reparto', repartoId: base.repartoId, itemRepartoId: base.itemRepartoId } : datos);
     return { boletaId: d.boleta.id };
   },
+  costo_corte: async (d) => { const c = await traer('cortes', d.corte, 'Ese corte'); await costos.guardarCosto({ clave: c.id, nombre: c.nombre, precioKg: d.precioKg, desde: d.desde }); },
   boleta_venta: async (d) => {
     const b = await boletaDe(d);
     await boletas.corregirVenta(b.id, { ...(d.vendedor ? { vendedorId: await vendedorDe(d.vendedor) } : {}), ...(d.canal ? { canal: claveDe(CANALES, d.canal) } : {}) });

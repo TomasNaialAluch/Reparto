@@ -1,0 +1,5 @@
+.dolar-titulo { margin: 0 0 4px; font-size: 1.35rem; font-weight: 800; color: #0f2336; }
+.dolar-caja { border-top: 3px solid #b7892b !important; }
+.dolar-nombre { margin: 0 0 14px; font-size: .95rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #0f2336; }
+.dolar-precio { font: 700 1.5rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #14212b; }
+.dolar-dif { display: inline-block; padding: 2px 9px; border: 1px solid #d3ae62; border-radius: 4px; background: #f6ecd6; color: #6b4e0e; font-size: .8rem; font-weight: 700; }

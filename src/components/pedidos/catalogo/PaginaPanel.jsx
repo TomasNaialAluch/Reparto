@@ -46,7 +46,7 @@ const PaginaPanel = () => {
       {OPCIONES.map(({ clave, titulo, detalle }) => {
         const activo = config?.[clave] === true;
         return (
-          <div key={clave} style={card(activo ? '#28a745' : '#d3d9de')}>
+          <div key={clave} style={card(activo ? '#2e7d4f' : '#d3d9de')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 600, color: COLORES.texto, fontSize: '0.9rem' }}>{titulo}</div>

@@ -354,7 +354,7 @@ const Transferencias = () => {
                       const v = parseFloat(e.dataTransfer.getData('text/plain'));
                       if (!isNaN(v)) updateTransferenciaRow(index, 'monto', formatCurrencyNoSymbol(v));
                     }}
-                    style={{ borderRadius: '8px', flex: 1, cursor: 'copy', borderColor: draggedOverIndex === index && draggedOverType === 'transferencia' ? '#6A8899' : undefined, background: draggedOverIndex === index && draggedOverType === 'transferencia' ? 'rgba(106,136,153,0.08)' : undefined }}
+                    style={{ borderRadius: '8px', flex: 1, cursor: 'copy', borderColor: draggedOverIndex === index && draggedOverType === 'transferencia' ? '#0f2336' : undefined, background: draggedOverIndex === index && draggedOverType === 'transferencia' ? 'rgba(15, 35, 54,0.08)' : undefined }}
                     title="Arrastrá un monto aquí" />
                   {transferencias.length > 1 && (
                     <button type="button" onClick={() => removeTransferenciaRow(index)}
@@ -396,7 +396,7 @@ const Transferencias = () => {
                       const v = parseFloat(e.dataTransfer.getData('text/plain'));
                       if (!isNaN(v)) updateBoleta(index, 'monto', formatCurrencyNoSymbol(v));
                     }}
-                    style={{ borderRadius: '8px', flex: 1, cursor: 'copy', borderColor: draggedOverIndex === index && draggedOverType === 'boleta' ? '#6A8899' : undefined, background: draggedOverIndex === index && draggedOverType === 'boleta' ? 'rgba(106,136,153,0.08)' : undefined }}
+                    style={{ borderRadius: '8px', flex: 1, cursor: 'copy', borderColor: draggedOverIndex === index && draggedOverType === 'boleta' ? '#0f2336' : undefined, background: draggedOverIndex === index && draggedOverType === 'boleta' ? 'rgba(15, 35, 54,0.08)' : undefined }}
                     title="Arrastrá un monto aquí" />
                   {boletas.length > 1 && (
                     <button type="button" onClick={() => removeBoleta(index)}
@@ -424,7 +424,7 @@ const Transferencias = () => {
                 Calcular Saldo
               </button>
               <button type="button" onClick={saveTransferencia} disabled={!summaryData}
-                style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: !summaryData ? '#e9ecef' : '#28a745', color: !summaryData ? '#8a939c' : 'white', fontSize: '0.95rem', fontWeight: 700, cursor: !summaryData ? 'not-allowed' : 'pointer', transition: 'all 0.2s' }}>
+                style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: !summaryData ? '#e9ecef' : '#2e7d4f', color: !summaryData ? '#8a939c' : 'white', fontSize: '0.95rem', fontWeight: 700, cursor: !summaryData ? 'not-allowed' : 'pointer', transition: 'all 0.2s' }}>
                 Guardar
               </button>
             </div>
@@ -445,12 +445,12 @@ const Transferencias = () => {
               <div style={{ marginBottom: '14px' }}>
                 <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>Transferencias Recibidas</div>
                 {summaryData.transferencias.map((t, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 8px', borderRadius: '6px', background: 'rgba(106,136,153,0.07)', marginBottom: '3px' }}>
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 8px', borderRadius: '6px', background: 'rgba(15, 35, 54,0.07)', marginBottom: '3px' }}>
                     <span style={{ fontSize: '0.78rem', color: '#212529' }}>{t.descripcion || `Transferencia ${i + 1}`}</span>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#3a5060' }}>{formatCurrency(parseCurrencyValue(t.monto))}</span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#243b53' }}>{formatCurrency(parseCurrencyValue(t.monto))}</span>
                   </div>
                 ))}
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#3a5060', textAlign: 'right', marginTop: '4px' }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#243b53', textAlign: 'right', marginTop: '4px' }}>
                   Subtotal: {formatCurrency(summaryData.totalTransferencias)}
                 </div>
               </div>
@@ -472,7 +472,7 @@ const Transferencias = () => {
               {/* Saldo final */}
               <div style={{
                 background: '#f8f9fa', borderRadius: '10px', padding: '12px 16px',
-                borderLeft: `3px solid ${summaryData.saldoFinal > 0 ? '#28a745' : summaryData.saldoFinal < 0 ? '#dc3545' : '#dee2e6'}`,
+                borderLeft: `3px solid ${summaryData.saldoFinal > 0 ? '#2e7d4f' : summaryData.saldoFinal < 0 ? '#dc3545' : '#dee2e6'}`,
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px'
               }}>
                 <span style={{ fontSize: '0.78rem', color: '#6c757d' }}>
@@ -480,8 +480,8 @@ const Transferencias = () => {
                 </span>
                 <span style={{
                   fontWeight: 700, fontSize: '1rem',
-                  color: summaryData.saldoFinal > 0 ? '#28a745' : summaryData.saldoFinal < 0 ? '#dc3545' : '#6c757d',
-                  background: summaryData.saldoFinal > 0 ? 'rgba(40,167,69,0.1)' : summaryData.saldoFinal < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef',
+                  color: summaryData.saldoFinal > 0 ? '#2e7d4f' : summaryData.saldoFinal < 0 ? '#dc3545' : '#6c757d',
+                  background: summaryData.saldoFinal > 0 ? 'rgba(46, 125, 79,0.1)' : summaryData.saldoFinal < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef',
                   padding: '4px 14px', borderRadius: '999px'
                 }}>
                   {formatCurrency(Math.abs(summaryData.saldoFinal))}
@@ -510,14 +510,14 @@ const Transferencias = () => {
               borderRadius: '12px', background: 'white',
               border: '1px solid #d3d9de', boxShadow: 'none',
               padding: '10px 14px', marginBottom: '8px',
-              borderLeft: `3px solid ${loading ? '#6c757d' : error ? '#dc3545' : '#28a745'}`,
+              borderLeft: `3px solid ${loading ? '#6c757d' : error ? '#dc3545' : '#2e7d4f'}`,
               display: 'flex', alignItems: 'center', gap: '10px',
             }}
           >
             <div style={{
               width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0,
-              background: loading ? '#adb5bd' : error ? '#dc3545' : '#28a745',
-              boxShadow: loading ? 'none' : error ? '0 0 0 3px rgba(220,53,69,0.15)' : '0 0 0 3px rgba(40,167,69,0.15)',
+              background: loading ? '#adb5bd' : error ? '#dc3545' : '#2e7d4f',
+              boxShadow: loading ? 'none' : error ? '0 0 0 3px rgba(220,53,69,0.15)' : '0 0 0 3px rgba(46, 125, 79,0.15)',
             }} />
             <div style={{ minWidth: 0 }}>
               {loading ? (

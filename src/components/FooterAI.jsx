@@ -5,7 +5,7 @@ const FooterAI = ({ children }) => {
   return (
     <footer
       style={{
-        backgroundColor: '#A9D6E5',
+        backgroundColor: '#0f2336',
         minHeight: '40px',
         position: 'relative',
         zIndex: 1000,

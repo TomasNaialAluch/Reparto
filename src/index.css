@@ -1,26 +1,21 @@
 /* Estilos globales para Mi Reparto React */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700&display=swap');
 
-/* ── Paleta de marca (Steel Blue — Celeste Acero) ───────────────────────────
-   Actualizada el 13/06/2026. El celeste saturado (#3B9ABD) fue reemplazado
-   por un azul acero grisáceo (#6A8899), inspirado en el gris ártico VW
-   (#A9B2BA). Tiene profundidad, temperatura fría y carácter de marca de auto.
-   Texto sobre primario: blanco.
-   ─────────────────────────────────────────────────────────────────────── */
+/* Paleta de marca: azul noche y dorado. Ver también styles-rediseno.css. Texto sobre primario: blanco. */
 :root {
-  --color-primary:        #6A8899;
-  --color-primary-dark:   #506878;
-  --color-primary-soft:   rgba(106, 136, 153, 0.1);
-  --color-primary-border: rgba(106, 136, 153, 0.3);
+  --color-primary:        #0f2336;
+  --color-primary-dark:   #1b3a56;
+  --color-primary-soft:   rgba(15, 35, 54, 0.1);
+  --color-primary-border: rgba(15, 35, 54, 0.3);
   --color-primary-text:   #ffffff;
-  --color-secondary:      #BEE3DB;
-  --color-secondary-dark: #A3D2CA;
+  --color-secondary:      #dfe7ee;
+  --color-secondary-dark: #c3ccd5;
   --color-bg:             #F5F7F9;
   --color-text:           #333333;
   --color-text-muted:     #6c757d;
   --color-card-bg:        #ffffff;
   --color-slider-bg:      #e9ecef;
-  --color-warning:        #FFD166;
+  --color-warning:        #b7892b;
 }
 
 * {
@@ -52,27 +47,28 @@ body {
 }
 
 .btn-secondary {
-  background-color: #BEE3DB;
-  border-color: #BEE3DB;
-  color: #333;
+  background-color: #fff;
+  border-color: #c3ccd5;
+  color: #0f2336;
   transition: all 0.3s ease;
 }
 
 .btn-secondary:hover {
-  background-color: #A3D2CA;
-  border-color: #A3D2CA;
+  background-color: #eef2f6;
+  border-color: #0f2336;
+  color: #0f2336;
   transform: translateY(-1px);
 }
 
 .btn-success {
-  background-color: #28a745;
-  border-color: #28a745;
+  background-color: #2e7d4f;
+  border-color: #2e7d4f;
 }
 
 .btn-warning {
-  background-color: #FFD166;
-  border-color: #FFD166;
-  color: #333;
+  background-color: #b7892b;
+  border-color: #b7892b;
+  color: #fff;
 }
 
 /* Estilos para las tarjetas */
@@ -99,7 +95,7 @@ body {
 }
 
 .table tbody tr:hover {
-  background-color: #f0f8ff;
+  background-color: #eef2f6;
 }
 
 /* Estilos para los badges */
@@ -128,7 +124,7 @@ body {
 
 .form-control:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 0.2rem rgba(106, 136, 153, 0.2);
+  box-shadow: 0 0 0 0.2rem rgba(15, 35, 54, 0.2);
 }
 
 /* Estilos para el offcanvas - Igual al original */
@@ -189,10 +185,10 @@ body {
 
 /* Animación del borde izquierdo del status de conexión */
 @keyframes connectedPulse {
-  0%   { border-left-color: #28a745; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -1px 0 0 rgba(40,167,69,0); }
-  40%  { border-left-color: #5ddb7a; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -3px 0 10px rgba(40,167,69,0.35); }
-  60%  { border-left-color: #5ddb7a; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -3px 0 10px rgba(40,167,69,0.35); }
-  100% { border-left-color: #28a745; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -1px 0 0 rgba(40,167,69,0); }
+  0%   { border-left-color: #2e7d4f; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -1px 0 0 rgba(46, 125, 79,0); }
+  40%  { border-left-color: #5ddb7a; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -3px 0 10px rgba(46, 125, 79,0.35); }
+  60%  { border-left-color: #5ddb7a; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -3px 0 10px rgba(46, 125, 79,0.35); }
+  100% { border-left-color: #2e7d4f; box-shadow: 0 2px 6px rgba(0,0,0,0.07), -1px 0 0 rgba(46, 125, 79,0); }
 }
 
 .status-connected-pulse {
@@ -317,8 +313,8 @@ body {
   border-color: #ccd3d9;
 }
 .reparto-page .form-control:focus {
-  border-color: #6A8899;
-  box-shadow: 0 0 0 0.2rem rgba(106, 136, 153, 0.15);
+  border-color: #0f2336;
+  box-shadow: 0 0 0 0.2rem rgba(15, 35, 54, 0.15);
 }
 
 /* Saldo Clientes — contraste calibrado (alineado con gs-content / reparto-page) */
@@ -326,8 +322,8 @@ body {
   border-color: #ccd3d9;
 }
 .saldo-clientes-page .form-control:focus {
-  border-color: #6A8899;
-  box-shadow: 0 0 0 0.2rem rgba(106, 136, 153, 0.15);
+  border-color: #0f2336;
+  box-shadow: 0 0 0 0.2rem rgba(15, 35, 54, 0.15);
 }
 
 /* Transferencias — contraste calibrado */
@@ -335,8 +331,8 @@ body {
   border-color: #ccd3d9;
 }
 .transferencias-page .form-control:focus {
-  border-color: #6A8899;
-  box-shadow: 0 0 0 0.2rem rgba(106, 136, 153, 0.15);
+  border-color: #0f2336;
+  box-shadow: 0 0 0 0.2rem rgba(15, 35, 54, 0.15);
 }
 
 .transferencias-main-col {
@@ -345,12 +341,12 @@ body {
 
 /* FAB General — botón flotante global */
 .fab-general-trigger:focus-visible {
-  outline: 2px solid #6A8899;
+  outline: 2px solid #b7892b;
   outline-offset: 3px;
 }
 
 .fab-goal-trigger:focus-visible {
-  outline: 2px solid #6A8899;
+  outline: 2px solid #b7892b;
   outline-offset: 2px;
 }
 
@@ -387,7 +383,7 @@ body {
 }
 
 .connection-status.connected {
-  background-color: #28a745;
+  background-color: #2e7d4f;
   color: white;
 }
 
@@ -409,7 +405,7 @@ table tbody tr {
 }
 
 table tbody tr:hover {
-  background-color: #f0f8ff;
+  background-color: #eef2f6;
 }
 
 /* Estilos para pagos */
@@ -530,7 +526,7 @@ table tbody tr:hover {
   background-color: #f8f9fa;
   padding: 8px 12px;
   margin: 8px 0;
-  border-left: 3px solid #6A8899;
+  border-left: 3px solid #0f2336;
   font-weight: 700;
   font-size: 0.82rem;
 }
@@ -549,11 +545,11 @@ table tbody tr:hover {
   font-size: 0.78rem;
   margin: 10px 0;
   padding: 10px;
-  background-color: rgba(255, 209, 102, 0.15);
-  border: 1px solid #FFD166;
+  background-color: rgba(183, 137, 43, 0.15);
+  border: 1px solid #b7892b;
   border-radius: 8px;
 }
-.pd-preview .status-paid { color: #28a745; font-weight: 700; }
+.pd-preview .status-paid { color: #2e7d4f; font-weight: 700; }
 .pd-preview .status-pending { color: #e6a817; font-weight: 700; }
 .pd-preview .text-muted { color: #6c757d; }
 

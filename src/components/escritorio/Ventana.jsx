@@ -58,7 +58,7 @@ const Ventana = ({ ventana, areaRef, activa, onFocus, onClose, onMin, onMax, chi
 
   const estilo = ventana.maximizada
     ? { left: 0, top: 0, width: '100%', height: '100%', borderRadius: 0 }
-    : { left: rect.x, top: rect.y, width: rect.w, height: rect.h, borderRadius: 12 };
+    : { left: rect.x, top: rect.y, width: rect.w, height: rect.h, borderRadius: 4 };
 
   return (
     <div
@@ -69,7 +69,7 @@ const Ventana = ({ ventana, areaRef, activa, onFocus, onClose, onMin, onMax, chi
         flexDirection: 'column',
         zIndex: ventana.z,
         background: '#F5F7F9',
-        border: `1px solid ${activa ? '#6A8899' : 'rgba(106,136,153,0.45)'}`,
+        border: `1px solid ${activa ? '#b7892b' : '#c3ccd5'}`,
         boxShadow: activa ? '0 14px 44px rgba(10,30,50,0.45)' : '0 6px 22px rgba(10,30,50,0.28)',
         overflow: 'hidden',
         ...estilo,
@@ -85,8 +85,8 @@ const Ventana = ({ ventana, areaRef, activa, onFocus, onClose, onMin, onMax, chi
           alignItems: 'center',
           gap: 12,
           padding: '8px 12px',
-          background: activa ? '#A9D6E5' : '#cfe3ea',
-          color: '#1d3442',
+          background: activa ? '#0f2336' : '#3b5268',
+          color: '#fff',
           cursor: ventana.maximizada ? 'default' : 'move',
           userSelect: 'none',
           touchAction: 'none',
@@ -128,7 +128,7 @@ const Ventana = ({ ventana, areaRef, activa, onFocus, onClose, onMin, onMax, chi
             height: 18,
             cursor: 'nwse-resize',
             touchAction: 'none',
-            background: 'linear-gradient(-45deg, transparent 45%, #6A8899 45%, #6A8899 55%, transparent 55%)',
+            background: 'linear-gradient(-45deg, transparent 45%, #b7892b 45%, #b7892b 55%, transparent 55%)',
           }}
         />
       )}

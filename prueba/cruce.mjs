@@ -74,12 +74,15 @@ const foto = (p, n) => p.screenshot({ path: `${CAPTURAS}/${n}.png` });
 const conGuion = async (p, permisos, elegir) => {
   await p.route('**/chatAsistente', async (ruta) => {
     if (ruta.request().method() === 'OPTIONS') return ruta.continue();
-    const { mensajes, pantalla } = ruta.request().postDataJSON().data;
+    const { mensajes, pantalla, vistas, despertar } = ruta.request().postDataJSON().data;
+    if (despertar) return ruta.continue();
     const { llamadas, texto } = elegir(mensajes.at(-1).texto);
     let turno = 0;
     const crearModelo = () => ({ startChat: () => ({ sendMessage: async () => { const l = llamadas[turno]; turno += 1; return { response: { functionCalls: () => (l ? [l] : []), text: () => texto } }; } }) });
-    const r = await ejecutarAgente({ db, FieldValue, uid: 'u', mensajes, pantalla, permisos, crearModelo, soloLectura: true });
-    return ruta.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ result: JSON.parse(JSON.stringify(r)) }) });
+    const r = await ejecutarAgente({ db, FieldValue, uid: 'u', mensajes, pantalla, permisos, crearModelo, soloLectura: true, vistas });
+    // La app de gerentes lo pide de a partes; la compu, de una vez.
+    const enPartes = /event-stream/.test(ruta.request().headers().accept || ''); const body = JSON.stringify({ result: r });
+    return ruta.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: enPartes ? 'text/event-stream' : 'application/json', body: enPartes ? `data: ${body}\n\n` : body });
   });
 };
 
@@ -154,7 +157,7 @@ const porVoz = paso('gerente en el celular: graba una nota de audio, lee lo que 
   });
   await conGuion(p, ['gerente'], (t) => ({ texto: `Me preguntaste: ${t}`, llamadas: [] }));
   await entrarEquipo(p, 'gerente');
-  await tocar(p.getByRole('button', { name: 'Tocá y hablá' }));
+  await tocar(p.getByRole('button', { name: 'Hablar' }));
   await p.getByText('Te escucho…').waitFor();
   await p.waitForTimeout(2000);
   await foto(p, '2-gerente-graba');

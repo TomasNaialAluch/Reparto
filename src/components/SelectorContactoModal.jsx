@@ -7,8 +7,8 @@ import { IconSearch, IconX, IconPlus } from './gestionSemanal/icons';
 
 // Paleta NEWLOOK (ver README-NEWLOOK.md)
 const C = {
-  primary: '#6A8899',
-  primarySoft: 'rgba(106,136,153,0.1)',
+  primary: '#0f2336',
+  primarySoft: 'rgba(15, 35, 54, 0.08)',
   text: '#212529',
   muted: '#6c757d',
   faint: '#9ca3af',
@@ -97,10 +97,10 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
       />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: 'min(480px, 95vw)', maxHeight: '85vh', background: '#fff', borderRadius: '16px',
+        width: 'min(480px, 95vw)', maxHeight: '85vh', background: '#fff', borderRadius: '4px',
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1061, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
-        <div style={{ padding: '18px 22px 12px', borderBottom: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="mod-cab" style={{ padding: '18px 22px 12px', borderBottom: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: C.faint, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
               Seleccionar
@@ -134,7 +134,7 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
                 }
               }}
               placeholder="Buscar por nombre, otro nombre o teléfono…"
-              style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '8px', padding: '8px 12px 8px 36px', fontSize: '0.9rem', outline: 'none' }}
+              style={{ width: '100%', border: '1px solid #ced4da', borderRadius: '4px', padding: '8px 12px 8px 36px', fontSize: '0.9rem', outline: 'none' }}
             />
           </div>
         </div>
@@ -170,8 +170,8 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
                   )}
                 </span>
                 <span style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
-                  {c.roles?.proveedor && <span style={{ fontSize: '0.62rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: C.primarySoft, color: '#3a5060' }}>Proveedor</span>}
-                  {c.roles?.cliente && <span style={{ fontSize: '0.62rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: C.primarySoft, color: '#3a5060' }}>Cliente</span>}
+                  {c.roles?.proveedor && <span style={{ fontSize: '0.62rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', background: C.primarySoft, color: '#243b53' }}>Proveedor</span>}
+                  {c.roles?.cliente && <span style={{ fontSize: '0.62rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', background: C.primarySoft, color: '#243b53' }}>Cliente</span>}
                 </span>
               </button>
             ))
@@ -181,7 +181,7 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
         {(puedeCrear || error) && (
           <div style={{ padding: '12px 22px', borderTop: `1px solid ${C.border}` }}>
             {parecidos.length > 0 && (
-              <div style={{ marginBottom: '8px', background: 'rgba(255,209,102,0.18)', color: '#7a5000', borderRadius: '8px', padding: '6px 10px', fontSize: '0.78rem' }}>
+              <div style={{ marginBottom: '8px', background: 'rgba(183, 137, 43, 0.16)', color: '#7a5000', borderRadius: '4px', padding: '6px 10px', fontSize: '0.78rem' }}>
                 Se parece a: {parecidos.map((p) => p.nombre).join(', ')}. Revisá que no sea la misma persona.
               </div>
             )}
@@ -192,7 +192,7 @@ const SelectorContactoModal = ({ isOpen, onClose, onSelect, consulta = '', rolPr
                 onClick={crearYElegir}
                 disabled={creando}
                 style={{
-                  width: '100%', border: `1px dashed ${C.border}`, background: 'transparent', borderRadius: '8px',
+                  width: '100%', border: `1px dashed ${C.border}`, background: 'transparent', borderRadius: '4px',
                   padding: '9px', color: C.primary, fontWeight: 700, fontSize: '0.85rem',
                   cursor: creando ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                 }}

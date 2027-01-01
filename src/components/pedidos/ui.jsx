@@ -38,7 +38,7 @@ export const PillEstado = ({ estado, children }) => {
 };
 
 /** Pill suave para contadores y datos (ámbar = pendiente de atención). */
-export const Pill = ({ children, fondo = 'rgba(255,209,102,0.35)', color = '#7a5000', style }) => (
+export const Pill = ({ children, fondo = 'rgba(183, 137, 43,0.35)', color = '#7a5000', style }) => (
   <span
     style={{
       display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: 3,
@@ -82,7 +82,7 @@ export const BotonPrimario = ({ children, onClick, disabled, style }) => (
 
 /** Estado de conexión: punto con halo + título y detalle, con borde izquierdo del mismo color. */
 export const IndicadorConexion = ({ ultimo, onClick }) => {
-  const acento = ultimo ? '#28a745' : '#adb5bd';
+  const acento = ultimo ? '#2e7d4f' : '#adb5bd';
   return (
     <div
       role={onClick ? 'button' : undefined}
@@ -95,7 +95,7 @@ export const IndicadorConexion = ({ ultimo, onClick }) => {
         cursor: onClick ? 'pointer' : 'default',
       }}
     >
-      <Punto color={acento} halo={ultimo ? 'rgba(40,167,69,0.15)' : null} />
+      <Punto color={acento} halo={ultimo ? 'rgba(46, 125, 79,0.15)' : null} />
       <div>
         <div style={{ fontSize: '0.78rem', fontWeight: 600, color: COLORES.texto }}>
           Bot de WhatsApp y web

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { actualizarCuenta as actualizar, ajustesDeCuentas as ajustes, listarCuentas as listar, sugerirFichas as sugerencias } from '../acciones/cuentasClientes';
-import BotonBuscador from '../components/buscador/BotonBuscador';
+import EncabezadoZona from '../components/marca/EncabezadoZona';
 import './Equipo.css';
 
 // Pantalla del gerente: cuentas que los clientes se crearon en la página de La Trinidad.
@@ -63,8 +63,9 @@ export default function CuentasClientes() {
   };
 
   return (
+    <div className="rd eq-pagina">
+    <EncabezadoZona titulo="CUENTAS DE CLIENTES" subtitulo="Solo gerentes" />
     <div className="eq"><div className="eq__in">
-      <div className="eq__cab"><div className="eq__sup">Solo gerentes</div><div className="eq__tit">Cuentas de clientes</div><BotonBuscador className="buscador-en-cab" /></div>
       <div className="eq__caja">
         <div className="eq__sub">Cuando un cliente se registra en la página, queda "sin vincular": ve su chat pero ningún dato. Al vincularlo a su ficha, ve sus pedidos y comprobantes (y solo los suyos). Confirmá antes por teléfono que es quien dice ser.</div>
         {validarMail !== null && (
@@ -113,7 +114,7 @@ export default function CuentasClientes() {
           {abierta?.uid === c.uid && (
             <div className="eq__caja" style={{ marginTop: 8 }}>
               {!c.emailVerificado && <div className="eq__aviso eq__aviso--mal" style={{ marginTop: 0, marginBottom: 10 }}>No confirmó su mail: podría ser otra persona. Antes de vincular, llamá al teléfono que ya tenés en la ficha (no al que puso acá) y preguntale si creó la cuenta con {c.email}.</div>}
-              <div className="eq__sup" style={{ color: '#4f6b7c' }}>¿Qué ficha de cliente es?</div>
+              <div className="eq__sup">¿Qué ficha de cliente es?</div>
               <input type="search" style={{ width: '100%', marginTop: 6 }} placeholder="Buscar otra ficha por nombre" aria-label="Buscar ficha" value={abierta.busqueda} onChange={(e) => buscarFicha(c.uid, e.target.value)} />
               {abierta.sugeridos === null && <div className="eq__sub" style={{ marginTop: 8 }}>Buscando…</div>}
               {abierta.sugeridos && !abierta.sugeridos.length && <div className="eq__sub" style={{ marginTop: 8 }}>No hay fichas parecidas. Probá buscando por nombre.</div>}
@@ -130,5 +131,6 @@ export default function CuentasClientes() {
 
       {siguiente && <div className="eq__pie"><span>Hay más cuentas</span><button type="button" className="eq__btn eq__btn--sec eq__btn--chico" disabled={cargando} onClick={() => cargar({ mas: true, cursor: siguiente })}>{cargando ? 'Cargando…' : 'Ver más'}</button></div>}
     </div></div>
+    </div>
   );
 }

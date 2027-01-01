@@ -9,7 +9,7 @@ import { BotonGhost, BotonPrimario } from '../ui';
 import { COLORES } from '../colores';
 
 const GRANDE = { minHeight: 44, padding: '8px 14px', fontSize: '0.85rem' }; // 44 px: se toca con el pulgar
-const PRIMARIO = { minHeight: 44, background: '#3a5060' }; // el blanco sobre el acero claro no llega a 4.5:1
+const PRIMARIO = { minHeight: 44, background: '#243b53' }; // el blanco sobre el acero claro no llega a 4.5:1
 
 const Mensaje = ({ config, ejemplo, onGuardar }) => {
   const [borrador, setBorrador] = useState(null); // null = sin cambios

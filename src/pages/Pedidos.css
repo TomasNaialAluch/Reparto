@@ -26,7 +26,7 @@
 }
 .pedidos-boton:disabled { opacity: 0.55; cursor: default; }
 .pedidos-chip {
-  border: 1px solid #c9d3da; background: #fff; color: #3a5060; border-radius: 4px; padding: 6px 12px;
+  border: 1px solid #c9d3da; background: #fff; color: #243b53; border-radius: 4px; padding: 6px 12px;
   font-size: 0.85rem; cursor: pointer; min-height: 34px; display: inline-flex; gap: 6px; align-items: center;
 }
 .pedidos-chip.on { background: var(--pd-oscuro); border-color: var(--pd-oscuro); color: #fff; }
@@ -83,7 +83,7 @@ button.pedidos-tchip { cursor: pointer; }
 }
 .pedidos-cortes button:hover { background: #f5f8fa; }
 .pedidos-cortes button.on { background: #f6ecd6; font-weight: 700; }
-.pedidos-cortes .pedidos-mono { font-size: 0.82rem; color: #3a5060; white-space: nowrap; }
+.pedidos-cortes .pedidos-mono { font-size: 0.82rem; color: #243b53; white-space: nowrap; }
 .pedidos-sinreconocer { margin-top: 10px; font-size: 0.85rem; color: #6b4200; }
 .pedidos-sinreconocer ul { margin: 6px 0 0; padding-left: 18px; color: #212529; }
 
@@ -213,22 +213,22 @@ button.pedidos-tchip { cursor: pointer; }
   .pedidos-lat-grupo { font-size: 0.7rem; font-weight: 700; color: var(--pd-texto2); letter-spacing: .07em; text-transform: uppercase; padding: 10px 8px 6px; }
   .pedidos-lat-item {
     display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; border-radius: 4px;
-    padding: 9px 10px; font-size: 0.9rem; color: #3a5060; text-align: left; cursor: pointer; min-height: 40px;
+    padding: 9px 10px; font-size: 0.9rem; color: #243b53; text-align: left; cursor: pointer; min-height: 40px;
   }
   .pedidos-lat-item span:nth-child(2) { flex: 1; }
   .pedidos-lat-item:hover { background: #f1f4f6; }
   .pedidos-lat-item.on { background: var(--pd-oscuro); color: #fff; font-weight: 600; }
-  .pedidos-lat-pill { background: #ffd166; color: #5a3d00; border-radius: 999px; font-size: 0.7rem; font-weight: 700; padding: 1px 8px; }
-  .pedidos-lat-nuevo { margin: 8px 0 0; border: 1px dashed #c9d3da; background: none; border-radius: 4px; padding: 8px; color: #3a5060; font-size: 0.85rem; cursor: pointer; }
+  .pedidos-lat-pill { background: #e8c277; color: #5a3d00; border-radius: 4px; font-size: 0.7rem; font-weight: 700; padding: 1px 8px; }
+  .pedidos-lat-nuevo { margin: 8px 0 0; border: 1px dashed #c9d3da; background: none; border-radius: 4px; padding: 8px; color: #243b53; font-size: 0.85rem; cursor: pointer; }
   .pedidos-lat-otra { margin-top: 22px; display: block; border-top: 1px solid #e3e8ec; padding: 12px 8px 4px; font-size: 0.85rem; font-weight: 600; color: var(--pd-cerebro); text-decoration: none; }
   .pedidos-lat-otra:hover { text-decoration: underline; }
   .pedidos-lateral.es-bot .pedidos-lat-grupo { color: var(--pd-cerebro); }
-  .pedidos-lateral.es-bot .pedidos-lat-item { color: #0f5f58; }
+  .pedidos-lateral.es-bot .pedidos-lat-item { color: #0f2336; }
   .pedidos-lateral.es-bot .pedidos-lat-item.on { background: var(--pd-cerebro); color: #fff; }
   .pedidos-lateral.es-bot .pedidos-lat-otra { color: var(--pd-oscuro); }
-  .pedidos-lat-cerebro { margin-top: 22px; background: #eefaf8; border: 1px solid #b9e6df; border-radius: 4px; padding: 4px 6px 8px; }
+  .pedidos-lat-cerebro { margin-top: 22px; background: #faf5e9; border: 1px solid #e8d5a8; border-radius: 4px; padding: 4px 6px 8px; }
   .pedidos-lat-cerebro .pedidos-lat-grupo { color: var(--pd-cerebro); }
-  .pedidos-lat-cerebro .pedidos-lat-item { color: #0f5f58; }
+  .pedidos-lat-cerebro .pedidos-lat-item { color: #0f2336; }
   .pedidos-lat-cerebro .pedidos-lat-item.on { background: var(--pd-cerebro); color: #fff; }
 
   /* El contenido ya no va en un bloque con pestañas */

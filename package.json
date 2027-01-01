@@ -14,6 +14,7 @@
     "prueba:datos": "node prueba/datos.mjs",
     "prueba:aparatos": "node prueba/aparatos.mjs",
     "prueba:cruce": "node prueba/cruce.mjs",
+    "prueba:gerentes": "node prueba/gerentes.mjs",
     "prueba:ventas": "node prueba/ventas.mjs",
     "prueba:chofer": "node prueba/chofer-app.mjs",
     "prueba:monitor": "node prueba/monitor.mjs",

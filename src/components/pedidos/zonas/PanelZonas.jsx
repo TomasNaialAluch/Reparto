@@ -49,7 +49,7 @@ export default function PanelZonas({ zonas, modo, resaltada, hayMapa, onResaltar
                   const on = (z.dias || []).includes(Number(n));
                   return (
                     <button key={n} type="button" aria-pressed={on} onClick={() => alternarDia(z, Number(n))}
-                      style={{ minHeight: 36, minWidth: 44, borderRadius: 4, fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', border: '1px solid #3a5060', background: on ? '#3a5060' : '#fff', color: on ? '#fff' : '#3a5060' }}>{c}</button>
+                      style={{ minHeight: 36, minWidth: 44, borderRadius: 4, fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', border: '1px solid #243b53', background: on ? '#243b53' : '#fff', color: on ? '#fff' : '#243b53' }}>{c}</button>
                   );
                 })}
               </div>

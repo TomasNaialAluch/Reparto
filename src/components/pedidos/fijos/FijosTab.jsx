@@ -19,8 +19,8 @@ const ESTADOS = {
   fallido: { texto: 'No se le pudo escribir', color: '#dc3545' },
   sin: { texto: 'Sin respuesta', color: '#8a939b' },
   sinEnvio: { texto: 'Todavía no se le escribió', color: '#8a939b' },
-  pedido: { texto: 'Pidió', color: '#28a745' },
-  completo: { texto: 'Está completo', color: '#6A8899' },
+  pedido: { texto: 'Pidió', color: '#2e7d4f' },
+  completo: { texto: 'Está completo', color: '#0f2336' },
 };
 const ORDEN = Object.keys(ESTADOS);
 
@@ -28,7 +28,7 @@ const ORDEN = Object.keys(ESTADOS);
 const botonReparto = (activo) => ({
   display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '8px 16px', borderRadius: 4,
   fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer',
-  border: '1px solid #3a5060', background: activo ? '#3a5060' : '#fff', color: activo ? '#fff' : '#3a5060',
+  border: '1px solid #243b53', background: activo ? '#243b53' : '#fff', color: activo ? '#fff' : '#243b53',
 });
 
 const relojLocal = () => {
