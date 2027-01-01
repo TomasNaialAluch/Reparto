@@ -2,7 +2,7 @@
 // navegador al que se le simulan la ubicación, los avisos y el corte de señal): facturar el reparto arma el recorrido → el
 // chofer sale, llega, entrega y cobra → sin señal, cierra la app y no se pierde nada → todo llega a la lista y al gerente.
 // Antes: npm run prueba:base, Mi Reparto (5173) y La Trinidad (4321) andando, y en Latrinidadcortes/app-chofer
-// `PUBLIC_PRUEBA=emulador npm run dev`. Ver README-APP-CHOFER.md. Necesita Playwright.
+// `PUBLIC_PRUEBA=emulador npm run dev`. Ver app-chofer/README.md en Latrinidadcortes. Necesita Playwright.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';

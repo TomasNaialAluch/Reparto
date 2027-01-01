@@ -38,13 +38,20 @@ Un solo documento por reparto, que se pisa con la última posición. No hay hist
 - Está en vivo si `activo` es verdadero y `ts` tiene menos de 5 minutos: usar `estadoUbicacion` de `src/utils/ubicacionChofer.js`.
 - **Clientes:** la base no los deja leer este documento. Tiene que pasar por una función del servidor que verifique que el pedido es de ese cliente, busque su `repartoId` y devuelva solo `lat`, `lng` y la hora, y solo mientras el pedido no esté entregado.
 
+## Recorrido
+
+Al facturar un reparto se guarda en `pedidos_repartos/{id}`: `recorrido: { paradas: [{ id, clienteId, nombre, detalle, lat, lng }], sinUbicar, armado }`. El `id` es el del pedido. Usa la dirección de entrega y, si no hay, la fiscal. Los clientes sin ubicar en el mapa van al final: se ubican en Zonas > Clientes. Se arma de nuevo desde `/entregas`. Código: `src/utils/recorridoReparto.js` y `src/acciones/recorridoReparto.js`.
+
 ## Entregas y cobros
 
 En el mismo `pedidos/{id}`:
 - `entrega: { estado: 'por-entregar' | 'entregado' | 'no-entregado', hora, por }`
+- `visita: { cerca, llego, descargo, por }`, las horas de "Estás llegando", "Llegué" y "Ya descargué". Son optativas.
 - `cobros: [{ id, monto, medio: 'efectivo' | 'transferencia', hora, por }]`. Solo se agrega. Un error se corrige con otro renglón en negativo que apunta al original (`anula`).
 
-`entrega` no cambia el `estado` del pedido. "Pasar a Mi Reparto" completa quién pagó en la lista de ese reparto y no toca las filas con un pago cargado a mano: si no coinciden, avisa.
+`entrega` no cambia el `estado` del pedido. "Pasar a Mi Reparto" completa quién pagó en la lista de ese reparto y no toca las filas con un pago cargado a mano: si no coinciden, avisa. Además la función `cobrosALista` lo hace sola cada vez que el chofer entrega o cobra, con las mismas reglas.
+
+Los gerentes ven cada paso en su app del celular (`useNovedadesReparto`), mientras la tienen abierta. Con la app cerrada todavía no llega ningún aviso.
 
 ## Stock real
 
@@ -52,8 +59,9 @@ En el mismo `pedidos/{id}`:
 
 ## Límites de hoy
 
-- El navegador corta la ubicación si se apaga la pantalla o se cambia de app, también mientras el chofer mira "Cómo llegar" en Google Maps. Al volver, sigue sola. Para mandarla en segundo plano hace falta una app instalada.
-- Sin señal, entregas y cobros quedan en la memoria de la página y salen al volver. Si se cierra antes, se pierden. Los kilos necesitan señal.
+- En la **página**, el navegador corta la ubicación si se apaga la pantalla o se cambia de app, y lo anotado sin señal se pierde si se cierra antes de que vuelva. La [app para Android](https://github.com/TomasNaialAluch/Latrinidadcortes/blob/main/app-chofer/README.md) resuelve las dos cosas.
+- Los kilos del operario necesitan señal.
+- Lo que quedó sin pagar todavía no pasa a la Hoja del Día.
 - Falta comparar el stock real con el que debería haber, y el control de estar en la planta.
 
 ## Probar
