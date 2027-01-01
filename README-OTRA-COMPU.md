@@ -43,5 +43,7 @@ Lo publicado es `e3afa91` (31/12). Desde entonces cambiaron reglas y funciones, 
 - La venta que carga el operario: buscar el cliente y mandarla para aprobar (función `operarioClientes` y reglas).
 - En el asistente de gerentes, los pedidos dictados en tarjetas, la grilla y los kilos para tocar (`chatAsistente`). Lo demás del
   asistente anda con la versión publicada.
+- Del chofer: los botones "Llegué" y "Ya descargué" (reglas), y que lo que cobra pase solo a la lista de Mi Reparto (función
+  `cobrosALista`). La app de Android necesita las dos cosas publicadas antes de instalarla.
 
 Para probar eso sin publicar está la versión con datos de mentira: `README-VERSION-DE-PRUEBA.md` (ahí lo que no anda es la IA).
