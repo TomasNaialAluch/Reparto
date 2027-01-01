@@ -57,7 +57,7 @@ export const confirmarPedido = async (pedidoId) => {
 };
 
 /** Modifica los renglones dentro de una transacción y recalcula el estado. */
-const editarRenglones = async (pedidoId, transformar) => {
+const editarRenglones = async (pedidoId, transformar, mas = () => ({})) => {
   const ref = doc(db, COLECCION, pedidoId);
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
@@ -67,6 +67,7 @@ const editarRenglones = async (pedidoId, transformar) => {
     tx.update(ref, {
       renglones: nuevos,
       estado: estadoSegunRenglones(datos.estado, nuevos),
+      ...mas(datos),
       updatedAt: serverTimestamp(),
     });
   });
@@ -102,12 +103,27 @@ export const fijarKgRenglon = (pedidoId, renglonId, kg) => editarRenglones(
   pedidoId, (r) => r.map((x) => (x.id === renglonId ? { ...x, kg: String(kg ?? '').trim() } : x)),
 );
 
-/** Pesar: anota los kilos reales y, si hay kilos, tilda el renglón solo (preparado). Vacío borra los kilos. */
-export const pesarRenglon = (pedidoId, renglonId, kg) => editarRenglones(pedidoId, (r) => r.map((x) => {
+/** Lo que cargó el operario, para avisarle al gerente: un solo aviso por pedido, que se va completando (utils/ventasOperario.js). */
+const conAviso = (quien, pesos) => (datos) => {
+  if (!quien) return {};
+  const ya = datos.cargaOperario?.pesos || {};
+  const nuevos = Object.fromEntries(pesos.map(({ id, kg }) => {
+    const antes = String((datos.renglones || []).find((r) => r.id === id)?.kg || '');
+    const limpio = String(kg ?? '').trim();
+    return [id, { kg: limpio, antes: antes !== limpio ? antes : ya[id]?.antes || '' }];
+  }));
+  return { cargaOperario: { por: quien.por, nombre: quien.nombre || '', en: serverTimestamp(), pesos: { ...ya, ...nuevos } } };
+};
+
+/**
+ * Pesar: anota los kilos reales y, si hay kilos, tilda el renglón solo (preparado). Vacío borra los kilos.
+ * `quien` ({ por, nombre }) lo pasa solo la pantalla del operario: así le llega el aviso al gerente.
+ */
+export const pesarRenglon = (pedidoId, renglonId, kg, quien = null) => editarRenglones(pedidoId, (r) => r.map((x) => {
   if (x.id !== renglonId) return x;
   const limpio = String(kg ?? '').trim();
   return { ...x, kg: limpio, hecha: limpio && leerPrecio(limpio) > 0 ? true : x.hecha };
-}));
+}), conAviso(quien, [{ id: renglonId, kg }]));
 
 /** Pesar varios renglones de una vez. `pesos`: [{ id, kg }]. */
 export const pesarRenglones = (pedidoId, pesos) => editarRenglones(pedidoId, (r) => r.map((x) => {
@@ -130,9 +146,13 @@ export const marcarEntregado = async (pedidoId, entregado) => {
   });
 };
 
-/** Enlaza el pedido con la boleta que se hizo con sus kilos (el pedido pasa a "Con boleta"). */
-export const vincularBoleta = async (pedidoId, boletaId, total) => {
-  await updateDoc(doc(db, COLECCION, pedidoId), { boletaId, boletaTotal: total, updatedAt: serverTimestamp() });
+/**
+ * Enlaza el pedido con la boleta que se hizo con sus kilos (el pedido pasa a "Con boleta").
+ * `revisada`: era una venta del operario sin revisar; quien le hizo la boleta la revisó.
+ */
+export const vincularBoleta = async (pedidoId, boletaId, total, { revisada = false } = {}) => {
+  await updateDoc(doc(db, COLECCION, pedidoId), {
+    boletaId, boletaTotal: total, ...(revisada ? { 'revision.estado': 'aprobada' } : {}), updatedAt: serverTimestamp() });
 };
 
 export const eliminarPedido = async (pedidoId) => { await deleteDoc(doc(db, COLECCION, pedidoId)); };

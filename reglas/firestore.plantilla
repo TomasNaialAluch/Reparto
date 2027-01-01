@@ -139,7 +139,16 @@ service cloud.firestore {
       // …pero no lo que informa el chofer, ni la boleta (salvo que además facture).
       allow update: if coleccion == 'pedidos' && puede('kilos')
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['entrega', 'cobros'])
-        && (puede('facturar') || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['boletaId', 'boletaTotal']));
+        && (puede('facturar') || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['boletaId', 'boletaTotal', 'revision']))
+        && (!('cargaOperario' in cambiosPedido()) || request.resource.data.cargaOperario.por == mail());
+      // Una venta que carga el operario: entra sin precios y sin boleta, a su nombre y para que la revise un gerente.
+      allow create: if coleccion == 'pedidos'
+        && request.resource.data.keys().hasOnly(['fecha', 'cliente', 'clienteId', 'sinFicha', 'renglones', 'estado', 'origen', 'notas', 'revision', 'creada', 'createdAt', 'updatedAt'])
+        && request.resource.data.origen == 'operario' && request.resource.data.estado == 'armado'
+        && request.resource.data.renglones is list && request.resource.data.renglones.size() > 0 && request.resource.data.renglones.size() <= 60
+        && request.resource.data.revision.keys().hasOnly(['estado', 'por', 'nombre', 'en', 'enviado'])
+        && request.resource.data.revision.estado == 'pendiente' && request.resource.data.revision.por == mail()
+        && puede('kilos');
     }
     // Segunda pantalla: clima y noticias del día, sin nada del negocio. Los escribe el servidor; sacar una noticia, un gerente (regla de abajo).
     match /pantalla_publicidad/{doc} { allow read: if esEquipo(); }
