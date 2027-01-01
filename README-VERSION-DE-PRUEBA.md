@@ -59,3 +59,6 @@ toca el teclado, no llega a nada de plata. Lo que muestra lo cambia el gerente d
 `npm run prueba:cruce`, con las cuatro cosas de arriba andando y Playwright instalado, recorre todo con navegadores de verdad: el operario pesa,
 el gerente hace la boleta y manda el comprobante, el cliente lo ve, el chofer entrega y cobra, y cada uno ve solo lo suyo. Vuelve a
 cargar los datos al empezar. Las respuestas de la IA son un guion; las tarjetas para confirmar las arma el código real del asistente.
+
+`npm run prueba:ventas`, con la base y La Trinidad andando, recorre la venta que carga el operario: la manda sin precios, el gerente la
+corrige y la aprueba, sale la boleta, y los kilos que se cargan avisan una vez por pedido. También vuelve a cargar los datos.

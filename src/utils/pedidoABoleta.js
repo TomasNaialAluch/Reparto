@@ -4,6 +4,7 @@ import { aplicarPreciosDeFicha, calcular, renglonesParaGuardar } from './armadoB
 import { leerPrecio } from './datosFiscales';
 import { kgDe, renglonesDe } from './avancePedido';
 import { leerTextoBoleta } from './textoBoleta';
+import { normalizarNombre } from './nombres';
 
 /**
  * Filas de la boleta: una por renglón con kilos. Cada fila: { renglonId, texto, productoId, candidatos, kg, precioKg, deFicha }.
@@ -15,7 +16,9 @@ export const filasDeBoleta = (pedido, productos, cliente) => {
   const afuera = [];
   renglonesDe(pedido).forEach((r) => {
     if (!(kgDe(r) > 0)) { afuera.push(r.texto); return; }
-    const leido = leerTextoBoleta(r.texto, productos)[0];
+    // Si el renglón es el nombre justo de un producto (así los guarda el operario), no hay nada que interpretar.
+    const justo = productos.find((p) => normalizarNombre(p.descripcion) === normalizarNombre(r.texto));
+    const leido = justo ? { productoId: justo.id } : leerTextoBoleta(r.texto, productos)[0];
     filas.push({
       renglonId: r.id, texto: r.texto, productoId: leido?.productoId || null, candidatos: leido?.candidatos || [],
       kg: String(kgDe(r)).replace('.', ','), precioKg: '', deFicha: false,

@@ -242,6 +242,26 @@ test('operario: cuenta el stock real (a su nombre); el historial no se edita', a
   await assertFails(db.doc('stock_conteos/c1').delete());
   await assertSucceeds(clave('jefe@prueba.com').doc('stock_conteos/c1').update({ nota: 'ok' }));
 });
+test('venta del operario: la manda a su nombre y sin boleta; revisarla es de un gerente', async () => {
+  const op = clave('operario@prueba.com');
+  const venta = (mas = {}, rev = {}) => ({
+    fecha: '2027-01-01', cliente: 'Consumidor final', clienteId: null, renglones: [{ id: 'a', texto: 'Bondiola', kg: '12,5', hecha: true }], estado: 'armado', origen: 'operario', notas: '',
+    revision: { estado: 'pendiente', por: 'operario@prueba.com', nombre: 'Op', en: new Date(), enviado: [{ texto: 'Bondiola', kg: '12,5' }], ...rev }, ...mas,
+  });
+  await assertSucceeds(op.doc('pedidos/v1').set(venta()));
+  await assertFails(op.doc('pedidos/v2').set(venta({ boletaId: 'x' })));
+  await assertFails(op.doc('pedidos/v2').set(venta({ origen: 'manual' })));
+  await assertFails(op.doc('pedidos/v2').set(venta({ cobros: [] })));
+  await assertFails(op.doc('pedidos/v2').set(venta({ renglones: [] })));
+  await assertFails(op.doc('pedidos/v2').set(venta({}, { estado: 'aprobada' })));
+  await assertFails(op.doc('pedidos/v2').set(venta({}, { por: 'otro@prueba.com' })));
+  for (const quien of ['factura@prueba.com', 'chofer@prueba.com', 'reparto2@prueba.com']) await assertFails(clave(quien).doc('pedidos/v2').set(venta({}, { por: quien })));
+  await assertFails(op.doc('pedidos/v1').update({ 'revision.estado': 'aprobada' }));
+  await assertSucceeds(op.doc('pedidos/v1').update({ cargaOperario: { por: 'operario@prueba.com', nombre: 'Op', en: new Date(), pesos: {} } }));
+  await assertFails(op.doc('pedidos/v1').update({ cargaOperario: { por: 'otro@prueba.com', nombre: 'Op', en: new Date(), pesos: {} } }));
+  await assertFails(op.doc('pedidos/v1').delete());
+  await assertSucceeds(clave('jefe@prueba.com').doc('pedidos/v1').update({ 'revision.estado': 'aprobada', boletaId: 'b', boletaTotal: 10 }));
+});
 test('persona con "kilos" y "chofer" tiene las dos cosas', async () => {
   const db = clave('mixto@prueba.com');
   await assertSucceeds(db.doc('pesadas/w1').get());

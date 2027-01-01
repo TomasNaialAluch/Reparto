@@ -1,5 +1,6 @@
 // Pedidos para armar: bloques por nombre en columnas, como el cuaderno.
 // Cada renglón se tacha con un toque; cuando están todos tachados el pedido pasa a "armado".
+import { faltaRevisar } from '../../utils/ventasOperario';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { confirmarPedido } from '../../acciones/pedidos';
@@ -111,6 +112,7 @@ const Bloque = ({ pedido, acciones, puedeAnotar, esGerente }) => {
         <div style={{ flex: 1, fontWeight: 800, color: '#333', minWidth: 0, wordBreak: 'break-word' }}>
           {leido ? leido.nombre : pedido.cliente}
           {delBot && <span className="hoy-bot" title={pedido.origen === 'whatsapp' ? 'Entró por WhatsApp' : 'Entró por la web'}>bot</span>}
+          {faltaRevisar(pedido) && <span className="hoy-bot" title="La cargó el operario. Se revisa al pasarla a boleta o desde la app de gerentes.">falta revisar</span>}
           {leido?.telefono && <div style={{ fontWeight: 500, fontSize: '0.74rem', color: '#6c757d' }}>{leido.telefono}</div>}
         </div>
         <span style={{ fontSize: '0.68rem', fontWeight: 700, borderRadius: 3, padding: '1px 8px', background: estado.fondo, color: estado.color }}>
