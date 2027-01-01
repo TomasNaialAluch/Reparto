@@ -84,9 +84,9 @@ const IconCollapse = ({ size = 13 }) => (
 
 // ===== Tokens de la paleta NEWLOOK (ver README-NEWLOOK.md) =====
 const C = {
-  primary: '#6A8899',
-  primaryDark: '#506878',
-  primarySoft: 'rgba(106,136,153,0.1)',
+  primary: '#0f2336',
+  primaryDark: '#1b3a56',
+  primarySoft: 'rgba(15,35,54,0.08)',
   textMuted: '#9ca3af',
   textMuted2: '#6c757d',
   border: '#d3d9de',
