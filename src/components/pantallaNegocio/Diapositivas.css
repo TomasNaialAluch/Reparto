@@ -1,0 +1,40 @@
+/* Diapositivas comunes. Letras para leer de lejos y fotos que se mueven despacio (solo transform y opacity). */
+.pd { position: absolute; inset: 0; display: grid; align-items: center; padding: 14vh 5vw 7vh; }
+.pd--foto { grid-template-columns: 1.15fr 1fr; gap: 4vw; padding-right: 0; padding-top: 0; padding-bottom: 0; }
+.pd--bot { grid-template-columns: 1.25fr 1fr; gap: 4vw; }
+.pd-texto { display: flex; flex-direction: column; gap: 2.6vh; min-width: 0; }
+.pd--foto .pd-texto { padding: 13vh 0 6vh; }
+.pd-texto > * { animation: pn-entra .8s cubic-bezier(.2,.7,.2,1) both; }
+.pd .pn-linea { font-size: 4.8vh; line-height: 1.35; }
+.pd .pn-titulo { font-size: 11vh; text-wrap: balance; } .pd .pn-titulo--chico { font-size: 8vh; } .pd--bot .pn-titulo { font-size: 9.6vh; }
+.pd-horario { margin: 0; font-size: 6vh; font-weight: 700; color: #d8b45a; }
+.pd-foto { position: relative; height: 100%; overflow: hidden; clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%); animation: pd-foto-entra 1.2s cubic-bezier(.2,.8,.2,1) both; }
+.pd-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: pd-pasea 26s ease-in-out infinite alternate; }
+
+.pd-precios { list-style: none; margin: 0; padding: 0; }
+.pd-precios li { display: grid; grid-template-columns: 15vh 1fr auto; align-items: center; gap: 1.4vw; height: 12.4vh; border-bottom: 1px solid rgba(255,255,255,.16); font-size: 5.2vh; animation: pd-corre .8s cubic-bezier(.2,.8,.2,1) both; }
+.pd-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.1; text-wrap: balance; }
+.pd-precios b { font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 7.4vh; color: #d8b45a; white-space: nowrap; } .pd-precios small { font-family: 'Inter', sans-serif; font-size: 3vh; color: #a9bccd; }
+.pd-corte { display: flex; justify-content: center; } .pd-corte img { max-width: 15vh; max-height: 10.6vh; filter: drop-shadow(0 1vh 1vh rgba(0,0,0,.4)); animation: pd-flota 5s ease-in-out infinite alternate; }
+.pd--ancho .pd-precios { columns: 2; column-gap: 4vw; }
+.pd--ancho .pd-precios li { break-inside: avoid; grid-template-columns: 11vh 1fr auto; font-size: 4.6vh; } .pd--ancho .pd-precios b { font-size: 6vh; } .pd--ancho .pd-corte img { max-width: 11vh; }
+.pd .pn-pasos li { font-size: 4vh; line-height: 1.3; } .pd .pn-pasos b { font-size: 4.8vh; line-height: 1.15; } .pd .pn-paso-n { font-size: 10vh; }
+
+.pd-wa { display: flex; align-items: center; gap: 2vw; }
+.pd-wa img { width: 34vh; height: 34vh; flex: none; border-radius: 1vh; box-shadow: 0 0 0 .6vh #b7892b; }
+.pd-numero { display: block; margin-top: 1vh; font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 6vh; line-height: 1.2; color: #d8b45a; }
+.pd-wa .pn-linea { text-wrap: balance; }
+.pd-charla { display: flex; flex-direction: column; gap: 2.2vh; align-items: flex-start; }
+.pd-globo { max-width: 88%; padding: 2.2vh 1.6vw; border-radius: 2.4vh 2.4vh 2.4vh .6vh; background: #fff; color: #0f2336; font-size: 4.2vh; line-height: 1.3; box-shadow: 0 1.6vh 3vh rgba(0,0,0,.3); animation: pd-globo .55s cubic-bezier(.2,1.2,.4,1) both; transform-origin: 0 100%; }
+.pd-globo--mio { align-self: flex-end; border-radius: 2.4vh 2.4vh .6vh 2.4vh; background: #d9efd3; transform-origin: 100% 100%; }
+.pd-audio { display: flex; align-items: center; gap: .35vw; height: 6vh; }
+.pd-audio i { width: .4vw; border-radius: 1vh; background: #2d6a3e; animation: pd-onda .7s ease-in-out infinite alternate; }
+.pd-audio .pd-play { width: 0; height: 0; margin-right: .8vw; border-radius: 0; background: none; border-left: 3.4vh solid #2d6a3e; border-top: 2vh solid transparent; border-bottom: 2vh solid transparent; animation: none; }
+
+@keyframes pd-foto-entra { from { opacity: 0; transform: translateX(12vw); } }
+@keyframes pd-pasea { from { transform: scale(1.02); } to { transform: scale(1.14) translateY(-2%); } }
+@keyframes pd-corre { from { opacity: 0; transform: translateX(-5vw); } }
+@keyframes pd-flota { from { transform: translateY(.5vh) rotate(-3deg); } to { transform: translateY(-.5vh) rotate(3deg); } }
+@keyframes pd-globo { from { opacity: 0; transform: scale(.6); } }
+@keyframes pd-onda { from { transform: scaleY(.45); } }
+@media (prefers-reduced-motion: reduce) { .pd * { animation: none !important; opacity: 1; } }
