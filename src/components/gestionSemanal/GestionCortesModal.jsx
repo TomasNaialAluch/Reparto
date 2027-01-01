@@ -121,7 +121,7 @@ export default function GestionCortesModal({
       />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: 'min(520px, 95vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
+        padding: 0, width: 'min(520px, 95vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
         <div className="mod-cab" style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -282,7 +282,7 @@ export default function GestionCortesModal({
             />
             <div style={{
               position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-              width: 'min(460px, 94vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
+              padding: 0, width: 'min(460px, 94vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
               boxShadow: '0 24px 48px rgba(0,0,0,0.22)', zIndex: 1061, display: 'flex', flexDirection: 'column', overflow: 'hidden',
             }}>
               <div className="mod-cab" style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6' }}>
