@@ -438,6 +438,13 @@ export const ARBOL = [
         ],
       },
       {
+        id: 'ganancias', nombre: 'Ganancias', decir: ['ganancia por vendedor', 'cuánto dejó cada vendedor', 'cuánto ganó Tommy', 'ganancia de reparto y local', 'ganancia del mes'], ruta: '/ganancias', que: 'Cuánto dejó cada vendedor y cada canal, por semana o por mes: lo cobrado menos lo que costaron los kilos.',
+        lleva: ['facturacion', 'contactos', 'gestion_semanal'], colecciones: ['boletas_venta', 'gestion_semanal', 'costos_cortes'], consultas: ['Ganancia por vendedor y por canal', 'Ganancia por cliente', 'Qué boletas no se pueden calcular'], aMano: [],
+        acciones: [
+          accion('costo_corte', 'Cargar el costo de un corte', 'Para un corte que no viene suelto del proveedor. Si hay un precio de ingreso, se usa ese.', { decir: ['cuánto me cuesta un corte', 'poner el costo por kilo'], ir: ['ganancias-periodo'], funcion: 'costos.guardarCosto', campos: [corte('corte', 'Corte'), monto('precioKg', 'Costo por kg'), fecha('desde', 'Vale desde', { porDefecto: 'hoy' })] }),
+        ],
+      },
+      {
         id: 'balance', nombre: 'Balance', decir: ['cuánto gané', 'ganancia', 'resultado de la semana', 'cómo cerramos', 'números de la semana'], ruta: '/balance', que: 'Cuánto se compró, se gastó y quedó en la semana, y las semanas ya cerradas.',
         lleva: ['gestion_semanal'], colecciones: ['gestion_semanal'], consultas: ['Ganancia estimada de la semana', 'Comparar con semanas anteriores'], aMano: ['Imprimir'],
         acciones: [

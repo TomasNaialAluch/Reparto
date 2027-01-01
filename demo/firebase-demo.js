@@ -67,7 +67,7 @@ export const limit = (n) => ({ t: 'l', n }); export const startAfter = (d) => ({
 const leer = (o, ruta) => ruta.split('.').reduce((x, p) => (x == null ? undefined : x[p]), o);
 const ejecutar = (ref) => {
   let filas = filasDe(ref.__col); const q = ref.__q || [];
-  q.filter((c) => c.t === 'w').forEach(({ campo, op, valor }) => { filas = filas.filter((f) => { const v = leer(f.data(), campo); if (v === undefined) return false; return op === '==' ? v === valor : op === 'in' ? valor.includes(v) : op === '>=' ? v >= valor : op === '<=' ? v <= valor : op === '>' ? v > valor : true; }); });
+  q.filter((c) => c.t === 'w').forEach(({ campo, op, valor }) => { filas = filas.filter((f) => { const v = leer(f.data(), campo); if (v === undefined) return false; return op === '==' ? v === valor : op === 'in' ? valor.includes(v) : op === '>=' ? v >= valor : op === '<=' ? v <= valor : op === '>' ? v > valor : op === '<' ? v < valor : true; }); });
   const o = q.find((c) => c.t === 'o');
   if (o) { filas = filas.filter((f) => leer(f.data(), o.campo) !== undefined).sort((a, b) => { const x = leer(a.data(), o.campo); const y = leer(b.data(), o.campo); return (x > y ? 1 : x < y ? -1 : 0) * (o.dir === 'desc' ? -1 : 1); }); }
   const s = q.find((c) => c.t === 's'); if (s) filas = filas.slice(filas.findIndex((f) => f.id === s.d.id) + 1);

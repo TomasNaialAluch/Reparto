@@ -12,6 +12,7 @@ import Pedidos from '../src/pages/Pedidos.jsx';
 import Contactos from '../src/pages/Contactos.jsx';
 import GestionDeudas from '../src/pages/GestionDeudas.jsx';
 import Hoy from '../src/pages/Hoy.jsx';
+import Ganancias from '../src/pages/Ganancias.jsx';
 import { FirebaseProvider } from '../src/contexts/FirebaseContext';
 
 const N_PEDIDOS = 5000; const N_MENSAJES = 3000; const N_PAGOS = 800; const N_CONTACTOS = 3000; const N_PERSONAS = 400;
@@ -60,13 +61,32 @@ const movimientos = Array.from({ length: N_PERSONAS * 12 }, (_, i) => ({ id: `mv
 sembrar('contactos', contactos); sembrar('pedidos', pedidos); sembrar('pedidos_mensajes', mensajes); sembrar('pagos_recibidos', pagos);
 sembrar('deudaPersonas', personas); sembrar('deudaMovimientos', movimientos);
 
+// Ganancias: dos meses de boletas, compras semanales y dos vendedores. El cuerito no se compra suelto: le falta el costo.
+if (window.location.hash.startsWith('#ganancias')) {
+  const CORTES = [['Carré', 6200], ['Bondiola', 7400], ['Pechito', 5600], ['Matambre', 8100], ['Cuerito', 0]];
+  const masDias = (n) => new Date(Date.now() + n * 86400000).toISOString();
+  const deQuien = (i) => (i % 8 === 2 ? 'vt' : i % 31 === 3 ? null : 'trinidad');
+  sembrar('cortes', CORTES.map(([n], i) => ({ id: `k${i}`, nombre: n, nombreNormalizado: n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), activo: true })));
+  sembrar('pedidos_config', [{ id: 'vendedores', lista: [{ id: 'vt', nombre: 'Tommy', mercaderia: 'trinidad', ganancia: 'suya' }] }]);
+  sembrar('contactos', contactos.map((c, i) => ({ ...c, vendedorId: deQuien(i) })).concat([{ id: 'cf', nombre: 'Consumidor final', nombreNormalizado: 'consumidor final', roles: { cliente: true }, vendedorId: 'trinidad', activo: true }]));
+  sembrar('gestion_semanal', Array.from({ length: 10 }, (_, s) => ({ id: `s${s}`, cerrada: s > 0, fechaInicio: masDias(-7 * s - 3),
+    mercaderia: [{ id: `e${s}`, proveedor: 'Frigorífico Norte', timestamp: masDias(-7 * s - 3), cortes: CORTES.filter(([, p]) => p).map(([corte, p], i) => ({ corte, kg: 300 - i * 40, precioKg: p - s * 60 })) }],
+    gastos: [{ descripcion: 'Nafta', monto: 380000 + s * 9000, fecha: dia(60 * 24 * (7 * s + 2)) }], empleados: [{ nombre: 'Marcos', sueldoSemanal: 450000 }] })));
+  sembrar('boletas_venta', Array.from({ length: 1400 }, (_, i) => {
+    const local = i % 4 === 0; const c = contactos[(i * 13) % 200 + 1]; const [corte, costo] = CORTES[i % 90 === 7 ? 4 : i % 4]; const kg = local ? 2 + (i % 5) : 12 + (i % 30);
+    const precioKg = Math.round(((costo || 1500) * (local ? 1.45 : 1.22)) / 100) * 100;
+    return { id: `b${i}`, origen: 'facturacion', fecha: dia(i * 60), clienteId: local ? 'cf' : c.id, clienteNombre: local ? 'Consumidor final' : c.nombre, renglones: i % 97 === 5 ? [] : [{ producto: corte, productoId: `k${CORTES.findIndex((x) => x[0] === corte)}`, kg, precioKg, subtotal: kg * precioKg }], total: kg * precioKg, factura: null };
+  }));
+}
+
 const pantalla = (window.location.hash.replace('#', '') || 'bot').split('?');
-const entradas = { pedidos: '/pedidos', bot: '/bot', contactos: '/contactos', deudas: '/deudas', hoy: '/hoy' };
+const entradas = { pedidos: '/pedidos', bot: '/bot', contactos: '/contactos', deudas: '/deudas', hoy: '/hoy', ganancias: '/ganancias' };
 const Contenido = () => {
   const [nombrePantalla, pestana] = pantalla;
   if (nombrePantalla === 'contactos') return <Contactos />;
   if (nombrePantalla === 'deudas') return <GestionDeudas />;
   if (nombrePantalla === 'hoy') return <Hoy />;
+  if (nombrePantalla === 'ganancias') return <Ganancias />;
   return <Pedidos zona={nombrePantalla === 'bot' ? 'sale' : 'entra'} />;
 };
 // `?pestana=` se lee de la ruta del router en memoria
