@@ -48,7 +48,7 @@ const FilaCliente = ({ cliente, q, ultima, vendedor }) => {
 };
 
 /** Buscador de clientes: por nombre, CUIT o teléfono; sirve con miles de fichas. Crea el cliente si no existe. */
-export function BuscarCliente({ clientes, actividad, onElegir, onCrear }) {
+export function BuscarCliente({ clientes, actividad, cargando = false, onElegir, onCrear }) {
   const [texto, setTexto] = useState('');
   const { vendedorDe } = useVendedores();
   const resultados = useMemo(() => buscarClientes(clientes, texto, actividad, 20), [clientes, texto, actividad]);
@@ -59,7 +59,7 @@ export function BuscarCliente({ clientes, actividad, onElegir, onCrear }) {
       <Buscador
         etiqueta="Cliente"
         placeholder="Escribí el nombre, etiqueta, CUIT o teléfono"
-        ayuda={`${miles(clientes.length)} clientes`}
+        ayuda={cargando ? 'Bajando clientes…' : `${miles(clientes.length)} clientes`}
         autoFocus
         texto={texto}
         onTexto={setTexto}
@@ -67,9 +67,9 @@ export function BuscarCliente({ clientes, actividad, onElegir, onCrear }) {
         encabezado={hayTexto
           ? `Coinciden · ${miles(resultados.length)} de ${miles(total)}${total > resultados.length ? ' (seguí escribiendo para achicar)' : ''}`
           : 'Los que más compran'}
-        vacio={hayTexto ? 'Ningún cliente coincide.' : 'Escribí para buscar.'}
+        vacio={cargando ? 'Bajando la lista de clientes…' : hayTexto ? 'Ningún cliente coincide.' : 'Escribí para buscar.'}
         onElegir={(c) => { setTexto(''); onElegir(c); }}
-        extra={onCrear && texto.trim().length >= 2
+        extra={onCrear && !cargando && texto.trim().length >= 2
           ? { texto: <>+ Crear cliente nuevo “{texto.trim()}”</>, onElegir: () => onCrear(texto.trim()) } : null}
         renderItem={(c) => <FilaCliente cliente={c} q={texto} ultima={actividad[c.id]?.ultima} vendedor={vendedorDe(c.vendedorId)} />}
       />

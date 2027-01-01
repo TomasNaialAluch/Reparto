@@ -346,7 +346,7 @@ export default function BoletasTab() {
           <FacturaWindow key={v.key} titulo={etiqueta(v)} subtitulo={v.vista === 'nueva' ? 'Boleta de venta' : 'Emitir factura'}
             ancho={v.vista === 'nueva' ? 'min(1120px, 96vw)' : undefined} zIndex={v.zIndex} offset={i * 18} onFocus={() => enfocarVentana(v.key)} onMinimize={() => minimizarVentana(v.key)} onClose={() => cerrarVentana(v.key)}>
             {v.vista === 'nueva' && (
-              <NuevaBoletaForm clientes={clientes} productos={productos} actividad={actividad} onCrearCliente={crearCliente} inicial={v.editarId ? inicialEdicion(v.editarId) : v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d, ficha) => guardarNueva(v, d, ficha)} onCancelar={() => cerrarVentana(v.key)} />
+              <NuevaBoletaForm clientes={clientes} cargandoClientes={contactosApi.loading} productos={productos} actividad={actividad} onCrearCliente={crearCliente} inicial={v.editarId ? inicialEdicion(v.editarId) : v.boletaId ? inicialKilos(v.boletaId) : null} onGuardar={(d, ficha) => guardarNueva(v, d, ficha)} onCancelar={() => cerrarVentana(v.key)} />
             )}
             {v.vista === 'facturar' && (
               <FacturarBoletaForm boletas={delas} cliente={cliente}

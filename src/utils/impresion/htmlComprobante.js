@@ -2,13 +2,14 @@
 // Devuelve una página HTML lista para mandar a la impresora (ver imprimir.js). Es texto puro: se prueba sin navegador.
 import { DATOS_LA_TRINIDAD } from '../../config/datosLaTrinidad';
 import { kilos, paginar, pesos } from '../comprobanteNoFiscal';
+import { LETRA_TOTAL, tamanoTotal } from './letraTotal';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const cajaTotal = (d) => `
   <div class="total">
     <div class="total-rotulo">TOTAL A PAGAR</div>
-    <div class="total-monto">${esc(pesos(d.total))}</div>
+    <div class="total-monto" style="font-size:${tamanoTotal(pesos(d.total), 22, 160)}pt">${esc(pesos(d.total))}</div>
     ${d.saldo ? `<div class="total-saldo">Saldo anterior ${esc(pesos(d.saldo.anterior))} · actual ${esc(pesos(d.saldo.actual))}</div>` : ''}
   </div>`;
 
@@ -77,7 +78,7 @@ html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: 
 .chico { font-size: 8pt; margin-top: 1mm; }
 .total { border: .5mm solid #000; border-radius: 2mm; padding: 2.5mm 4mm; text-align: right; box-shadow: 1mm 1mm 0 #000; min-width: 62mm; }
 .total-rotulo { font-family: Oswald, Arial, sans-serif; font-weight: 500; font-size: 6.5pt; letter-spacing: .3em; }
-.total-monto { font-family: 'Playfair Display', Georgia, serif; font-weight: 800; font-size: 22pt; line-height: 1.15; }
+.total-monto { ${LETRA_TOTAL}; line-height: 1.15; white-space: nowrap; }
 .total-saldo { font-size: 6.5pt; }
 table { width: 100%; border-collapse: collapse; margin-top: 3mm; }
 th { font-family: Oswald, Arial, sans-serif; font-weight: 500; font-size: 6.5pt; letter-spacing: .15em; text-align: left; padding: 1.2mm 0; border-bottom: .3mm solid #000; }
