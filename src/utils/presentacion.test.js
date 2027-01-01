@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { armarPresentacion, diaArgentina, escenaClima, escenaDolar, escenasNoticias, leTocaHablar } from './presentacion';
+import { armarPresentacion, diaArgentina, escenaClima, escenaDolar, escenasNoticias, fotoDeCorte, leTocaHablar } from './presentacion';
 import { enPalabras, kilosHablados, pesosHablados } from './numeroHablado';
 import { normalizarAjustes } from './pantallaNegocio';
 
@@ -80,5 +80,16 @@ describe('números hablados', () => {
     expect(kilosHablados(3.25)).toBe('tres kilos doscientos cincuenta');
     expect(kilosHablados(2.05)).toBe('dos kilos cincuenta gramos');
     expect(kilosHablados(0.25)).toBe('doscientos cincuenta gramos');
+  });
+});
+
+describe('fotoDeCorte', () => {
+  it('encuentra la foto por el nombre, con o sin tildes y con agregados', () => {
+    expect(fotoDeCorte('Bondiola s/hueso')).toBe('p-bondiola');
+    expect(fotoDeCorte('CARRE')).toBe('p-carre');
+    expect(fotoDeCorte('Salchicha fresca')).toBe('p-salchicha-fresca');
+  });
+  it('sin foto propia no pone la de otro corte', () => {
+    ['Asado', 'Vacío', 'Salchicha de Viena', 'Matambre', ''].forEach((n) => expect(fotoDeCorte(n)).toBe(''));
   });
 });

@@ -7,60 +7,13 @@ import { diapositivasQueGiran, facturaVencida, fraseFactura, lecturaCompleta, te
 import { armarPresentacion, leTocaHablar, segundosDeLectura } from '../utils/presentacion';
 import { useClimaYNoticias, useDolarPantalla } from '../hooks/usePublicidadDatos';
 import Escena from '../components/pantallaNegocio/Escenas';
+import Diapositiva from '../components/pantallaNegocio/Diapositivas';
 import { precargar } from '../components/pantallaNegocio/imagenes';
 import { adelantar, callar, decir, prepararVoz } from '../components/pantallaNegocio/voz';
 import { usePantallaNegocio } from '../hooks/usePantallaNegocio';
 import './PantallaNegocio.css';
 
 const kg = (n) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const Bienvenida = ({ t }) => (
-  <div className="pn-slide pn-slide--centro">
-    <p className="pn-kicker">Bienvenidos</p>
-    <h2 className="pn-titulo">Qué bueno verte<br />por acá</h2>
-    <p className="pn-linea">{t.horario}</p>
-    <p className="pn-linea pn-linea--suave">{t.direccion} · {t.telefono}</p>
-  </div>
-);
-
-const Precios = ({ precios }) => (
-  <div className="pn-slide">
-    <p className="pn-kicker">Precios del día</p>
-    <h2 className="pn-titulo pn-titulo--chico">Hoy en el mostrador</h2>
-    <ul className="pn-precios">
-      {precios.slice(0, 10).map((p) => (
-        <li key={p.id}><span>{p.nombre}</span><i aria-hidden="true" /><b>{textoPrecio(p.precio)}<small> / kg</small></b></li>
-      ))}
-    </ul>
-  </div>
-);
-
-const PASOS_TRABAJAMOS = [
-  ['1', 'Pedís', 'Por WhatsApp, por teléfono o en el local.'],
-  ['2', 'Armamos', 'Cortamos y pesamos tu pedido.'],
-  ['3', 'Repartimos', 'Te lo llevamos, o lo retirás.'],
-  ['4', 'Recibís tu comprobante', 'Con el detalle de cada corte.'],
-];
-const Trabajamos = () => (
-  <div className="pn-slide">
-    <p className="pn-kicker">Cómo trabajamos</p>
-    <h2 className="pn-titulo pn-titulo--chico">Cuatro pasos, sin vueltas</h2>
-    <ol className="pn-pasos">
-      {PASOS_TRABAJAMOS.map(([n, t, d], i) => (
-        <li key={n} style={{ animationDelay: `${0.2 + i * 0.35}s` }}><span className="pn-paso-n">{n}</span><b>{t}</b><span>{d}</span></li>
-      ))}
-    </ol>
-  </div>
-);
-
-const Bot = ({ t }) => (
-  <div className="pn-slide pn-slide--centro">
-    <p className="pn-kicker">Pedí sin moverte</p>
-    <h2 className="pn-titulo">Escribinos o mandá un audio</h2>
-    <p className="pn-numero">{t.whatsapp}</p>
-    <p className="pn-linea">Decinos qué cortes necesitás, cuántos kilos y para cuándo.</p>
-  </div>
-);
 
 const MAX_FILAS = 6; // más no entran sin tapar el total
 const Factura = ({ f }) => (
@@ -148,12 +101,7 @@ function Publicidad({ ajustes, desdeYa, conVoz, t }) {
   return (
     <div key={vuelta} className="pn-escena-publicidad">
       {item.diapositiva ? (
-        <div className="pn-escena">
-          {item.id === 'bienvenida' && <Bienvenida t={t} />}
-          {item.id === 'precios' && <Precios precios={ajustes.precios} />}
-          {item.id === 'trabajamos' && <Trabajamos />}
-          {item.id === 'bot' && <Bot t={t} />}
-        </div>
+        <Diapositiva id={item.id} precios={ajustes.precios} t={t} />
       ) : <Escena escena={item} segundos={segundos} />}
     </div>
   );

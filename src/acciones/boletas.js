@@ -5,6 +5,7 @@ import {
 import { db, auth } from '../firebase/config';
 import { estaFacturada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable, nuevaBoleta } from '../utils/boletasVenta';
 import { getLocalDateString } from '../utils/date';
+import { faltaRevisar } from '../utils/ventasOperario';
 import { CANALES, selloDeVenta } from '../utils/vendedores';
 import { leerUno } from './lecturas';
 import { vincularBoleta } from './pedidos';
@@ -55,7 +56,7 @@ export const boletaDePedido = async ({ pedido, cliente, renglones }) => {
   if (!datos.renglones.length) throw new Error('Faltan los kilos o los precios.');
   const boletaId = await crearBoletaDeVenta(datos, { enReparto: Boolean(actual.repartoId) });
   let aviso;
-  try { await vincularBoleta(pedido.id, boletaId, datos.total); } catch (e) {
+  try { await vincularBoleta(pedido.id, boletaId, datos.total, { revisada: faltaRevisar(actual) }); } catch (e) {
     // La boleta ya está: si se mostrara como error, un segundo intento haría otra igual.
     console.error(e);
     aviso = 'La boleta quedó hecha, pero el pedido no quedó enlazado. No la hagas de nuevo.';

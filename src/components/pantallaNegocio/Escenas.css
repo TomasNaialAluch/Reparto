@@ -1,30 +1,29 @@
 /* Escenas del modo publicidad. Todo se mueve con transform y opacity, para que ande liviano el día entero. */
 .es { position: absolute; inset: 0; padding: 15vh 6vw 8vh; }
-.es--dos { display: grid; grid-template-columns: 1.35fr 1fr; gap: 5vw; align-items: center; padding-top: 6vh; padding-bottom: 6vh; }
+.es--dos { display: grid; grid-template-columns: 1.6fr 1fr; gap: 4vw; align-items: center; padding: 4vh 5vw; }
 .es-texto { display: flex; flex-direction: column; gap: 2.4vh; padding-top: 8vh; }
-.es-titulo { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 8vh; line-height: 1.08; text-wrap: balance; animation: es-sube .8s .1s cubic-bezier(.2,.7,.2,1) both; }
-.es-dicho { margin: 0; font-size: 4vh; line-height: 1.4; color: #e8eef4; max-width: 46vw; }
+.es-titulo { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 9.2vh; line-height: 1.06; text-wrap: balance; animation: es-sube .8s .1s cubic-bezier(.2,.7,.2,1) both; }
+.es-dicho { margin: 0; font-size: 4.9vh; line-height: 1.35; color: #e8eef4; }
 .es-dicho span { opacity: .22; animation: es-dice .35s linear both; }
-.es-fuente { margin: 0; font-size: 2.4vh; color: #a9bccd; }
+.es-fuente { margin: 0; font-size: 2.8vh; color: #a9bccd; }
 
 /* QR */
 .es-qr-marco { display: flex; flex-direction: column; align-items: center; gap: 2.4vh; animation: es-gira 1.1s cubic-bezier(.2,.8,.2,1) both; }
 .es-qr { position: relative; overflow: hidden; width: 66vh; height: 66vh; background: #fff; border-radius: 1.6vh; box-shadow: 0 0 0 .8vh #b7892b, 0 4vh 9vh rgba(0,0,0,.5); }
 .es-qr img { width: 100%; height: 100%; display: block; }
 .es-qr-luz { position: absolute; inset: 0 auto 0 0; width: 22%; background: linear-gradient(90deg, transparent, rgba(216,180,90,.28), transparent); animation: es-luz 4.5s 1.5s ease-in-out infinite both; }
-.es-direccion { margin: 0; font-size: 3.6vh; font-weight: 700; color: #d8b45a; }
-.es-qr-chico { display: flex; align-items: center; gap: 1.4vw; margin-top: 1vh; font-size: 2.8vh; color: #a9bccd; }
+.es-direccion { margin: 0; font-size: 4.4vh; font-weight: 700; color: #d8b45a; }
+.es-qr-chico { display: flex; align-items: center; gap: 1.4vw; margin-top: .6vh; font-size: 3.4vh; color: #a9bccd; }
 .es-qr-chico img { width: 19vh; height: 19vh; border-radius: .8vh; box-shadow: 0 0 0 .4vh #b7892b; }
 .es-qr-chico--grande img { width: 25vh; height: 25vh; }
-.es-qr-chico b { display: block; font-size: 3.2vh; color: #fff; }
+.es-qr-chico b { display: block; font-size: 4.2vh; color: #fff; }
 
 /* Celular */
-.es-celu { justify-self: center; height: 86vh; aspect-ratio: 393 / 822; padding: 1.1vh; background: #05090d; border-radius: 5vh; box-shadow: 0 0 0 .3vh #3c5166, 0 6vh 12vh rgba(0,0,0,.55); animation: es-celu-entra 1.1s cubic-bezier(.2,.8,.2,1) both, es-flota 9s 1.1s ease-in-out infinite; }
+.es-celu { justify-self: center; height: 90vh; width: 45.34vh; padding: 1.1vh; background: #05090d; border-radius: 5vh; box-shadow: 0 0 0 .3vh #3c5166, 0 6vh 12vh rgba(0,0,0,.55); animation: es-celu-entra 1.1s cubic-bezier(.2,.8,.2,1) both, es-flota 9s 1.1s ease-in-out infinite; }
 .es-celu-vidrio { position: relative; height: 100%; overflow: hidden; border-radius: 4vh; background: #f2f0ea; }
-.es-captura { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; }
-.es-captura--on { opacity: 1; }
+.es-captura { position: absolute; inset: 0; opacity: 0; transform: translateX(14%); transition: opacity .5s, transform .7s cubic-bezier(.2,.8,.2,1); }
+.es-captura--on { opacity: 1; transform: none; }
 .es-captura img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.es-captura--on[data-zoom] { animation: es-acerca 1.1s var(--demora) cubic-bezier(.4,0,.2,1) both; }
 .es-toque { position: absolute; width: 11vh; height: 11vh; margin: -5.5vh 0 0 -5.5vh; border-radius: 50%; border: .7vh solid #d8b45a; background: rgba(216,180,90,.35); opacity: 0; animation: es-toca 1.3s ease-out 2; }
 
 /* Fotos y productos */
@@ -35,12 +34,12 @@
 .es-foto .es-foto-fondo { object-fit: cover; opacity: .28; }
 .es-pie { position: absolute; inset: auto 0 0; padding: 18vh 6vw 7vh; background: linear-gradient(transparent, rgba(10,24,36,.88) 45%, #0a1824); display: flex; flex-direction: column; gap: 1.6vh; }
 .es-pie .es-dicho, .es-centro .es-dicho { max-width: 84vw; }
-.es-centro { position: absolute; inset: 14vh 6vw auto; display: flex; flex-direction: column; align-items: center; gap: 2vh; text-align: center; }
-.es-desfile { position: absolute; inset: auto 0 6vh; height: 46vh; padding-top: 4vh; overflow: hidden; }
+.es-centro { position: absolute; inset: 7vh 6vw auto; display: flex; flex-direction: column; align-items: center; gap: 1.6vh; text-align: center; }
+.es-desfile { position: absolute; inset: auto 0 4vh; height: 49vh; padding-top: 2vh; overflow: hidden; }
 .es-tira { display: flex; width: max-content; animation: es-desfila linear infinite; }
-.es-tira figure { width: 24vw; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 1vh; }
-.es-tira img { width: 23vw; height: 33vh; transform: scale(1.35); object-fit: contain; filter: drop-shadow(0 2vh 2vh rgba(0,0,0,.45)); }
-.es-tira figcaption { font-size: 3.4vh; font-weight: 700; color: #d8b45a; }
+.es-tira figure { width: 27vw; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+.es-tira img { width: 24vw; height: 37vh; object-fit: contain; filter: drop-shadow(0 2vh 2vh rgba(0,0,0,.45)); }
+.es-tira figcaption { font-size: 5vh; font-weight: 700; color: #d8b45a; }
 
 /* Rosita, con sus colores */
 .es--rosita { background: linear-gradient(120deg, #fbeeee, #f3dcde 60%, #e9c3c9); color: #4b1526; }
@@ -52,18 +51,19 @@
 /* Clima, dólar y noticias */
 .es--datos, .es--noticia { display: flex; flex-direction: column; justify-content: center; gap: 3.2vh; }
 .es--datos .es-dicho, .es--noticia .es-dicho { max-width: 84vw; }
-.es--noticia .es-dicho { font-size: 5.2vh; line-height: 1.35; } .es--noticia { border-left: 0; }
+.es--noticia .es-dicho { font-size: 5.8vh; line-height: 1.35; } .es--noticia { border-left: 0; }
 .es--noticia .es-titulo { padding-left: 2vw; border-left: .8vh solid #b7892b; }
+.es:has(.es-dias) { padding-top: 13vh; padding-bottom: 4vh; gap: 1.8vh; }
 .es-dias { display: flex; gap: 1.4vw; }
-.es-dia { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1vh; padding: 2.6vh 0; background: rgba(255,255,255,.06); border-radius: 1vh; font-size: 3vh; animation: es-sube .6s both; }
-.es-dia b { text-transform: capitalize; } .es-dia small { font-size: 2.4vh; color: #a9bccd; } .es-dia strong { font-size: 5vh; } .es-dia span { color: #a9bccd; } .es-dia span strong { color: #fff; }
+.es-dia { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .4vh; padding: 1.6vh 0; background: rgba(255,255,255,.06); border-radius: 1vh; font-size: 3.8vh; animation: es-sube .6s both; }
+.es-dia b { text-transform: capitalize; } .es-dia small { font-size: 3.2vh; color: #a9bccd; } .es-dia strong { font-size: 6.6vh; } .es-dia span { color: #a9bccd; } .es-dia span strong { color: #fff; }
 .es-cielo { width: 12vh; height: 12vh; fill: none; stroke: #a9bccd; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .es-cielo--sol { stroke: #d8b45a; } .es-cielo--sol circle { fill: #d8b45a; } .es-nube { fill: rgba(169,188,205,.25); }
 .es-rayos { transform-origin: 32px 32px; animation: es-rueda 24s linear infinite; }
 .es-dolares { display: flex; gap: 3vw; }
-.es-dolar { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2vh 2vw; padding: 3.4vh 2.4vw; background: rgba(255,255,255,.06); border-top: .5vh solid #b7892b; border-radius: 1vh; font-size: 3vh; color: #a9bccd; animation: es-sube .7s both; }
-.es-dolar b { grid-column: 1 / -1; font-size: 4.4vh; color: #fff; } .es-dolar small { grid-column: 1 / -1; font-size: 2.4vh; }
-.es-dolar strong { display: block; font-family: 'Oswald', sans-serif; font-size: 8vh; line-height: 1.2; color: #d8b45a; }
+.es-dolar { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2vh 2vw; padding: 3.4vh 2.4vw; background: rgba(255,255,255,.06); border-top: .5vh solid #b7892b; border-radius: 1vh; font-size: 3.8vh; color: #a9bccd; animation: es-sube .7s both; }
+.es-dolar b { grid-column: 1 / -1; font-size: 5.4vh; color: #fff; } .es-dolar small { grid-column: 1 / -1; font-size: 2.9vh; }
+.es-dolar strong { display: block; font-family: 'Oswald', sans-serif; font-size: 9.6vh; line-height: 1.2; color: #d8b45a; }
 
 @keyframes es-sube { from { opacity: 0; transform: translateY(3vh); } }
 @keyframes es-dice { to { opacity: 1; } }
@@ -71,7 +71,6 @@
 @keyframes es-luz { 0%, 55% { transform: translateX(-110%); } 100% { transform: translateX(560%); } }
 @keyframes es-celu-entra { from { opacity: 0; transform: perspective(180vh) translateX(18vw) rotateY(-42deg); } to { transform: perspective(180vh) rotateY(-9deg) rotateX(2deg); } }
 @keyframes es-flota { 0%, 100% { transform: perspective(180vh) rotateY(-9deg) rotateX(2deg); } 50% { transform: perspective(180vh) translateY(-1vh) rotateY(5deg) rotateX(-1deg); } }
-@keyframes es-acerca { to { transform: scale(1.13); } }
 @keyframes es-toca { 0% { opacity: 0; transform: scale(1.5); } 25% { opacity: 1; transform: scale(.75); } 100% { opacity: 0; transform: scale(1.7); } }
 @keyframes es-camara { from { transform: scale(1); } to { transform: scale(1.08); } }
 @keyframes es-desfila { to { transform: translateX(-50%); } }
