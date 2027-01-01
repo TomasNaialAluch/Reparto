@@ -237,8 +237,14 @@ const PesadaCard = ({
   useEffect(() => { puedeMinimizarRef.current = puedeMinimizar; }, [puedeMinimizar]);
   useEffect(() => () => clearTimeout(temporizadorRef.current), []);
 
+  // Al abrirse, la tarjeta ocupa toda la fila y puede correrse de abajo del mouse: eso no es "sacar el mouse".
+  // Cuenta recién cuando el mouse se movió adentro con la tarjeta ya abierta.
+  const mouseAdentroRef = useRef(false);
+  useEffect(() => { mouseAdentroRef.current = false; }, [activa]);
+  const alMoverElMouse = (e) => { if (activa && e.pointerType === 'mouse') mouseAdentroRef.current = true; };
+
   const alSalirElMouse = (e) => {
-    if (e.pointerType !== 'mouse' || !activa) return;
+    if (e.pointerType !== 'mouse' || !activa || !mouseAdentroRef.current) return;
     clearTimeout(temporizadorRef.current);
     temporizadorRef.current = setTimeout(() => {
       if (puedeMinimizarRef.current) onActivar(null);
@@ -252,6 +258,7 @@ const PesadaCard = ({
     <div
       className={activa || abierta ? 'pesada-card pesada-card--activa' : 'pesada-card'}
       style={estilos.card(activa)}
+      onPointerMove={alMoverElMouse}
       onPointerLeave={alSalirElMouse}
       onPointerEnter={alEntrarElMouse}
     >

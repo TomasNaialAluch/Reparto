@@ -61,6 +61,9 @@
 /* Ventanas emergentes hechas a mano: cabecera azul noche con línea dorada (van también fuera de .rd) */
 .mod-cab { background: #0f2336 !important; color: #fff; border-bottom: 3px solid #b7892b !important; }
 .mod-cab > div > div, .mod-cab > span { color: #fff !important; }
+/* Ventanas que ponen el rótulo y el título sueltos, sin un div que los junte */
+.mod-cab > div { color: #fff !important; }
+.mod-cab > div:first-child:not(:only-child):not(:has(div)) { color: #e3c27a !important; }
 .mod-cab > div > div:first-child:not(:only-child), .mod-cab > div > div:first-child:not(:only-child) * { color: #e3c27a !important; }
 .mod-cab button { background: transparent !important; color: #fff !important; border-color: rgba(255, 255, 255, .5) !important; border-radius: 4px !important; }
 .mod-cab button:hover { background: rgba(255, 255, 255, .18) !important; }
