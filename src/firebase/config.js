@@ -1,6 +1,6 @@
 // Firebase Configuration for React
 import { initializeApp } from 'firebase/app';
-import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore, initializeFirestore, persistentLocalCache, persistentSingleTabManager } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage } from 'firebase/storage';
 import { connectAuthEmulator, getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
@@ -30,7 +30,12 @@ if (ES_PRUEBA && (!firebaseConfig.projectId || firebaseConfig.projectId === REAL
 const app = initializeApp(firebaseConfig);
 
 // Initialize Firebase services
-export const db = getFirestore(app);
+// La app instalada del chofer guarda en el celular lo que lee y lo que anota: si se queda sin señal y se cierra, sale al volver
+// a abrirla. En las páginas no, para no dejar datos del negocio en una compu compartida.
+export const GUARDA_EN_EL_APARATO = import.meta.env.VITE_APP_CHOFER === '1';
+export const db = GUARDA_EN_EL_APARATO
+  ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager({ forceOwnership: true }) }) })
+  : getFirestore(app);
 export const auth = getAuth(app);
 export const functions = getFunctions(app);
 // Comprobantes de pago que mandan los clientes por WhatsApp (solo lectura desde la página: ver storage.rules).
@@ -38,7 +43,7 @@ export const storage = getStorage(app);
 
 if (EMULADOR) {
   // Desde el celular se entra con la dirección de la compu: la base está en esa misma dirección.
-  const compu = window.location.hostname;
+  const compu = import.meta.env.VITE_PRUEBA_COMPU || window.location.hostname;
   connectAuthEmulator(auth, `http://${compu}:9099`, { disableWarnings: true });
   connectFirestoreEmulator(db, compu, 8080);
   connectFunctionsEmulator(functions, compu, 5001);

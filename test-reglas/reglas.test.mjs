@@ -192,6 +192,9 @@ test('chofer ("chofer"): ve pedidos y recorridos, informa entregas y cobros, nad
   await assertFails(db.doc('repartos/r1').update({ x: 2 })); // no toca la lista de Mi Reparto
   await assertSucceeds(db.doc('pedidos/p2').update({ entrega: { estado: 'entregado', hora: 'x', por: 'reparto2@prueba.com' }, updatedAt: new Date() }));
   await assertSucceeds(db.doc('pedidos/p2').update({ entrega: { estado: 'por-entregar', hora: 'x', por: 'reparto2@prueba.com' } })); // deshacer
+  await assertSucceeds(db.doc('pedidos/p2').update({ 'visita.llego': 'x', 'visita.por': 'reparto2@prueba.com' }));
+  await assertFails(db.doc('pedidos/p2').update({ 'visita.llego': 'x', 'visita.por': 'otro@prueba.com' }));
+  await assertFails(db.doc('pedidos/p2').update({ 'visita.otra': 'x', 'visita.por': 'reparto2@prueba.com' }));
   const cobros = [{ id: 'a', monto: 100, medio: 'efectivo' }, { id: 'b', monto: 900, medio: 'transferencia' }];
   await assertSucceeds(db.doc('pedidos/p2').update({ cobros }));
 });
@@ -221,6 +224,7 @@ test('operario no escribe entregas ni ubicación; el que maneja el reparto la ve
   const op = clave('operario@prueba.com');
   await assertFails(op.doc('pedidos/p2').update({ entrega: { estado: 'entregado' } }));
   await assertFails(op.doc('pedidos/p2').update({ cobros: [] }));
+  await assertFails(op.doc('pedidos/p2').update({ 'visita.llego': 'x', 'visita.por': 'operario@prueba.com' }));
   await assertFails(op.doc('pedidos/p2').update({ boletaTotal: 1 }));
   await assertSucceeds(op.doc('pedidos/p2').update({ renglones: [{ id: 'r', texto: '10 Asado', kg: '10', hecha: true }] }));
   await assertSucceeds(op.doc('cortes/asado').get());

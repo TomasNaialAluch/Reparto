@@ -19,9 +19,10 @@ En cuatro terminales:
 | Reparto | `npm run prueba:datos` | carga los datos de mentira (borra lo anterior; se repite para empezar de cero) |
 | Reparto | `VITE_PRUEBA=emulador npm run dev -- --host` | Mi Reparto, puerto 5173 |
 | Latrinidadcortes | `PUBLIC_PRUEBA=emulador npm run dev -- --host` | La Trinidad, puerto 4321 |
+| Latrinidadcortes/app-chofer | `PUBLIC_PRUEBA=emulador npm run dev` | la app del chofer, puerto 4330 (optativa) |
 
 En PowerShell la variable va antes, aparte: `$env:VITE_PRUEBA="emulador"; npm run dev -- --host`.
-En el celular se entra con la dirección "Network" que muestran los dos últimos, por ejemplo `http://192.168.0.10:5173`. Si no abre, el
+En el celular se entra con la dirección "Network" que muestran Mi Reparto y La Trinidad, por ejemplo `http://192.168.0.10:5173`. Si no abre, el
 firewall de la compu tiene que dejar pasar los puertos 4321, 5001, 5173, 8080 y 9099. Usarlo solo en una red de confianza.
 
 | Quién | Dónde | Usuario |
@@ -65,3 +66,6 @@ cargar los datos al empezar. Las respuestas de la IA son un guion; las tarjetas 
 
 `npm run prueba:ventas`, con la base y La Trinidad andando, recorre la venta que carga el operario: la manda sin precios, el gerente la
 corrige y la aprueba, sale la boleta, y los kilos que se cargan avisan una vez por pedido. También vuelve a cargar los datos.
+
+`npm run prueba:chofer` recorre la app del chofer con un celular simulado: recorrido, llegadas, cobros, corte de señal y lo que ve el
+gerente. Necesita también la app en el puerto 4330.

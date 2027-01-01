@@ -24,9 +24,11 @@ export const useUbicacionReparto = (repartoId) => {
  * Manda una posición cada tanto (ver debeEnviar), no cada movimiento. Queda atada al reparto con el que se empezó:
  * si se elige otro, se deja de compartir, para no mostrarle a nadie una camioneta que no es la suya.
  */
-export const useCompartirUbicacion = ({ repartoId, fecha, chofer, nombre }) => {
+export const useCompartirUbicacion = ({ repartoId, fecha, chofer, nombre, alMover }) => {
   const [activa, setActiva] = useState(false);
   const [error, setError] = useState('');
+  const mover = useRef(alMover); // recibe cada punto: { lat, lng, precision }
+  mover.current = alMover;
   const sesion = useRef(null); // { id, vigilante, reloj, pantalla, ultima }
 
   const detener = useCallback(() => {
@@ -52,6 +54,7 @@ export const useCompartirUbicacion = ({ repartoId, fecha, chofer, nombre }) => {
       if (sesion.current !== s) return;
       setError('');
       const punto = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      mover.current?.({ ...punto, precision: pos.coords.accuracy });
       if (!debeEnviar(s.ultima, punto)) return;
       s.ultima = { ...punto, en: Date.now() };
       guardarPosicion(s.id, armarPosicion(pos, { repartoId: s.id, fecha, chofer, nombre }))

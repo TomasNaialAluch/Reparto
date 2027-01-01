@@ -198,11 +198,11 @@ await paso('chofer: empieza el reparto y el cliente ve por dónde viene, sin sab
 });
 
 await paso('chofer: entrega y cobra en efectivo; a Beto no lo encuentra', async () => {
-  await chofer.getByRole('button', { name: /Carnicería Ana/ }).click();
+  await chofer.getByRole('button', { name: /^Carnicería Ana/ }).click();
   await chofer.getByRole('button', { name: 'Ya lo entregué' }).click();
   await chofer.getByRole('button', { name: 'Sí, pagó todo' }).click();
   await chofer.getByRole('button', { name: 'En efectivo' }).click();
-  await chofer.getByRole('button', { name: /Parrilla Beto/ }).click();
+  await chofer.getByRole('button', { name: /^Parrilla Beto/ }).click();
   await chofer.getByRole('button', { name: 'No pude entregar' }).click();
   await chofer.getByText('Hechas 2').waitFor();
   await chofer.waitForTimeout(500);

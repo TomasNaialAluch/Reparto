@@ -10,6 +10,14 @@ export const informarEntrega = (pedidoId, estado, por, nota = '') => updateDoc(d
   updatedAt: serverTimestamp(),
 });
 
+/**
+ * Por dónde va con ese cliente: 'cerca' (lo anota sola la app), 'llego' o 'descargo' (los toca el chofer, si quiere).
+ * Queda la hora de cada uno en `visita`. Es un aviso para el gerente: no cambia la entrega.
+ */
+export const informarVisita = (pedidoId, paso, por) => updateDoc(doc(db, 'pedidos', pedidoId), {
+  [`visita.${paso}`]: new Date().toISOString(), 'visita.por': por, updatedAt: serverTimestamp(),
+});
+
 // Sin señal, el cambio se ve en la pantalla al instante y sale solo cuando vuelve, mientras no se cierre la página.
 // Por eso no hay que esperar la respuesta para seguir: quien llama solo atiende el error.
 

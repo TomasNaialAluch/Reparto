@@ -21,7 +21,7 @@ const relativo = (f) => f.slice(SRC.length + 1).replaceAll('\\', '/');
 
 // Módulos de src/acciones que no guardan nada por sí mismos.
 // `aparato` anota el ingreso: lo hace sola la página al entrar, no es algo que una persona pida.
-const SIN_ESCRITURAS = ['ejecutores', 'lecturas', 'aparato'];
+const SIN_ESCRITURAS = ['ejecutores', 'lecturas', 'aparato', 'appChofer'];
 // Funciones de src/acciones que no son una acción del árbol, y por qué.
 const APARTE = {
   // Partes de otra acción
@@ -30,6 +30,7 @@ const APARTE = {
   'contactos.buscarContactoExacto': 'búsqueda', 'contactos.actualizarPreciosProveedor': 'se guarda solo al cargar mercadería', 'contactos.agregarRol': 'es contacto_roles',
   'cortes.buscarCorteExacto': 'búsqueda', 'cortes.siguienteCodigo': 'cuenta', 'equipo.consultarChat': 'lectura', 'cuentasClientes.listarCuentas': 'lectura', 'cuentasClientes.sugerirFichas': 'lectura',
   'entregas.guardarPosicion': 'la manda sola la pantalla del chofer', 'entregas.cortarPosicion': 'la corta sola la pantalla del chofer',
+  'entregas.informarVisita': 'la anota la app del chofer al llegar', 'recorridoReparto.guardarRecorrido': 'parte de reparto_dia_a_lista',
   'mensajes.descartar': 'es mensaje_descartar con uno solo', 'mensajes.registrarMensaje': 'lo anota el envío de mensajes',
   'miReparto.clienteNuevo': 'arma una fila', 'miReparto.conCobro': 'cuenta', 'miReparto.conMonto': 'cuenta', 'miReparto.clientesDeLista': 'arma filas',
   'pantalla.estaAbierta': 'lectura', 'pantalla.avisarPresencia': 'lo manda solo el monitor', 'pantalla.guardarNoticiasSacadas': 'se elige en el panel, viendo cada noticia',

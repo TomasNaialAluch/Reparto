@@ -40,12 +40,15 @@ Los mismos pasos, con estas diferencias:
    comprobantes, el seguimiento, las acciones del asistente (`chatAsistente`, `confirmarAccion`) y las notas de voz (`interpretarAudio`), y la que prepara a la
    madrugada el clima y las noticias de la pantalla (`publicidadDelDia`, usa Cloud Scheduler).
    Las páginas nuevas las llaman: publicadas al revés, dan error.
+   También `cobrosALista`, que pasa lo que cobra el chofer a la lista de Mi Reparto. Es la primera que arranca con un cambio en la base:
+   Firebase puede pedir activar Eventarc y, la primera vez, fallar por permisos recién dados. Esperar unos minutos y repetir.
 3. **Mi Reparto** (hosting), como arriba.
 4. **Reglas** de la base y de archivos (`npm run reglas` antes). La pantalla del local con pedidos necesita juntas las reglas, las
    funciones y la página. Sin estas reglas no andan las cuentas de clientes ni la entrada del
    equipo por La Trinidad, así que van **antes** que esa página.
 5. **La Trinidad**, al final, desde Latrinidadcortes: `npm install` y `npx firebase deploy --only hosting --project mireparto-14d64`. El
    operario y el chofer pasan a entrar por `/cuenta`: avisarles ese día.
+6. **La app del chofer** se instala después de las funciones y las reglas: ver `app-chofer/README.md` en Latrinidadcortes.
 
 Antes de esto, avisar a quien ya use `/operario` o `/chofer` en Mi Reparto: esas direcciones pasan a mostrar el enlace nuevo.
 

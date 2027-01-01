@@ -13,6 +13,7 @@ import { armarCobro, cobrosVigentes, filasEnConflicto, listaAlDia } from '../uti
 import { formatCurrency, formatCurrencyNoSymbol } from '../utils/money';
 import { normalizarNombre } from '../utils/nombres';
 import { CANALES, GANANCIA, MERCADERIA, vendedoresActivos } from '../utils/vendedores';
+import { enOrdenDelRecorrido } from '../utils/recorridoReparto';
 import { pendientesDe } from '../utils/pesadas';
 import { filaRepartoDeId, totalesFactura } from '../components/asistente/accionesApp';
 import * as agenda from './agenda';
@@ -34,6 +35,7 @@ import * as miReparto from './miReparto';
 import * as pantalla from './pantalla';
 import * as pedidos from './pedidos';
 import * as pesadas from './pesadas';
+import { guardarRecorrido } from './recorridoReparto';
 import * as saldos from './saldos';
 import * as semana from './semana';
 import * as stock from './stock';
@@ -204,7 +206,8 @@ const DIA = {
     if (r.listaMiRepartoId && await leerUno('repartos', r.listaMiRepartoId)) throw new Error('La lista de ese reparto ya está armada en Mi Reparto.');
     const [delReparto, fichas] = await Promise.all([leerDonde('pedidos', 'repartoId', r.id), leerTodos('contactos')]);
     const fichaDe = (p) => fichas.find((c) => c.id === p.clienteId) || contactos.buscarContactoExacto(fichas, String(p.cliente || '').split(' · ')[0]);
-    const id = await miReparto.armarListaMiReparto({ reparto: r, fecha: r.fecha, clientes: miReparto.clientesDeLista(delReparto, fichaDe) });
+    const recorrido = await guardarRecorrido({ repartoId: r.id, pedidos: delReparto, fichaDe }).catch((e) => { console.error('No se armó el recorrido:', e); return null; });
+    const id = await miReparto.armarListaMiReparto({ reparto: r, fecha: r.fecha, clientes: miReparto.clientesDeLista(enOrdenDelRecorrido(delReparto, recorrido), fichaDe) });
     const mal = await despues(() => pedidos.marcarListaArmada(r.id, id), 'La lista se armó, pero el reparto no quedó marcado. No la armes de nuevo.');
     if (mal) return { aviso: mal };
     const sinBoleta = delReparto.filter((p) => !p.boletaId).length;

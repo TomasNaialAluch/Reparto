@@ -6,6 +6,11 @@ import { usePedidos } from '../hooks/usePedidos';
 import { useRepartosPedidos } from '../hooks/useRepartosPedidos';
 import { useUbicacionReparto } from '../hooks/useChofer';
 import { pasarCobrosALista } from '../acciones/entregas';
+import { guardarRecorrido } from '../acciones/recorridoReparto';
+import { useAcceso } from '../contexts/FirebaseContext';
+import { novedadDe } from '../utils/novedadesReparto';
+import { enOrdenDelRecorrido } from '../utils/recorridoReparto';
+import { linkGoogleMaps, tienePunto } from '../utils/mapaReparto';
 import { getLocalDateString } from '../utils/date';
 import { fechaLarga } from '../utils/pesadas';
 import { nombreReparto } from '../utils/repartosPedidos';
@@ -56,6 +61,32 @@ function Camion({ ubi }) {
   );
 }
 
+/** El recorrido que ve el chofer: cuántas paradas tiene, cuáles no están en el mapa, y armarlo de nuevo. */
+function Recorrido({ reparto, pedidos }) {
+  const { esGerente } = useAcceso();
+  const [estado, setEstado] = useState('');
+  const paradas = reparto.recorrido?.paradas || [];
+  const ids = new Set(paradas.map((p) => p.id));
+  const faltan = pedidos.filter((p) => !ids.has(p.id)).length;
+  const sin = paradas.filter((p) => !tienePunto(p));
+  const ubicadas = paradas.filter(tienePunto);
+  const link = ubicadas.length > 1 ? linkGoogleMaps(ubicadas[0], ubicadas.slice(1)) : null;
+  const armar = async () => {
+    setEstado('armando');
+    try { await guardarRecorrido({ repartoId: reparto.id, pedidos }); setEstado(''); } catch (e) { console.error(e); setEstado('error'); }
+  };
+  return (
+    <section className="oc-tarjeta" aria-label="Recorrido del chofer">
+      <h3>El recorrido</h3>
+      <p className="oc-sub" style={{ margin: '4px 0' }}>{paradas.length ? `${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'} en orden.` : 'Todavía no está armado.'}{paradas.length > 0 && faltan > 0 && ` Faltan ${faltan} que se sumaron después.`}</p>
+      {sin.length > 0 && <p className="oc-sub" style={{ margin: '4px 0' }}>Sin ubicar en el mapa, van al final: {sin.slice(0, 5).map((p) => p.nombre).join(', ')}{sin.length > 5 ? ` y ${sin.length - 5} más` : ''}. Se ubican en Zonas, Clientes.</p>}
+      {link && <p className="oc-sub" style={{ margin: '4px 0' }}><a href={link} target="_blank" rel="noreferrer">Ver en Google Maps</a>{ubicadas.length > 11 && ' (las primeras 11 paradas)'}</p>}
+      {estado === 'error' && <div className="oc-aviso error">No se pudo armar. Probá de nuevo.</div>}
+      {esGerente && pedidos.length > 0 && <button type="button" className="oc-boton claro" disabled={estado === 'armando'} onClick={armar}>{estado === 'armando' ? 'Armando…' : paradas.length ? 'Armar de nuevo' : 'Armar el recorrido'}</button>}
+    </section>
+  );
+}
+
 export default function Entregas() {
   const [fecha, setFecha] = useState(getLocalDateString());
   const { repartos } = useRepartosPedidos(fecha);
@@ -69,7 +100,7 @@ export default function Entregas() {
 
   const reparto = repartos.find((r) => r.id === elegido) || repartos[0] || null;
   const ubi = useUbicacionReparto(reparto?.id);
-  const delReparto = useMemo(() => pedidos.filter((p) => reparto && p.repartoId === reparto.id), [pedidos, reparto]);
+  const delReparto = useMemo(() => enOrdenDelRecorrido(pedidos.filter((p) => reparto && p.repartoId === reparto.id), reparto?.recorrido), [pedidos, reparto]);
   const resumen = useMemo(() => resumenReparto(delReparto), [delReparto]);
 
   // Solo se trae la lista de Mi Reparto de este reparto (no todas las de la base).
@@ -141,7 +172,7 @@ export default function Entregas() {
                         return (
                           <tr key={p.id}>
                             <td>{nombreCliente(p.cliente)}</td>
-                            <td><span className={`oc-etiqueta ${est === 'entregado' ? 'ok' : est === 'no-entregado' ? 'mal' : 'falta'}`}>{est === 'entregado' ? 'Entregado' : est === 'no-entregado' ? 'No se entregó' : 'Por entregar'}</span></td>
+                            <td><span className={`oc-etiqueta ${est === 'entregado' ? 'ok' : est === 'no-entregado' ? 'mal' : 'falta'}`}>{est === 'entregado' ? 'Entregado' : est === 'no-entregado' ? 'No se entregó' : novedadDe(p)?.texto || 'Por entregar'}</span></td>
                             <td className="oc-der" data-et="A cobrar">{aCobrarDe(p) ? formatCurrency(aCobrarDe(p)) : '—'}</td>
                             <td className="oc-der" data-et="Cobrado">{cobradoDe(p) ? formatCurrency(cobradoDe(p)) : '—'}{medios && <div className="oc-sub" style={{ fontFamily: 'inherit' }}>{medios}</div>}</td>
                             <td className="oc-der" data-et="Falta">{estadoCobro(p) === 'sin-boleta' ? <span className="oc-sub">sin boleta</span> : faltaCobrar(p) > 0 ? formatCurrency(faltaCobrar(p)) : '—'}</td>
@@ -161,7 +192,7 @@ export default function Entregas() {
                 )}
                 <p className="oc-sub" style={{ marginTop: 10 }}>Contar la plata sigue siendo de una persona: esto muestra lo que informó el chofer, no reemplaza el control al volver.</p>
               </div>
-              <Camion ubi={ubi} />
+              <div><Camion ubi={ubi} /><Recorrido key={reparto?.id} reparto={reparto} pedidos={delReparto} /></div>
             </div>
           </>
         )}

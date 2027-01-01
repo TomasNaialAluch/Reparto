@@ -12,6 +12,8 @@ import { conCliente } from '../../../utils/pedidoABoleta';
 import { calcular, preciosPorProducto } from '../../../utils/armadoBoleta';
 import { estadoDePedido, filasActivas, filasParaValidar, resumenDeLote } from '../../../utils/validarReparto';
 import { nombreReparto } from '../../../utils/repartosPedidos';
+import { guardarRecorrido } from '../../../acciones/recorridoReparto';
+import { enOrdenDelRecorrido } from '../../../utils/recorridoReparto';
 import { armarListaMiReparto, boletaYaCreada, clientesDeLista, imprimirComprobantes } from './accionesReparto';
 import './facturarReparto.css';
 
@@ -100,8 +102,14 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
     }
     return pedidos.map((p) => (creadas[p.id] ? { ...p, boletaId: creadas[p.id].boletaId, boletaTotal: creadas[p.id].total } : p));
   };
-  const armarLista = async (ps) => {
-    const id = await armarListaMiReparto({ reparto, fecha, clientes: clientesDeLista(ps, fichaDe) });
+  // El recorrido es para el chofer. Si no se puede armar, las boletas y la lista salen igual, y se avisa.
+  const armarRecorrido = async (ps) => {
+    try { return await guardarRecorrido({ repartoId: reparto.id, pedidos: ps, fichaDe }); } catch (e) { console.error('No se armó el recorrido:', e); return null; }
+  };
+  const textoRecorrido = (r) => (!r ? ' No se pudo armar el recorrido: armalo desde Entregas y cobros.'
+    : r.sinUbicar ? ` Recorrido armado. Sin ubicar en el mapa, al final: ${r.paradas.slice(-r.sinUbicar).slice(0, 5).map((p) => p.nombre).join(', ')}${r.sinUbicar > 5 ? ` y ${r.sinUbicar - 5} más` : ''}.` : ' Recorrido armado.');
+  const armarLista = async (ps, recorrido) => {
+    const id = await armarListaMiReparto({ reparto, fecha, clientes: clientesDeLista(enOrdenDelRecorrido(ps, recorrido), fichaDe) });
     await onListaArmada(reparto.id, id);
   };
   // Los comprobantes salen juntos; la lista del reparto se imprime con la ventana que ya usa Mi Reparto.
@@ -111,17 +119,19 @@ export default function FacturarRepartoModal({ reparto, pedidos, fecha, boleta, 
     if (enCurso.current) return;
     enCurso.current = true;
     setOcupado(nombre); setError(''); setAviso('');
-    try { await fn(); setAviso(ok); } catch (e) { console.error(e); setError(e.message || 'Algo salió mal. Probá de nuevo.'); }
+    try { const extra = await fn(); setAviso(ok + (extra || '')); } catch (e) { console.error(e); setError(e.message || 'Algo salió mal. Probá de nuevo.'); }
     enCurso.current = false;
     setOcupado('');
   };
-  const soloFacturar = correr('facturar', async () => { await facturar(); }, 'Boletas creadas. Ya están en Facturación como Sin facturar.');
-  const soloLista = correr('lista', () => armarLista(pedidos), 'Lista armada: está en Mi Reparto.');
-  const soloImprimir = correr('imprimir', () => imprimir(pedidos), 'Listo, se mandó a imprimir.');
+  const soloFacturar = correr('facturar', async () => textoRecorrido(await armarRecorrido(await facturar())), 'Boletas creadas. Ya están en Facturación como Sin facturar.');
+  const soloLista = correr('lista', async () => { const r = await armarRecorrido(pedidos); await armarLista(pedidos, r); return textoRecorrido(r); }, 'Lista armada: está en Mi Reparto.');
+  const soloImprimir = correr('imprimir', async () => { await imprimir(enOrdenDelRecorrido(pedidos, reparto.recorrido)); }, 'Listo, se mandó a imprimir.');
   const todo = correr('todo', async () => {
     const ps = pendientes.length ? await facturar() : pedidos;
-    if (!reparto.listaMiRepartoId) await armarLista(ps);
-    await imprimir(ps);
+    const r = await armarRecorrido(ps);
+    if (!reparto.listaMiRepartoId) await armarLista(ps, r);
+    await imprimir(enOrdenDelRecorrido(ps, r || reparto.recorrido));
+    return textoRecorrido(r);
   }, 'Boletas creadas, lista armada en Mi Reparto y comprobantes enviados a imprimir. Falta imprimir la lista.');
 
   const puedeFacturar = pendientes.length > 0 && lote.todoListo && !ocupado;
