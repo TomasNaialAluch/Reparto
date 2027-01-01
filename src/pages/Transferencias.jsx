@@ -420,7 +420,7 @@ const Transferencias = () => {
             {/* Botones principales */}
             <div style={{ display: 'flex', gap: '10px' }}>
               <button type="button" onClick={calcularSaldo}
-                style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}>
+                style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s' }}>
                 Calcular Saldo
               </button>
               <button type="button" onClick={saveTransferencia} disabled={!summaryData}

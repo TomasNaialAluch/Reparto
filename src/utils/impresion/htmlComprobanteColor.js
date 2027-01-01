@@ -3,12 +3,9 @@
 // Las medidas de WhatsApp y de mail son las del diseño aprobado; los datos salen siempre de `datosComprobante`.
 import { DATOS_LA_TRINIDAD } from '../../config/datosLaTrinidad';
 import { kilos, paginar, pesos } from '../comprobanteNoFiscal';
+import { LETRA_TOTAL, tamanoTotal, tamanoTotalCelular } from './letraTotal';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
-/** Tamaño de letra del total: el base si entra, y más chico si el monto es largo (ej. $ 1.210.500,00) para que no se salga de la tarjeta. `cabe` = cuántos caracteres entran al tamaño base. */
-/** Total de la tarjeta de WhatsApp: ocupa como mucho 740 de los 832 px útiles, para dejar a la derecha un margen parecido al de la izquierda. */
-const tamAncho = (texto, base) => Math.floor(Math.min(base, 740 / (0.54 * Math.max(String(texto).length, 1))));
-const tamTotal = (texto, base, cabe) => Math.floor(base * Math.min(1, cabe / Math.max(String(texto).length, 1)));
 const NAVY = '#0d1b26';
 const GOLD = '#d4a843';
 const GRAD = 'linear-gradient(90deg,#8a6a22,#e9cf84,#b8902f,#f3e2a8,#8a6a22)';
@@ -25,7 +22,6 @@ const saldoTxt = (d, corto = false) => (d.saldo ? `Saldo anterior ${pesos(d.sald
 const base = (fuentesCss, css, cuerpo, titulo = 'Comprobante') => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title><style>
 ${fuentesCss || ''}
 *{box-sizing:border-box;margin:0}
-.v,.tot,.total-monto{font-variant-numeric:lining-nums!important}
 html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${css}</style></head><body>${cuerpo}</body></html>`;
 
@@ -48,7 +44,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:#f4efe4;color:${NAVY}
 .card>*:not(.wm){position:relative}
 .card small{font:500 30px Oswald;letter-spacing:10px;color:${GOLD}}
 .card h2{font:700 50px 'Playfair Display';margin-top:20px;color:#e9e3d3;overflow-wrap:anywhere}
-.card .v{display:block;font:800 150px/1.1 'Playfair Display';color:${GOLD};margin-top:12px;text-shadow:0 6px 14px rgba(0,0,0,.5)}
+.card .v{display:block;font-size:150px;line-height:1.1;${LETRA_TOTAL};color:${GOLD};margin-top:12px;text-shadow:0 6px 14px rgba(0,0,0,.5)}
 .card p{font-size:32px;color:#9fb0bc;margin-top:12px}
 .panel{margin:62px 60px 0;background:#fff;border-radius:36px;padding:38px 44px 14px;box-shadow:0 22px 44px -18px rgba(13,27,38,.4)}
 .panel h3{font:600 28px Oswald;letter-spacing:8px;color:#7a6a45;margin-bottom:6px}
@@ -59,7 +55,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:#f4efe4;color:${NAVY}
 .mini{display:flex;justify-content:space-between;align-items:center;padding:36px 80px 0}.mini .lg{padding:14px 20px;border-radius:14px}.mini .lg img{width:150px}
 .mini b{font:700 38px 'Playfair Display'}.mini span{font-size:28px;color:#5b6670}
 .tot2{margin:36px 60px 0;border-radius:30px;padding:30px 44px;color:#fff;background:linear-gradient(160deg,#233d51,#14283a 55%,#0b1722);box-shadow:0 30px 36px -22px rgba(13,27,38,.65)}
-.tot2 small{font:500 26px Oswald;letter-spacing:9px;color:${GOLD}}.tot2 .v{display:block;font:800 100px/1.1 'Playfair Display';color:${GOLD}}.tot2 p{font-size:28px;color:#9fb0bc}
+.tot2 small{font:500 26px Oswald;letter-spacing:9px;color:${GOLD}}.tot2 .v{display:block;font-size:100px;line-height:1.1;${LETRA_TOTAL};color:${GOLD}}.tot2 p{font-size:28px;color:#9fb0bc}
 .ft{position:absolute;bottom:0;left:0;right:0;padding:0 80px 40px;font-size:27px;color:#5b6670}.ft .c{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #d9d1bd;padding-top:22px;line-height:1.5}.ft .c span{font:500 30px Inter}.ft .c b{font:700 54px/1.15 Inter;color:${NAVY};white-space:nowrap}
 .ft .l2{display:flex;justify-content:space-between;margin-top:14px;font-size:25px}.ft .l2 b{color:${NAVY}}
 .ap .hd{padding-top:24px}.ap .stack{margin-top:36px}.ap .card{padding:34px 64px 36px}.ap .panel{margin-top:50px;padding-top:24px}
@@ -80,9 +76,9 @@ export const htmlComprobanteWhatsapp = (d, { logo, fuentesCss = '' }) => {
     const pgtxt = de > 1 ? ` · Imagen ${n} de ${de}` : '';
     const cab = n === 1
       ? `<div class="bar"></div><div class="hd"><div class="lg"><img alt="" src="${esc(logo)}"></div><div class="r2"><b>COMPROBANTE DE VENTA</b><br>N° ${esc(d.numero)}<br>${esc(d.fecha)}${esc(pgtxt)}</div></div>
-<div class="stack"><div class="card"><img class="wm" alt="" src="${esc(logo)}"><small>TOTAL A PAGAR</small><h2>${esc(d.cliente)}</h2><span class="v" style="white-space:nowrap;font-size:${tamAncho(pesos(d.total), 150)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div></div>`
+<div class="stack"><div class="card"><img class="wm" alt="" src="${esc(logo)}"><small>TOTAL A PAGAR</small><h2>${esc(d.cliente)}</h2><span class="v" style="white-space:nowrap;font-size:${tamanoTotal(pesos(d.total), 150, 740)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div></div>`
       : `<div class="bar"></div><div class="mini"><div style="display:flex;gap:24px;align-items:center"><div class="lg"><img alt="" src="${esc(logo)}"></div><b>${esc(d.cliente)}</b></div><span>N° ${esc(d.numero)}${esc(pgtxt)}</span></div>`;
-    const cierre = ultima && n > 1 ? `<div class="tot2"><small>TOTAL A PAGAR</small><span class="v" style="white-space:nowrap;font-size:${tamAncho(pesos(d.total), 100)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div>` : '';
+    const cierre = ultima && n > 1 ? `<div class="tot2"><small>TOTAL A PAGAR</small><span class="v" style="white-space:nowrap;font-size:${tamanoTotal(pesos(d.total), 100, 740)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div>` : '';
     const sigue = !ultima ? `<div class="sigue">Sigue en la imagen ${n + 1} de ${de} →</div>` : '';
     // Con 11 o 12 renglones en una sola imagen se achican los espacios de arriba, para que el detalle no tape el WhatsApp del pie.
     const cuerpo = `<div${n === 1 && filas.length > 10 ? ' class="ap"' : ''}>${cab}<div class="panel${claseDensidad(filas.length)}"><h3>DETALLE</h3>${filasWa(filas)}</div>${sigue}${cierre}</div>${pieWa()}`;
@@ -103,7 +99,7 @@ body{width:794px;font-family:Inter,Arial,sans-serif;color:${NAVY};background:#d9
 .card{position:relative;z-index:2;border-radius:16px;overflow:hidden;padding:10px 16px 11px;color:#fff;background:linear-gradient(160deg,#233d51,#14283a 55%,#0b1722);box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 -4px 8px rgba(0,0,0,.35) inset,0 18px 18px -12px rgba(13,27,38,.65)}
 .card:before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.02))}
 .card .wm{position:absolute;right:-8px;bottom:-12px;width:110px;opacity:.14}.card>*:not(.wm){position:relative}
-.card small{font:500 9.5px Oswald;letter-spacing:.3em;color:${GOLD}}.card .v{display:block;font:800 31px/1.15 'Playfair Display';color:${GOLD};text-shadow:0 3px 6px rgba(0,0,0,.5)}.card p{font-size:10px;color:#9fb0bc;margin-top:1px}
+.card small{font:500 9.5px Oswald;letter-spacing:.3em;color:${GOLD}}.card .v{display:block;font-size:31px;line-height:1.15;white-space:nowrap;${LETRA_TOTAL};color:${GOLD};text-shadow:0 3px 6px rgba(0,0,0,.5)}.card p{font-size:10px;color:#9fb0bc;margin-top:1px}
 table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 table.t th{font:600 9.5px Inter;letter-spacing:.12em;color:#7a6a45;text-transform:uppercase;text-align:right;padding:5px 0;border-bottom:1.5px solid ${NAVY}}
 table.t th:first-child,table.t td:first-child{text-align:left}
@@ -114,7 +110,7 @@ table.t td.im{font-weight:600}
 `;
 
 const filasMail = (filas, alto) => filas.map((f) => `<tr style="height:${alto}px"><td>${esc(f.producto)}</td><td>${f.kg != null ? esc(kilos(f.kg)) : ''}</td><td>${f.precioKg != null ? esc(pesos(f.precioKg)) : ''}</td><td class="im">${esc(pesos(f.importe))}</td></tr>`).join('');
-const tarjetaMail = (d, logo) => `<div class="stack"><div class="card"><img class="wm" alt="" src="${esc(logo)}"><small>TOTAL A PAGAR</small><span class="v">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d, true))}</p>` : ''}</div></div>`;
+const tarjetaMail = (d, logo) => `<div class="stack"><div class="card"><img class="wm" alt="" src="${esc(logo)}"><small>TOTAL A PAGAR</small><span class="v" style="font-size:${tamanoTotal(pesos(d.total), 31, 240)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d, true))}</p>` : ''}</div></div>`;
 
 export const htmlComprobanteMail = (d, { logo, fuentesCss = '' }) => {
   const hojas = paginar(d.filas, { unica: 13, primera: 13, siguientes: 15 });
@@ -162,7 +158,7 @@ body{min-height:100vh;display:flex;justify-content:center}
 .card>*{position:relative}.card>.wm{position:absolute}
 .cap{font:500 12px Oswald,sans-serif;letter-spacing:.3em;color:var(--gold)}
 .cli{font:700 22px 'Playfair Display',serif;margin-top:8px;color:#e9e3d3;overflow-wrap:anywhere}
-.tot{display:inline-block;position:relative;font:800 clamp(40px,12vw,58px)/1.1 'Playfair Display',serif;margin-top:4px;color:var(--gold);
+.tot{display:inline-block;position:relative;line-height:1.1;${LETRA_TOTAL};margin-top:4px;color:var(--gold);
  background:linear-gradient(100deg,#d4a843 38%,#fff3c0 50%,#d4a843 62%) 120% 0/260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:brillo 4.2s ease-in-out infinite;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
 @keyframes brillo{0%{background-position:120% 0}55%,100%{background-position:-20% 0}}
 .sal{font-size:12.5px;color:#9fb0bc;margin-top:4px}.sal span{white-space:nowrap}
@@ -241,7 +237,7 @@ export const htmlComprobanteDigital = (d, { logo, fuentesCss = '', siempre = fal
 <div class="bar"><i></i></div>
 <header class="hd" id="hd"><div class="lg"><img alt="Frigorífico La Trinidad" src="${esc(logo)}"></div><div class="meta"><b>COMPROBANTE DE VENTA</b><br>N° ${esc(d.numero)}<br>${esc(d.fecha)}</div></header>
 <div class="scene"><div class="stack" id="stack"><div class="l1" id="l1"></div><div class="l2" id="l2"></div>
-<div class="card" id="card"><img class="wm" alt="" src="${esc(logo)}"><div class="cap">TOTAL A PAGAR</div><div class="cli" id="cli">${esc(d.cliente)}</div><div class="tot" id="tot" style="white-space:nowrap;font-size:min(clamp(40px,12vw,58px),${tamTotal(pesos(d.total), 58, 11)}px)">${esc(pesos(d.total))}</div><div class="sal" id="sal">${d.saldo ? `<span>Saldo anterior ${esc(pesos(d.saldo.anterior))}</span> · <span>Saldo actual ${esc(pesos(d.saldo.actual))}</span>` : ''}</div></div></div></div>
+<div class="card" id="card"><img class="wm" alt="" src="${esc(logo)}"><div class="cap">TOTAL A PAGAR</div><div class="cli" id="cli">${esc(d.cliente)}</div><div class="tot" id="tot" style="white-space:nowrap;font-size:${tamanoTotalCelular(pesos(d.total))}">${esc(pesos(d.total))}</div><div class="sal" id="sal">${d.saldo ? `<span>Saldo anterior ${esc(pesos(d.saldo.anterior))}</span> · <span>Saldo actual ${esc(pesos(d.saldo.actual))}</span>` : ''}</div></div></div></div>
 <div class="panel-w" id="pw"><div class="slot" id="slot"></div><section class="panel" id="panel"><h3>DETALLE</h3><div id="rows"></div></section></div>
 <footer class="pie" id="pie"><div class="c">Pedidos por WhatsApp<b>${esc(D.whatsappPedidos)}</b></div><div class="l2t">No válido como factura · <b>Gracias por elegirnos</b></div></footer>
 </main>
