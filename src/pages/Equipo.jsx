@@ -5,7 +5,7 @@ import { actualizarPersona as actualizar, crearPersona as crear } from '../accio
 import { PERMISOS } from '../utils/permisosRutas';
 import Aparatos from '../components/equipo/Aparatos';
 import { usuarioVisible } from '../utils/usuarioEquipo';
-import BotonBuscador from '../components/buscador/BotonBuscador';
+import EncabezadoZona from '../components/marca/EncabezadoZona';
 import './Equipo.css';
 
 // Pantalla del gerente: crear personas del equipo (sin Google), cambiar su clave, permisos, horario y bloquearlas.
@@ -73,8 +73,9 @@ export default function Equipo() {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
+    <div className="rd eq-pagina">
+    <EncabezadoZona titulo="EQUIPO Y ACCESOS" subtitulo="Solo gerentes" />
     <div className="eq"><div className="eq__in">
-      <div className="eq__cab"><div className="eq__sup">Solo gerentes</div><div className="eq__tit">Equipo y accesos</div><BotonBuscador className="buscador-en-cab" /></div>
 
       <div className="eq__caja">
         <div className="eq__sub">Link para que el equipo entre desde el celular:</div>
@@ -104,7 +105,7 @@ export default function Equipo() {
 
       {form && (
         <div className="eq__caja">
-          <div className="eq__sup" style={{ color: '#4f6b7c' }}>{form.mail ? `Editar: ${form.mail}` : 'Persona nueva'}</div>
+          <div className="eq__sup">{form.mail ? `Editar: ${form.mail}` : 'Persona nueva'}</div>
           <div className="eq__form" style={{ marginTop: 8 }}>
             {!form.mail && <label>Usuario<input value={form.usuario} onChange={(e) => set('usuario', e.target.value)} placeholder="juan (o un mail)" autoComplete="off" /></label>}
             <label>Nombre<input value={form.nombre} onChange={(e) => set('nombre', e.target.value)} placeholder="Juan Pérez" /></label>
@@ -167,5 +168,6 @@ export default function Equipo() {
         </div>
       )}
     </div></div>
+    </div>
   );
 }

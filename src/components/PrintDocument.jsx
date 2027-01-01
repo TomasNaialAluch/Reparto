@@ -1240,7 +1240,7 @@ const PrintDocument = ({ data, type, onClose }) => {
           width: 'min(760px, 96vw)',
           maxHeight: '92vh',
           background: 'white',
-          borderRadius: '16px',
+          borderRadius: '4px',
           boxShadow: '0 24px 48px rgba(0,0,0,0.18)',
           zIndex: 1051,
           display: 'flex',
@@ -1249,7 +1249,7 @@ const PrintDocument = ({ data, type, onClose }) => {
         }}
       >
         {/* Header */}
-        <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <div className="mod-cab" style={{ padding: '18px 22px 14px', borderBottom: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
               Vista previa
@@ -1277,7 +1277,7 @@ const PrintDocument = ({ data, type, onClose }) => {
               display: 'flex', justifyContent: 'center', marginBottom: '8px',
               pointerEvents: 'none',
             }}>
-              <span style={{ background: 'rgba(106,136,153,0.9)', color: 'white', fontSize: '0.7rem', fontWeight: 600, padding: '3px 12px', borderRadius: '999px', backdropFilter: 'blur(4px)' }}>
+              <span style={{ background: 'rgba(15, 35, 54, 0.9)', color: 'white', fontSize: '0.7rem', fontWeight: 600, padding: '3px 12px', borderRadius: '4px', backdropFilter: 'blur(4px)' }}>
                 ↑ más arriba
               </span>
             </div>
@@ -1302,7 +1302,7 @@ const PrintDocument = ({ data, type, onClose }) => {
               display: 'flex', justifyContent: 'center', marginTop: '8px',
               pointerEvents: 'none',
             }}>
-              <span style={{ background: 'rgba(106,136,153,0.9)', color: 'white', fontSize: '0.7rem', fontWeight: 600, padding: '3px 12px', borderRadius: '999px', backdropFilter: 'blur(4px)' }}>
+              <span style={{ background: 'rgba(15, 35, 54, 0.9)', color: 'white', fontSize: '0.7rem', fontWeight: 600, padding: '3px 12px', borderRadius: '4px', backdropFilter: 'blur(4px)' }}>
                 ↓ hay más abajo
               </span>
             </div>
@@ -1324,19 +1324,19 @@ const PrintDocument = ({ data, type, onClose }) => {
               const idx = opciones.findIndex(([val]) => val === anchoImpresion);
               const sliderPct = idx < 0 ? 0 : (idx / opciones.length) * 100;
               return (
-                <div style={{ position: 'relative', display: 'flex', background: '#e9ecef', borderRadius: '10px', padding: '3px', gap: '2px', flex: 1 }}>
+                <div style={{ position: 'relative', display: 'flex', background: '#e9ecef', borderRadius: '4px', padding: '3px', gap: '2px', flex: 1 }}>
                   <div style={{
                     position: 'absolute', top: '3px', bottom: '3px',
                     left: `calc(${sliderPct}% + 3px)`,
                     width: `calc(${100 / opciones.length}% - 4px)`,
-                    background: 'white', borderRadius: '8px',
+                    background: 'white', borderRadius: '4px',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.18)',
                     transition: 'left 0.22s cubic-bezier(.4,0,.2,1)',
                     pointerEvents: 'none', zIndex: 0,
                   }} />
                   {opciones.map(([val, label]) => (
                     <button key={val} onClick={() => setAnchoImpresion(val)}
-                      style={{ position: 'relative', zIndex: 1, flex: 1, border: 'none', borderRadius: '8px', padding: '5px 6px', fontSize: '0.72rem', fontWeight: anchoImpresion === val ? 600 : 400, background: 'transparent', color: anchoImpresion === val ? '#212529' : '#6c757d', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                      style={{ position: 'relative', zIndex: 1, flex: 1, border: 'none', borderRadius: '4px', padding: '5px 6px', fontSize: '0.72rem', fontWeight: anchoImpresion === val ? 600 : 400, background: 'transparent', color: anchoImpresion === val ? '#212529' : '#6c757d', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                       {label}
                     </button>
                   ))}
@@ -1348,12 +1348,12 @@ const PrintDocument = ({ data, type, onClose }) => {
           {/* Botones Cancelar / Imprimir */}
           <div style={{ display: 'flex', gap: '10px' }}>
             <button onClick={onClose}
-              style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
               Cancelar
             </button>
             <button onClick={handlePrint}
               className="d-inline-flex align-items-center justify-content-center gap-2"
-              style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer' }}>
+              style={{ flex: 2, padding: '10px', borderRadius: '4px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer' }}>
               <IconPrinter size={15} />
               Imprimir
             </button>

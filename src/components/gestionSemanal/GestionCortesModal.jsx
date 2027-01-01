@@ -124,7 +124,7 @@ export default function GestionCortesModal({
         width: 'min(520px, 95vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
-        <div style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="mod-cab" style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
               Gestión
@@ -165,7 +165,7 @@ export default function GestionCortesModal({
                   key={k}
                   type="button"
                   className={`gs-chip${filtroCategoria === k ? ' activo' : ''}`}
-                  style={arrastrando ? { borderStyle: 'dashed', borderColor: '#0f2336', background: sobreCategoria === k ? 'rgba(106,136,153,0.18)' : undefined } : undefined}
+                  style={arrastrando ? { borderStyle: 'dashed', borderColor: '#0f2336', background: sobreCategoria === k ? 'rgba(15, 35, 54,0.18)' : undefined } : undefined}
                   onClick={() => setFiltroCategoria(filtroCategoria === k ? '' : k)}
                   onDragOver={(e) => { if (arrastrando) { e.preventDefault(); setSobreCategoria(k); } }}
                   onDragLeave={() => setSobreCategoria(null)}
@@ -285,7 +285,7 @@ export default function GestionCortesModal({
               width: 'min(460px, 94vw)', maxHeight: '88vh', background: '#fff', borderRadius: '4px',
               boxShadow: '0 24px 48px rgba(0,0,0,0.22)', zIndex: 1061, display: 'flex', flexDirection: 'column', overflow: 'hidden',
             }}>
-              <div style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6' }}>
+              <div className="mod-cab" style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6' }}>
                 <div style={{ ...etiqueta, marginBottom: '2px' }}>
                   {modo === 'archivar' ? 'Archivar corte' : paso === 'confirmar' ? 'Confirmar cambios' : 'Editar corte'}
                 </div>
@@ -341,7 +341,7 @@ export default function GestionCortesModal({
                               key={k}
                               type="button"
                               className={`gs-chip${activa ? ' activo' : ''}`}
-                              style={sobreCategoria === `ed:${k}` ? { background: 'rgba(106,136,153,0.25)', borderColor: '#0f2336' } : undefined}
+                              style={sobreCategoria === `ed:${k}` ? { background: 'rgba(15, 35, 54,0.25)', borderColor: '#0f2336' } : undefined}
                               onClick={() => setEdicion({ ...edicion, categoria: activa ? '' : k })}
                               onDragOver={(e) => { e.preventDefault(); setSobreCategoria(`ed:${k}`); }}
                               onDragLeave={() => setSobreCategoria(null)}

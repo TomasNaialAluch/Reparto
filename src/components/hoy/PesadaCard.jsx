@@ -28,7 +28,7 @@ const estilos = {
   },
   pill: {
     fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px', borderRadius: 3,
-    background: 'var(--color-primary-soft)', color: '#3a5060',
+    background: 'var(--color-primary-soft)', color: '#243b53',
   },
   pillAviso: {
     fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 3,
@@ -42,7 +42,7 @@ const estilos = {
   chip: {
     display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 3,
     fontSize: '0.85rem', fontWeight: 600, border: '1px solid var(--color-primary-border)',
-    background: 'var(--color-primary-soft)', color: '#3a5060',
+    background: 'var(--color-primary-soft)', color: '#243b53',
   },
 };
 
@@ -268,7 +268,7 @@ const PesadaCard = ({
           ) : null}
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontWeight: 800, color: '#3a5060' }}>{formatKg(totales.kg)}</div>
+          <div style={{ fontWeight: 800, color: '#243b53' }}>{formatKg(totales.kg)}</div>
           <div style={{ fontSize: '0.7rem', color: '#6c757d' }}>
             {totales.cantidad} {totales.cantidad === 1 ? 'pesada' : 'pesadas'}
           </div>
@@ -314,7 +314,7 @@ const PesadaCard = ({
                         <button
                           type="button"
                           onClick={() => { setConfirmaReingreso(false); onHabilitarReingreso(pesada); }}
-                          style={{ border: 'none', background: 'none', fontWeight: 700, color: '#3a5060', textDecoration: 'underline' }}
+                          style={{ border: 'none', background: 'none', fontWeight: 700, color: '#243b53', textDecoration: 'underline' }}
                         >
                           Sí, habilitar
                         </button>
@@ -493,7 +493,7 @@ const PesadaCard = ({
                           <button
                             type="button"
                             onClick={() => setAQuitar(null)}
-                            style={{ border: '1px solid var(--color-primary-border)', background: '#fff', color: '#3a5060', borderRadius: 3, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 600 }}
+                            style={{ border: '1px solid var(--color-primary-border)', background: '#fff', color: '#243b53', borderRadius: 3, padding: '2px 12px', fontSize: '0.78rem', fontWeight: 600 }}
                           >
                             Cancelar
                           </button>

@@ -290,7 +290,7 @@ export default function GestionSemanal() {
                   <span style={{ position: 'relative', zIndex: 1 }}>{tab.icon}</span>
                   <span style={{ position: 'relative', zIndex: 1 }}>{tab.label}</span>
                   {tab.badge > 0 && (
-                    <span style={{ position: 'relative', zIndex: 1, background: '#FFD166', color: '#856404', fontSize: '0.62rem', fontWeight: 700, padding: '1px 6px', borderRadius: '3px', lineHeight: 1.4 }}>
+                    <span style={{ position: 'relative', zIndex: 1, background: '#e8c277', color: '#5a3d00', fontSize: '0.62rem', fontWeight: 700, padding: '1px 6px', borderRadius: '3px', lineHeight: 1.4 }}>
                       {tab.badge}
                     </span>
                   )}

@@ -101,7 +101,7 @@ export const ModalCargaRapidaPrecios = ({
     <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} onClick={onClose}>
       <div className="modal-dialog modal-xl modal-dialog-scrollable" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
-          <div className="modal-header" style={{ backgroundColor: '#A9D6E5', borderBottom: 'none' }}>
+          <div className="modal-header" style={{ backgroundColor: '#0f2336', borderBottom: '2px solid #b7892b' }}>
             <h5 className="modal-title text-white">
               <i className="fas fa-bolt me-2"></i>
               Carga Rápida Masiva: {paquete.nombre}

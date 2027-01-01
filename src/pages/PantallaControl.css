@@ -1,7 +1,4 @@
 .pc { max-width: 880px; margin: 0 auto; padding: 28px 20px 120px; color: var(--fz-texto, #14212b); }
-.pc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
-.pc-cab h1 { margin: 0; font-size: 1.6rem; color: var(--fz-azul, #0f2336); } .pc-cab p { margin: 4px 0 0; color: var(--fz-suave, #3e4c59); }
-.pc-volver { color: var(--fz-azul, #0f2336); font-weight: 600; }
 .pc-caja { background: #fff; border: 1px solid var(--fz-borde, #c3ccd5); border-radius: 4px; padding: 18px 20px; margin-bottom: 14px; }
 .pc-caja h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--fz-azul, #0f2336); }
 .pc-btn { min-height: 44px; padding: 0 18px; background: var(--fz-azul, #0f2336); color: #fff; border: 0; border-bottom: 3px solid #b7892b; border-radius: 4px; font: inherit; font-weight: 700; cursor: pointer; }

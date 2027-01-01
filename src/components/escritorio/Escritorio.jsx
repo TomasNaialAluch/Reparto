@@ -46,7 +46,7 @@ const IconoApp = ({ app, onAbrir, abierta }) => {
         {Icon && <Icon size={26} />}
         {abierta && (
           <span
-            style={{ position: 'absolute', bottom: -4, width: 6, height: 6, borderRadius: '50%', background: '#BEE3DB' }}
+            style={{ position: 'absolute', bottom: -4, width: 6, height: 6, borderRadius: '50%', background: '#e8c277' }}
           />
         )}
       </span>

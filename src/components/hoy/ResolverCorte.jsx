@@ -13,14 +13,14 @@ const toggle = (activo) => ({
   border: '1px solid var(--color-primary-border)', borderRadius: 3, padding: '4px 12px',
   fontSize: '0.8rem', fontWeight: 600,
   background: activo ? 'var(--color-primary)' : '#fff',
-  color: activo ? '#fff' : '#3a5060',
+  color: activo ? '#fff' : '#243b53',
 });
 
 const chipCategoria = (activo) => ({
   border: '1px solid var(--color-primary-border)', borderRadius: 3, padding: '2px 10px',
   fontSize: '0.74rem', fontWeight: 600, whiteSpace: 'nowrap',
   background: activo ? 'var(--color-primary-soft)' : '#fff',
-  color: '#3a5060',
+  color: '#243b53',
   boxShadow: activo ? 'inset 0 0 0 1px var(--color-primary)' : 'none',
 });
 
@@ -96,7 +96,7 @@ const ResolverCorte = ({
               border: '1px solid var(--color-primary)', background: 'var(--color-primary-soft)',
               borderRadius: 4, padding: '8px 12px',
             }}>
-              <span style={{ fontWeight: 700, color: '#3a5060' }}>
+              <span style={{ fontWeight: 700, color: '#243b53' }}>
                 ✔ {elegido.nombre}
                 {elegido.categoria ? <span style={{ fontWeight: 500, color: '#6c757d' }}> · {elegido.categoria}</span> : null}
               </span>
@@ -131,7 +131,7 @@ const ResolverCorte = ({
                       type="button"
                       onClick={() => elegir(h.corte)}
                       style={{
-                        border: 'none', background: 'var(--color-primary-soft)', color: '#3a5060',
+                        border: 'none', background: 'var(--color-primary-soft)', color: '#243b53',
                         borderRadius: 3, padding: '1px 9px', fontSize: '0.76rem', fontWeight: 600,
                       }}
                     >
@@ -224,7 +224,7 @@ const ResolverCorte = ({
       )}
 
       {decision.modo === 'existente' && elegido && !aliasRedundante && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: '0.82rem', color: '#3a5060' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: '0.82rem', color: '#243b53' }}>
           <input
             type="checkbox"
             checked={decision.recordar}

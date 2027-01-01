@@ -3,7 +3,7 @@ import { formatCurrency } from '../utils/money';
 import { IconCheck, IconX } from './gestionSemanal/icons';
 
 const paymentStyle = (status) => ({
-  paid:    { bg: 'rgba(40,167,69,0.07)',   border: '#28a745' },
+  paid:    { bg: 'rgba(46, 125, 79,0.07)',   border: '#2e7d4f' },
   partial: { bg: 'rgba(230,168,23,0.08)',  border: '#e6a817' },
   pending: { bg: 'white',                  border: '#dde2e6' },
 })[status] || { bg: 'white', border: '#dde2e6' };
@@ -75,7 +75,7 @@ const ClienteRow = ({ cliente, onUpdate, onDelete }) => {
             onChange={(e) => setEditingAmount(e.target.value)}
             onBlur={handleAmountSave}
             onKeyDown={(e) => { if (e.key === 'Enter') handleAmountSave(); if (e.key === 'Escape') setIsEditingAmount(false); }}
-            style={{ width: '100%', border: '1px solid #6A8899', borderRadius: '6px', padding: '3px 6px', fontSize: '0.8rem', outline: 'none' }}
+            style={{ width: '100%', border: '1px solid #0f2336', borderRadius: '6px', padding: '3px 6px', fontSize: '0.8rem', outline: 'none' }}
           />
         ) : (
           <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#212529' }}>
@@ -92,7 +92,7 @@ const ClienteRow = ({ cliente, onUpdate, onDelete }) => {
         style={{ cursor: 'pointer', textAlign: 'center' }}
       >
         {paymentStatus === 'paid' ? (
-          <span className="d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem', fontWeight: 700, background: 'rgba(40,167,69,0.12)', color: '#28a745', padding: '3px 8px', borderRadius: '999px' }}>
+          <span className="d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem', fontWeight: 700, background: 'rgba(46, 125, 79,0.12)', color: '#2e7d4f', padding: '3px 8px', borderRadius: '999px' }}>
             <IconCheck size={11} /> Pagado
           </span>
         ) : paymentStatus === 'partial' ? (

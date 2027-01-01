@@ -22,8 +22,8 @@ export default function ConfirmModal({
   if (!isOpen) return null;
 
   const isDanger = confirmButtonClass.includes('danger');
-  const confirmBg    = isDanger ? '#dc3545' : '#A9D6E5';
-  const confirmColor = isDanger ? 'white'   : '#1a3a45';
+  const confirmBg    = isDanger ? '#a12b37' : '#0f2336';
+  const confirmColor = isDanger ? 'white'   : 'white';
 
   return (
     <>
@@ -36,13 +36,13 @@ export default function ConfirmModal({
         transform: 'translate(-50%, -50%)',
         width: 'min(420px, 92vw)',
         background: 'white',
-        borderRadius: '16px',
+        borderRadius: '4px',
         boxShadow: '0 24px 48px rgba(0,0,0,0.18)',
         zIndex: 1061,
         overflow: 'hidden',
       }}>
         {/* Header */}
-        <div style={{ padding: '18px 22px 12px', borderBottom: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="mod-cab" style={{ padding: '18px 22px 12px', borderBottom: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
               Confirmar acción
@@ -63,11 +63,11 @@ export default function ConfirmModal({
         {/* Footer */}
         <div style={{ padding: '12px 22px 18px', display: 'flex', gap: '10px' }}>
           <button onClick={onClose}
-            style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
+            style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #dee2e6', background: 'transparent', color: '#6c757d', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
             {cancelText}
           </button>
           <button onClick={() => { onConfirm(); onClose(); }} autoFocus
-            style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: confirmBg, color: confirmColor, fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer', transition: 'opacity 0.15s' }}>
+            style={{ flex: 2, padding: '10px', borderRadius: '4px', border: 'none', background: confirmBg, color: confirmColor, fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer', transition: 'opacity 0.15s' }}>
             {confirmText}
           </button>
         </div>

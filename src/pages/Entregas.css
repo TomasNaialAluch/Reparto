@@ -2,21 +2,25 @@
    tienen su propio estilo en components/celu/celu.css. */
 .oc { --oc-azul: #0f2336; --oc-dorado: #b7892b; --oc-borde: #c3ccd5; --oc-suave: #3e4c59; max-width: 1180px; margin: 0 auto; padding: 18px 16px 24px; color: #14212b; }
 .oc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
-.oc-kpi { background: #fff; border: 1px solid var(--oc-borde); border-radius: 4px; padding: 10px 14px; }
+.oc-kpi { background: #fff; border: 1px solid var(--oc-borde); border-top: 3px solid var(--oc-dorado); border-radius: 4px; padding: 10px 14px; }
 .oc-kpi b { display: block; font-size: 1.3rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--oc-azul); }
 .oc-kpi span { font-size: .78rem; color: var(--oc-suave); text-transform: uppercase; letter-spacing: .04em; }
+.oc-kpi.alerta { border-top-color: #a12b37; }
 .oc-kpi.alerta b { color: #8b1c26; }
 .oc-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .oc-barra input[type=search], .oc-barra select, .oc-barra input[type=date] { border: 1px solid var(--oc-borde); border-radius: 4px; padding: 7px 10px; min-height: 38px; background: #fff; }
 .oc-barra input[type=search] { flex: 1 1 220px; min-width: 0; }
 .oc-chip { border: 1px solid var(--oc-borde); background: #fff; color: var(--oc-suave); border-radius: 4px; padding: 6px 12px; min-height: 38px; cursor: pointer; font-size: .88rem; }
+.oc-chip:hover:not(.on):not(:disabled) { background: #eef2f6; }
+.oc-chip:disabled { opacity: .5; cursor: default; }
 .oc-chip.on { background: var(--oc-azul); border-color: var(--oc-azul); color: #fff; }
 .oc-boton { background: var(--oc-azul); color: #fff; border: 0; border-radius: 4px; padding: 8px 14px; min-height: 38px; font-weight: 600; cursor: pointer; }
-.oc-boton.dorado { background: var(--oc-dorado); }
+.oc-boton.dorado { border-bottom: 3px solid var(--oc-dorado); }
 .oc-boton.claro { background: #fff; color: var(--oc-azul); border: 1px solid var(--oc-azul); }
 .oc-boton:disabled { opacity: .5; cursor: default; }
-.oc-tarjeta { background: #fff; border: 1px solid var(--oc-borde); border-radius: 4px; padding: 12px 14px; margin: 0 0 10px; }
+.oc-tarjeta { background: #fff; border: 1px solid var(--oc-borde); border-top: 3px solid var(--oc-azul); border-radius: 4px; padding: 12px 14px; margin: 0 0 10px; }
 .oc-tarjeta h3 { font-size: 1rem; font-weight: 800; margin: 0; }
+.oc-sub a { color: var(--oc-azul); font-weight: 600; }
 .oc-sub { font-size: .82rem; color: var(--oc-suave); }
 .oc-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .oc-etiqueta { font-size: .72rem; font-weight: 700; border-radius: 3px; padding: 2px 8px; white-space: nowrap; background: #e5eaee; color: #1b3a56; }
@@ -24,7 +28,7 @@
 .oc-etiqueta.falta { background: #fef3c7; color: #6b4200; }
 .oc-etiqueta.mal { background: #fee2e2; color: #8b1c26; }
 .oc-tabla { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--oc-borde); }
-.oc-tabla th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: var(--oc-azul); padding: 8px 10px; font-weight: 600; }
+.oc-tabla th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #243b53; background: #eef2f6; border-bottom: 2px solid var(--oc-azul); padding: 9px 10px; font-weight: 700; }
 .oc-tabla td { padding: 8px 10px; border-top: 1px solid #e3e8ec; vertical-align: middle; }
 .oc-tabla th.oc-der { text-align: right; }
 .oc-der { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }

@@ -20,7 +20,7 @@ const ModalSection = ({ label, children, action }) => (
 
 const statusPill = (status) => {
   const map = {
-    paid:    { label: 'Pagado',    bg: 'rgba(40,167,69,0.12)',   color: '#28a745' },
+    paid:    { label: 'Pagado',    bg: 'rgba(46, 125, 79,0.12)',   color: '#2e7d4f' },
     partial: { label: 'Parcial',   bg: 'rgba(230,168,23,0.12)',  color: '#e6a817' },
     pending: { label: 'Pendiente', bg: 'rgba(108,117,125,0.1)',  color: '#6c757d' },
   };
@@ -113,7 +113,7 @@ const EditRepartoModal = ({ isOpen, onClose, reparto, onSave }) => {
       }}>
 
         {/* Header */}
-        <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <div className="mod-cab" style={{ padding: '18px 22px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
               Editar reparto
@@ -235,18 +235,18 @@ const EditRepartoModal = ({ isOpen, onClose, reparto, onSave }) => {
 
           {/* Resumen en tiempo real */}
           {formData.clients.length > 0 && (
-            <div style={{ background: '#f8f9fa', borderRadius: '10px', padding: '12px 16px', borderLeft: '3px solid #6A8899' }}>
+            <div style={{ background: '#f8f9fa', borderRadius: '10px', padding: '12px 16px', borderLeft: '3px solid #0f2336' }}>
               <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '10px' }}>
                 Resumen
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '8px' }}>
                 <div>
                   <div style={{ fontSize: '0.68rem', color: '#6c757d' }}>Total</div>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#6A8899' }}>{formatCurrency(totalReparto)}</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f2336' }}>{formatCurrency(totalReparto)}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: '0.68rem', color: '#6c757d' }}>Pagados</div>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#28a745' }}>{pagados}</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#2e7d4f' }}>{pagados}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: '0.68rem', color: '#6c757d' }}>Parcial</div>
@@ -268,7 +268,7 @@ const EditRepartoModal = ({ isOpen, onClose, reparto, onSave }) => {
             Cancelar
           </button>
           <button onClick={handleSave}
-            style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer', transition: 'background 0.15s' }}>
+            style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.875rem', fontWeight: 700, cursor: 'pointer', transition: 'background 0.15s' }}>
             Guardar Cambios
           </button>
         </div>

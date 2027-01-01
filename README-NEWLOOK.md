@@ -16,6 +16,12 @@ El rediseño se basa en tres principios:
 
 ## Paleta de colores base
 
+> **Vigente desde 01/01/2027: azul noche y dorado.** Reemplaza al azul acero de abajo, que queda como historial.
+> Azul noche `#0f2336` (hover `#1b3a56`), dorado `#b7892b` (claro `#e8c277`), fondo `#e9edf1`, borde `#c3ccd5`,
+> verde `#2e7d4f` para lo pagado y rojo `#a12b37` para lo que se debe. Esquinas de 4px.
+> Toda pantalla va dentro de `.rd` y usa `EncabezadoZona`; los carteles a pantalla completa usan `Placa`;
+> las ventanas hechas a mano llevan `mod-cab` en su encabezado.
+
 > **Actualización 13/06/2026 — Steel Blue / Celeste Acero**
 >
 > El celeste pastel original (`#A9D6E5`) fue reemplazado progresivamente:

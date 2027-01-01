@@ -5,7 +5,7 @@ export const chip = (activo = false) => ({
   padding: '6px 12px', borderRadius: 4, fontSize: '0.85rem', fontWeight: 600, minHeight: 34,
   border: `1px solid ${activo ? '#0f2336' : '#c9d3da'}`,
   background: activo ? '#0f2336' : '#fff',
-  color: activo ? '#fff' : '#3a5060',
+  color: activo ? '#fff' : '#243b53',
   cursor: 'pointer', transition: 'background .15s, transform .15s',
 });
 

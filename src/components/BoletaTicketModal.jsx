@@ -90,9 +90,9 @@ const AccionesTicket = ({ nodoRef, compra }) => {
       style={{
         flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
         padding: '9px 10px', borderRadius: '10px', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer',
-        border: principal ? '1px solid #6A8899' : '1px solid rgba(106,136,153,0.45)',
-        background: principal ? '#6A8899' : '#fff',
-        color: principal ? '#fff' : '#3a5060',
+        border: principal ? '1px solid #0f2336' : '1px solid rgba(15, 35, 54,0.45)',
+        background: principal ? '#0f2336' : '#fff',
+        color: principal ? '#fff' : '#243b53',
         opacity: ocupado && ocupado !== clave ? 0.55 : 1,
       }}
     >
@@ -180,7 +180,7 @@ export const BoletaTicket = ({ compra, innerRef, acciones = false, sombra = 'dro
                 <div style={{
                   display: 'inline-block', fontWeight: 800, fontSize: '0.8rem', letterSpacing: '0.08em',
                   padding: '3px 12px', borderRadius: '4px',
-                  background: compra.pagada ? 'rgba(40,167,69,0.14)' : compra.semanaCerrada ? 'rgba(108,117,125,0.14)' : 'rgba(230,168,23,0.18)',
+                  background: compra.pagada ? 'rgba(46, 125, 79,0.14)' : compra.semanaCerrada ? 'rgba(108,117,125,0.14)' : 'rgba(230,168,23,0.18)',
                   color: compra.pagada ? '#1a5c2a' : compra.semanaCerrada ? '#5f6b73' : '#7a5000',
                 }}>
                   {compra.pagada ? 'PAGADA' : compra.semanaCerrada ? 'SIN MARCAR COMO PAGADA' : 'PENDIENTE DE PAGO'}

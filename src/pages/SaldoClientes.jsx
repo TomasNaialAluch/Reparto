@@ -691,7 +691,7 @@ const SaldoClientes = () => {
             onDrop={handleDropCliente}
             style={{
               borderRadius: '4px',
-              background: isDragOver ? '#f0f8ff' : 'white',
+              background: isDragOver ? '#eef2f6' : 'white',
               boxShadow: 'none',
               border: isDragOver ? '2px dashed #0f2336' : '1px solid #d3d9de',
               padding: 0, overflow: 'hidden',
@@ -703,7 +703,7 @@ const SaldoClientes = () => {
               {/* Aviso de arrastre */}
               <div style={{ marginBottom: isDragOver ? '20px' : 0 }}>
                 {isDragOver && (
-                  <div style={{ marginTop: '8px', padding: '8px 12px', background: 'rgba(106,136,153,0.12)', borderRadius: '4px', fontSize: '0.8rem', color: '#3a5060', textAlign: 'center' }}>
+                  <div style={{ marginTop: '8px', padding: '8px 12px', background: 'rgba(15, 35, 54,0.12)', borderRadius: '4px', fontSize: '0.8rem', color: '#243b53', textAlign: 'center' }}>
                     Soltá para cargar el saldo histórico
                   </div>
                 )}
@@ -751,13 +751,13 @@ const SaldoClientes = () => {
                   </button>
                 </div>
                 {contactoVinculado && (
-                  <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(106,136,153,0.12)', color: '#3a5060', borderRadius: '3px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
+                  <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(15, 35, 54,0.12)', color: '#243b53', borderRadius: '3px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
                     Vinculado a {contactoVinculado.nombre}
                     <button
                       type="button"
                       onClick={() => setContactoVinculado(null)}
                       title="Quitar vínculo (el nombre queda como texto libre)"
-                      style={{ border: 'none', background: 'rgba(106,136,153,0.18)', color: '#3a5060', width: '18px', height: '18px', borderRadius: '50%', lineHeight: 1, cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
+                      style={{ border: 'none', background: 'rgba(15, 35, 54,0.18)', color: '#243b53', width: '18px', height: '18px', borderRadius: '50%', lineHeight: 1, cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
                     >
                       ×
                     </button>
@@ -777,7 +777,7 @@ const SaldoClientes = () => {
                 const btnLabel = hayMezcla
                   ? `Aplicar: ${formatCurrency(totalAFavor)} a favor + ${formatCurrency(totalDeudaHist)} en deuda`
                   : totalAFavor > 0 ? `+ Agregar como Plata a Favor` : `+ Agregar como Deuda`;
-                const btnColor = hayMezcla ? '#0f2336' : totalAFavor > 0 ? '#28a745' : '#dc3545';
+                const btnColor = hayMezcla ? '#0f2336' : totalAFavor > 0 ? '#2e7d4f' : '#dc3545';
 
                 return (
                   <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '12px 14px', marginBottom: '20px', borderLeft: '3px solid #6c757d' }}>
@@ -798,13 +798,13 @@ const SaldoClientes = () => {
                         return (
                           <div key={i} onClick={() => setSaldoPrevioSeleccion(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i])}
                             style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', borderRadius: '4px', cursor: 'pointer',
-                              background: checked ? (esFavor ? 'rgba(40,167,69,0.08)' : 'rgba(220,53,69,0.08)') : 'white' }}>
+                              background: checked ? (esFavor ? 'rgba(46, 125, 79,0.08)' : 'rgba(220,53,69,0.08)') : 'white' }}>
                             <input type="checkbox" className="form-check-input mt-0" checked={checked} readOnly style={{ pointerEvents: 'none', flexShrink: 0 }} />
                             <span style={{ fontSize: '0.72rem', color: '#6c757d', flexShrink: 0 }}>{c.fecha || 'Sin fecha'}</span>
-                            <span style={{ marginLeft: 'auto', fontSize: '0.75rem', fontWeight: 700, color: esFavor ? '#28a745' : '#dc3545', background: esFavor ? 'rgba(40,167,69,0.1)' : 'rgba(220,53,69,0.1)', padding: '2px 8px', borderRadius: '3px' }}>
+                            <span style={{ marginLeft: 'auto', fontSize: '0.75rem', fontWeight: 700, color: esFavor ? '#2e7d4f' : '#dc3545', background: esFavor ? 'rgba(46, 125, 79,0.1)' : 'rgba(220,53,69,0.1)', padding: '2px 8px', borderRadius: '3px' }}>
                               {esFavor ? '+' : ''}{formatCurrency(c.saldoFinal || 0)}
                             </span>
-                            <span style={{ fontSize: '0.68rem', color: esFavor ? '#28a745' : '#dc3545', flexShrink: 0 }}>
+                            <span style={{ fontSize: '0.68rem', color: esFavor ? '#2e7d4f' : '#dc3545', flexShrink: 0 }}>
                               {esFavor ? 'A tu favor' : 'Debés'}
                             </span>
                           </div>
@@ -814,7 +814,7 @@ const SaldoClientes = () => {
                     {haySeleccion && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '10px', borderTop: '1px solid #e9ecef' }}>
                         <div style={{ fontSize: '0.75rem' }}>
-                          {totalAFavor > 0 && <span style={{ color: '#28a745', marginRight: '12px' }}>✓ {formatCurrency(totalAFavor)}</span>}
+                          {totalAFavor > 0 && <span style={{ color: '#2e7d4f', marginRight: '12px' }}>✓ {formatCurrency(totalAFavor)}</span>}
                           {totalDeudaHist > 0 && <span style={{ color: '#dc3545' }}>⚠ {formatCurrency(totalDeudaHist)}</span>}
                         </div>
                         <button type="button"
@@ -858,7 +858,7 @@ const SaldoClientes = () => {
                     <input type="date" className="form-control" value={boleta.date} onChange={(e) => updateBoleta(index, 'date', e.target.value)} required disabled={boleta.esDeMercaderia} />
                     <CurrencyInput className="form-control" placeholder="Monto (AR$)" value={boleta.amount} onChange={(val) => updateBoleta(index, 'amount', val)} required disabled={boleta.esDeMercaderia} />
                     {boleta.esDeMercaderia
-                      ? <span style={{ fontSize: '0.75rem', background: 'rgba(23,162,184,0.12)', color: '#17a2b8', padding: '3px 7px', borderRadius: '4px', flexShrink: 0 }}>📦</span>
+                      ? <span style={{ fontSize: '0.75rem', background: 'rgba(15, 35, 54,0.12)', color: '#243b53', padding: '3px 7px', borderRadius: '4px', flexShrink: 0 }}>📦</span>
                       : <button type="button" onClick={() => moverBoletaAVentas(index)} title="Pasé mal: era venta mía al cliente"
                           style={{ border: '1px solid #dee2e6', borderRadius: '4px', padding: '3px 8px', background: 'transparent', color: '#6c757d', fontSize: '0.72rem', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                           → Ventas
@@ -959,7 +959,7 @@ const SaldoClientes = () => {
                   Calcular Saldo
                 </button>
                 <button type="button" onClick={saveCurrentCliente} disabled={!clientName.trim() || !summaryData}
-                  style={{ flex: 1, padding: '12px', borderRadius: '4px', border: 'none', background: !clientName.trim() || !summaryData ? '#e9ecef' : '#28a745', color: !clientName.trim() || !summaryData ? '#8a939c' : 'white', fontSize: '0.95rem', fontWeight: 700, cursor: !clientName.trim() || !summaryData ? 'not-allowed' : 'pointer', transition: 'all 0.2s' }}>
+                  style={{ flex: 1, padding: '12px', borderRadius: '4px', border: 'none', background: !clientName.trim() || !summaryData ? '#e9ecef' : '#2e7d4f', color: !clientName.trim() || !summaryData ? '#8a939c' : 'white', fontSize: '0.95rem', fontWeight: 700, cursor: !clientName.trim() || !summaryData ? 'not-allowed' : 'pointer', transition: 'all 0.2s' }}>
                   Guardar
                 </button>
               </div>
@@ -1096,7 +1096,7 @@ const SaldoClientes = () => {
               border: '1px solid #d3d9de',
               padding: '10px 14px',
               marginBottom: '8px',
-              borderLeft: `3px solid ${loading ? '#6c757d' : error ? '#dc3545' : '#28a745'}`,
+              borderLeft: `3px solid ${loading ? '#6c757d' : error ? '#dc3545' : '#2e7d4f'}`,
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
@@ -1104,7 +1104,7 @@ const SaldoClientes = () => {
             {/* Dot de estado */}
             <div style={{
               width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0,
-              background: loading ? '#adb5bd' : error ? '#dc3545' : '#28a745',
+              background: loading ? '#adb5bd' : error ? '#dc3545' : '#2e7d4f',
               boxShadow: loading ? 'none' : error
                 ? '0 0 0 3px rgba(220,53,69,0.15)'
                 : 'none',
@@ -1167,7 +1167,7 @@ const SaldoClientes = () => {
                           onClick={() => importarBoletasDesdeGestion(cliente)}
                           title="Importar boletas a Saldo Proveedores"
                           className="d-inline-flex align-items-center gap-1"
-                          style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '5px 10px', background: 'transparent', color: '#3a5060', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
+                          style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '5px 10px', background: 'transparent', color: '#243b53', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
                         >
                           <IconDownload size={12} />
                           Importar
@@ -1335,7 +1335,7 @@ const SaldoClientes = () => {
           }}>
 
             {/* Header */}
-            <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <div className="mod-cab" style={{ padding: '18px 22px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
               <div>
                 <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
                   Vincular mercadería
@@ -1354,7 +1354,7 @@ const SaldoClientes = () => {
             {/* Body */}
             <div style={{ overflowY: 'auto', padding: '20px 22px', flex: 1 }}>
               {!clientName.trim() ? (
-                <div style={{ background: 'rgba(255,193,7,0.1)', borderLeft: '3px solid #ffc107', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
+                <div style={{ background: 'rgba(183, 137, 43,0.1)', borderLeft: '3px solid #b7892b', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
                   Ingresá el nombre del cliente primero
                 </div>
               ) : obtenerBoletasMercaderia().length === 0 ? (
@@ -1368,7 +1368,7 @@ const SaldoClientes = () => {
                   </div>
                   {obtenerBoletasMercaderia().map((boleta) => {
                     const yaVinculada = boletas.some(b => esMismaBoleta(b, boleta));
-                    const accentColor = boleta.estaPagada ? '#28a745' : yaVinculada ? '#0f2336' : '#dde2e6';
+                    const accentColor = boleta.estaPagada ? '#2e7d4f' : yaVinculada ? '#0f2336' : '#dde2e6';
 
                     return (
                       <div key={boleta.id} style={{
@@ -1381,7 +1381,7 @@ const SaldoClientes = () => {
                       }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '0.7rem', background: 'rgba(106,136,153,0.15)', color: '#3a5060', padding: '2px 8px', borderRadius: '3px', fontWeight: 600, flexShrink: 0 }}>
+                            <span style={{ fontSize: '0.7rem', background: 'rgba(15, 35, 54,0.15)', color: '#243b53', padding: '2px 8px', borderRadius: '3px', fontWeight: 600, flexShrink: 0 }}>
                               {boleta.dia}
                             </span>
                             <span style={{ fontSize: '0.72rem', color: '#6c757d', flexShrink: 0 }}>
@@ -1389,27 +1389,27 @@ const SaldoClientes = () => {
                             </span>
                             <span style={{ fontWeight: 600, fontSize: '0.82rem', color: '#212529' }}>{boleta.proveedor}</span>
                             {yaVinculada && (
-                              <span style={{ fontSize: '0.65rem', background: 'rgba(40,167,69,0.12)', color: '#28a745', padding: '2px 7px', borderRadius: '4px', flexShrink: 0 }}>✓ Vinculada</span>
+                              <span style={{ fontSize: '0.65rem', background: 'rgba(46, 125, 79,0.12)', color: '#2e7d4f', padding: '2px 7px', borderRadius: '4px', flexShrink: 0 }}>✓ Vinculada</span>
                             )}
                             {boleta.estaPagada && (
-                              <span style={{ fontSize: '0.65rem', background: 'rgba(40,167,69,0.12)', color: '#28a745', padding: '2px 7px', borderRadius: '4px', flexShrink: 0 }}>Pagada</span>
+                              <span style={{ fontSize: '0.65rem', background: 'rgba(46, 125, 79,0.12)', color: '#2e7d4f', padding: '2px 7px', borderRadius: '4px', flexShrink: 0 }}>Pagada</span>
                             )}
                           </div>
                           <div style={{ fontSize: '0.68rem', color: '#6c757d' }}>
                             {boleta.cortes.length} corte{boleta.cortes.length !== 1 ? 's' : ''}
                             {boleta.estaPagada && (
-                              <span style={{ color: '#28a745', marginLeft: '6px' }}>· Registrada en Pagos a Proveedores</span>
+                              <span style={{ color: '#2e7d4f', marginLeft: '6px' }}>· Registrada en Pagos a Proveedores</span>
                             )}
                           </div>
                         </div>
 
                         <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: '12px' }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#28a745', marginBottom: '6px' }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#2e7d4f', marginBottom: '6px' }}>
                             {formatCurrency(boleta.costoTotal)}
                           </div>
                           {!yaVinculada && (
                             <button onClick={() => vincularBoletaMercaderia(boleta)}
-                              style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#3a5060', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
+                              style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '5px 12px', background: 'transparent', color: '#243b53', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
                               Vincular
                             </button>
                           )}
