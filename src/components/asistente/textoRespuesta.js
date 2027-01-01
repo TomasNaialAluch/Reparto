@@ -1,10 +1,15 @@
 // Parte la respuesta del asistente en párrafos y grupos de viñetas (cada viñeta se muestra en una cajita).
 const VINETA = /^\s*(?:[-•*]|\d+[.)])\s+(.*)$/;
 
+/** Los ** que quedaron sin pareja no se muestran, y "**Cliente:** Ana" se lee como "Cliente: Ana". */
+const limpiarMarcas = (texto) => String(texto || '')
+  .replace(/\*\*([^*\n]+?):\s*\*\*\s*/g, '$1: ')
+  .split('\n').map((l) => ((l.match(/\*\*/g) || []).length % 2 ? l.replace(/\*\*/g, '') : l)).join('\n');
+
 /** Separa el texto en párrafos y grupos de viñetas. */
 export const partirRespuesta = (texto) => {
   const bloques = [];
-  String(texto || '').split('\n').forEach((linea) => {
+  limpiarMarcas(texto).split('\n').forEach((linea) => {
     if (!linea.trim()) return;
     const m = VINETA.exec(linea);
     const ultimo = bloques[bloques.length - 1];
@@ -15,3 +20,15 @@ export const partirRespuesta = (texto) => {
   });
   return bloques;
 };
+
+const ESTADOS = { ejecutada: 'ya confirmada y guardada', cancelada: 'cancelada o reemplazada por otra', error: 'no se pudo guardar' };
+const renglon = (r) => (typeof r === 'string' ? r : [r.producto, r.kg && `${r.kg} kg`, r.precioKg > 0 && `a $ ${r.precioKg}`].filter(Boolean).join(' '));
+
+/** El texto de un mensaje más qué mostraba su tarjeta: como la respuesta ya no la repite, el asistente tiene que saberlo para corregirla. */
+export const textoParaHistorial = ({ texto, acciones = [] }) => [
+  texto,
+  ...acciones.filter((a) => a.tipo === 'app').map((a) => {
+    const partes = [a.resumen, ...(a.kind === 'boleta_nueva' ? (a.datos?.renglones || []).map(renglon) : []), ESTADOS[a.estado] || 'sin confirmar'];
+    return `[Tarjeta: ${partes.join('; ').replace(/[[\]]/g, '')}]`;
+  }),
+].join('\n');

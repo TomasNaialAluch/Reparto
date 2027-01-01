@@ -177,10 +177,27 @@ export const filaRepartoDeId = (id, reparto, cliente) => {
 // ── Boleta nueva (y su factura) armada por chat ─────────────────────────────
 
 /** Revisa la ficha del cliente y arma la boleta (y la factura, si se pidió) con los precios de la tarjeta. */
+const DISTINTO = 0.05; // con 5 % ya se avisa: $ 9.000 contra $ 8.500
+
+/** El renglón con el precio que se escribió en la tarjeta. Si es el que ya se conocía, se dice de dónde sale. */
+export const conPrecio = (r, precioKg) => ({
+  ...r, precioKg, subtotal: Math.round(r.kg * precioKg * 100) / 100,
+  fuente: !(precioKg > 0) ? 'falta' : precioKg === r.conocido?.precioKg ? r.conocido.fuente : 'indicado',
+});
+
+/** Cuánto cambia la boleta si el precio es bastante distinto del conocido; null si es parecido o no hay con qué comparar. */
+export const precioDistinto = (r) => {
+  const antes = r.conocido?.precioKg;
+  if (!(antes > 0) || !(r.precioKg > 0) || Math.abs(r.precioKg - antes) / antes < DISTINTO) return null;
+  return { antes, fuente: r.conocido.fuente, diferencia: Math.round((r.precioKg - antes) * r.kg * 100) / 100 };
+};
+
 export const prepararBoletaNueva = ({ datos, cliente }) => {
   if (!cliente) return { problema: 'No encuentro la ficha del cliente.' };
   const renglones = (datos?.renglones || []).map((r) => ({ producto: r.producto, productoId: r.productoId, kg: Number(r.kg), precioKg: Number(r.precioKg) }));
   if (!renglones.length) return { problema: 'No hay productos.' };
+  const sinPrecio = renglones.filter((r) => !(r.precioKg > 0));
+  if (sinPrecio.length) return { falta: `Escribí el precio por kg de ${sinPrecio.map((r) => r.producto).join(', ')}.` };
   const malo = renglones.find((r) => !(r.kg > 0) || r.kg > LIMITE_KG || !(r.precioKg > 0));
   if (malo) return { problema: `Los kilos o el precio de ${malo.producto} no son válidos.` };
   if (!FECHA.test(datos?.fecha || '')) return { problema: 'La fecha no es válida.' };
@@ -204,7 +221,7 @@ export const prepararBoletaNueva = ({ datos, cliente }) => {
  * `facturaError` en vez de tirar, para que la tarjeta quede cerrada y un segundo toque no cree otra boleta igual.
  */
 export const ejecutarBoletaNueva = async (prep, deps) => {
-  if (!prep || prep.problema) throw new Error(prep?.problema || 'No hay nada para guardar.');
+  if (!prep?.boleta) throw new Error(prep?.problema || prep?.falta || 'No hay nada para guardar.');
   const id = await deps.crearBoleta(prep.boleta);
   if (!prep.facturar) return { boletaId: id };
   try {

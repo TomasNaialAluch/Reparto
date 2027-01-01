@@ -174,6 +174,17 @@ export const esSaludo = (texto) => SALUDO.test(normal(texto)) && normal(texto) !
 export const pideMenu = (texto) => normal(texto) === 'menu';
 export const pidePersona = (texto) => normal(texto) !== '7' && PIDE_PERSONA.test(normal(texto));
 
+// Cierres de charla que no piden nada: "bueno", "ok, gracias", "dale, muchas gracias", "gracias, hasta mañana".
+const CORTESIA = /^(?:(?:bueno|buenisimo|ok|oka|okey|okay|dale|listo|joya|genial|perfecto|barbaro|de una|de acuerdo|entendido|(?:muchas |mil |muchisimas )?gracias|igualmente|saludos|abrazo|chau|nos vemos|hasta (?:manana|luego)|che|amigo|jorge|maestro|capo)(?: |$))+$/;
+const EMOJIS = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]/gu;
+
+/** ¿Es solo una cortesía (o un emoji), sin nada para contestar? */
+export const esCortesia = (texto) => {
+  const crudo = String(texto ?? '');
+  const t = normal(crudo.replace(EMOJIS, ' '));
+  return t ? CORTESIA.test(t) : crudo.trim() !== '';
+};
+
 /** ¿Es la respuesta a la pregunta que quedó abierta ("1", "sí", "lo retiro")? */
 export const contestaPregunta = (texto, estado) => {
   const t = normal(texto);
@@ -603,7 +614,8 @@ const textoLibre = async (texto, deps, reloj, entrada, motivo = 'sinRespuesta') 
   const delaIa = pedidoDeLaIa(ia, texto, deps);
   if (delaIa) return procesarPedido(delaIa, deps, reloj);
   if (ia?.respondible) {
-    return respuesta([ia.respuesta, TEXTOS.menuAbajo], 'menu', { accion: { tipo: 'ia', texto } });
+    // En la página el recordatorio del menú no molesta; en WhatsApp sería un mensaje más cada vez.
+    return respuesta([ia.respuesta, ...(entrada.canal === 'whatsapp' ? [] : [TEXTOS.menuAbajo])], 'menu', { accion: { tipo: 'ia', texto } });
   }
   return respuesta([motivo === 'pidio' ? TEXTOS.humano : TEXTOS.sinDato], 'humano', {
     accion: { tipo: 'humano', motivo, texto },
@@ -638,6 +650,13 @@ export const responder = async (entrada, deps = {}) => {
   }
   if (!texto) return mostrarMenu();
   if (esBaja(texto)) return respuesta([TEXTOS.baja], 'menu', { accion: { tipo: 'baja' } });
+
+  // En WhatsApp un "bueno" o un "gracias" no se contesta: cada mensaje cuenta. Si el bot acababa de preguntar
+  // algo (`preguntaAbierta`), un "dale" puede ser la respuesta y se lee como siempre; un "gracias", no.
+  if (entrada.canal === 'whatsapp' && ['menu', 'pedido', 'filtro'].includes(estado) && esCortesia(texto)
+    && !(entrada.preguntaAbierta && !/\bgracias\b/.test(t))) {
+    return respuesta([], estado, { pendiente: entrada.pendiente || null });
+  }
 
   // "te transferí", "quiero informar un pago": solo con el menú o una frase corta y clara.
   if (entrada.identificado && ['menu', 'pedido', 'filtro'].includes(estado) && PAGO.test(t)

@@ -15,3 +15,4 @@ export { fuentesComprobanteCss } from '../utils/impresion/fuentesComprobante';
 export { htmlComprobanteMail, MEDIDAS } from '../utils/impresion/htmlComprobanteColor';
 export { descargarPdf, nombreDeArchivo } from '../utils/impresion/descargarComprobante';
 export { default as logoBlanco } from '../assets/facturacion/logo-trinidad-blanco.png?url';
+export { textoParaHistorial } from '../components/asistente/textoRespuesta';

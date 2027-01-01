@@ -31,7 +31,7 @@ export const Producto = ({ nombre, chips = [], subtotal, revisar }) => (
   <div className={`as-prod${revisar ? ' as-prod--revisar' : ''}`}>
     <div className="as-prod__nombre">{nombre}</div>
     <div className="as-prod__datos">
-      {chips.map((c, i) => <span key={i} className={`as-chip${c.tono ? ` as-chip--${c.tono}` : ''}`}>{c.texto}</span>)}
+      {chips.map((c, i) => (c.campo ? <React.Fragment key={i}>{c.campo}</React.Fragment> : <span key={i} className={`as-chip${c.tono ? ` as-chip--${c.tono}` : ''}`}>{c.texto}</span>))}
       {subtotal !== undefined && subtotal !== null && <span className="as-chip as-chip--sub"><b>{subtotal}</b></span>}
     </div>
   </div>

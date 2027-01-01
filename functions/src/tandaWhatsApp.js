@@ -5,7 +5,7 @@
 // confirma a Meta hasta terminar. Si se cae, Meta lo repite y ese reintento contesta por todos.
 import { atenderPreparado, enviarTodo, estadoVigente } from './atencionWhatsApp.js';
 import {
-  contestaPregunta, esSaludo, MAX_TEXTO, pedidoClaro, pideMenu, pidePersona,
+  contestaPregunta, esCortesia, esSaludo, MAX_TEXTO, pedidoClaro, pideMenu, pidePersona,
 } from './cerebro.js';
 import { esBaja } from './compartido/interpretarRespuesta.js';
 
@@ -21,8 +21,6 @@ const CADA_MS = 1_500;
 export const RESERVA_MS = 60_000;
 /** Pasado esto no se empieza otra vuelta: se suelta la tanda y Meta reintenta. */
 const MAX_ATENDIENDO_MS = 90_000;
-
-const CORTESIA = /^(ok |bueno |dale |listo )?(muchas |mil )?gracias( (che|amigo|jorge|maestro))?[.! ]*$/i;
 
 const porHora = (a, b) => (a.hora || 0) - (b.hora || 0) || (a.llegada || 0) - (b.llegada || 0);
 
@@ -49,7 +47,8 @@ export const armarPartes = (mensajes, estado, cortes = []) => {
 
   // Sin repetidos seguidos ni saludos o "gracias" sueltos, si además dijo otra cosa.
   let utiles = conTexto.filter((m, i) => i === 0 || m.texto.trim().toLowerCase() !== conTexto[i - 1].texto.trim().toLowerCase());
-  const sinCortesia = utiles.filter((m) => !esSaludo(m.texto) && !CORTESIA.test(m.texto.trim()));
+  const sinCortesia = utiles.filter((m) => !esSaludo(m.texto)
+    && !(esCortesia(m.texto) && !contestaPregunta(m.texto, estado)));
   if (sinCortesia.length) utiles = sinCortesia;
   else utiles = utiles.slice(-1);
 

@@ -11,6 +11,7 @@ import { avisoYaEnviada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEdita
 import { configVigente } from './compartido/clientesFijos.js';
 import { configMapa } from './compartido/mapaReparto.js';
 import { normalizarNombre } from './compartido/nombres.js';
+import { boletasRecientes, ultimoCobrado } from './ultimoPrecio.js';
 
 const MAX_ESCANEO = 2000;
 const MAX_FILAS = 80;
@@ -158,13 +159,17 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
     return { doc: lista[i], valor: { pos: i, huella: huella(lista[i]), texto: textos[i] } };
   };
 
-  /** Si no dijo el precio: el de la ficha del cliente, o el último que cobró el proveedor. */
+  /** Si no dijo el precio: el de la ficha del cliente (o el último que se le cobró), o el último que cobró el proveedor. */
+  const boletasDe = {}; // se leen una sola vez por cliente
   const precioGuardado = async (ctx, producto) => {
     if (!producto) return null;
     if (ctx.docs.proveedor?.preciosPorCorte) return ctx.docs.proveedor.preciosPorCorte.find((p) => p.corteNormalizado === normalizarNombre(producto.nombre))?.precioKg || null;
     const idCliente = ctx.docs.cliente?.id || ctx.docs.boleta?.clienteId;
     if (!ctx.docs.cliente && idCliente) ctx.docs.cliente = await leerDoc('contactos', idCliente);
-    return ctx.docs.cliente?.precios?.[producto.id]?.precioKg || null;
+    const deFicha = ctx.docs.cliente?.precios?.[producto.id]?.precioKg;
+    if (deFicha || !ctx.docs.cliente) return deFicha || null;
+    boletasDe[ctx.docs.cliente.id] ||= boletasRecientes(db, ctx.docs.cliente.id);
+    return ultimoCobrado(await boletasDe[ctx.docs.cliente.id], producto)?.precioKg || null;
   };
 
   const resolverCampos = async (campos, crudos, ctx) => {
