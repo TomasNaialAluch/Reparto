@@ -24,7 +24,7 @@ import { consumidorFinalDe, NOMBRE_CONSUMIDOR_FINAL } from '../../../utils/consu
  * la lógica de la boleta está en utils/armadoBoleta (sin pantalla, la puede usar el bot)
  * y cada parte de la ventana es un componente de nueva/.
  */
-export default function NuevaBoletaForm({ clientes, productos, actividad = {}, onCrearCliente, inicial = null, onGuardar, onCancelar }) {
+export default function NuevaBoletaForm({ clientes, cargandoClientes = false, productos, actividad = {}, onCrearCliente, inicial = null, onGuardar, onCancelar }) {
   // null = todavía no eligió cliente (o tocó "Cambiar"). En una boleta nueva, si no elige ninguno, queda a nombre de Consumidor final.
   const [clienteId, setClienteId] = useState(inicial ? (inicial.clienteId || null) : null);
   const [creado, setCreado] = useState(null); // ficha recién creada, hasta que llegue en la lista
@@ -105,7 +105,7 @@ export default function NuevaBoletaForm({ clientes, productos, actividad = {}, o
         <div className="nb-izq">
           {cliente
             ? <TarjetaCliente cliente={cliente} onCambiar={() => setClienteId(null)} />
-            : <BuscarCliente clientes={clientes} actividad={actividad} onElegir={elegirCliente} onCrear={onCrearCliente ? crearCliente : null} />}
+            : <BuscarCliente cargando={cargandoClientes} clientes={clientes} actividad={actividad} onElegir={elegirCliente} onCrear={onCrearCliente ? crearCliente : null} />}
 
           <div className="nb-fila-fecha">
             <div>
