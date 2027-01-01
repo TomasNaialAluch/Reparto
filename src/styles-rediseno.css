@@ -47,3 +47,13 @@
 .rd .btn-outline-warning, .rd .btn-outline-info { color: #0f2336; border-color: #0f2336; }
 .rd .btn-outline-warning:hover, .rd .btn-outline-info:hover { background-color: #0f2336; color: #fff; }
 .rd [style*="106, 136, 153"][style*="color: white"], .rd [style*="106, 136, 153"][style*="color: rgb(255, 255, 255)"] { background: #0f2336 !important; }
+
+/* En el celular, los títulos largos bajan de renglón en vez de montarse sobre la lupa y la campana */
+@media (max-width: 760px) {
+  .rd .fz-zona > div:first-child { flex: 1 1 140px; min-width: 0; padding-right: 92px; }
+  .rd .fz-zona h1 { font-size: 1rem; }
+  .rd .fz-zona__sp { display: none; }
+}
+@media (max-width: 370px) {
+  .rd .fz-zona > div:first-child { flex-basis: 100%; padding-right: 0; }
+}
