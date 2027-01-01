@@ -49,6 +49,9 @@ const ANDROID = () => {
   };
 };
 
+/** El celular se entera de que se fue o volvió la señal. */
+const SENAL = (hay) => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => hay }); window.dispatchEvent(new Event(hay ? 'online' : 'offline')); };
+
 let mal = 0;
 const abiertas = {};
 const errores = [];
@@ -159,7 +162,7 @@ await paso('sin señal: entrega y cobra, se cierra la app, la abre de nuevo y no
   const corte = (r) => r.abort('internetdisconnected');
   const BASE = /:(8080|9099|5001)\//;
   await app.route(BASE, corte);
-  await app.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await app.evaluate(SENAL, false);
   await app.getByText(/No hay señal\. Seguí anotando: queda guardado/).waitFor();
   await foto(app, '8-sin-senal');
   await app.getByRole('button', { name: 'Próximo: Carnicería Ana' }).click();
@@ -171,7 +174,7 @@ await paso('sin señal: entrega y cobra, se cierra la app, la abre de nuevo y no
   const ctx = app.context(); await app.close();
   const otra = await ctx.newPage(); otra.setDefaultTimeout(20000); abiertas.app = otra;
   otra.on('pageerror', (e) => errores.push(`app: ${e.message}`));
-  await otra.addInitScript(ANDROID); await otra.route(BASE, corte);
+  await otra.addInitScript(ANDROID); await otra.addInitScript(SENAL, false); await otra.route(BASE, corte);
   await otra.goto(APP);
   await otra.getByText('Hechas 2').waitFor();
   assert.equal((await leer('pedidos/p-ana')).entrega, undefined, 'no tendría que haber salido todavía');
@@ -180,7 +183,7 @@ await paso('sin señal: entrega y cobra, se cierra la app, la abre de nuevo y no
   await otra.getByRole('button', { name: 'Salir de mi cuenta' }).click();
   await otra.getByText(/Todavía hay cosas sin mandar/).waitFor();
   await otra.unroute(BASE, corte);
-  await otra.evaluate(() => window.dispatchEvent(new Event('online')));
+  await otra.evaluate(SENAL, true);
   await hasta(async () => (await leer('pedidos/p-ana')).cobros?.length === 1, 'no salió lo anotado sin señal');
   const p = await leer('pedidos/p-ana');
   assert.equal(p.entrega.estado, 'entregado'); assert.equal(p.cobros[0].medio, 'transferencia');
