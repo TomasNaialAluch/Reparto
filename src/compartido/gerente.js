@@ -16,3 +16,17 @@ export { htmlComprobanteMail, MEDIDAS } from '../utils/impresion/htmlComprobante
 export { descargarPdf, nombreDeArchivo } from '../utils/impresion/descargarComprobante';
 export { default as logoBlanco } from '../assets/facturacion/logo-trinidad-blanco.png?url';
 export { textoParaHistorial } from '../components/asistente/textoRespuesta';
+// Las respuestas que se tocan (grilla de pedidos, kilos, pedidos dictados juntos): los datos en vivo y lo que se guarda.
+export { despertar, preguntarEnVivo } from '../acciones/asistente';
+export { asignarPedidosAReparto, agregarRenglon, guardarPedidosJuntos, pesarRenglon, pesarRenglones } from '../acciones/pedidos';
+export { cambiarPantalla, estaAbierta as pantallaAbierta } from '../acciones/pantalla';
+export { usePedidos } from '../hooks/usePedidos';
+export { useRepartosPedidos } from '../hooks/useRepartosPedidos';
+export { avance, etapaDe, kgDe, renglonesDe } from '../utils/avancePedido';
+export { kgPedidos } from '../utils/pantallaPlanta';
+export { nombreReparto, proximoNumero } from '../utils/repartosPedidos';
+export { porConfirmar } from '../utils/avisos';
+export { leerKg, pareceRaro } from '../utils/stockReal';
+export { filtrarPorTexto } from '../utils/paginar';
+export { getLocalDateString } from '../utils/date';
+export { sumarDias } from '../utils/pesadas';

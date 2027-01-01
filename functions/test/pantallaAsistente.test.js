@@ -57,3 +57,11 @@ test('solo un gerente la maneja, también desde el celular', async () => {
     assert.deepEqual([ofrecidas.includes('cambiar_pantalla'), t.pantallas.monitor?.modo === 'apagada'], [puede, puede]);
   }
 });
+
+test('lo que va a la pantalla del negocio también se avisa, para dejarlo en el celular', async () => {
+  const { db } = base(); const vistos = [];
+  const fn = crearPantalla({ db, hoy: HOY, alMostrar: (v) => vistos.push(v) }).cambiar_pantalla;
+  await fn({ mostrar: 'pedidos', clientes: ['ana'] }); await fn({ mostrar: 'publicidad' });
+  assert.equal(vistos.length, 1);
+  assert.deepEqual(vistos[0].pedidosIds, ['p1']);
+});

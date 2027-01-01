@@ -5,6 +5,7 @@
 import { crearAccionesArbol, DECLARACIONES_ARBOL } from './src/accionesArbol.js';
 import { boletasRecientes, ultimoCobrado } from './src/ultimoPrecio.js';
 import { crearPantalla, DECLARACIONES_PANTALLA } from './src/pantallaAsistente.js';
+import { crearVistas, DECLARACIONES_VISTAS, INSTRUCCIONES_VISTAS } from './src/vistasAsistente.js';
 import { crearConsultas, DECLARACIONES_CONSULTAS } from './src/consultasAsistente.js';
 import { ACCIONES, buscarPantalla, PANTALLAS, puedeHacer, puedeLeer, puedeVer } from './src/compartido/arbolApp.js';
 
@@ -378,8 +379,9 @@ const DECLARACIONES = [
 /** Con qué permiso se usa cada herramienta que prepara algo: el mismo que pide su acción en el árbol. */
 const accionDe = (herramienta) => ACCIONES.find((a) => a.herramienta === herramienta);
 const PERMISO_LECTURA = { semana_actual: 'gestion_semanal', listar_ventas_sin_facturar: 'boletas_venta', saldos_deudas: 'deudaMovimientos', quien_debe: 'deudaMovimientos', balance_semana: 'gestion_semanal' };
+const VISTAS = DECLARACIONES_VISTAS.map((d) => d.name);
 const puedeUsar = (herramienta, permisos) => {
-  if (herramienta === 'proponer_cambio') return permisos.includes('gerente');
+  if (herramienta === 'proponer_cambio' || VISTAS.includes(herramienta)) return permisos.includes('gerente');
   if (PERMISO_LECTURA[herramienta]) return puedeLeer(PERMISO_LECTURA[herramienta], permisos);
   const accion = accionDe(herramienta);
   return !accion || puedeHacer(accion, permisos);
@@ -392,7 +394,7 @@ function hoyArgentina() {
   return { iso, dia };
 }
 
-function instrucciones({ guia, pantalla, permisos = [] } = {}) {
+function instrucciones({ guia, pantalla, permisos = [], vistas = false } = {}) {
   const { iso, dia } = hoyArgentina();
   const base = `Sos el asistente de "Mi Reparto", una aplicación de gestión de un reparto de mercadería (clientes, proveedores, pesadas, pedidos, facturas, saldos). Hoy es ${dia} ${iso}.
 Hablás en español rioplatense (voseo), claro y breve, porque el usuario es una persona mayor que no es técnica. Evitá tecnicismos y no muestres nombres de campos ni ids a menos que ayude.
@@ -433,12 +435,13 @@ Reglas:
   if (pantalla === '/celu') {
     extras.push('Está en el asistente del celular: contestá todavía más corto. Mostrá pocos resultados (hasta 5) y ofrecé "¿Querés ver más?". No abras ni nombres pantallas de la computadora: todo se resuelve acá en el chat.');
   }
+  if (vistas) extras.push(INSTRUCCIONES_VISTAS);
   if (guia) extras.push(`Para explicar cómo se hace algo usá solo esta guía; si no está, decí que no lo sabés.\n\n${guia}`);
   if (pantalla) extras.push(`El usuario está ahora en la pantalla: ${String(pantalla).slice(0, 100)}`);
   return [base, ...extras].join('\n\n');
 }
 
-function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, buscarDolar }) {
+function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, buscarDolar, vistas = false }) {
   // Una fila de Mi Reparto que todavía no es boleta propia: se arma desde el reparto, igual que en Facturación.
   const filaDeRepartoPorId = async (id) => {
     const m = /^reparto_([^_]+)_(.+)$/.exec(id);
@@ -900,7 +903,9 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
     },
   };
 
-  Object.assign(handlers, crearAccionesArbol({ db, permisos, hoy: hoyArgentina().iso, acciones, idAccion }), crearConsultas({ db, buscarDolar }), crearPantalla({ db, hoy: hoyArgentina().iso }));
+  const hoy = hoyArgentina().iso;
+  const { alMostrarEnMonitor, ...deVistas } = vistas ? crearVistas({ db, hoy, acciones, idAccion }) : {};
+  Object.assign(handlers, crearAccionesArbol({ db, permisos, hoy, acciones, idAccion }), crearConsultas({ db, buscarDolar }), crearPantalla({ db, hoy, alMostrar: alMostrarEnMonitor }), deVistas);
   // Una herramienta que la persona no puede usar no llega ni a leer la base.
   Object.keys(handlers).forEach((h) => {
     if (!puedeUsar(h, permisos)) handlers[h] = async () => ({ error: 'La persona no tiene permiso para eso. Decíselo y que se lo pida a un gerente.' });
@@ -917,7 +922,18 @@ const sinRepetirTarjeta = (texto) => texto.split('\n').filter((l) => l.trim() &&
 
 // mensajes: [{ rol: 'user' | 'model', texto }] — el último debe ser del usuario
 // permisos: los de quien pregunta (gerente, facturar, kilos, reparto, chofer). Sin permisos no se ve ni se hace nada.
-async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia, pantalla, permisos = [], buscarDolar, soloLectura = false }) {
+// Con vistas, varios pedidos juntos reemplaza al de a uno.
+const REEMPLAZADAS = ['proponer_pedido'];
+// Qué se le dice a la persona mientras espera.
+const PASOS = {
+  consultar: 'Buscando…', buscar_texto: 'Buscando…', preparar_accion: 'Armando la tarjeta…', proponer_boleta_nueva: 'Armando la boleta…', proponer_pedidos: 'Armando los pedidos…',
+  mostrar_pedidos: 'Trayendo los pedidos…', anotar_kilos: 'Buscando el pedido…', cambiar_pantalla: 'Cambiando la pantalla…', ver_mapa: 'Viendo cómo se hace…',
+};
+
+// vistas: la app sabe mostrar las respuestas que se tocan (la de gerentes las pide; una página vieja no, y sigue igual que antes).
+// alAvanzar: recibe lo que ya está listo, { paso } o { acciones }, para mostrarlo sin esperar a que la IA termine de redactar.
+// alMedir: cuánto tardó cada parte.
+async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia, pantalla, permisos = [], buscarDolar, soloLectura = false, vistas = false, alAvanzar = () => {}, alMedir = () => {} }) {
   const limpio = (mensajes || [])
     .filter((m) => m && (m.rol === 'user' || m.rol === 'model') && typeof m.texto === 'string' && m.texto.trim())
     .slice(-20)
@@ -926,19 +942,21 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
   const ultimo = limpio[limpio.length - 1];
   if (!ultimo || ultimo.rol !== 'user') throw new Error('Falta el mensaje del usuario.');
 
-  const { handlers, acciones } = crearHerramientas({ db, uid, FieldValue, permisos, pantalla, buscarDolar });
+  const { handlers, acciones } = crearHerramientas({ db, uid, FieldValue, permisos, pantalla, buscarDolar, vistas });
   // En el celular tampoco: ese cambio suelto muestra los campos crudos de la base. Ahí todo va con las acciones del mapa.
   const sinCambioSuelto = soloLectura || pantalla === '/celu';
   if (sinCambioSuelto) delete handlers.proponer_cambio;
   const modelo = crearModelo({
-    systemInstruction: instrucciones({ guia, pantalla, permisos }),
-    functionDeclarations: DECLARACIONES.filter((d) => puedeUsar(d.name, permisos) && !(sinCambioSuelto && d.name === 'proponer_cambio') && !(pantalla === '/celu' && d.name === 'abrir_pantalla')),
+    systemInstruction: instrucciones({ guia, pantalla, permisos, vistas }),
+    functionDeclarations: [...DECLARACIONES.filter((d) => !(vistas && REEMPLAZADAS.includes(d.name))), ...(vistas ? DECLARACIONES_VISTAS : [])].filter((d) => puedeUsar(d.name, permisos) && !(sinCambioSuelto && d.name === 'proponer_cambio') && !(pantalla === '/celu' && d.name === 'abrir_pantalla')),
   });
   const chat = modelo.startChat({
     history: limpio.slice(0, -1).map((m) => ({ role: m.rol, parts: [{ text: m.texto }] })),
   });
 
-  let resultado = await chat.sendMessage(ultimo.texto);
+  const pedir = async (mensaje) => { const t = Date.now(); const r = await chat.sendMessage(mensaje); alMedir({ que: 'ia', ms: Date.now() - t }); return r; };
+  let resultado = await pedir(ultimo.texto);
+  let mostradas = 0;
   let pasos = 0;
   const usadas = new Set();
   for (;;) {
@@ -947,6 +965,9 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
     if (++pasos > MAX_PASOS) {
       return { texto: 'Me enredé buscando la información. ¿Podés pedírmelo de otra forma?', acciones };
     }
+    const paso = llamadas.map((l) => PASOS[l.name]).find(Boolean);
+    if (paso) alAvanzar({ paso });
+    const t = Date.now();
     const respuestas = [];
     for (const llamada of llamadas) {
       usadas.add(llamada.name);
@@ -959,7 +980,9 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
       }
       respuestas.push({ functionResponse: { id: llamada.id, name: llamada.name, response: { contenido } } });
     }
-    resultado = await chat.sendMessage(respuestas);
+    alMedir({ que: llamadas.map((l) => l.name).join('+'), ms: Date.now() - t });
+    if (acciones.length > mostradas) { alAvanzar({ acciones: acciones.slice(mostradas) }); mostradas = acciones.length; }
+    resultado = await pedir(respuestas);
   }
 
   const texto = sinNotas(resultado.response.text?.() || '') || 'Listo.';

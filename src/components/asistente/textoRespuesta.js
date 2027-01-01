@@ -27,8 +27,11 @@ const renglon = (r) => (typeof r === 'string' ? r : [r.producto, r.kg && `${r.kg
 /** El texto de un mensaje más qué mostraba su tarjeta: como la respuesta ya no la repite, el asistente tiene que saberlo para corregirla. */
 export const textoParaHistorial = ({ texto, acciones = [] }) => [
   texto,
+  ...acciones.filter((a) => a.tipo === 'vista').map((a) => `[Tarjeta: pedidos del ${a.fecha} a la vista, para tocar]`),
   ...acciones.filter((a) => a.tipo === 'app').map((a) => {
-    const partes = [a.resumen, ...(a.kind === 'boleta_nueva' ? (a.datos?.renglones || []).map(renglon) : []), ESTADOS[a.estado] || 'sin confirmar'];
+    const detalle = a.kind === 'boleta_nueva' ? (a.datos?.renglones || []).map(renglon)
+      : a.kind === 'pedidos_varios' ? (a.datos?.pedidos || []).map((p) => `${p.cliente}: ${p.renglones.join(', ')}`) : [];
+    const partes = [a.resumen, ...detalle, ESTADOS[a.estado] || 'sin confirmar'];
     return `[Tarjeta: ${partes.join('; ').replace(/[[\]]/g, '')}]`;
   }),
 ].join('\n');

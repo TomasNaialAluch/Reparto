@@ -34,10 +34,10 @@ const APARTE = {
   'miReparto.clienteNuevo': 'arma una fila', 'miReparto.conCobro': 'cuenta', 'miReparto.conMonto': 'cuenta', 'miReparto.clientesDeLista': 'arma filas',
   'pantalla.estaAbierta': 'lectura', 'pantalla.avisarPresencia': 'lo manda solo el monitor', 'pantalla.guardarNoticiasSacadas': 'se elige en el panel, viendo cada noticia',
   'pedidos.alternarRenglon': 'es pedido_tildar', 'pedidos.fijarKgRenglon': 'es pedido_pesar', 'pedidos.marcarResuelto': 'es pedido_entregado', 'pedidos.vincularBoleta': 'parte de pedido_a_boleta',
-  'pedidos.marcarListaArmada': 'parte de reparto_dia_a_lista', 'pesadas.agregarItemsPesada': 'parte de pesada_cargar', 'pesadas.armarItemPesada': 'arma un renglón', 'pesadas.marcarIngresada': 'parte de pesada_ingresar',
+  'pedidos.marcarListaArmada': 'parte de reparto_dia_a_lista', 'pedidos.guardarPedidosJuntos': 'es pedido_crear y reparto_dia_crear, varios juntos desde el celular', 'pesadas.agregarItemsPesada': 'parte de pesada_cargar', 'pesadas.armarItemPesada': 'arma un renglón', 'pesadas.marcarIngresada': 'parte de pesada_ingresar',
   'saldos.calcularSaldo': 'cuenta', 'saldos.calcularTransferencia': 'cuenta', 'saldos.guardarVinculacion': 'parte de saldo_crear',
   'semana.semanaAbierta': 'lectura', 'semana.cerrarSemana': 'parte de semana_cerrar', 'semana.agregarPagoProveedor': 'parte de proveedor_pagar', 'semana.guardarEstadoPagosProveedores': 'parte de dinero_disponible',
-  'asistente.preguntar': 'el chat: no guarda nada', 'asistente.interpretar': 'pasa un audio a texto: no guarda nada', 'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
+  'asistente.preguntar': 'el chat: no guarda nada', 'asistente.preguntarEnVivo': 'el chat: no guarda nada', 'asistente.despertar': 'no guarda nada', 'asistente.interpretar': 'pasa un audio a texto: no guarda nada', 'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
   // Se hacen a mano (dicho en `aMano` de su pantalla)
   'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.cerrarAparato': 'hay que ver cuál es antes de cerrarlo', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',

@@ -58,9 +58,13 @@ const contarConsulta = async (campo = 'consultas', maximo = MAX_POR_DIA) => {
 
 export const chatAsistente = onCall(
   { timeoutSeconds: 120, memory: '512MiB', maxInstances: 5 },
-  async (request) => {
+  async (request, response) => {
+    const inicio = Date.now();
     const { uid, permisos } = await exigirAcceso(request);
+    // La app lo llama al abrirse: el servidor ya queda despierto para el primer pedido. No usa la IA ni cuenta como consulta.
+    if (request.data?.despertar) return { ok: true };
     const { mensajes, pantalla } = request.data || {};
+    const tiempos = [];
     const motor = motorValido(request.data?.motor);
     if (!Array.isArray(mensajes) || !mensajes.length) {
       throw new HttpsError('invalid-argument', 'Faltan los mensajes.');
@@ -73,6 +77,9 @@ export const chatAsistente = onCall(
         return await ejecutarAgente({
           db, uid, mensajes, FieldValue, pantalla,
           permisos, buscarDolar,
+          vistas: request.data?.vistas === true,
+          alAvanzar: (algo) => { if (request.acceptsStreaming) response.sendChunk(algo); },
+          alMedir: (t) => tiempos.push(`${t.que} ${t.ms}`),
           soloLectura: true, // sin proponer_cambio (escritura suelta): todo pasa por las acciones del árbol
           crearModelo: crearModeloVertex({ modelo, alUsar: (uso) => { tokens = sumarUso(tokens, uso); } }),
         });
@@ -81,6 +88,8 @@ export const chatAsistente = onCall(
         if ((err?.status || err?.code) !== 404) break; // solo se prueba otro modelo si este no existe
       } finally {
         await registrarGasto(motor, modelo, tokens); // lo gastado se cuenta aunque falle
+        // Solo qué se hizo y cuánto tardó (ms): nada de lo que se habló.
+        console.log('chatAsistente tiempos', JSON.stringify({ total: Date.now() - inicio, modelo, entrada: tokens.entrada, tiempos }));
       }
     }
     console.error('chatAsistente', ultimoError);
@@ -93,7 +102,9 @@ export const chatAsistente = onCall(
  * Siempre con el motor barato, que alcanza para escuchar. El audio no se guarda.
  */
 export const interpretarAudio = onCall({ timeoutSeconds: 60, memory: '512MiB', maxInstances: 5 }, async (request) => {
+  const inicio = Date.now();
   const { permisos } = await exigirAcceso(request);
+  if (request.data?.despertar) return { ok: true };
   const { audio, mime } = request.data || {};
   let ultimoError;
   let contado = false;
@@ -101,11 +112,13 @@ export const interpretarAudio = onCall({ timeoutSeconds: 60, memory: '512MiB', m
     let tokens = TOKENS_CERO;
     const transcriptor = crearTranscriptorVertex({ modelo, alUsar: (uso) => { tokens = sumarUso(tokens, uso); } });
     try {
-      return await interpretar({
+      const r = await interpretar({
         db, permisos, audio, mime,
         // Se cuenta recién cuando el audio sirve y va a gastar.
         transcribir: async (nota) => { if (!contado) { await contarConsulta('audios', MAX_AUDIOS_POR_DIA); contado = true; } return transcriptor(nota); },
       });
+      console.log('interpretarAudio tiempos', JSON.stringify({ total: Date.now() - inicio, modelo }));
+      return r;
     } catch (err) {
       if (err instanceof HttpsError) throw err;
       if (err instanceof AudioInvalido) throw new HttpsError('invalid-argument', err.message);

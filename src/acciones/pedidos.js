@@ -1,6 +1,6 @@
 // Pedidos del día (`pedidos`) y repartos del día (`pedidos_repartos`).
 import {
-  addDoc, collection, deleteDoc, doc, runTransaction, serverTimestamp, updateDoc, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDocs, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { generarIdPesada } from '../utils/pesadas';
@@ -36,6 +36,49 @@ export const crearPedido = async (fecha, {
     updatedAt: serverTimestamp(),
   });
   return ref.id;
+};
+
+/**
+ * Varios pedidos dictados juntos, y el reparto al que van: o se guarda todo o no se guarda nada.
+ * `pedidos`: [{ id, cliente, clienteId, sinFicha, renglones: ['20 kg de nalga'], notas }]. El `id` lo pone quien llama: si se
+ * corta la señal y se repite, los que ya estaban no se duplican ni se pisan.
+ * `reparto`: null (sin reparto), { id } o { nuevo: id, descripcion }. Devuelve { repartoId, numero }.
+ */
+export const guardarPedidosJuntos = async (fecha, pedidos, reparto = null) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) throw new Error('La fecha no es válida.');
+  if (!pedidos.length) throw new Error('No hay ningún pedido elegido.');
+  const listos = pedidos.map((p) => ({ ...p, cliente: String(p.cliente || '').trim(), renglones: (p.renglones || []).map((t) => String(t || '').trim()).filter(Boolean) }));
+  const mal = listos.find((p) => !p.cliente || !p.renglones.length);
+  if (mal) throw new Error(mal.cliente ? `El pedido de ${mal.cliente} está vacío.` : 'Hay un pedido sin nombre.');
+  const delDia = reparto?.nuevo ? (await getDocs(query(collection(db, REPARTOS), where('fecha', '==', fecha)))).docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+  return runTransaction(db, async (tx) => {
+    const refReparto = reparto ? doc(db, REPARTOS, reparto.nuevo || reparto.id) : null;
+    const actual = refReparto ? await tx.get(refReparto) : null;
+    const estaban = await Promise.all(listos.map((p) => tx.get(doc(db, COLECCION, p.id))));
+    const creado = actual?.exists() ? actual.data() : null;
+    if (reparto?.id && !creado) throw new Error('Ese reparto ya no existe. Elegí otro.');
+    if (creado && creado.fecha !== fecha) throw new Error('Ese reparto es de otro día.');
+    const numero = creado ? creado.numero : reparto ? proximoNumero(delDia) : null;
+    if (reparto && !creado) tx.set(refReparto, { fecha, numero, descripcion: String(reparto.descripcion || '').trim(), createdAt: serverTimestamp() });
+    const ahora = Date.now();
+    listos.forEach((p, i) => {
+      if (estaban[i].exists()) {
+        // Ya había entrado en un intento anterior: no se duplica, pero va al reparto que se eligió ahora.
+        if ((estaban[i].data().repartoId || null) !== (refReparto?.id || null)) tx.update(estaban[i].ref, { repartoId: refReparto?.id || null, updatedAt: serverTimestamp() });
+        return;
+      }
+      tx.set(doc(db, COLECCION, p.id), {
+        fecha, cliente: p.cliente, clienteId: p.clienteId || null,
+        renglones: p.renglones.map((texto) => ({ id: generarIdPesada('lin'), texto, hecha: false })),
+        estado: 'pendiente', origen: 'manual', notas: String(p.notas || '').trim(),
+        ...(p.sinFicha ? { sinFicha: true } : {}),
+        repartoId: refReparto?.id || null,
+        creada: new Date(ahora + i).toISOString(), // en el orden en que se dictaron
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+    });
+    return { repartoId: refReparto?.id || null, numero };
+  });
 };
 
 /** Alguien habló con la persona y es real: pasa a los cuadritos, sin las notas "⚠" del bot. */
