@@ -15,6 +15,7 @@
     "prueba:aparatos": "node prueba/aparatos.mjs",
     "prueba:cruce": "node prueba/cruce.mjs",
     "prueba:ventas": "node prueba/ventas.mjs",
+    "prueba:chofer": "node prueba/chofer-app.mjs",
     "prueba:monitor": "node prueba/monitor.mjs",
     "mapa": "node scripts/mapa-html.mjs",
     "reglas": "node scripts/generar-reglas.mjs",

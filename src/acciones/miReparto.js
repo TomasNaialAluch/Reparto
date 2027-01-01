@@ -1,6 +1,7 @@
 // Mi Reparto (`repartos`): cada documento es la lista de clientes de un día, con lo que se les cobró.
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { paradaDe } from '../utils/recorridoReparto';
 import { nombreReparto } from '../utils/repartosPedidos';
 
 const COLECCION = 'repartos';
@@ -61,11 +62,11 @@ export const eliminarReparto = (id) => deleteDoc(doc(db, COLECCION, id));
 
 const nombreCliente = (c) => String(c || '').split(' · ')[0];
 
-/** Filas de Mi Reparto a partir de los pedidos que ya tienen boleta. `fichaDe(pedido)` da la ficha del cliente (para la dirección). */
+/** Filas de Mi Reparto a partir de los pedidos que ya tienen boleta. `fichaDe(pedido)` da la ficha del cliente (para la dirección de entrega). */
 export const clientesDeLista = (pedidos, fichaDe) => pedidos.filter((p) => p.boletaId).map((p) => ({
   id: p.id, clientName: nombreCliente(p.cliente), billAmount: Number(p.boletaTotal) || 0,
   paymentStatus: 'pending', paymentAmount: 0,
-  address: fichaDe?.(p)?.domicilioFiscal || fichaDe?.(p)?.fiscal?.domicilioFiscal || '', boletaId: p.boletaId, pedidoId: p.id,
+  address: paradaDe(p, fichaDe?.(p)).detalle, boletaId: p.boletaId, pedidoId: p.id,
 }));
 
 /** Guarda la lista de un reparto de Pedidos como un reparto nuevo de Mi Reparto. Devuelve su id. */

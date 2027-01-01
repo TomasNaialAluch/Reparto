@@ -95,9 +95,11 @@ service cloud.firestore {
     match /{coleccion}/{doc=**} {
       allow read: if coleccion in ['pedidos', 'pedidos_repartos', 'pedidos_recorridos'] && puede('chofer');
       allow update: if coleccion == 'pedidos' && puede('chofer')
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entrega', 'cobros', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entrega', 'cobros', 'visita', 'updatedAt'])
         && (!('entrega' in cambiosPedido()) || (request.resource.data.entrega.estado in ['entregado', 'no-entregado', 'por-entregar']
             && request.resource.data.entrega.por == mail()))
+        && (!('visita' in cambiosPedido()) || (request.resource.data.visita.por == mail()
+            && request.resource.data.visita.keys().hasOnly(['cerca', 'llego', 'descargo', 'por'])))
         && (!('cobros' in cambiosPedido()) || (request.resource.data.cobros is list && request.resource.data.cobros.size() <= 30
             && request.resource.data.cobros.hasAll(resource.data.get('cobros', []))));
     }
@@ -138,7 +140,7 @@ service cloud.firestore {
         && (puede('facturar') || puede('kilos') || puede('reparto'));
       // …pero no lo que informa el chofer, ni la boleta (salvo que además facture).
       allow update: if coleccion == 'pedidos' && puede('kilos')
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['entrega', 'cobros'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['entrega', 'cobros', 'visita'])
         && (puede('facturar') || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['boletaId', 'boletaTotal', 'revision']))
         && (!('cargaOperario' in cambiosPedido()) || request.resource.data.cargaOperario.por == mail());
       // Una venta que carga el operario: entra sin precios y sin boleta, a su nombre y para que la revise un gerente.

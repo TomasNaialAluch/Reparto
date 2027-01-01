@@ -90,7 +90,7 @@ export const kmDeRecorrido = (deposito, paradas, factor = 1.3) => {
 
 /** Mejora el orden: vecino más cercano y después 2-opt. Alcanza para unas decenas de paradas. */
 export const ordenarParadas = (deposito, paradas) => {
-  if (paradas.length < 3 || !tienePunto(deposito)) return [...paradas];
+  if (paradas.length < 2 || !tienePunto(deposito)) return [...paradas];
   const resto = [...paradas];
   let orden = [];
   let actual = deposito;
@@ -187,6 +187,18 @@ export const linkGoogleMaps = (deposito, paradas) => {
   url.searchParams.set('destination', q(ultimo));
   url.searchParams.set('travelmode', 'driving');
   if (paradas.length > 1) url.searchParams.set('waypoints', paradas.length > 10 ? paradas.slice(0, 9).map(q).join('|') : medio);
+  return url.toString();
+};
+
+/** Link para el chofer: desde donde está, por las paradas que faltan, en orden (hasta 10: lo que admite Google por link). */
+export const linkDesdeAca = (paradas) => {
+  const ps = paradas.filter(tienePunto).slice(0, 10);
+  if (!ps.length) return null;
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('destination', `${ps.at(-1).lat},${ps.at(-1).lng}`);
+  url.searchParams.set('travelmode', 'driving');
+  if (ps.length > 1) url.searchParams.set('waypoints', ps.slice(0, -1).map((p) => `${p.lat},${p.lng}`).join('|'));
   return url.toString();
 };
 
