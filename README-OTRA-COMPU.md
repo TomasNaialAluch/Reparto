@@ -31,14 +31,17 @@ El mapa de zonas y las direcciones necesitan además el `.env` de la compu de si
 
 Los precios guardados se ven y se corrigen en Facturación → **Clientes y precios**.
 
+## La Trinidad (clientes y celular del equipo)
+
+En la carpeta `Latrinidadcortes`: `git checkout main`, `git pull`, `npm install` y `npm run dev`. Se abre en **http://localhost:4321** y la
+cuenta en `/cuenta`. También usa la base real: un pedido o un comprobante de ahí es de verdad.
+
 ## Lo que todavía no anda (hasta que se publique)
 
-Necesita las funciones o los permisos nuevos, que no están publicados:
+Lo publicado es `e3afa91` (31/12). Desde entonces cambiaron reglas y funciones, y contra la base real falta publicarlas para:
 
-- El asistente (el chat y las notas de voz).
-- Crear personas o cambiarles el permiso en "Equipo y accesos".
-- "Cuentas de clientes", "Mi cuenta" y la entrada del equipo por la página de La Trinidad.
-- Mandar la boleta al chat de la cuenta de un cliente.
-- El seguimiento de la camioneta para el cliente.
+- La venta que carga el operario: buscar el cliente y mandarla para aprobar (función `operarioClientes` y reglas).
+- En el asistente de gerentes, los pedidos dictados en tarjetas, la grilla y los kilos para tocar (`chatAsistente`). Lo demás del
+  asistente anda con la versión publicada.
 
-Boletas, facturas, clientes, precios, pedidos, Mi Reparto, cheques, deudas y balance usan solo la base y andan como siempre.
+Para probar eso sin publicar está la versión con datos de mentira: `README-VERSION-DE-PRUEBA.md` (ahí lo que no anda es la IA).
