@@ -36,13 +36,13 @@ const Notification = ({ notification, onRemove }) => {
   const getBackgroundColor = () => {
     switch (type) {
       case 'success':
-        return '#28a745';
+        return '#2e7d4f';
       case 'error':
-        return '#dc3545';
+        return '#a12b37';
       case 'warning':
-        return '#ffc107';
+        return '#b7892b';
       case 'info':
-        return '#17a2b8';
+        return '#243b53';
       default:
         return '#6c757d';
     }
@@ -69,7 +69,7 @@ const Notification = ({ notification, onRemove }) => {
         backgroundColor: getBackgroundColor(),
         color: '#fff',
         padding: '15px 20px',
-        borderRadius: '8px',
+        borderRadius: '4px',
         marginBottom: '10px',
         boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
         display: 'flex',

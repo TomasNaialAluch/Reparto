@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DIAPOSITIVAS, SEGUNDOS_FACTURA, leerPrecio, textoPrecio } from '../utils/pantallaNegocio';
 import ControlMonitor from '../components/pantallaNegocio/ControlMonitor';
-import BotonBuscador from '../components/buscador/BotonBuscador';
+import EncabezadoZona from '../components/marca/EncabezadoZona';
 import PanelPublicidad from '../components/pantallaNegocio/PanelPublicidad';
 import { ajustesGuardados, guardarAjustesPantalla } from '../hooks/usePantallaNegocio';
 import './PantallaControl.css';
@@ -35,13 +35,11 @@ export default function PantallaControl() {
   const [segundos, setSegundos] = useState(ajustes.segundos); // se guarda al salir del campo, para poder escribir "20"
 
   return (
+    <div className="rd">
+    <EncabezadoZona titulo="PANTALLA DEL NEGOCIO" subtitulo="La segunda pantalla que mira el cliente. Se maneja desde acá.">
+      <Link to="/" className="fz-pill">Volver al inicio</Link>
+    </EncabezadoZona>
     <main className="pc">
-      <header className="pc-cab">
-        <div><h1>Pantalla del negocio</h1><p>La segunda pantalla que mira el cliente. Se maneja desde acá.</p></div>
-        <BotonBuscador />
-        <Link to="/" className="pc-volver">Volver al inicio</Link>
-      </header>
-
       <section className="pc-caja">
         <h2>1. Abrir la pantalla</h2>
         <button type="button" className="pc-btn" onClick={abrir}>Abrir pantalla del cliente</button>
@@ -89,5 +87,6 @@ export default function PantallaControl() {
         <p className="pc-nota">En Facturación, abrí el comprobante de la boleta y tocá <b>Mostrar en la pantalla</b>. Queda {SEGUNDOS_FACTURA} segundos y vuelve sola a las animaciones. Las boletas anuladas no se muestran, y el saldo del cliente tampoco: si la boleta lo incluye, se ve solo el total de la compra.</p>
       </section>
     </main>
+    </div>
   );
 }

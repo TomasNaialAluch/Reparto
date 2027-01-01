@@ -7,9 +7,9 @@ import { normalizarNombre } from '../../utils/nombres';
 import { useDeudores } from '../../hooks/useDeudores';
 
 const COLOR_ORIGEN = {
-  mano: { fondo: '#ede9fe', color: '#5b21b6' },
-  reparto: { fondo: '#dbeafe', color: '#1e40af' },
-  saldo: { fondo: '#fef3c7', color: '#92400e' },
+  mano: { fondo: '#f6ecd6', color: '#6b4e0e' },
+  reparto: { fondo: '#dfe7ee', color: '#0f2336' },
+  saldo: { fondo: '#0f2336', color: '#e8c277' },
 };
 
 const DeudoresBloque = ({ buscarExacto, agenda }) => {
@@ -47,7 +47,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
   return (
     <section className="hoy-zona" data-ir="hoy-deudores">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontWeight: 700, color: '#3a5060', flex: 1 }}>Deben</div>
+        <div style={{ fontWeight: 700, color: '#243b53', flex: 1 }}>Deben</div>
         {deudores.length > 0 && (
           <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#b91c1c' }}>{formatCurrency(total)}</span>
         )}
@@ -75,11 +75,11 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
         <div style={{ maxHeight: 560, overflowY: 'auto' }}>
           {visibles.map((d) => (
             <div key={d.clave} style={{ borderBottom: '1px solid var(--color-primary-soft)', padding: '5px 0' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '3px 6px' }}>
                 <button
                   type="button"
                   onClick={() => setAbierto(abierto === d.clave ? null : d.clave)}
-                  style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 'none', background: 'none', padding: 0, fontSize: '0.9rem', color: '#333' }}
+                  style={{ flex: '1 0 100%', minWidth: 0, textAlign: 'left', border: 'none', background: 'none', padding: 0, fontSize: '0.9rem', fontWeight: 600, color: '#14212b' }}
                 >
                   <span style={{ wordBreak: 'break-word' }}>{d.nombre}</span>
                   <span style={{ marginLeft: 6, display: 'inline-flex', gap: 3 }}>
@@ -99,7 +99,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
                   title="Sumar a «Para cobrar» de hoy"
                   aria-label={`Anotar cobro a ${d.nombre}`}
                   onClick={() => cobrarA(d)}
-                  style={{ border: '1px solid var(--color-primary-border)', background: 'var(--color-primary-soft)', borderRadius: 3, fontSize: '0.7rem', fontWeight: 700, padding: '1px 8px', color: '#3a5060' }}
+                  className="hoy-cobro"
                 >
                   anotar cobro
                 </button>

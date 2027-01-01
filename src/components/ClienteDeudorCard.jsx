@@ -42,8 +42,8 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
     e.dataTransfer.effectAllowed = 'copy';
   };
 
-  const accentColor  = esAFavor ? '#28a745' : '#dc3545';
-  const amountBg     = esAFavor ? 'rgba(40,167,69,0.1)' : 'rgba(220,53,69,0.1)';
+  const accentColor  = esAFavor ? '#2e7d4f' : '#dc3545';
+  const amountBg     = esAFavor ? 'rgba(46, 125, 79,0.1)' : 'rgba(220,53,69,0.1)';
   const amountColor  = esAFavor ? '#1a5c2a' : '#8b1c26';
 
   return (
@@ -130,13 +130,13 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
               )}
               <div>
                 <div style={{ fontSize: '0.67rem', color: '#6c757d' }}>Total Ingresos</div>
-                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#28a745' }}>{formatCurrency(totalIngresosAmount)}</div>
+                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#2e7d4f' }}>{formatCurrency(totalIngresosAmount)}</div>
               </div>
             </div>
             {(totalChequeAmount + totalEfectivoAmount + totalTransAmount > 0) && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', paddingTop: '8px', borderTop: '1px solid #dde2e6' }}>
                 {[
-                  { label: 'Cheques',       value: totalChequeAmount,   color: '#17a2b8' },
+                  { label: 'Cheques',       value: totalChequeAmount,   color: '#243b53' },
                   { label: 'Efectivo',      value: totalEfectivoAmount, color: '#0f2336' },
                   { label: 'Transferencia', value: totalTransAmount,    color: '#6c757d' },
                 ].map(({ label, value, color }) => (
@@ -157,24 +157,24 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
 
               {cliente.boletas?.map((boleta, i) => (
                 <TransaccionRow key={`b-${i}`} tipo="Boleta" monto={parseCurrencyValue(boleta.amount)} fecha={boleta.date}
-                  bg="rgba(255,209,102,0.12)" color="#e6a817"
+                  bg="rgba(183, 137, 43,0.12)" color="#e6a817"
                   badge={boleta.esDeMercaderia ? <IconBox size={10} /> : null} formatCurrency={formatCurrency} />
               ))}
               {cliente.ventas?.map((v, i) => (
                 <TransaccionRow key={`v-${i}`} tipo="Venta" monto={parseCurrencyValue(v.amount)} fecha={v.date}
-                  bg="rgba(255,209,102,0.12)" color="#e6a817" formatCurrency={formatCurrency} />
+                  bg="rgba(183, 137, 43,0.12)" color="#e6a817" formatCurrency={formatCurrency} />
               ))}
               {cliente.plataFavor?.map((p, i) => (
                 <TransaccionRow key={`p-${i}`} tipo="Plata a favor" monto={parseCurrencyValue(p.amount)} fecha={p.date}
-                  bg="rgba(40,167,69,0.08)" color="#28a745" formatCurrency={formatCurrency} />
+                  bg="rgba(46, 125, 79,0.08)" color="#2e7d4f" formatCurrency={formatCurrency} />
               ))}
               {cliente.efectivo?.map((p, i) => (
                 <TransaccionRow key={`e-${i}`} tipo="Efectivo" monto={parseCurrencyValue(p.amount)}
-                  bg="rgba(40,167,69,0.08)" color="#28a745" formatCurrency={formatCurrency} />
+                  bg="rgba(46, 125, 79,0.08)" color="#2e7d4f" formatCurrency={formatCurrency} />
               ))}
               {cliente.cheques?.map((c, i) => (
                 <TransaccionRow key={`c-${i}`} tipo={`Cheque${c.id ? ` #${c.id}` : ''}`} monto={parseCurrencyValue(c.amount)}
-                  bg="rgba(23,162,184,0.08)" color="#17a2b8" formatCurrency={formatCurrency} />
+                  bg="rgba(15, 35, 54,0.08)" color="#243b53" formatCurrency={formatCurrency} />
               ))}
               {cliente.transferencias?.map((t, i) => (
                 <TransaccionRow key={`t-${i}`} tipo="Transferencia" monto={parseCurrencyValue(t.amount)}
@@ -195,7 +195,7 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
           </div>
 
           <div style={{ display: 'flex', gap: '6px' }}>
-            <ActionBtn onClick={(e) => { e.stopPropagation(); onEdit(cliente); }} borderColor="#0f2336" color="#3a5060">
+            <ActionBtn onClick={(e) => { e.stopPropagation(); onEdit(cliente); }} borderColor="#0f2336" color="#243b53">
               <IconEdit size={12} /> Editar
             </ActionBtn>
             <button

@@ -69,9 +69,9 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
   const totalBoletas = formData.boletas.reduce((s, b) => s + parseCurrencyValue(b.monto), 0);
   const saldoFinal = totalTransferencias - totalBoletas;
 
-  const accentColor = saldoFinal > 0 ? '#28a745' : saldoFinal < 0 ? '#dc3545' : '#dee2e6';
-  const pillBg     = saldoFinal > 0 ? 'rgba(40,167,69,0.1)' : saldoFinal < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef';
-  const pillColor  = saldoFinal > 0 ? '#28a745' : saldoFinal < 0 ? '#dc3545' : '#6c757d';
+  const accentColor = saldoFinal > 0 ? '#2e7d4f' : saldoFinal < 0 ? '#dc3545' : '#dee2e6';
+  const pillBg     = saldoFinal > 0 ? 'rgba(46, 125, 79,0.1)' : saldoFinal < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef';
+  const pillColor  = saldoFinal > 0 ? '#2e7d4f' : saldoFinal < 0 ? '#dc3545' : '#6c757d';
 
   const handleSave = () => {
     if (!formData.nombreCliente.trim()) { alert('Ingrese el nombre del cliente'); return; }
@@ -96,7 +96,7 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
       <div style={{ background: 'white', borderRadius: '16px', boxShadow: '0 20px 60px rgba(0,0,0,0.18)', width: '100%', maxWidth: '580px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', margin: '0 16px', transform: 'translateY(0)' }}>
 
         {/* Header */}
-        <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexShrink: 0 }}>
+        <div className="mod-cab" style={{ padding: '18px 20px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexShrink: 0 }}>
           <div>
             <div style={{ fontSize: '0.65rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
               Editar transferencia
@@ -128,7 +128,7 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
             <div style={{ fontSize: '0.7rem', color: '#6c757d', marginBottom: '8px' }}>Dinero que el cliente te envió</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {formData.transferencias.map((t, i) => (
-                <div key={i} style={{ background: '#f8f9fa', borderRadius: '8px', padding: '8px', borderLeft: '2px solid rgba(106,136,153,0.35)', display: 'flex', gap: '6px', alignItems: 'center' }}>
+                <div key={i} style={{ background: '#f8f9fa', borderRadius: '8px', padding: '8px', borderLeft: '2px solid rgba(15, 35, 54,0.35)', display: 'flex', gap: '6px', alignItems: 'center' }}>
                   <input type="text" placeholder="Descripción"
                     value={t.descripcion} onChange={(e) => updateTransferenciaRow(i, 'descripcion', e.target.value)}
                     style={{ flex: 2, border: '1px solid #dee2e6', borderRadius: '6px', padding: '5px 8px', fontSize: '0.82rem', outline: 'none' }} />
@@ -169,7 +169,7 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
             <div style={{ fontSize: '0.65rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '10px' }}>Resumen</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1px', background: '#e9ecef', borderRadius: '8px', overflow: 'hidden', marginBottom: '10px' }}>
               {[
-                { label: 'Transferencias', value: formatCurrency(totalTransferencias), color: '#3a5060' },
+                { label: 'Transferencias', value: formatCurrency(totalTransferencias), color: '#243b53' },
                 { label: 'Boletas',        value: formatCurrency(totalBoletas),        color: '#e6a817' },
                 { label: 'Saldo',          value: formatCurrency(Math.abs(saldoFinal)), color: pillColor },
               ].map(({ label, value, color }) => (
@@ -197,7 +197,7 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
             Cancelar
           </button>
           <button onClick={handleSave}
-            style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#6A8899', color: 'white', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer' }}>
+            style={{ flex: 2, padding: '10px', borderRadius: '10px', border: 'none', background: '#0f2336', color: 'white', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer' }}>
             Guardar Cambios
           </button>
         </div>

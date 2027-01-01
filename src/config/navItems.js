@@ -91,6 +91,7 @@ export const NAV_ITEMS = [
     Icon: IconChart,
     submenu: [
       { path: '/balance', label: 'Balance' },
+      { path: '/ganancias', label: 'Ganancias' },
     ],
   },
   {

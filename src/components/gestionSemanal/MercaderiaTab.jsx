@@ -876,7 +876,7 @@ export default function MercaderiaTab({
                   {puedeCrearProveedor && (
                     <>
                       {parecidosAlBuscado.length > 0 && (
-                        <div className="px-3 py-2 small" style={{ background: 'rgba(255,209,102,0.18)', color: '#7a5000' }}>
+                        <div className="px-3 py-2 small" style={{ background: 'rgba(183, 137, 43,0.18)', color: '#7a5000' }}>
                           Se parece a: {parecidosAlBuscado.map((c) => c.nombre).join(', ')}. Revisá antes de crear uno nuevo.
                         </div>
                       )}
@@ -1017,7 +1017,7 @@ export default function MercaderiaTab({
                       <div className="gs-corte-nombre">
                         <span>{corte}</span>
                         {consultaCorte && categoriaDeCorte.get(normalizarNombre(corte)) && (
-                          <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#0f2336', background: 'rgba(106,136,153,0.14)', borderRadius: '4px', padding: '1px 7px', flexShrink: 0 }}>
+                          <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#0f2336', background: 'rgba(15, 35, 54,0.14)', borderRadius: '4px', padding: '1px 7px', flexShrink: 0 }}>
                             {categoriaDeCorte.get(normalizarNombre(corte))}
                           </span>
                         )}
@@ -1127,7 +1127,7 @@ export default function MercaderiaTab({
                         style={{
                           cursor: editingMercaderia === index ? 'default' : 'pointer',
                           border: '1px solid #d3d9de',
-                          borderLeft: `3px solid ${costoTotal > 0 ? '#0f2336' : '#FFD166'}`,
+                          borderLeft: `3px solid ${costoTotal > 0 ? '#0f2336' : '#b7892b'}`,
                           borderRadius: '4px',
                           boxShadow: 'none',
                           background: '#fff',
@@ -1137,7 +1137,7 @@ export default function MercaderiaTab({
                         {!isExpanded ? (
                           <div className="card-body p-2">
                             <div className="d-flex justify-content-between align-items-center mb-1">
-                              <span style={{ background: 'rgba(106,136,153,0.12)', color: '#3a5060', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
+                              <span style={{ background: 'rgba(15, 35, 54,0.12)', color: '#243b53', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
                                 {entrada.dia}
                               </span>
                               <button
@@ -1152,7 +1152,7 @@ export default function MercaderiaTab({
                                 <IconX size={14} />
                               </button>
                             </div>
-                            <div style={{ fontWeight: 700, fontSize: '1.15rem', color: '#3a5060', lineHeight: 1.2 }}>
+                            <div style={{ fontWeight: 700, fontSize: '1.15rem', color: '#243b53', lineHeight: 1.2 }}>
                               {Math.round(totalKilos)} kg
                             </div>
                             {costoTotal > 0 ? (
@@ -1488,7 +1488,7 @@ export default function MercaderiaTab({
                       </div>
                     </div>
                     <div style={{ fontSize: '0.74rem', color: '#6c757d' }}>
-                      {grupos.length} {grupos.length === 1 ? 'proveedor' : 'proveedores'} · {totalEntradas} {totalEntradas === 1 ? 'entrada' : 'entradas'} · <strong style={{ color: '#3a5060' }}>{Math.round(totalKgSemana)} kg</strong>
+                      {grupos.length} {grupos.length === 1 ? 'proveedor' : 'proveedores'} · {totalEntradas} {totalEntradas === 1 ? 'entrada' : 'entradas'} · <strong style={{ color: '#243b53' }}>{Math.round(totalKgSemana)} kg</strong>
                       {totalCostoSemana > 0 && <> · <strong style={{ color: '#1a5c2a' }}>{formatCurrency(totalCostoSemana)}</strong></>}
                     </div>
                   </div>
@@ -1506,7 +1506,7 @@ export default function MercaderiaTab({
                       <div
                         key={g.clave}
                         style={{
-                          background: '#fff', border: '1px solid #d3d9de', borderLeft: `3px solid ${sinPrecios ? '#FFD166' : '#0f2336'}`,
+                          background: '#fff', border: '1px solid #d3d9de', borderLeft: `3px solid ${sinPrecios ? '#b7892b' : '#0f2336'}`,
                           borderRadius: '4px', marginBottom: '10px', overflow: 'hidden',
                         }}
                       >
@@ -1523,7 +1523,7 @@ export default function MercaderiaTab({
                               </span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#3a5060' }}>{Math.round(g.kg)} kg</span>
+                              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#243b53' }}>{Math.round(g.kg)} kg</span>
                               <span style={{ display: 'inline-flex', color: '#9ca3af', transform: abierto ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.22s cubic-bezier(.4,0,.2,1)' }}>
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
                               </span>
@@ -1532,17 +1532,17 @@ export default function MercaderiaTab({
 
                           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '6px' }}>
                             {g.costo > 0 ? (
-                              <span style={{ background: 'rgba(40,167,69,0.1)', color: '#1a5c2a', fontWeight: 700, fontSize: '0.74rem', padding: '2px 9px', borderRadius: '3px' }}>
+                              <span style={{ background: 'rgba(46, 125, 79,0.1)', color: '#1a5c2a', fontWeight: 700, fontSize: '0.74rem', padding: '2px 9px', borderRadius: '3px' }}>
                                 {formatCurrency(g.costo)}
                                 <span style={{ fontWeight: 400, marginLeft: '4px' }}>({formatCurrency(g.promedio)}/kg)</span>
                               </span>
                             ) : (
-                              <span style={{ background: 'rgba(255,209,102,0.2)', color: '#7a5000', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
+                              <span style={{ background: 'rgba(183, 137, 43,0.2)', color: '#7a5000', fontWeight: 600, fontSize: '0.72rem', padding: '2px 9px', borderRadius: '3px' }}>
                                 Sin precios
                               </span>
                             )}
                             {visibles.map(([corte, kg]) => (
-                              <span key={corte} style={{ background: 'rgba(106,136,153,0.1)', color: '#3a5060', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '3px' }}>
+                              <span key={corte} style={{ background: 'rgba(15, 35, 54,0.1)', color: '#243b53', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '3px' }}>
                                 {corte} · {Math.round(kg)} kg
                               </span>
                             ))}
@@ -1644,7 +1644,7 @@ export default function MercaderiaTab({
               boxShadow: '0 24px 48px rgba(0,0,0,0.18)', zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
             }}>
               {/* Header */}
-              <div style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="mod-cab" style={{ padding: '18px 22px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
                     Gestión
@@ -1702,13 +1702,13 @@ export default function MercaderiaTab({
                             style={{
                               display: 'flex', alignItems: 'center', gap: '8px', width: '100%', textAlign: 'left',
                               border: 'none', borderBottom: '1px solid #eef1f3', padding: '10px 22px', cursor: 'pointer',
-                              background: elegido ? 'rgba(106,136,153,0.14)' : 'transparent',
+                              background: elegido ? 'rgba(15, 35, 54,0.14)' : 'transparent',
                               fontWeight: elegido ? 700 : 500, fontSize: '0.9rem', color: '#212529',
                             }}
                           >
                             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nombre}</span>
                             {sugeridos.includes(c) && (
-                              <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#7a5000', background: 'rgba(255,193,7,0.2)', borderRadius: '4px', padding: '2px 8px' }}>
+                              <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#7a5000', background: 'rgba(183, 137, 43,0.2)', borderRadius: '4px', padding: '2px 8px' }}>
                                 Parecido
                               </span>
                             )}

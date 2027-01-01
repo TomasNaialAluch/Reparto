@@ -228,7 +228,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
       }}>
 
         {/* Header */}
-        <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <div className="mod-cab" style={{ padding: '18px 22px 14px', borderBottom: '1px solid #dde2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
               Editar saldo
@@ -262,11 +262,11 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
               </button>
             </div>
             {formData.contactoId && (
-              <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(106,136,153,0.12)', color: '#3a5060', borderRadius: '3px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
+              <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(15, 35, 54,0.12)', color: '#243b53', borderRadius: '3px', padding: '3px 6px 3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
                 Vinculado{contactoActual ? ` a ${contactoActual.nombre}` : ''}
                 <button type="button" onClick={() => setFormData(prev => ({ ...prev, contactoId: null }))}
                   title="Quitar vínculo"
-                  style={{ border: 'none', background: 'rgba(106,136,153,0.18)', color: '#3a5060', width: '18px', height: '18px', borderRadius: '50%', lineHeight: 1, cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}>
+                  style={{ border: 'none', background: 'rgba(15, 35, 54,0.18)', color: '#243b53', width: '18px', height: '18px', borderRadius: '50%', lineHeight: 1, cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}>
                   ×
                 </button>
               </div>
@@ -305,7 +305,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
                 <input type="date" className="form-control" value={boleta.date} onChange={(e) => updateItem('boletas', i, 'date', e.target.value)} disabled={boleta.esDeMercaderia} />
                 <CurrencyInput className="form-control" placeholder="Monto (AR$)" value={boleta.amount} onChange={(val) => updateItem('boletas', i, 'amount', val)} disabled={boleta.esDeMercaderia} />
                 {boleta.esDeMercaderia && (
-                  <span style={{ fontSize: '0.72rem', background: 'rgba(23,162,184,0.12)', color: '#17a2b8', padding: '3px 7px', borderRadius: '4px', flexShrink: 0 }}>📦</span>
+                  <span style={{ fontSize: '0.72rem', background: 'rgba(15, 35, 54,0.12)', color: '#243b53', padding: '3px 7px', borderRadius: '4px', flexShrink: 0 }}>📦</span>
                 )}
                 <RemoveBtn onClick={() => removeItem('boletas', i)} />
               </InputRow>
@@ -401,7 +401,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
           </ModalSection>
 
           {/* Balance en tiempo real */}
-          <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '14px 16px', borderLeft: `3px solid ${esAFavor ? '#28a745' : finalBalance < 0 ? '#dc3545' : '#dee2e6'}` }}>
+          <div style={{ background: '#f8f9fa', borderRadius: '4px', padding: '14px 16px', borderLeft: `3px solid ${esAFavor ? '#2e7d4f' : finalBalance < 0 ? '#dc3545' : '#dee2e6'}` }}>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '10px' }}>
               Balance en tiempo real
             </div>
@@ -412,7 +412,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
               </div>
               <div>
                 <div style={{ fontSize: '0.68rem', color: '#6c757d' }}>Total Pagos</div>
-                <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#28a745' }}>{formatCurrency(totalPagos)}</div>
+                <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#2e7d4f' }}>{formatCurrency(totalPagos)}</div>
               </div>
               {totalDeuda > 0 && (
                 <div>
@@ -425,8 +425,8 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
               <span style={{ fontSize: '0.75rem', color: '#6c757d' }}>
                 {esAFavor ? `${formData.clientName || 'El proveedor'} te debe` : finalBalance < 0 ? `Le debés a ${formData.clientName || 'el proveedor'}` : 'Saldado'}
               </span>
-              <span style={{ fontWeight: 700, fontSize: '1rem', color: esAFavor ? '#28a745' : finalBalance < 0 ? '#dc3545' : '#6c757d',
-                background: esAFavor ? 'rgba(40,167,69,0.1)' : finalBalance < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef',
+              <span style={{ fontWeight: 700, fontSize: '1rem', color: esAFavor ? '#2e7d4f' : finalBalance < 0 ? '#dc3545' : '#6c757d',
+                background: esAFavor ? 'rgba(46, 125, 79,0.1)' : finalBalance < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef',
                 padding: '4px 12px', borderRadius: '3px' }}>
                 {formatCurrency(Math.abs(finalBalance))}
               </span>
@@ -458,7 +458,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
             borderRadius: '4px', boxShadow: '0 16px 40px rgba(0,0,0,0.16)',
             zIndex: 1061, display: 'flex', flexDirection: 'column', overflow: 'hidden'
           }}>
-            <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="mod-cab" style={{ padding: '16px 20px 12px', borderBottom: '1px solid #dde2e6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#212529' }}>📦 Vincular Boleta de Mercadería</span>
               <button type="button" onClick={() => setShowMercaderiaModal(false)}
                 className="d-inline-flex align-items-center justify-content-center"
@@ -468,7 +468,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
             </div>
             <div style={{ overflowY: 'auto', padding: '16px 20px', flex: 1 }}>
               {!formData.clientName.trim() ? (
-                <div style={{ background: 'rgba(255,193,7,0.12)', borderLeft: '3px solid #ffc107', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
+                <div style={{ background: 'rgba(183, 137, 43,0.12)', borderLeft: '3px solid #b7892b', borderRadius: '4px', padding: '10px 14px', fontSize: '0.82rem', color: '#856404' }}>
                   Ingresá el nombre del proveedor primero
                 </div>
               ) : obtenerBoletasMercaderia().length === 0 ? (
@@ -483,17 +483,17 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
                       <div key={boleta.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '4px', background: yaVinculada ? '#f8f9fa' : 'white', border: `1px solid ${yaVinculada ? '#e9ecef' : '#dde2e6'}` }}>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
-                            <span style={{ fontSize: '0.7rem', background: 'rgba(106,136,153,0.15)', color: '#3a5060', padding: '2px 7px', borderRadius: '3px', fontWeight: 600 }}>{boleta.dia}</span>
+                            <span style={{ fontSize: '0.7rem', background: 'rgba(15, 35, 54,0.15)', color: '#243b53', padding: '2px 7px', borderRadius: '3px', fontWeight: 600 }}>{boleta.dia}</span>
                             <span style={{ fontWeight: 600, fontSize: '0.82rem' }}>{boleta.proveedor}</span>
-                            {yaVinculada && <span style={{ fontSize: '0.65rem', background: 'rgba(40,167,69,0.12)', color: '#28a745', padding: '2px 6px', borderRadius: '4px' }}>✓ Vinculada</span>}
+                            {yaVinculada && <span style={{ fontSize: '0.65rem', background: 'rgba(46, 125, 79,0.12)', color: '#2e7d4f', padding: '2px 6px', borderRadius: '4px' }}>✓ Vinculada</span>}
                           </div>
                           <div style={{ fontSize: '0.68rem', color: '#6c757d' }}>{boleta.cortes.length} corte{boleta.cortes.length !== 1 ? 's' : ''}</div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#28a745', marginBottom: '6px' }}>{formatCurrency(boleta.costoTotal)}</div>
+                          <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#2e7d4f', marginBottom: '6px' }}>{formatCurrency(boleta.costoTotal)}</div>
                           {!yaVinculada && (
                             <button onClick={() => vincularBoletaMercaderia(boleta)}
-                              style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '4px 12px', background: 'transparent', color: '#3a5060', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
+                              style={{ border: '1px solid #0f2336', borderRadius: '4px', padding: '4px 12px', background: 'transparent', color: '#243b53', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
                               Vincular
                             </button>
                           )}

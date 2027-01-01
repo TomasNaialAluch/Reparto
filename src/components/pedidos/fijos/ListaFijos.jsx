@@ -10,7 +10,7 @@ import { COLORES } from '../colores';
 
 const DIAS_REPARTO = [2, 5];
 const GRANDE = { minHeight: 44, padding: '8px 14px', fontSize: '0.85rem' }; // 44 px: se toca con el pulgar
-const OSCURO = '#3a5060'; // acero oscuro: el blanco sobre el acero claro no llega a 4.5:1
+const OSCURO = '#243b53'; // acero oscuro: el blanco sobre el acero claro no llega a 4.5:1
 const TEXTO_CHICO = '#566069';
 const ERROR = '#991b1b';
 

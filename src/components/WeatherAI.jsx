@@ -43,13 +43,13 @@ const WeatherAI = () => {
           style={{
             width: '20px',
             height: '20px',
-            border: '2px solid #A9D6E5',
+            border: '2px solid #e8c277',
             borderTop: '2px solid transparent',
             borderRadius: '50%',
             animation: 'spin 1s linear infinite'
           }}
         ></div>
-        <span style={{ color: '#333', fontSize: '14px' }}>Cargando clima...</span>
+        <span style={{ color: '#fff', fontSize: '14px' }}>Cargando clima...</span>
       </div>
     );
   }
@@ -57,8 +57,8 @@ const WeatherAI = () => {
   if (!weather) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <i className="fas fa-cloud" style={{ color: '#A9D6E5', fontSize: '16px' }}></i>
-        <span style={{ color: '#666', fontSize: '14px' }}>Clima no disponible</span>
+        <i className="fas fa-cloud" style={{ color: '#e8c277', fontSize: '16px' }}></i>
+        <span style={{ color: '#c5d3e0', fontSize: '14px' }}>Clima no disponible</span>
       </div>
     );
   }
@@ -67,19 +67,19 @@ const WeatherAI = () => {
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
       {/* Clima actual */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <i className="fas fa-sun" style={{ color: '#ffa726', fontSize: '18px' }}></i>
+        <i className="fas fa-sun" style={{ color: '#e8c277', fontSize: '18px' }}></i>
         <div>
-          <div style={{ fontSize: '16px', fontWeight: '600', color: '#333' }}>
+          <div style={{ fontSize: '16px', fontWeight: '600', color: '#fff' }}>
             {weather.temperature}°C
           </div>
-          <div style={{ fontSize: '12px', color: '#666' }}>
+          <div style={{ fontSize: '12px', color: '#c5d3e0' }}>
             {weather.condition}
           </div>
         </div>
       </div>
 
       {/* Separador */}
-      <div style={{ width: '1px', height: '30px', backgroundColor: '#ddd' }}></div>
+      <div style={{ width: '1px', height: '30px', backgroundColor: '#35506a' }}></div>
 
       {/* Pronóstico de la semana */}
       <div style={{ display: 'flex', gap: '8px' }}>
@@ -92,17 +92,17 @@ const WeatherAI = () => {
               alignItems: 'center',
               padding: '4px 6px',
               borderRadius: '4px',
-              backgroundColor: index === 0 ? '#e3f2fd' : 'transparent',
+              backgroundColor: index === 0 ? '#1b3a56' : 'transparent',
               minWidth: '40px'
             }}
           >
-            <div style={{ fontSize: '10px', color: '#666', fontWeight: '500' }}>
+            <div style={{ fontSize: '10px', color: '#c5d3e0', fontWeight: '500' }}>
               {day.day}
             </div>
-            <div style={{ fontSize: '12px', fontWeight: '600', color: '#333' }}>
+            <div style={{ fontSize: '12px', fontWeight: '600', color: '#fff' }}>
               {day.high}°
             </div>
-            <div style={{ fontSize: '10px', color: '#666' }}>
+            <div style={{ fontSize: '10px', color: '#c5d3e0' }}>
               {day.low}°
             </div>
           </div>

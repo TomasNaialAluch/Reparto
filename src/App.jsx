@@ -4,6 +4,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 
 // Components
 import EncabezadoZona from './components/marca/EncabezadoZona';
+import Placa from './components/marca/Placa';
 import './styles-rediseno.css';
 import NavbarAI from './components/NavbarAI';
 import Login from './components/Login';
@@ -28,6 +29,7 @@ import Asistente from './pages/Asistente';
 import EnLaTrinidad from './pages/EnLaTrinidad';
 import GestionSemanal from './pages/GestionSemanal';
 import Balance from './pages/Balance';
+import Ganancias from './pages/Ganancias';
 import Contador from './pages/Contador';
 import ListaPrecios from './pages/ListaPrecios';
 import PreciosClientes from './pages/PreciosClientes';
@@ -81,50 +83,34 @@ const AppContent = () => {
   // Mostrar loading mientras se verifica la autenticación
   if (loading || (user && revisandoAcceso)) {
     return (
-      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh', backgroundColor: '#FAFBFF' }}>
-        <div className="text-center">
-          <div className="spinner-border text-primary mb-3" role="status">
-            <span className="visually-hidden">Cargando...</span>
-          </div>
-          <p>Cargando aplicación...</p>
+      <Placa>
+        <div className="spinner-border mb-3" role="status">
+          <span className="visually-hidden">Cargando...</span>
         </div>
-      </div>
+        <p className="mb-0">Cargando aplicación...</p>
+      </Placa>
     );
   }
 
   // Si hay error, mostrarlo
   if (error) {
     return (
-      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh', backgroundColor: '#FAFBFF' }}>
-        <div className="card p-4 text-center">
-          <div className="text-danger mb-3">
-            <i className="fas fa-exclamation-triangle fa-3x"></i>
-          </div>
-          <h4>Error de Conexión</h4>
-          <p className="text-muted">{error}</p>
-          <button
-            className="btn btn-primary"
-            onClick={() => window.location.reload()}
-          >
-            Reintentar
-          </button>
-        </div>
-      </div>
+      <Placa>
+        <h1>Error de Conexión</h1>
+        <p>{error}</p>
+        <button type="button" className="placa__btn" onClick={() => window.location.reload()}>Reintentar</button>
+      </Placa>
     );
   }
 
   // Cuenta de Google que no está en la lista del equipo
   if (user && sinAcceso) {
     return (
-      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh', backgroundColor: '#FAFBFF' }}>
-        <div className="card p-4 text-center" style={{ maxWidth: 400 }}>
-          <h4>Esta cuenta no tiene acceso</h4>
-          <p className="text-muted">
-            {user.email} no está autorizada para entrar a Mi Reparto. Pedile a un gerente que la habilite, o ingresá con otra cuenta.
-          </p>
-          <button className="btn btn-primary" onClick={() => signOut(auth)}>Salir y probar con otra cuenta</button>
-        </div>
-      </div>
+      <Placa>
+        <h1>Esta cuenta no tiene acceso</h1>
+        <p>{user.email} no está autorizada para entrar a Mi Reparto. Pedile a un gerente que la habilite, o ingresá con otra cuenta.</p>
+        <button type="button" className="placa__btn" onClick={() => signOut(auth)}>Salir y probar con otra cuenta</button>
+      </Placa>
     );
   }
 
@@ -210,6 +196,11 @@ const AppContent = () => {
             <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
               <EncabezadoZona titulo="GESTIÓN SEMANAL" />
               <GestionSemanal />
+            </div>
+          } />
+          <Route path="/ganancias" element={
+            <div style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <Ganancias />
             </div>
           } />
           <Route path="/balance" element={

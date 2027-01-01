@@ -11,7 +11,7 @@ import { Buscador, FiltroChips, Paginador, Selector } from './ListaControles';
 
 const ESTADOS = {
   por_confirmar: { texto: 'Por confirmar', etiqueta: ETIQUETAS.aviso, acento: '#b7892b' },
-  confirmado: { texto: 'Confirmado', etiqueta: ETIQUETAS.ok, acento: '#28a745' },
+  confirmado: { texto: 'Confirmado', etiqueta: ETIQUETAS.ok, acento: '#2e7d4f' },
   rechazado: { texto: 'Rechazado', etiqueta: ETIQUETAS.error, acento: '#dc3545' },
 };
 

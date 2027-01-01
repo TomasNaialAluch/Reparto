@@ -296,7 +296,7 @@ const Hoy = () => {
       {/* Pesadas del día */}
       <section className="hoy-zona hoy-zona--pesadas">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-        <div style={{ fontWeight: 700, color: '#3a5060', flex: 1 }}>
+        <div style={{ fontWeight: 700, color: '#243b53', flex: 1 }}>
           Pesadas del día
           {pesadas.length > 0 && (
             <span style={{ marginLeft: 8, fontSize: '0.75rem', fontWeight: 600, color: '#6c757d' }}>

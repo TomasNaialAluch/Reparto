@@ -22,9 +22,9 @@ const TransferenciaCard = ({ transferencia, onDelete, onEdit, onPrint }) => {
   const esAFavor = saldo > 0;
   const saldado = saldo === 0;
 
-  const accentColor = esAFavor ? '#28a745' : saldado ? '#6c757d' : '#dc3545';
-  const pillBg    = esAFavor ? 'rgba(40,167,69,0.1)'  : saldado ? 'rgba(108,117,125,0.1)' : 'rgba(220,53,69,0.1)';
-  const pillColor = esAFavor ? '#28a745' : saldado ? '#6c757d' : '#dc3545';
+  const accentColor = esAFavor ? '#2e7d4f' : saldado ? '#6c757d' : '#dc3545';
+  const pillBg    = esAFavor ? 'rgba(46, 125, 79,0.1)'  : saldado ? 'rgba(108,117,125,0.1)' : 'rgba(220,53,69,0.1)';
+  const pillColor = esAFavor ? '#2e7d4f' : saldado ? '#6c757d' : '#dc3545';
 
   return (
     <div style={{
@@ -75,7 +75,7 @@ const TransferenciaCard = ({ transferencia, onDelete, onEdit, onPrint }) => {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1px', background: '#dde2e6', borderRadius: '8px', overflow: 'hidden', marginBottom: '10px' }}>
             {[
-              { label: 'Transferencias', value: formatCurrency(transferencia.totalTransferencias || 0), color: '#3a5060', bg: 'rgba(106,136,153,0.07)' },
+              { label: 'Transferencias', value: formatCurrency(transferencia.totalTransferencias || 0), color: '#243b53', bg: 'rgba(15, 35, 54,0.07)' },
               { label: 'Boletas',        value: formatCurrency(transferencia.totalBoletas || 0),        color: '#e6a817', bg: 'rgba(230,168,23,0.08)' },
               { label: 'Saldo',          value: formatCurrency(Math.abs(saldo)),                        color: pillColor, bg: pillBg },
             ].map(({ label, value, color, bg }) => (
@@ -93,7 +93,7 @@ const TransferenciaCard = ({ transferencia, onDelete, onEdit, onPrint }) => {
             border: '1px solid #dde2e6', borderLeftWidth: '3px',
           }}>
             {esAFavor
-              ? <>Le debés <strong style={{ color: '#28a745' }}>{formatCurrency(saldo)}</strong> a {transferencia.nombreCliente}</>
+              ? <>Le debés <strong style={{ color: '#2e7d4f' }}>{formatCurrency(saldo)}</strong> a {transferencia.nombreCliente}</>
               : saldado
               ? <strong>Cuentas saldadas</strong>
               : <>{transferencia.nombreCliente} te debe <strong style={{ color: '#dc3545' }}>{formatCurrency(Math.abs(saldo))}</strong></>}
@@ -103,9 +103,9 @@ const TransferenciaCard = ({ transferencia, onDelete, onEdit, onPrint }) => {
             <div style={{ fontSize: '0.65rem', fontWeight: 600, color: '#6c757d', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>Detalle</div>
             <div style={{ maxHeight: '150px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {transferencia.transferencias?.map((t, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 8px', borderRadius: '6px', background: 'rgba(106,136,153,0.08)', borderLeft: '2px solid rgba(106,136,153,0.3)' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#3a5060' }}>{t.descripcion || `Transferencia ${i + 1}`}</span>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#3a5060' }}>{formatCurrency(parseFloat(t.monto) || 0)}</span>
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 8px', borderRadius: '6px', background: 'rgba(15, 35, 54,0.08)', borderLeft: '2px solid rgba(15, 35, 54,0.3)' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#243b53' }}>{t.descripcion || `Transferencia ${i + 1}`}</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#243b53' }}>{formatCurrency(parseFloat(t.monto) || 0)}</span>
                 </div>
               ))}
               {transferencia.boletas?.map((b, i) => (
@@ -123,7 +123,7 @@ const TransferenciaCard = ({ transferencia, onDelete, onEdit, onPrint }) => {
           <div style={{ display: 'flex', gap: '6px' }}>
             <button type="button" onClick={(e) => { e.stopPropagation(); onEdit(transferencia); }}
               className="d-inline-flex align-items-center justify-content-center gap-1"
-              style={{ flex: 1, padding: '6px', borderRadius: '8px', border: '1px solid #6A8899', background: 'transparent', color: '#3a5060', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: '6px', borderRadius: '8px', border: '1px solid #0f2336', background: 'transparent', color: '#243b53', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
               <IconEdit size={12} /> Editar
             </button>
             <button type="button" onClick={(e) => { e.stopPropagation(); onPrint(transferencia); }} title="Imprimir"

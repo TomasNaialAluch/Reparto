@@ -20,8 +20,8 @@ export const CAJA_GRIS = {
 
 /** Colores de cada estado de promoción (misma gama que la tabla única de estados). */
 export const ESTADOS_PROMO = {
-  vigente: { texto: 'Vigente', acento: '#28a745', fondo: 'rgba(40,167,69,0.1)', color: '#1a5c2a' },
-  programada: { texto: 'Programada', acento: '#6A8899', fondo: 'rgba(106,136,153,0.12)', color: '#3a5060' },
+  vigente: { texto: 'Vigente', acento: '#2e7d4f', fondo: 'rgba(46, 125, 79,0.1)', color: '#1a5c2a' },
+  programada: { texto: 'Programada', acento: '#0f2336', fondo: 'rgba(15, 35, 54,0.12)', color: '#243b53' },
   vencida: { texto: 'Vencida', acento: '#d3d9de', fondo: 'rgba(108,117,125,0.1)', color: '#6c757d' },
   apagada: { texto: 'Apagada', acento: '#d3d9de', fondo: 'rgba(108,117,125,0.1)', color: '#6c757d' },
 };

@@ -598,7 +598,7 @@ const TablasPrecios = () => {
                   >
                     <span style={{
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      fontWeight: activa ? 600 : 400, color: activa ? '#3a5060' : '#333',
+                      fontWeight: activa ? 600 : 400, color: activa ? '#243b53' : '#333',
                       fontSize: '0.85rem',
                     }}>
                       {tabla.nombre}
@@ -697,7 +697,7 @@ const TablasPrecios = () => {
             background: '#fff', borderRadius: '16px', boxShadow: '0 24px 48px rgba(0,0,0,0.18)',
             zIndex: 1051, display: 'flex', flexDirection: 'column', overflow: 'hidden',
           }}>
-            <div style={{
+            <div className="mod-cab" style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px',
               padding: '16px 20px', borderBottom: `1px solid ${C.borderSoft}`,
             }}>

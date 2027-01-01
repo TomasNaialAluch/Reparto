@@ -19,14 +19,14 @@ const RepartoCard = ({ reparto, onDelete, onEdit, onPrint }) => {
   const clientesParciales = reparto.clientes?.filter(c => c.paymentStatus === 'partial').length  || 0;
 
   const todoPagado   = clientesPendientes === 0 && clientesParciales === 0 && cantidadClientes > 0;
-  const accentColor  = todoPagado ? '#28a745' : '#e6a817';
-  const countBg      = todoPagado ? 'rgba(40,167,69,0.1)'  : 'rgba(230,168,23,0.12)';
+  const accentColor  = todoPagado ? '#2e7d4f' : '#e6a817';
+  const countBg      = todoPagado ? 'rgba(46, 125, 79,0.1)'  : 'rgba(230,168,23,0.12)';
   const countColor   = todoPagado ? '#1a5c2a'              : '#7a5000';
 
   // Estado de pago por cliente
   const paymentPill = (status) => {
     const map = {
-      paid:    { label: 'Pagado',   bg: 'rgba(40,167,69,0.12)',   color: '#28a745' },
+      paid:    { label: 'Pagado',   bg: 'rgba(46, 125, 79,0.12)',   color: '#2e7d4f' },
       partial: { label: 'Parcial',  bg: 'rgba(230,168,23,0.12)',  color: '#e6a817' },
       pending: { label: 'Pendiente',bg: 'rgba(108,117,125,0.1)',  color: '#6c757d' },
     };
@@ -88,7 +88,7 @@ const RepartoCard = ({ reparto, onDelete, onEdit, onPrint }) => {
               {[
                 { label: 'Total',      value: formatCurrency(totalReparto), color: '#212529', small: true },
                 { label: 'Clientes',   value: cantidadClientes,             color: '#212529' },
-                { label: 'Pagados',    value: clientesPagados,              color: '#28a745' },
+                { label: 'Pagados',    value: clientesPagados,              color: '#2e7d4f' },
                 { label: 'Pendientes', value: clientesPendientes,           color: clientesPendientes > 0 ? '#e6a817' : '#6c757d' },
               ].map(({ label, value, color, small }, i) => (
                 <div key={i} style={{ textAlign: 'center', padding: '6px 0', borderRight: i < 3 ? '1px solid #dde2e6' : 'none' }}>
@@ -108,7 +108,7 @@ const RepartoCard = ({ reparto, onDelete, onEdit, onPrint }) => {
                   <div key={i} style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                     padding: '6px 10px', borderRadius: '8px',
-                    background: client.paymentStatus === 'paid'    ? 'rgba(40,167,69,0.06)'  :
+                    background: client.paymentStatus === 'paid'    ? 'rgba(46, 125, 79,0.06)'  :
                                 client.paymentStatus === 'partial'  ? 'rgba(230,168,23,0.08)' : '#f8f9fa',
                   }}>
                     <div>
@@ -125,7 +125,7 @@ const RepartoCard = ({ reparto, onDelete, onEdit, onPrint }) => {
             <div style={{ display: 'flex', gap: '6px' }}>
               <button onClick={(e) => { e.stopPropagation(); onEdit(reparto); }}
                 className="d-inline-flex align-items-center justify-content-center gap-1"
-                style={{ flex: 1, border: '1px solid #6A8899', borderRadius: '8px', padding: '6px 10px', background: 'transparent', color: '#3a5060', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
+                style={{ flex: 1, border: '1px solid #0f2336', borderRadius: '8px', padding: '6px 10px', background: 'transparent', color: '#243b53', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
                 <IconEdit size={12} /> Editar
               </button>
               <button onClick={(e) => { e.stopPropagation(); onPrint(reparto); }} title="Imprimir"
