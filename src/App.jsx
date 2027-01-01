@@ -214,8 +214,7 @@ const AppContent = () => {
             </div>
           } />
           <Route path="/ganancias" element={
-            <div style={{ backgroundColor: '#f5f7f9', minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
-              <Navbar />
+            <div style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
               <Ganancias />
             </div>
           } />
