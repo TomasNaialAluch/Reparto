@@ -1,0 +1,29 @@
+/* Ganancias. Se apoya en fz-* (facturacion.css) y en vd-* (vendedores.css). */
+.gn-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0 20px; }
+.gn-cifra { border: 1px solid var(--fz-borde); border-top: 4px solid var(--gn-color, var(--fz-azul)); padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; color: var(--fz-texto); }
+.gn-cifra b { font-size: 1.7rem; line-height: 1.2; color: var(--fz-azul); font-variant-numeric: tabular-nums; }
+.gn-cifra b.gn-menos, .gn-menos { color: #a61b1b; }
+.gn-periodo { min-width: 190px; text-align: center; font-size: 1.05rem; color: var(--fz-azul); }
+.gn-t { font-size: 1.05rem; font-weight: 700; color: var(--fz-azul); margin: 26px 0 8px; }
+.gn-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fz-tabla th.gn-n { text-align: right; }
+.gn-cuenta { display: flex; flex-wrap: wrap; gap: 10px 34px; align-items: flex-end; }
+.gn-cuenta span { display: flex; flex-direction: column; font-size: .9rem; color: var(--fz-suave); }
+.gn-cuenta b { font-size: 1.15rem; color: var(--fz-azul); font-variant-numeric: tabular-nums; }
+.gn-falta { border: 1px solid #e0b43c; background: #fffaf0; padding: 12px 16px; margin-bottom: 14px; color: #4a3300; }
+.gn-costos { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.gn-costos form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.gn-costos strong { min-width: 170px; }
+.gn-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .88rem; margin-bottom: 10px; }
+.gn-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.gn-graf { display: flex; gap: 10px; align-items: flex-end; border-bottom: 1px solid var(--fz-borde); position: relative; }
+.gn-col { flex: 1; max-width: 96px; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer; color: var(--fz-texto); }
+.gn-col > i { display: block; width: 24px; }
+.gn-col > i + i { margin-top: 2px; }
+.gn-col > i:first-of-type { border-radius: 4px 4px 0 0; }
+.gn-col:hover, .gn-col[aria-pressed="true"] { background: #eef2f6; }
+.gn-col:focus-visible { outline: 3px solid var(--fz-dorado); outline-offset: 2px; }
+.gn-col__v { font-size: .8rem; font-weight: 700; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.gn-ejes { display: flex; gap: 10px; font-size: .82rem; color: var(--fz-suave); margin-top: 4px; }
+.gn-ejes span { flex: 1; max-width: 96px; text-align: center; }
+.gn-tip { min-height: 1.5em; font-size: .9rem; color: var(--fz-texto); margin: 8px 0 0; }

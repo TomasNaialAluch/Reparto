@@ -28,6 +28,7 @@ import Asistente from './pages/Asistente';
 import EnLaTrinidad from './pages/EnLaTrinidad';
 import GestionSemanal from './pages/GestionSemanal';
 import Balance from './pages/Balance';
+import Ganancias from './pages/Ganancias';
 import Contador from './pages/Contador';
 import ListaPrecios from './pages/ListaPrecios';
 import PreciosClientes from './pages/PreciosClientes';
@@ -210,6 +211,11 @@ const AppContent = () => {
             <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
               <EncabezadoZona titulo="GESTIÓN SEMANAL" />
               <GestionSemanal />
+            </div>
+          } />
+          <Route path="/ganancias" element={
+            <div style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+              <Ganancias />
             </div>
           } />
           <Route path="/balance" element={

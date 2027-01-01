@@ -135,6 +135,7 @@ const CASOS = {
   vendedor_quitar: [{ vendedor: 'Tommy' }, () => uno('pedidos_config', 'vendedores').lista[0].quitado === true, () => conVendedor()],
   cliente_vendedor: [{ cliente: 'Carnicería Sol', vendedor: 'Tommy' }, () => C().vendedorId === 'vt', () => conVendedor()],
   cliente_canal: [{ cliente: 'Carnicería Sol', canal: 'Local' }, () => C().canal === 'local'],
+  costo_corte: [{ corte: 'Nalga', precioKg: 75 }, () => { const [p] = uno('costos_cortes', 'n').precios; return p.precioKg === 75 && p.desde === hoy; }],
   boleta_venta: [{ boleta: 'b1', vendedor: 'La Trinidad', canal: 'Local' }, () => { const b = uno('boletas_venta', 'b1'); return b.vendedorId === 'trinidad' && b.canal === 'local' && b.ventaAMano; }],
   cuenta_vincular: [{ cuenta: 'Lo de Sol', cliente: 'Carnicería Sol' }, () => uno('clientes_cuentas', 'cu1').clienteId === 'c1'],
   cuenta_desvincular: [{ cuenta: 'cu1' }, () => uno('clientes_cuentas', 'cu1').estado === 'pendiente' && !uno('clientes_cuentas', 'cu1').clienteId, () => { Object.assign(base.clientes_cuentas.get('cu1'), { estado: 'vinculada', clienteId: 'c1' }); }],
