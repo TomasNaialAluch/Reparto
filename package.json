@@ -14,6 +14,7 @@
     "prueba:datos": "node prueba/datos.mjs",
     "prueba:aparatos": "node prueba/aparatos.mjs",
     "prueba:cruce": "node prueba/cruce.mjs",
+    "prueba:gerentes": "node prueba/gerentes.mjs",
     "prueba:monitor": "node prueba/monitor.mjs",
     "mapa": "node scripts/mapa-html.mjs",
     "reglas": "node scripts/generar-reglas.mjs",
