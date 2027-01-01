@@ -54,6 +54,12 @@ export const ESCENAS = [
     texto: 'Para tu casa, está Rosita, nuestra carnicería. Elegís los cortes y las cantidades, y mandás el pedido por WhatsApp.',
     pasos: [{ img: 'rosita', toque: [50, 84] }] },
 ];
+const sinTildes = (t) => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** La foto de un corte por su nombre ("Bondiola s/hueso" → bondiola). Sin foto propia, nada: no se pone la de otro. */
+export const fotoDeCorte = (nombre) => {
+  const n = ` ${sinTildes(nombre).replace(/[^a-z]+/g, ' ')} `;
+  return ESCENAS.find((e) => e.id === 'calidad').productos.find(([, corte]) => n.includes(` ${sinTildes(corte)} `))?.[0] || '';
+};
 const CIERRE = { id: 'cierre', parte: 'pagina', tipo: 'qr', titulo: 'Escaneá y hacé tu primer pedido', texto: 'Enfocá este código QR y hacé tu primer pedido. ¡Gracias por venir!' };
 
 export const partesIniciales = () => Object.fromEntries(PARTES.map((p) => [p.id, p.inicial]));

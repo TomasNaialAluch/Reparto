@@ -4,6 +4,7 @@
 export const ACCIONES = {
   boleta_creada: 'Boleta de venta creada',
   boleta_editada: 'Boleta de venta editada',
+  boleta_venta_corregida: 'Vendedor o canal corregido',
   boleta_anulada: 'Boleta de venta anulada',
   boleta_borrada: 'Boleta de venta borrada',
   factura_emitida: 'Factura emitida',

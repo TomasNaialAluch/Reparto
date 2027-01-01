@@ -18,11 +18,13 @@ import '../components/facturacion/facturacion.css';
 import './Contactos.css';
 
 const POR_PAGINA = 50;
+const SIN_FILAS = [];
 
 const FILTROS = [
   ['todos', 'Todos'],
   ['proveedores', 'Proveedores'],
   ['clientes', 'Clientes'],
+  ['vendedores', 'Vendedores'],
   ['archivados', 'Archivados'],
 ];
 
@@ -30,6 +32,14 @@ import { Hashtags } from '../components/Etiquetas';
 import ArbolContactos from '../components/ArbolContactos';
 import { useGruposClientes } from '../hooks/useGruposClientes';
 import { useEtiquetasContactos } from '../hooks/useEtiquetasContactos';
+import { useVendedores } from '../hooks/useVendedores';
+import { ponerCanal, ponerVendedor } from '../acciones/vendedores';
+import { CANALES, canalHabitual, coincideVenta } from '../utils/vendedores';
+import VendedoresTab from '../components/contactos/VendedoresTab';
+import EtiquetaVendedor from '../components/contactos/EtiquetaVendedor';
+import FiltrosVenta from '../components/contactos/FiltrosVenta';
+
+const SIN_FILTRO = { vendedor: '', canal: '' };
 
 const Contactos = () => {
   const {
@@ -46,6 +56,13 @@ const Contactos = () => {
   const cambiarVista = (v) => { setVista(v); try { localStorage.setItem('contactos_vista', v); } catch { /* sin almacenamiento */ } };
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('todos');
+  // Solo en la solapa Clientes: de quién son y por dónde compran, y los marcados para pasarlos juntos.
+  const { activos: vendedores, vendedorDe } = useVendedores();
+  const [venta, setVenta] = useState(SIN_FILTRO);
+  const [marcados, setMarcados] = useState(() => new Set());
+  const [destino, setDestino] = useState('');
+  const [pasando, setPasando] = useState(false);
+  const enClientes = filtro === 'clientes';
   const [modal, setModal] = useState(null); // null | { contacto: objeto|null (nuevo), nombre: string }
   const [aviso, setAviso] = useState('');
   const [fichaId, setFichaId] = useState(null);
@@ -74,8 +91,9 @@ const Contactos = () => {
     todos: contactos.filter((c) => c.activo !== false).length,
     proveedores: contactos.filter((c) => c.activo !== false && c.roles?.proveedor).length,
     clientes: contactos.filter((c) => c.activo !== false && c.roles?.cliente).length,
+    vendedores: vendedores.length,
     archivados: contactos.filter((c) => c.activo === false).length,
-  }), [contactos]);
+  }), [contactos, vendedores]);
 
   const visibles = useMemo(() => {
     const q = normalizarNombre(busqueda);
@@ -85,7 +103,7 @@ const Contactos = () => {
         if (filtro === 'archivados') return archivado;
         if (archivado) return false;
         if (filtro === 'proveedores') return !!c.roles?.proveedor;
-        if (filtro === 'clientes') return !!c.roles?.cliente;
+        if (enClientes) return !!c.roles?.cliente && coincideVenta({ vendedorId: c.vendedorId, canal: canalHabitual(c) }, venta);
         return true;
       })
       .filter((c) => !q
@@ -94,12 +112,13 @@ const Contactos = () => {
         || (c.etiquetas || []).some((a) => normalizarNombre(a).includes(q))
         || coincideTelefono(c, busqueda))
       .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
-  }, [contactos, busqueda, filtro]);
+  }, [contactos, busqueda, filtro, enClientes, venta]);
 
   // La lista se muestra de a páginas: con miles de contactos no se dibujan (ni se calculan) todos juntos.
   const [pagina, setPagina] = useState(1);
   const pag = paginar(visibles, pagina, POR_PAGINA);
-  const mostrados = vista === 'arbol' ? visibles : pag.items;
+  const enArbol = vista === 'arbol';
+  const mostrados = filtro === 'vendedores' ? SIN_FILAS : enArbol ? visibles : pag.items;
 
   // Lo que se le debe a cada contacto (calculado de compras y marcas de pago existentes), solo de los que se ven.
   const pendientePorContacto = useMemo(() => {
@@ -111,6 +130,11 @@ const Contactos = () => {
     });
     return mapa;
   }, [mostrados, semanas, vinculaciones, cargandoCuentas]);
+
+  const mostrarAviso = (texto) => {
+    setAviso(texto);
+    setTimeout(() => setAviso(''), 3500);
+  };
 
   // Árbol: arrastrar un contacto de una rama a otra le cambia la etiqueta (o el grupo de reparto).
   const mismaEt = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -137,16 +161,28 @@ const Contactos = () => {
     } catch (e) { console.error(e); mostrarAviso('No se pudo crear'); }
   };
 
+  // ── Vendedores ──
+  const irA = (clave, filtroVenta = SIN_FILTRO) => { setFiltro(clave); setVenta(filtroVenta); setMarcados(new Set()); setDestino(''); setPagina(1); };
+  const filtrarVenta = (f) => { setVenta(f); setMarcados(new Set()); setPagina(1); };
+  const marcar = (ids, si) => setMarcados((m) => { const n = new Set(m); ids.forEach((id) => (si ? n.add(id) : n.delete(id))); return n; });
+  const sumarA = (id) => { irA('clientes', { vendedor: 'sin', canal: '' }); setBusqueda(''); setDestino(`v:${id}`); setVista('lista'); };
+  const pasarMarcados = async () => {
+    const ids = [...marcados];
+    const [que, valor] = destino.split(':');
+    const cuantos = `${ids.length} ${ids.length === 1 ? 'cliente' : 'clientes'}`;
+    setPasando(true);
+    try {
+      if (que === 'v') await ponerVendedor(ids, valor); else await ponerCanal(ids, valor);
+      mostrarAviso(que === 'c' ? `${cuantos}: ahora ${CANALES[valor]}` : valor ? `${cuantos} de ${vendedorDe(valor)?.nombre}` : `${cuantos} sin vendedor`);
+      setMarcados(new Set());
+    } catch (e) { console.error(e); mostrarAviso('No se pudo guardar. Probá de nuevo.'); } finally { setPasando(false); }
+  };
+
   const abrirNuevo = () => setModal({ contacto: null, nombre: busqueda.trim() });
   // Desde una rama del árbol: el contacto nuevo nace con esa etiqueta (o dentro de ese grupo).
   const abrirNuevoEn = (r) => setModal({ contacto: null, nombre: '', etiquetas: criterio === 'etiquetas' ? [r.valor] : [], grupoId: criterio === 'grupos' ? r.valor : null });
 
   const abrirEditar = (c) => setModal({ contacto: c, nombre: '' });
-
-  const mostrarAviso = (texto) => {
-    setAviso(texto);
-    setTimeout(() => setAviso(''), 3500);
-  };
 
   const crearDesdeNombre = async (item) => {
     try {
@@ -203,7 +239,7 @@ const Contactos = () => {
       <div className="fz-tabs" role="tablist" aria-label="Filtrar contactos">
         {FILTROS.map(([clave, etiqueta]) => (
           <button key={clave} data-ir={`contactos-${clave}`} type="button" role="tab" className="fz-tab"
-            aria-selected={filtro === clave} onClick={() => { setFiltro(clave); setPagina(1); }}>
+            aria-selected={filtro === clave} onClick={() => irA(clave)}>
             {etiqueta} <span className="ct-cuenta">{conteos[clave]}</span>
           </button>
         ))}
@@ -211,6 +247,12 @@ const Contactos = () => {
 
       <div className="fz-layout">
         <main className="fz-cuerpo" role="tabpanel">
+          {aviso && <div className="ct-ok" role="status">{aviso}</div>}
+
+          {filtro === 'vendedores' ? (
+            <VendedoresTab contactos={contactos} vendedores={vendedores} onAviso={mostrarAviso} onSumarClientes={sumarA}
+              onVerClientes={(id) => { irA('clientes', { vendedor: id, canal: '' }); setBusqueda(''); }} />
+          ) : (<>
           <div className="fz-barra" data-ir="contactos-buscar">
             <input
               className="fz-input ct-buscar" type="search" aria-label="Buscar contacto"
@@ -248,7 +290,28 @@ const Contactos = () => {
             </div>
           )}
 
-          {aviso && <div className="ct-ok" role="status">{aviso}</div>}
+          {enClientes && (
+            <div className="vd-filtros" role="group" aria-label="Filtrar clientes">
+              <FiltrosVenta filtro={venta} onCambiar={filtrarVenta} vendedores={vendedores} rotuloCanal="Compra por" />
+              {(venta.vendedor || venta.canal) && <button type="button" className="fz-btn fz-btn--sec" onClick={() => filtrarVenta(SIN_FILTRO)}>Sacar filtros</button>}
+            </div>
+          )}
+          {enClientes && !enArbol && (marcados.size > 0 || destino) && (
+            <div className="vd-pasar" role="group" aria-label="Pasar los clientes marcados">
+              <strong>{marcados.size ? `${marcados.size} ${marcados.size === 1 ? 'marcado' : 'marcados'}` : 'Marcá los clientes en la lista'}</strong>
+              {marcados.size < visibles.length && <button type="button" className="fz-btn fz-btn--sec" onClick={() => marcar(visibles.map((c) => c.id), true)}>Marcar los {visibles.length.toLocaleString('es-AR')}</button>}
+              <select className="vd-sel" aria-label="A dónde pasan" value={destino} onChange={(e) => setDestino(e.target.value)}>
+                <option value="">Pasarlos a…</option>
+                <optgroup label="Vendedor">
+                  {vendedores.map((v) => <option key={v.id} value={`v:${v.id}`}>{v.nombre}</option>)}
+                  <option value="v:">Sin vendedor</option>
+                </optgroup>
+                <optgroup label="Compran por">{Object.entries(CANALES).map(([k, t]) => <option key={k} value={`c:${k}`}>{t}</option>)}</optgroup>
+              </select>
+              <button type="button" className="fz-btn" disabled={!marcados.size || !destino || pasando} onClick={pasarMarcados}>{pasando ? 'Guardando…' : 'Guardar'}</button>
+              <button type="button" className="fz-btn fz-btn--sec" onClick={() => { setMarcados(new Set()); setDestino(''); }}>Cancelar</button>
+            </div>
+          )}
 
           {loading ? (
             <div className="fz-vacio">Cargando…</div>
@@ -263,7 +326,7 @@ const Contactos = () => {
                 </div>
               )}
             </div>
-          ) : vista === 'arbol' ? (
+          ) : enArbol ? (
             <ArbolContactos contactos={visibles} grupos={grupos || []} etiquetasExtra={catalogo.lista} onMover={moverEnArbol} onCrearRama={crearRama} onNuevoEn={abrirNuevoEn} criterio={criterio} onCriterio={setCriterio}
               pendientePorContacto={pendientePorContacto} dinero={dinero} onFicha={setFichaId} onEditar={abrirEditar} onEtiqueta={setBusqueda} />
           ) : (
@@ -271,8 +334,12 @@ const Contactos = () => {
               <table className="fz-tabla ct-tabla">
                 <thead>
                   <tr>
+                    {enClientes && (
+                      <th scope="col"><input type="checkbox" className="vd-check" aria-label="Marcar los de esta página"
+                        checked={pag.items.every((c) => marcados.has(c.id))} onChange={(e) => marcar(pag.items.map((c) => c.id), e.target.checked)} /></th>
+                    )}
                     <th scope="col">Nombre</th>
-                    <th scope="col">Es</th>
+                    <th scope="col">{enClientes ? 'Vendedor' : 'Es'}</th>
                     <th scope="col">Teléfono y dirección</th>
                     <th scope="col" className="fz-der">Le debo</th>
                     <th scope="col"><span className="visually-hidden">Acciones</span></th>
@@ -285,6 +352,7 @@ const Contactos = () => {
                     const tels = telefonosConNombre(c).map(textoTelefono).join(' · ');
                     return (
                       <tr key={c.id} className={archivado ? 'ct-archivado' : ''}>
+                        {enClientes && <td><input type="checkbox" className="vd-check" aria-label={`Marcar a ${c.nombre}`} checked={marcados.has(c.id)} onChange={(e) => marcar([c.id], e.target.checked)} /></td>}
                         <td>
                           <div className="ct-nombre">{c.nombre}</div>
                           {((c.etiquetas || []).length > 0 || (c.alias || []).length > 0) && (
@@ -296,8 +364,10 @@ const Contactos = () => {
                         </td>
                         <td>
                           <div className="ct-roles">
-                            {c.roles?.proveedor && <span className="fz-etq fz-etq--info">Proveedor</span>}
-                            {c.roles?.cliente && <span className="fz-etq fz-etq--ok">Cliente</span>}
+                            {c.roles?.cliente && (enClientes || c.vendedorId) && <EtiquetaVendedor vendedor={vendedorDe(c.vendedorId)} titulo="Vendedor" />}
+                            {enClientes && canalHabitual(c) === 'local' && <span className="fz-etq fz-etq--info">Local</span>}
+                            {!enClientes && c.roles?.proveedor && <span className="fz-etq fz-etq--info">Proveedor</span>}
+                            {!enClientes && c.roles?.cliente && <span className="fz-etq fz-etq--ok">Cliente</span>}
                             {archivado && <span className="fz-etq fz-etq--falta">Archivado</span>}
                           </div>
                         </td>
@@ -331,6 +401,7 @@ const Contactos = () => {
               <Paginador datos={pag} onPagina={setPagina} singular="contacto" plural="contactos" />
             </div>
           )}
+          </>)}
         </main>
       </div>
 

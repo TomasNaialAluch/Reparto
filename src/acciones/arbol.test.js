@@ -38,9 +38,12 @@ const APARTE = {
   'saldos.calcularSaldo': 'cuenta', 'saldos.calcularTransferencia': 'cuenta', 'saldos.guardarVinculacion': 'parte de saldo_crear',
   'semana.semanaAbierta': 'lectura', 'semana.cerrarSemana': 'parte de semana_cerrar', 'semana.agregarPagoProveedor': 'parte de proveedor_pagar', 'semana.guardarEstadoPagosProveedores': 'parte de dinero_disponible',
   'asistente.preguntar': 'el chat: no guarda nada', 'asistente.interpretar': 'pasa un audio a texto: no guarda nada', 'semana.pagosDeBoleta': 'arma los pagos', 'semana.getConfiguracionesUsuario': 'lectura', 'zonas.nuevoIdParada': 'arma un id',
+  'ventasOperario.clientesParaVender': 'lectura', 'ventasOperario.fichaDeVenta': 'lectura', 'ventasOperario.nuevoIdVenta': 'arma un id', 'ventasOperario.mandarVenta': 'la manda el operario, que no tiene asistente',
+  'ventasOperario.aprobarVenta': 'el gerente la revisa en su pantalla, viendo kilos y precios',
   // Se hacen a mano (dicho en `aMano` de su pantalla)
   'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.cerrarAparato': 'hay que ver cuál es antes de cerrarlo', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
+  'vendedores.leerVendedores': 'lectura',
   'tablas.reordenarColumnas': 'se arrastra', 'tablas.reordenarFilas': 'se arrastra',
 };
 // Archivos fuera de src/acciones que escriben o llaman al servidor, y por qué está bien.

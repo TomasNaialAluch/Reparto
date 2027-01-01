@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { fiscalDeContacto, formatearCuit } from '../../../../utils/datosFiscales';
+import { useVendedores } from '../../../../hooks/useVendedores';
+import EtiquetaVendedor from '../../../contactos/EtiquetaVendedor';
 import { buscarClientes, contarCoincidencias } from '../../../../utils/buscarClientes';
 import Buscador from '../Buscador';
 import Marcado from './Marcado';
@@ -30,14 +32,14 @@ export function TarjetaCliente({ cliente, onCambiar }) {
 }
 
 /** Un resultado del buscador de clientes. */
-const FilaCliente = ({ cliente, q, ultima }) => {
+const FilaCliente = ({ cliente, q, ultima, vendedor }) => {
   const f = fiscalDeContacto(cliente);
   const n = preciosEnFicha(cliente);
   return (
     <>
       <span className="nb-av nb-av--chico" aria-hidden="true">{iniciales(cliente.nombre)}</span>
       <span className="nb-item-datos">
-        <span className="nb-item-nombre"><Marcado texto={cliente.nombre} q={q} /></span>
+        <span className="nb-item-nombre"><Marcado texto={cliente.nombre} q={q} />{vendedor && <>{' '}<EtiquetaVendedor vendedor={vendedor} titulo="Vendedor" /></>}</span>
         <span className="nb-item-sub">{f.nroDoc ? `${f.tipoDoc} ${formatearCuit(f.nroDoc)}` : 'Sin CUIT'} · {condicionTexto(f.condicionIVA)}{(cliente.etiquetas || []).map((t) => <span key={t} className="nb-tag" style={{ marginLeft: 6 }}>#{t}</span>)}</span>
       </span>
       <span className="nb-item-der">{haceCuanto(ultima)}<br />{n ? `${n} precios` : 'sin precios'}</span>
@@ -48,6 +50,7 @@ const FilaCliente = ({ cliente, q, ultima }) => {
 /** Buscador de clientes: por nombre, CUIT o teléfono; sirve con miles de fichas. Crea el cliente si no existe. */
 export function BuscarCliente({ clientes, actividad, cargando = false, onElegir, onCrear }) {
   const [texto, setTexto] = useState('');
+  const { vendedorDe } = useVendedores();
   const resultados = useMemo(() => buscarClientes(clientes, texto, actividad, 20), [clientes, texto, actividad]);
   const total = useMemo(() => contarCoincidencias(clientes, texto), [clientes, texto]);
   const hayTexto = Boolean(texto.trim());
@@ -68,7 +71,7 @@ export function BuscarCliente({ clientes, actividad, cargando = false, onElegir,
         onElegir={(c) => { setTexto(''); onElegir(c); }}
         extra={onCrear && !cargando && texto.trim().length >= 2
           ? { texto: <>+ Crear cliente nuevo “{texto.trim()}”</>, onElegir: () => onCrear(texto.trim()) } : null}
-        renderItem={(c) => <FilaCliente cliente={c} q={texto} ultima={actividad[c.id]?.ultima} />}
+        renderItem={(c) => <FilaCliente cliente={c} q={texto} ultima={actividad[c.id]?.ultima} vendedor={vendedorDe(c.vendedorId)} />}
       />
       <div className="nb-teclas"><kbd>↑</kbd> <kbd>↓</kbd> para moverte · <kbd>Enter</kbd> para elegir</div>
     </>
