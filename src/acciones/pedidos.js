@@ -6,6 +6,8 @@ import { db } from '../firebase/config';
 import { generarIdPesada } from '../utils/pesadas';
 import { leerPrecio } from '../utils/datosFiscales';
 import { proximoNumero } from '../utils/repartosPedidos';
+import { selloDeVenta } from '../utils/vendedores';
+import { leerUno } from './lecturas';
 
 const COLECCION = 'pedidos';
 const REPARTOS = 'pedidos_repartos';
@@ -162,12 +164,28 @@ export const crearReparto = async (fecha, repartos, descripcion = '') => {
 
 export const cambiarDescripcion = (id, descripcion) => updateDoc(doc(db, REPARTOS, id), { descripcion: String(descripcion || '').trim() });
 
+/**
+ * Si el pedido ya tenía boleta, su venta pasa a contarse como Reparto (o vuelve a la de siempre si se lo saca del reparto).
+ * Es un dato para las cuentas: si quien arma el reparto no puede tocar boletas, el pedido se asigna igual.
+ */
+const ajustarCanal = async (pedidosIds, enReparto) => {
+  try {
+    await Promise.all(pedidosIds.map(async (pid) => {
+      const b = await leerUno('boletas_venta', (await leerUno(COLECCION, pid))?.boletaId);
+      if (!b || b.ventaAMano || b.anulada) return;
+      const { canal } = selloDeVenta({ cliente: (await leerUno('contactos', b.clienteId)) || { nombre: b.clienteNombre }, enReparto });
+      if (canal !== b.canal) await updateDoc(doc(db, 'boletas_venta', b.id), { canal });
+    }));
+  } catch (e) { console.warn('El canal de la boleta quedó como estaba:', e?.code || e); }
+};
+
 /** Borra el reparto y suelta sus pedidos (los que se le pasan en `pedidosIds`). */
 export const borrarReparto = async (id, pedidosIds = []) => {
   const lote = writeBatch(db);
   pedidosIds.forEach((pid) => lote.update(doc(db, COLECCION, pid), { repartoId: null, updatedAt: serverTimestamp() }));
   lote.delete(doc(db, REPARTOS, id));
   await lote.commit();
+  await ajustarCanal(pedidosIds, false);
 };
 
 /** Anota que la lista de Mi Reparto de este reparto ya se armó (para no armarla dos veces). */
@@ -178,4 +196,5 @@ export const asignarPedidosAReparto = async (pedidosIds, repartoId) => {
   const lote = writeBatch(db);
   pedidosIds.forEach((pid) => lote.update(doc(db, COLECCION, pid), { repartoId: repartoId || null, updatedAt: serverTimestamp() }));
   await lote.commit();
+  await ajustarCanal(pedidosIds, Boolean(repartoId));
 };

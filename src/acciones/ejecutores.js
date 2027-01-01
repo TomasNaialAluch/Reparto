@@ -12,6 +12,7 @@ import { getLocalDateString } from '../utils/date';
 import { armarCobro, cobrosVigentes, filasEnConflicto, listaAlDia } from '../utils/entregas';
 import { formatCurrency, formatCurrencyNoSymbol } from '../utils/money';
 import { normalizarNombre } from '../utils/nombres';
+import { CANALES, GANANCIA, MERCADERIA, vendedoresActivos } from '../utils/vendedores';
 import { pendientesDe } from '../utils/pesadas';
 import { filaRepartoDeId, totalesFactura } from '../components/asistente/accionesApp';
 import * as agenda from './agenda';
@@ -36,6 +37,7 @@ import * as saldos from './saldos';
 import * as semana from './semana';
 import * as stock from './stock';
 import * as tablas from './tablas';
+import * as vendedores from './vendedores';
 import * as zonas from './zonas';
 
 // ── Ayudas ──────────────────────────────────────────────────────────────────
@@ -63,6 +65,16 @@ const exigir = (r) => { if (r && r.ok === false) throw new Error(r.motivo || 'No
 const numerosDia = (dias) => dias.map(numeroDia);
 const renglonesBoleta = (lista) => lista.map((r) => ({ producto: r.producto.nombre, productoId: r.producto.id, kg: Number(r.kg), precioKg: Number(r.precioKg) }));
 const ficha = async (c) => { const x = await traer('contactos', c, 'Ese cliente'); return { id: x.id, nombre: x.nombre, ficha: x }; };
+
+/** La clave de una opción a partir del texto que se ve en la tarjeta. */
+const claveDe = (opciones, visto) => Object.keys(opciones).find((k) => opciones[k] === visto);
+const opcionesVendedor = (d) => ({ ...(d.mercaderia ? { mercaderia: claveDe(MERCADERIA, d.mercaderia) } : {}), ...(d.ganancia ? { ganancia: claveDe(GANANCIA, d.ganancia) } : {}) });
+const vendedorDe = async (nombre) => {
+  const activos = vendedoresActivos(await vendedores.leerVendedores());
+  const v = activos.find((x) => normalizarNombre(x.nombre) === normalizarNombre(nombre));
+  if (!v) throw new Error(`No hay un vendedor que se llame "${nombre}". Están: ${activos.map((x) => x.nombre).join(', ')}.`);
+  return v.id;
+};
 
 /**
  * El segundo paso de algo que ya se guardó. Si falla no se muestra como error (un segundo toque lo cargaría dos veces):
@@ -375,6 +387,10 @@ const VENTAS = {
     await boletas.cargarKilos(d.boleta.id, base.repartoId ? { ...datos, origen: 'reparto', repartoId: base.repartoId, itemRepartoId: base.itemRepartoId } : datos);
     return { boletaId: d.boleta.id };
   },
+  boleta_venta: async (d) => {
+    const b = await boletaDe(d);
+    await boletas.corregirVenta(b.id, { ...(d.vendedor ? { vendedorId: await vendedorDe(d.vendedor) } : {}), ...(d.canal ? { canal: claveDe(CANALES, d.canal) } : {}) });
+  },
   boleta_anular: async (d) => boletas.anularBoleta((await boletaDe(d)).id, d.motivo),
   boleta_borrar: async (d) => boletas.borrarBoleta((await boletaDe(d)).id),
   boleta_al_chat: async (d) => {
@@ -481,6 +497,11 @@ const PERSONAS = {
     const [origen, destino] = [d.repetido, d.queda].map((x) => todos.find((c) => c.id === x.id));
     exigir(await fusionarContactos(origen, destino, d.nombre || destino?.nombre, todos));
   },
+  vendedor_crear: async (d) => { await vendedores.crearVendedor({ nombre: d.nombre, ...opcionesVendedor(d) }); },
+  vendedor_cambiar: async (d) => vendedores.cambiarVendedor(await vendedorDe(d.vendedor), { ...solo(d, ['nombre']), ...opcionesVendedor(d) }),
+  vendedor_quitar: async (d) => vendedores.quitarVendedor(await vendedorDe(d.vendedor)),
+  cliente_vendedor: async (d) => vendedores.ponerVendedor([(await ficha(d.cliente)).id], await vendedorDe(d.vendedor)),
+  cliente_canal: async (d) => vendedores.ponerCanal([(await ficha(d.cliente)).id], claveDe(CANALES, d.canal)),
   grupo_crear: (d) => contactos.crearGrupo(solo(d, ['nombre', 'tipo', 'descripcion'])),
   grupo_cambiar: async (d) => contactos.cambiarGrupo((await traer('pedidos_grupos', d.grupo, 'Ese grupo')).id, solo(d, ['nombre', 'descripcion'])),
   grupo_cliente: async (d) => {

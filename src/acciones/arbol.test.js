@@ -41,6 +41,7 @@ const APARTE = {
   // Se hacen a mano (dicho en `aMano` de su pantalla)
   'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.cerrarAparato': 'hay que ver cuál es antes de cerrarlo', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
+  'vendedores.leerVendedores': 'lectura',
   'tablas.reordenarColumnas': 'se arrastra', 'tablas.reordenarFilas': 'se arrastra',
 };
 // Archivos fuera de src/acciones que escriben o llaman al servidor, y por qué está bien.

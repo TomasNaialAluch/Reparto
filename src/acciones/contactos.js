@@ -5,6 +5,7 @@ import {
 import { db } from '../firebase/config';
 import { normalizarNombre } from '../utils/nombres';
 import { claveTelefono } from '../utils/whatsapp';
+import { CANALES } from '../utils/vendedores';
 
 const COLECCION = 'contactos';
 
@@ -125,6 +126,9 @@ export const actualizarContacto = async (contactos, id, datos) => {
   if (datos.direccion !== undefined) cambios['contacto.direccion'] = String(datos.direccion || '').trim();
   // Punto de la dirección en el mapa ({ lat, lng, verificada }): se calcula una vez y se guarda; null lo borra.
   if (datos.ubicacion !== undefined) cambios['contacto.ubicacion'] = datos.ubicacion ? { lat: Number(datos.ubicacion.lat), lng: Number(datos.ubicacion.lng), verificada: !!datos.ubicacion.verificada } : deleteField();
+  // De quién es este cliente y por dónde compra siempre (ver utils/vendedores.js).
+  if (datos.vendedorId !== undefined) cambios.vendedorId = datos.vendedorId || null;
+  if (CANALES[datos.canal]) cambios.canal = datos.canal;
   if (datos.notas !== undefined) cambios.notas = String(datos.notas || '').trim();
   // Datos para facturar (opcionales): viven dentro de la ficha, no en otra lista de clientes.
   if (datos.fiscal !== undefined) {

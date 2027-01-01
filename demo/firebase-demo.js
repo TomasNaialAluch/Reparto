@@ -39,7 +39,9 @@ const datos = {}; const oyentes = {}; let autoId = 1;
 Object.entries(SEMILLA).forEach(([c, filas]) => { datos[c] = new Map(filas.map(({ id, ...r }) => [id, structuredClone(r)])); });
 const BORRAR = { __borrar: true };
 const filasDe = (c) => [...(datos[c] ||= new Map())].map(([id, d]) => ({ id, data: () => structuredClone(d) }));
-const avisar = (c) => (oyentes[c] || []).forEach((cb) => cb());
+// Un lote avisa una sola vez, al final, como la base de verdad.
+let enLote = null;
+const avisar = (c) => (enLote ? enLote.add(c) : (oyentes[c] || []).forEach((cb) => cb()));
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Como la base real: borrar un campo, y sumar o sacar de una lista sin pisar el resto. */
 const aplicar = (o, k, valor) => {
@@ -102,7 +104,11 @@ export const addDoc = async (ref, d) => { const id = `d${Date.now()}${autoId++}`
 export const setDoc = async (ref, d, op) => { const m = (datos[ref.__col] ||= new Map()); m.set(ref.id, mezclar(op?.merge ? (m.get(ref.id) || {}) : {}, limpiar(d))); avisar(ref.__col); };
 export const updateDoc = async (ref, cambios) => { const m = datos[ref.__col]; const d = m?.get(ref.id); if (!d) throw new Error('No existe'); Object.entries(cambios).forEach(([k, v]) => ponerRuta(d, k, limpiar(v))); avisar(ref.__col); };
 export const deleteDoc = async (ref) => { datos[ref.__col]?.delete(ref.id); avisar(ref.__col); };
-export const writeBatch = () => { const ops = []; return { set: (r, d, o) => ops.push(() => setDoc(r, d, o)), update: (r, d) => ops.push(() => updateDoc(r, d)), delete: (r) => ops.push(() => deleteDoc(r)), commit: async () => { for (const f of ops) await f(); } }; };
+export const writeBatch = () => { const ops = []; return { set: (r, d, o) => ops.push(() => setDoc(r, d, o)), update: (r, d) => ops.push(() => updateDoc(r, d)), delete: (r) => ops.push(() => deleteDoc(r)), commit: async () => {
+  enLote = new Set();
+  const hechas = ops.map((f) => f()); // cada una escribe al llamarla
+  try { await Promise.all(hechas); } finally { const c = enLote; enLote = null; c.forEach(avisar); }
+} }; };
 export const runTransaction = async (_db, fn) => {
   const escrituras = [];
   const tx = {

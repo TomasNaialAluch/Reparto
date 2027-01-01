@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBoletasVenta } from '../../../hooks/useBoletasVenta';
-import { BoletaYaFacturadaError } from '../../../acciones/boletas';
+import { useVendedores } from '../../../hooks/useVendedores';
+import { CANALES, coincideVenta, ventaDe } from '../../../utils/vendedores';
+import EtiquetaVendedor from '../../contactos/EtiquetaVendedor';
+import FiltrosVenta from '../../contactos/FiltrosVenta';
+import { BoletaYaFacturadaError, corregirVenta } from '../../../acciones/boletas';
 import { usePuede } from '../../../contexts/FirebaseContext';
 import { useRepartosRecientes } from '../../../hooks/useRepartosRecientes';
 import { useProductosFacturacion } from '../../../firebase/hooks';
@@ -31,6 +35,9 @@ const fechaCorta = (f) => {
   return d && m ? `${d}/${m}/${y}` : String(f);
 };
 
+/** Una fila de Mi Reparto que todavía no es boleta: el vendedor sale de la ficha y el canal es Reparto. */
+const esSoloFila = (b) => Boolean(b.soloMonto) && !b.createdAt;
+
 // "Boletas de venta": lo que La Trinidad le lleva a un cliente. NO es la boleta de ingreso del proveedor.
 const POR_TANDA = 15;
 
@@ -44,6 +51,8 @@ export default function BoletasTab() {
 
   const [filtro, setFiltro] = useState('sin'); // 'sin' | 'facturadas' | 'todas'
   const [busqueda, setBusqueda] = useState('');
+  const [venta, setVenta] = useState({ vendedor: '', canal: '' });
+  const { activos: vendedores, vendedorDe } = useVendedores();
   const [marcadas, setMarcadas] = useState(() => new Set());
   const [seleccionId, setSeleccionId] = useState(null);
   const [confirmando, setConfirmando] = useState(null); // { tipo: 'anular' | 'borrar', boleta }
@@ -53,7 +62,7 @@ export default function BoletasTab() {
   const filas = useMemo(() => listaDeBoletas(repartos, boletas).map((b) => {
     // Une la boleta con la ficha: por id si ya lo tiene, o por nombre (Mi Reparto solo guarda el nombre).
     const ficha = b.clienteId ? clientes.find((c) => c.id === b.clienteId) : contactosApi.buscarExacto(b.clienteNombre);
-    return { ...b, clienteId: b.clienteId || (ficha?.roles?.cliente ? ficha.id : null) };
+    return { ...b, clienteId: b.clienteId || (ficha?.roles?.cliente ? ficha.id : null), venta: ventaDe(b, ficha) };
   }), [repartos, boletas, clientes, contactosApi]);
 
   const actividad = useMemo(() => actividadDeClientes(filas), [filas]);
@@ -66,13 +75,13 @@ export default function BoletasTab() {
 
   const visibles = useMemo(() => {
     return filas.filter((b) => (filtro === 'todas' || (filtro === 'sin' ? !estaFacturada(b) && !estaAnulada(b) : estaFacturada(b)))
-      && coincideBoleta(b, busqueda));
-  }, [filas, filtro, busqueda]);
+      && coincideBoleta(b, busqueda) && coincideVenta(b.venta, venta));
+  }, [filas, filtro, busqueda, venta]);
 
   // La lista va de a POR_TANDA filas por página. Al cambiar de filtro o de búsqueda vuelve a la primera.
   // En la última página cargada, "Siguiente" trae más de la base.
   const hayMasEnBase = hayMasFacturadas && filtro !== 'sin';
-  const pag = usePaginas({ cantidad: visibles.length, porPagina: POR_TANDA, hayMas: hayMasEnBase, pedirMas: verMasFacturadas, reinicio: `${filtro}|${busqueda}` });
+  const pag = usePaginas({ cantidad: visibles.length, porPagina: POR_TANDA, hayMas: hayMasEnBase, pedirMas: verMasFacturadas, reinicio: `${filtro}|${busqueda}|${venta.vendedor}|${venta.canal}` });
   const enPantalla = visibles.slice(pag.desde, pag.hasta);
 
   const actual = seleccionId ? filas.find((b) => b.id === seleccionId) : null;
@@ -183,6 +192,10 @@ export default function BoletasTab() {
     setConfirmando({ tipo, boleta: b });
   };
 
+  const cambiarVenta = async (b, cambios) => {
+    try { await corregirVenta(b.id, cambios); showSuccess('Guardado. La boleta y el total quedan igual.'); } catch (e) { console.error(e); showError(e.message || 'No se pudo guardar. Probá de nuevo.'); }
+  };
+
   const abiertas = ventanas.filter((v) => !v.minimized);
   const minimizadas = ventanas.filter((v) => v.minimized);
   const etiqueta = (v) => (v.editarId ? 'Editar boleta' : v.vista === 'nueva' && v.boletaId ? 'Cargar kilos' : v.vista === 'nueva' ? 'Nueva boleta de venta' : `Facturar · ${filas.find((b) => b.id === v.boletaIds?.[0])?.clienteNombre || 'boletas'}`);
@@ -205,6 +218,7 @@ export default function BoletasTab() {
         </button>
       </div>
 
+      <div className="vd-filtros" role="group" aria-label="Filtrar boletas"><FiltrosVenta filtro={venta} onCambiar={setVenta} vendedores={vendedores} /></div>
       <p className="fz-suave" style={{ margin: '0 0 8px' }}>Se muestran las boletas sin facturar y las de los últimos 45 días. Para buscar facturas más viejas usá "Facturas emitidas".</p>
       <div className="fz-split">
         <div className="fz-split__lista">
@@ -231,7 +245,7 @@ export default function BoletasTab() {
                         <input type="checkbox" aria-label={`Elegir boleta de ${b.clienteNombre}`} disabled={fac || anu} checked={marcadas.has(b.id)} onChange={() => alternarMarca(b.id)} />
                       </td>
                       <td>{fechaCorta(b.fecha)}</td>
-                      <td><strong>{b.clienteNombre}</strong></td>
+                      <td><strong>{b.clienteNombre}</strong>{b.venta.vendedorId && <div style={{ marginTop: 3 }}><EtiquetaVendedor vendedor={vendedorDe(b.venta.vendedorId)} titulo="Vendedor" /></div>}</td>
                       <td className="fz-suave">{b.renglones?.length ? b.renglones.map((r) => `${r.producto} ${r.kg} kg`).join(', ') : 'Desde Mi Reparto (solo monto)'}</td>
                       <td className="fz-der">{formatCurrency(b.total)}</td>
                       <td>{anu ? <span className="fz-etq fz-etq--anulada">Anulada</span> : fac
@@ -259,6 +273,22 @@ export default function BoletasTab() {
               <h2 style={{ marginTop: 8 }}>{actual.clienteNombre}</h2>
               <div className="fz-suave">{fechaCorta(actual.fecha)} · {actual.origen === 'reparto' ? 'Desde Mi Reparto' : 'Creada en Facturación'}</div>
 
+              {!estaAnulada(actual) && (
+                <div className="vd-filtros" style={{ margin: '10px 0 0' }} role="group" aria-label="De quién es esta venta" title={esSoloFila(actual) ? 'Sale de la ficha del cliente. Se puede cambiar cuando tenga los kilos o la factura.' : undefined}>
+                  <label>Vendedor
+                    <select className="vd-sel" value={actual.venta.vendedorId || ''} disabled={esSoloFila(actual)} onChange={(e) => cambiarVenta(actual, { vendedorId: e.target.value })}>
+                      {!actual.venta.vendedorId && <option value="">Sin vendedor</option>}
+                      {vendedores.map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}
+                      {actual.venta.vendedorId && !vendedores.some((v) => v.id === actual.venta.vendedorId) && <option value={actual.venta.vendedorId}>{vendedorDe(actual.venta.vendedorId)?.nombre || 'Otro'}</option>}
+                    </select>
+                  </label>
+                  <label>Canal
+                    <select className="vd-sel" value={actual.venta.canal} disabled={esSoloFila(actual)} onChange={(e) => cambiarVenta(actual, { canal: e.target.value })}>
+                      {Object.entries(CANALES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                    </select>
+                  </label>
+                </div>
+              )}
               {estaAnulada(actual) && (
                 <div className="fz-aviso" style={{ background: '#eceff1', borderLeftColor: '#6b7280' }}>
                   <strong>Anulada</strong>{actual.anuladaPor ? ` por ${actual.anuladaPor}` : ''}{actual.anuladaEn ? ` el ${new Date(actual.anuladaEn).toLocaleDateString('es-AR')}` : ''}. Motivo: {actual.motivoAnulacion || '—'}. No suma a los totales.
