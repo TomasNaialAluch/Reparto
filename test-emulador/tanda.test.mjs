@@ -1,6 +1,6 @@
 // Mensajes seguidos de WhatsApp contra la base del emulador: que dos avisos a la vez no contesten los dos.
 // Uso: npm run test:tanda
-import { test } from 'node:test';
+import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { atenderTanda } from '../functions/src/tandaWhatsApp.js';
 import { cargarCatalogo, db } from '../functions/src/datos.js';
@@ -15,6 +15,9 @@ const mundo = () => {
   });
   return { enviados, aviso };
 };
+
+// La base recién arrancada tarda varios segundos en la primera escritura.
+before(() => db.doc('pruebas/arranque').set({ listo: true }));
 
 test('cinco avisos a la vez: contesta uno solo, con todo', async () => {
   const { enviados, aviso } = mundo();

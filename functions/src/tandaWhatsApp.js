@@ -82,14 +82,17 @@ const losQueEntran = (mensajes) => {
   return corte > 0 ? orden.slice(0, corte) : orden;
 };
 
-/** Espera la pausa del cliente. Devuelve los mensajes, o null si la tanda la tomó otro. */
-const esperarPausa = async (telefono, deps, desde) => {
+/**
+ * Espera la pausa del cliente, que se cuenta como mínimo desde que quedó `anotado`: si la base tardó en anotarlo,
+ * los otros avisos también pueden estar demorados. Devuelve los mensajes, o null si la tanda la tomó otro.
+ */
+const esperarPausa = async (telefono, deps, desde, anotado) => {
   const estado = estadoVigente(await deps.leerConversacion(telefono), new Date(deps.reloj())).estado;
   for (;;) {
     const mensajes = await deps.verTanda({ telefono, duenio: deps.duenio });
     if (!mensajes?.length) return null;
     const rapido = mensajes.length === 1 && (mensajes[0].elegido || contestaPregunta(mensajes[0].texto, estado));
-    const ultimo = Math.max(...mensajes.map((m) => m.llegada));
+    const ultimo = Math.max(anotado, ...mensajes.map((m) => m.llegada));
     const contestarA = Math.min(ultimo + (rapido ? PAUSA_CORTA_MS : PAUSA_MS), desde + TOPE_ESPERA_MS);
     const falta = contestarA - deps.reloj();
     if (falta <= 0) return mensajes;
@@ -134,12 +137,13 @@ const atenderVuelta = async (telefono, mensajes, deps, puedeRehacer) => {
 export const atenderTanda = async (telefono, mensajes, deps) => {
   const { duenio } = deps;
   const inicio = deps.reloj();
-  const papel = await deps.anotarEnTanda({ telefono, mensajes, duenio, ahora: inicio, reservaMs: RESERVA_MS });
+  const papel = await deps.anotarEnTanda({ telefono, mensajes, duenio, reloj: deps.reloj, reservaMs: RESERVA_MS });
   if (papel !== 'duenio') return papel;
+  const anotado = deps.reloj();
   try {
     let desde = inicio;
     for (;;) {
-      const juntos = await esperarPausa(telefono, deps, desde);
+      const juntos = await esperarPausa(telefono, deps, desde, anotado);
       if (!juntos) return 'enCurso';
       if (!(await deps.renovarTanda({ telefono, duenio, venceEn: deps.reloj() + RESERVA_MS }))) return 'enCurso';
       const ids = await atenderVuelta(telefono, juntos, deps, deps.reloj() - desde < TOPE_ESPERA_MS);
