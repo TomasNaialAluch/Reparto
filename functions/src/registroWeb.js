@@ -12,6 +12,7 @@ const MOTIVOS = {
   cambio: 'Pide un cambio en su pedido',
   presupuesto: 'Pide presupuesto',
   precios: 'Pide sus precios',
+  reclamo: 'Tiene un reclamo',
 };
 // Cómo resolvió el pedido que tenía a medias antes de pasar a una persona.
 const RESOLUCION = { completo: 'pedido completo', descartado: 'DESCARTÓ el pedido', sinResolver: 'pedido sin resolver' };
@@ -53,6 +54,8 @@ export const pedidoParaHoy = ({ accion, texto, contacto, reloj, canal = 'web' })
     ...base,
     ...(accion.pedido === 'descartado' ? { etiqueta: 'descartado' } : {}),
     ...(accion.motivo === 'presupuesto' ? { etiqueta: 'presupuesto' } : {}),
+    // Los datos que manda después se suman al presupuesto que ya está anotado.
+    ...(accion.completa ? { completa: true } : {}),
     fecha: fechaDelPedido(reloj),
     cliente: `${quien} (${canal}, atender)`,
     renglones: [`⚠ ${motivo}`, ...anotados, ...escrito].slice(0, MAX_RENGLONES),

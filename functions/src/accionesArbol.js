@@ -100,7 +100,7 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
     },
     mapa: async () => configMapa(await leerDoc('pedidos_config', 'mapa_reparto')),
     fijos: async () => configVigente(await leerDoc('pedidos_config', 'clientes_fijos')),
-    bot: async () => ({ enlaceChat: false, recomendarCuenta: false, ...(await leerDoc('pedidos_config', 'bot')) }),
+    bot: async () => ({ enlaceChat: true, recomendarCuenta: false, minimoPresupuestoKg: 50, ...(await leerDoc('pedidos_config', 'bot')) }),
     localidades: async () => (await leerDoc('pedidos_config', 'zonas_reparto'))?.dias || {},
   };
   /** `ctx.docs` tiene lo ya resuelto (el documento entero de cada dato) y las fuentes de arriba, leídas una sola vez. */

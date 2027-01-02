@@ -24,7 +24,7 @@ const deps = (extra = {}) => ({
   ...extra,
 });
 
-const hablar = (texto, entrada = {}, d = deps()) => responder({ canal: 'web', estado: 'menu', texto, ahora: MARTES_9, ...entrada }, d);
+const hablar = (texto, entrada = {}, d = deps()) => responder({ canal: 'web', conCuenta: true, estado: 'menu', texto, ahora: MARTES_9, ...entrada }, d);
 
 /** Manda el pedido y contesta "1" a "¿Está completo el pedido?". */
 const completo = async (texto, d = deps()) => {

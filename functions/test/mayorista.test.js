@@ -14,7 +14,7 @@ const charla = async (mensajes, inicio = {}) => {
   let previa = inicio;
   for (const texto of mensajes) {
     previa = await responder(
-      { canal: 'web', estado: previa.estado, pendiente: previa.pendiente, texto, ahora: MARTES_9 },
+      { canal: 'web', conCuenta: true, estado: previa.estado, pendiente: previa.pendiente, texto, ahora: MARTES_9 },
       { cortes, llm: null }
     );
   }

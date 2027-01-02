@@ -240,7 +240,7 @@ test('un número desconocido no ve pedidos ni puede informar pagos', async () =>
   await m.escribir('hola', {}, OTRO);
   assert.ok(m.listas[0].filas.every((f) => f.id !== '8'));
   await m.escribir('6', {}, OTRO);
-  assert.match(m.texto(), /todavía no te tengo identificado/);
+  assert.match(m.texto(), /Todavía no tengo registrado tu número/);
   await m.escribir('8', {}, OTRO);
   assert.match(m.texto(), /Esa opción no existe/);
   await m.escribir('te transferí 5000', {}, OTRO);

@@ -24,7 +24,7 @@ export const filasMenu = ({ identificado = false, titular = false } = {}) => [
   { id: '4', title: identificado ? 'Mis precios' : 'Pedir precios' },
   { id: '5', title: 'Ver promociones' },
   { id: '6', title: identificado ? 'Mis últimos pedidos' : 'Estado de mi pedido' },
-  { id: '7', title: 'Hablar con una persona' },
+  { id: '7', title: identificado ? 'Hablar con una persona' : 'Otra consulta' },
   ...(identificado && titular ? [{ id: '8', title: 'Informar un pago', description: 'Con el comprobante de la transferencia' }] : []),
 ];
 

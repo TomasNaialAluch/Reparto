@@ -139,6 +139,16 @@ Un solo grupo de clientes que recibe la plantilla `reparto_fijo` antes de cada r
 - Contesta el primer aviso de Meta; los demás terminan enseguida. Si ese se cae, no le confirma a Meta, y el reintento contesta por todos.
 - **No se entiende** (`functions/src/ayudaWhatsApp.js`): se pide una vez todo en un solo mensaje y lo escrito queda en Respuestas. Si tampoco, el pedido pasa a la hoja del día con ⚠ y, si está prendido, se ofrece `/?chat=1`.
 - **Cuenta**: al terminar un pedido o un pago, cada 30 días como mucho, y no a quien ya tiene cuenta.
-- Los dos enlaces se prenden en Bot > Precios y respuestas > Página (`pedidos_config/bot`: `enlaceChat`, `recomendarCuenta`). Arrancan apagados.
+- Los dos enlaces se prenden en Bot > Precios y respuestas > Página (`pedidos_config/bot`: `enlaceChat`, `recomendarCuenta`). El del chat arranca prendido (2/1/2027); el de la cuenta, apagado.
 - Pruebas: `functions/test/tanda.test.js` y, contra la base del emulador, `npm run test:tanda`.
 - **Un solo mensaje por respuesta** (31/12/2026): en WhatsApp todo sale junto (un aviso va arriba del menú) y no se agrega 'escribí "menú"'. Un "bueno", "gracias" o un emoji sueltos no se contestan, salvo que el bot acabara de preguntar algo.
+
+## Quien no es cliente: contesta el bot y toma datos (2/1/2027)
+
+- Vale para quien no está reconocido por su teléfono ni entró con su cuenta. Los clientes reconocidos y las cuentas siguen pudiendo pedir una persona.
+- No se pasan teléfonos ni se promete una persona. Lo que el bot no sabe, lo dice y termina ahí: no se anota ni deja el chat en silencio. En WhatsApp ofrece el chat de la página.
+- **Compra grande** (`functions/src/compradores.js`): desde `pedidos_config/bot.minimoPresupuestoKg` (50 si no se cargó; se cambia en Bot > Precios y respuestas > Página) pide nombre, negocio, zona, cortes y kilos. Queda en Pedidos > Entrantes del bot, filtro Presupuestos. Si pregunta de una por muchos kilos, se anota enseguida y los datos que manda después se suman al mismo aviso.
+- Los kilos son una estimación: los cortes sin peso conocido cuentan 5 kg por pieza, una caja 20 y una media res 100.
+- **Carne vacuna y pollo**: solo desde ese mismo mínimo. Se reconocen por la categoría de Mercadería y, si no dice nada, por el nombre.
+- Los reclamos, los envíos y los cambios de pedido se siguen anotando.
+- Pruebas: `functions/test/compradores.test.js` (con `VER=1` muestra las charlas).

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEXTO_CUENTA, TEXTO_PAGINA, TEXTO_TODO_JUNTO } from '../src/ayudaWhatsApp.js';
 import { TEXTOS } from '../src/cerebro.js';
+import { TEXTOS_NUEVOS } from '../src/compradores.js';
 import { normalizarNombre } from '../src/compartido/nombres.js';
 import { conProductos } from '../src/productos.js';
 import { armarPartes, atenderTanda, PAUSA_MS, RESERVA_MS, TOPE_ESPERA_MS } from '../src/tandaWhatsApp.js';
@@ -163,7 +164,7 @@ test('repetir "1" por impaciencia no contesta dos preguntas', async () => {
   assert.equal(m.ultimo().conversacion.estado, 'entrega');
 });
 
-test('no se entiende: pide todo junto una vez, después pasa a una persona con todo y ofrece la página', async () => {
+test('no se entiende: pide todo junto una vez, después lo deja anotado con todo y ofrece la página', async () => {
   const m = mundo({ config: { enlaceChat: true } });
   await m.rafaga(['q asy', 'mnd 3 d eso', 'lo d siempre 5', 'xfa']);
   assert.equal(m.enviados.length, 1);
@@ -184,8 +185,8 @@ test('no se entiende: pide todo junto una vez, después pasa a una persona con t
   assert.ok(![TEXTO_TODO_JUNTO, TEXTO_PAGINA].includes(m.enviados.at(-1).texto));
 });
 
-test('con el enlace apagado, el segundo intento pasa a una persona sin nombrar la página', async () => {
-  const m = mundo();
+test('con el enlace apagado, el segundo intento queda para revisar sin nombrar la página', async () => {
+  const m = mundo({ config: { enlaceChat: false } });
   await m.rafaga(['mnd 3 d eso', '5 d lo otro']);
   await m.rafaga(['t dije 3 d eso', '5 d lo otro']);
   assert.equal(m.enviados.at(-1).texto, TEXTOS.revisar);
@@ -203,10 +204,12 @@ test('si escribe todo junto se toma el pedido y se cierra lo que había quedado 
   assert.equal(m.ultimo().conversacion.ayuda, undefined);
 });
 
-test('una pregunta clara que el bot no sabe va a una persona, sin pedirle que la escriba de nuevo', async () => {
+test('una pregunta clara que el bot no sabe se contesta en un mensaje, sin pedirle que la escriba de nuevo', async () => {
   const m = mundo();
   await m.rafaga(['hola', 'una consulta', 'hacen factura a?']);
-  assert.deepEqual(m.enviados.map((e) => e.texto), [TEXTOS.sinDato]);
+  assert.deepEqual(m.enviados.map((e) => e.texto), [`${TEXTOS_NUEVOS.sinDato}\n\n${TEXTOS_NUEVOS.enLaPagina}`]);
+  assert.equal(m.ultimo().pedido, null);
+  assert.equal(m.ultimo().conversacion.estado, 'menu');
 });
 
 test('baja y "menú" valen aunque vengan entre otros mensajes', async () => {
@@ -256,7 +259,7 @@ test('un audio en el medio no tapa el pedido', async () => {
   await m.llega('2 carre');
   assert.equal(m.enviados.length, 1);
   assert.match(m.enviados[0].texto, /2 Carre/);
-  assert.ok(m.enviados[0].texto.endsWith(TEXTOS.audio));
+  assert.ok(m.enviados[0].texto.endsWith(TEXTOS_NUEVOS.audio));
   assert.equal(m.ultimo().conversacion.estado, 'completar');
 });
 

@@ -385,7 +385,7 @@ export const clienteChat = onCall({ region: REGION, memory: '256MiB', timeoutSec
     ultimos = { ultimoPedido: ultimoPedidoDe(docs, cuenta.clienteId), ultimosPedidos: ultimosPedidosDe(docs, cuenta.clienteId) };
   }
   const salida = await responder(
-    { canal: 'web', estado: previa.estado, pendiente: previa.pendiente, texto, ahora, identificado: vinculada, titular: false },
+    { canal: 'web', estado: previa.estado, pendiente: previa.pendiente, texto, ahora, identificado: vinculada, conCuenta: true, titular: false },
     { ...catalogo, ...ultimos, llm },
   );
 

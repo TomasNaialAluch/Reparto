@@ -19,11 +19,11 @@ export const OPCIONES_MENU = [
   { id: 'humano', numero: 7, titulo: 'Hablar con una persona' },
 ];
 
-/** Texto del menú (también sirve de respaldo si el cliente no puede ver la lista desplegable). */
-export const textoMenu = () => [
+/** A quien no es cliente le contesta siempre el bot: la 7 es para preguntar otra cosa. Texto del menú (también sirve de respaldo si el cliente no puede ver la lista desplegable). */
+export const textoMenu = ({ cliente = true } = {}) => [
   `Hola! Somos ${NOMBRE_NEGOCIO}. ¿Qué querés hacer?`,
   '',
-  ...OPCIONES_MENU.map((o) => `${o.numero}. ${o.titulo}`),
+  ...OPCIONES_MENU.map((o) => `${o.numero}. ${o.id === 'humano' && !cliente ? 'Otra consulta' : o.titulo}`),
   '',
   'Respondé con el número de la opción.',
 ].join('\n');
@@ -76,7 +76,7 @@ export const textoPrecios = (precios = [], actualizado = '') => {
   const lista = precios
     .filter((p) => p?.disponible !== false && Number(p?.precioKg) > 0 && p?.corte)
     .sort((a, b) => String(a.corte).localeCompare(String(b.corte), 'es'));
-  if (lista.length === 0) return 'Por ahora no tenemos la lista de precios cargada. Te paso con una persona.';
+  if (lista.length === 0) return 'Por ahora no tenemos la lista de precios cargada.';
   const cabecera = actualizado ? `Precios por kg (actualizados el ${fechaCorta(actualizado)}):` : 'Precios por kg:';
   return [cabecera, '', ...lista.map((p) => `• ${p.corte}: ${plata(p.precioKg)}`)].join('\n');
 };
