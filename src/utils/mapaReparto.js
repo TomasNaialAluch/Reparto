@@ -75,6 +75,13 @@ export const unirBarrios = (barrios) => {
   return polis.length === 1 ? { type: 'Polygon', coordinates: polis[0] } : { type: 'MultiPolygon', coordinates: polis };
 };
 
+/** Un círculo de `km` alrededor de un punto, como polígono. */
+export const circulo = ({ lat, lng }, km, lados = 32) => {
+  const pasos = Array.from({ length: lados }, (_, i) => (2 * Math.PI * i) / lados);
+  const anillo = pasos.map((a) => [lng + (km / (111.32 * Math.cos(rad(lat)))) * Math.cos(a), lat + (km / 110.57) * Math.sin(a)].map((n) => Math.round(n * 1e6) / 1e6));
+  return { type: 'Polygon', coordinates: [[...anillo, anillo[0]]] };
+};
+
 /** Zonas activas que contienen el punto. */
 export const zonasDelPunto = (punto, zonas) => (zonas || []).filter((z) => z.activa !== false && puntoEnPoligono(punto, z.poligono));
 

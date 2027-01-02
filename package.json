@@ -17,6 +17,7 @@
     "prueba:gerentes": "node prueba/gerentes.mjs",
     "prueba:hoja": "node prueba/hoja.mjs",
     "prueba:saldos": "node prueba/saldos.mjs",
+    "prueba:todo": "node prueba/todo.mjs",
     "prueba:usuarios": "node prueba/usuarios.mjs",
     "prueba:ventas": "node prueba/ventas.mjs",
     "prueba:chofer": "node prueba/chofer-app.mjs",

@@ -3,11 +3,15 @@
 // navegador de la compu para que la pantalla, si se abre o se recarga, arranque con lo que corresponde.
 // Más adelante el programa de la compu puede mandar estos mismos mensajes: el formato no cambia.
 import { useCallback, useEffect, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { aplicarRemotos } from '../utils/pantallaRemota';
 import {
   CANAL, CLAVE_ESTADO, CLAVE_AJUSTES, ESTADO_INICIAL,
   facturaVencida, normalizarAjustes, normalizarEstado,
 } from '../utils/pantallaNegocio';
 
+const CLAVE_REMOTOS = 'pantalla_remotos'; // hasta qué hora ya se aplicó lo que se cambió desde otro lado
 const leer = (clave) => {
   try { return JSON.parse(window.localStorage.getItem(clave) || 'null'); } catch { return null; }
 };
@@ -92,6 +96,14 @@ export const usePantallaNegocio = () => {
     window.addEventListener('storage', almacen);
     return () => { if (canal) canal.close(); window.removeEventListener('storage', almacen); };
   }, []);
+
+  // Lo que se cambia desde el chat, esté donde esté la persona.
+  useEffect(() => onSnapshot(doc(db, 'pantalla_publicidad', 'ajustes'), (s) => {
+    const { ajustes: nuevos, hasta } = aplicarRemotos(ajustesGuardados(), s.data(), Number(leer(CLAVE_REMOTOS)) || 0);
+    if (!nuevos) return;
+    guardar(CLAVE_REMOTOS, hasta);
+    setAjustes(guardarAjustesPantalla(nuevos));
+  }, () => {}), []);
 
   // También se borra de la compu: los datos del cliente no quedan guardados después de mostrarse.
   const volverAlCarrusel = useCallback(() => {

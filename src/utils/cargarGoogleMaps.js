@@ -1,6 +1,6 @@
 // Carga Google Maps una sola vez. La clave sale de VITE_GOOGLE_MAPS_API_KEY (archivo .env.local, nunca al repositorio).
 // Sin clave no se carga nada: la página muestra los pasos para conseguirla.
-export const CLAVE_MAPS = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+export const CLAVE_MAPS = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY || ''; // PUBLIC_: en la página de La Trinidad
 // Los marcadores avanzados piden un Map ID; DEMO_MAP_ID sirve para probar.
 export const MAP_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
 

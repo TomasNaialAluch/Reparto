@@ -33,7 +33,7 @@ const APARTE = {
   'entregas.informarVisita': 'la anota la app del chofer al llegar', 'recorridoReparto.guardarRecorrido': 'parte de reparto_dia_a_lista',
   'mensajes.descartar': 'es mensaje_descartar con uno solo', 'mensajes.registrarMensaje': 'lo anota el envío de mensajes',
   'miReparto.clienteNuevo': 'arma una fila', 'miReparto.conCobro': 'cuenta', 'miReparto.conMonto': 'cuenta', 'miReparto.clientesDeLista': 'arma filas',
-  'pantalla.estaAbierta': 'lectura', 'pantalla.avisarPresencia': 'lo manda solo el monitor', 'pantalla.guardarNoticiasSacadas': 'se elige en el panel, viendo cada noticia',
+  'pantalla.estaAbierta': 'lectura', 'pantalla.avisarPresencia': 'lo manda solo el monitor',
   'pedidos.alternarRenglon': 'es pedido_tildar', 'pedidos.fijarKgRenglon': 'es pedido_pesar', 'pedidos.marcarResuelto': 'es pedido_entregado', 'pedidos.vincularBoleta': 'parte de pedido_a_boleta',
   'pedidos.marcarListaArmada': 'parte de reparto_dia_a_lista', 'pedidos.guardarPedidosJuntos': 'es pedido_crear y reparto_dia_crear, varios juntos desde el celular', 'pesadas.agregarItemsPesada': 'parte de pesada_cargar', 'pesadas.armarItemPesada': 'arma un renglón', 'pesadas.marcarIngresada': 'parte de pesada_ingresar',
   'saldos.calcularSaldo': 'cuenta', 'saldos.calcularTransferencia': 'cuenta', 'saldos.guardarVinculacion': 'parte de saldo_crear',
@@ -45,9 +45,8 @@ const APARTE = {
   'arranque.traerDatos': 'lectura', 'arranque.leerEstado': 'lectura', 'arranque.armarCopia': 'lectura', 'arranque.guardarCorreccion': 'se corrige viendo la lista',
   'arranque.guardarBorrador': 'se corrige viendo la lista', 'arranque.arrancar': 'hay que revisar la lista entera antes', 'arranque.deshacer': 'hay que ver qué se saca antes',
   'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.guardarInicio': 'se acomoda arrastrando',
-  'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
+  'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
   'vendedores.leerVendedores': 'lectura',
-  'tablas.reordenarColumnas': 'se arrastra', 'tablas.reordenarFilas': 'se arrastra',
 };
 // Archivos fuera de src/acciones que escriben o llaman al servidor, y por qué está bien.
 const FUERA = {
@@ -74,7 +73,7 @@ describe('árbol de la app', () => {
 
   it('tiene todas las funciones que guardan algo', () => {
     const existen = Object.entries(modulos).flatMap(([m, x]) => Object.keys(x).map((f) => `${m}.${f}`));
-    const usadas = ACCIONES.map((a) => a.funcion);
+    const usadas = ACCIONES.filter((a) => !a.muestra).map((a) => a.funcion);
     expect(existen.filter((f) => !usadas.includes(f) && !APARTE[f]), 'funciones de src/acciones sin acción en el árbol').toEqual([]);
     expect(usadas.filter((f) => !existen.includes(f)), 'acciones que nombran una función que no existe').toEqual([]);
     expect(Object.keys(APARTE).filter((f) => !existen.includes(f)), 'excepciones que sobran').toEqual([]);
@@ -87,8 +86,8 @@ describe('árbol de la app', () => {
   });
 
   it('cada acción se puede hacer: con su herramienta o con su ejecutor', () => {
-    expect(ACCIONES.filter((a) => (a.herramienta ? !HERRAMIENTAS.includes(a.herramienta) : !EJECUTORES[a.id])).map((a) => a.id), 'acciones sin ejecutor (src/acciones/ejecutores.js) o herramienta').toEqual([]);
-    expect(Object.keys(EJECUTORES).filter((id) => !ACCIONES.some((a) => a.id === id && !a.herramienta)), 'ejecutores sin acción en el árbol').toEqual([]);
+    expect(ACCIONES.filter((a) => !a.muestra && (a.herramienta ? !HERRAMIENTAS.includes(a.herramienta) : !EJECUTORES[a.id])).map((a) => a.id), 'acciones sin ejecutor (src/acciones/ejecutores.js) o herramienta').toEqual([]);
+    expect(Object.keys(EJECUTORES).filter((id) => !ACCIONES.some((a) => a.id === id && !a.herramienta && !a.muestra)), 'ejecutores sin acción en el árbol').toEqual([]);
   });
 
   it('está bien armado', () => {
@@ -100,7 +99,7 @@ describe('árbol de la app', () => {
       const claves = a.campos.map((c) => c.k);
       expect(new Set(claves).size, `${a.id}: datos repetidos`).toBe(claves.length);
       (a.algunoDe || []).forEach((k) => expect(claves, a.id).toContain(k));
-      a.campos.filter((c) => c.tipo === 'item').forEach((c) => expect(['semana', 'recorrido', 'aparatos', ...claves], `${a.id}: de dónde sale ${c.k}`).toContain(c.en.split('.')[0]));
+      a.campos.filter((c) => c.tipo === 'item').forEach((c) => expect(['semana', 'recorrido', 'aparatos', 'noticias', ...claves], `${a.id}: de dónde sale ${c.k}`).toContain(c.en.split('.')[0]));
       // Borrar o anular siempre avisa que no se deshace.
       if (/_(borrar|anular|quitar_renglon|vaciar)$/.test(a.id)) expect(a.irreversible, `${a.id}: falta decir que no se puede deshacer`).toBeTruthy();
     });

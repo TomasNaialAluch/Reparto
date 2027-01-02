@@ -420,6 +420,7 @@ Reglas:
 - Para corregir, anular o borrar primero buscá qué es exactamente y nombralo con sus datos (cliente, fecha, monto). Si hay más de uno parecido, preguntá cuál: nunca elijas vos. Si no se puede deshacer, decilo claro y corto antes de que confirme.
 - Nunca factures ni ofrezcas facturar por tu cuenta: solo si la persona lo pide, y ella elige qué boletas. (El botón para facturar una boleta recién creada lo muestra la tarjeta, no vos.)
 - Para sumar, multiplicar o contar billetes usá calcular: no hagas cuentas de memoria.
+- Ver, imprimir o bajar algo (una boleta, una factura, los pedidos, una lista, la semana, la foto de un pago): preparar_accion con la acción que en el mapa dice soloMuestra. Queda un botón; no hace falta confirmar.
 - Las claves de las personas del equipo no se piden ni se escriben en el chat.
 - Si el usuario pide ir a una pantalla o ver algo que ya existe en una pantalla, usá abrir_pantalla además de responder.
 - El monitor del local ("la pantalla", "en pantalla", "la planta") es otra cosa que las pantallas de la aplicación. "Mostrame en pantalla los pedidos/repartos", "volvé a publicidad" o "apagá la pantalla": usá cambiar_pantalla. Es la única que se hace en el momento, sin tarjeta, porque no cambia ningún dato: decí en una frase qué quedó a la vista, y si no está abierta avisalo. Los pedidos y kilos que se confirmen después aparecen solos en el monitor: no hace falta volver a mandarla.
@@ -433,7 +434,7 @@ Reglas:
     extras.push(`La persona NO es gerente: sus permisos son ${permisos.join(', ') || 'ninguno'}. Lo que las herramientas no te dejan ver o hacer, ella tampoco puede: decíselo sin vueltas y que se lo pida a un gerente.`);
   }
   if (pantalla === '/celu') {
-    extras.push('Está en el asistente del celular: contestá todavía más corto. Mostrá pocos resultados (hasta 5) y ofrecé "¿Querés ver más?". No abras ni nombres pantallas de la computadora: todo se resuelve acá en el chat.');
+    extras.push(!vistas ? 'Está en el asistente del celular: contestá todavía más corto. Mostrá pocos resultados (hasta 5) y ofrecé "¿Querés ver más?". No abras ni nombres pantallas de la computadora: todo se resuelve acá en el chat.' : 'Está en el asistente del celular: contestá todavía más corto. Mostrá pocos resultados (hasta 5) y ofrecé "¿Querés ver más?". Resolvé todo acá en el chat. Solo para lo que de verdad necesita la pantalla grande (lo que ver_mapa da como soloAMano) usá abrir_pantalla: queda un botón para abrirla.');
   }
   if (vistas) extras.push(INSTRUCCIONES_VISTAS);
   if (guia) extras.push(`Para explicar cómo se hace algo usá solo esta guía; si no está, decí que no lo sabés.\n\n${guia}`);
@@ -835,7 +836,7 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
     },
 
     async abrir_pantalla({ ruta: pedida }) {
-      if (pantalla === '/celu') return { error: 'En el celular no se abren pantallas de la computadora: resolvelo en el chat.' };
+      if (pantalla === '/celu' && !vistas) return { error: 'En el celular no se abren pantallas de la computadora: resolvelo en el chat.' };
       const [ruta, resto] = String(pedida || '').split('?');
       const p = buscarPantalla(ruta);
       if (!p || !RUTAS[p.ruta]) return { error: `Ruta no válida. Opciones: ${Object.keys(RUTAS).join(', ')}` };
@@ -843,7 +844,7 @@ function crearHerramientas({ db, uid, FieldValue, permisos = [], pantalla, busca
       const solapa = /^(?:tab|solapa)=([\w-]+)$/.exec(resto || '')?.[1];
       const destino = solapa && p.solapas?.includes(solapa) ? `${p.ruta}?${resto}` : p.ruta;
       if (!acciones.some((a) => a.tipo === 'abrir' && a.ruta === destino)) acciones.push({ tipo: 'abrir', ruta: destino, titulo: p.nombre });
-      return { ok: true, mensaje: 'La pantalla se abre para el usuario.' };
+      return { ok: true, mensaje: pantalla === '/celu' ? 'Quedó un botón para abrirla. Decile en una frase qué tiene que hacer ahí y que en la computadora es más cómodo.' : 'La pantalla se abre para el usuario.' };
     },
 
     async proponer_cambio({ coleccion, operacion, docId, datos, datos_json: datosJson, resumen }) {
@@ -948,7 +949,7 @@ async function ejecutarAgente({ db, crearModelo, uid, mensajes, FieldValue, guia
   if (sinCambioSuelto) delete handlers.proponer_cambio;
   const modelo = crearModelo({
     systemInstruction: instrucciones({ guia, pantalla, permisos, vistas }),
-    functionDeclarations: [...DECLARACIONES.filter((d) => !(vistas && REEMPLAZADAS.includes(d.name))), ...(vistas ? DECLARACIONES_VISTAS : [])].filter((d) => puedeUsar(d.name, permisos) && !(sinCambioSuelto && d.name === 'proponer_cambio') && !(pantalla === '/celu' && d.name === 'abrir_pantalla')),
+    functionDeclarations: [...DECLARACIONES.filter((d) => !(vistas && REEMPLAZADAS.includes(d.name))), ...(vistas ? DECLARACIONES_VISTAS : [])].filter((d) => puedeUsar(d.name, permisos) && !(sinCambioSuelto && d.name === 'proponer_cambio') && !(pantalla === '/celu' && !vistas && d.name === 'abrir_pantalla')),
   });
   const chat = modelo.startChat({
     history: limpio.slice(0, -1).map((m) => ({ role: m.rol, parts: [{ text: m.texto }] })),

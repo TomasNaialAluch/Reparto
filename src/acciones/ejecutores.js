@@ -5,11 +5,13 @@ import { auth } from '../firebase/config';
 import { ACCIONES, DIAS, docRecorrido, numeroDia } from '../utils/arbolApp';
 import { idBoleta } from '../utils/boletas';
 import { avisoYaEnviada, estaFacturada, motivoNoEditable, nuevaBoleta } from '../utils/boletasVenta';
-import { aparatoParaElegir, ubicar, revisarDatos } from '../utils/camposAccion';
+import { aparatoParaElegir, noticiaParaElegir, ubicar, revisarDatos } from '../utils/camposAccion';
 import { errorDeMensaje } from '../utils/clientesFijos';
 import { faltantesParaFacturar, fiscalDeContacto, tipoFacturaSugerido } from '../utils/datosFiscales';
 import { getLocalDateString } from '../utils/date';
 import { armarCobro, cobrosVigentes, filasEnConflicto, listaAlDia } from '../utils/entregas';
+import { CLAVE_MAPS, calcularRecorrido, ubicarDireccion } from '../utils/cargarGoogleMaps';
+import { circulo, configMapa, ordenarParadas, unirBarrios } from '../utils/mapaReparto';
 import { formatCurrency, formatCurrencyNoSymbol } from '../utils/money';
 import { normalizarNombre } from '../utils/nombres';
 import { CANALES, GANANCIA, MERCADERIA, vendedoresActivos } from '../utils/vendedores';
@@ -238,11 +240,28 @@ const leerRecorrido = async (dia) => {
 const grabarRecorrido = (r, paradas) => zonas.escribirRecorrido(r.id, { paradas, dia: r.dia });
 const dosDias = (a, b) => { if (a === b) throw new Error('Son el mismo día.'); };
 
+const ubicar1 = async (direccion) => {
+  if (!CLAVE_MAPS) throw new Error('El mapa de Google todavía no está conectado en esta página.');
+  const punto = await ubicarDireccion(direccion).catch((e) => { console.error(e); throw new Error('Google no contestó. Probá de nuevo en un rato.'); });
+  if (!punto) throw new Error(`No encontré "${direccion}" en el mapa. Agregale la localidad.`);
+  return punto;
+};
+
 // ── Reparto en la calle, cámara y pantalla del negocio ───────────────────────
 
 const miMail = () => (auth.currentUser?.email || '').toLowerCase();
 
 const CALLE = {
+  pantalla_voz: (d) => pantalla.ajustarPantalla({ ...(d.volumen !== undefined ? { volumen: d.volumen / 100 } : {}), ...(d.hablar !== undefined ? { vozPublicidad: d.hablar } : {}), ...solo(d, ['cadaMin']) }),
+  pantalla_precios: (d) => pantalla.ajustarPantalla({ precios: d.precios.map((p, i) => ({ id: `p${i}`, nombre: p.nombre, precio: p.precio })), parte_precios: true }),
+  pantalla_parte: (d) => pantalla.ajustarPantalla({ [`parte_${d.parte}`]: d.mostrar }),
+  pantalla_noticia: async (d) => {
+    const [hoy, sacadas] = await Promise.all([leerUno('pantalla_publicidad', 'hoy'), leerUno('pantalla_publicidad', 'ocultas')]);
+    const lista = (hoy?.noticias?.items || []).map(noticiaParaElegir);
+    const { id } = lista[lugar(lista, d.noticia, 'Esa noticia')];
+    const otras = (sacadas?.ids || []).filter((x) => x !== id);
+    await pantalla.guardarNoticiasSacadas(d.mostrar ? otras : [...otras, id]);
+  },
   entrega_informar: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await entregas.informarEntrega(p.id, d.estado, miMail(), d.nota); },
   cobro_anotar: async (d) => { const p = await traer('pedidos', d.pedido, 'Ese pedido'); await entregas.informarCobro(p.id, armarCobro({ monto: d.monto, medio: d.medio, por: miMail() })); },
   cobro_anular: async (d) => {
@@ -296,6 +315,40 @@ const MAPA = {
     const r = await leerRecorrido(d.dia);
     const primero = [...new Set(d.orden.map((o) => lugar(r.paradas, o.parada, 'Una de las paradas')))];
     await grabarRecorrido(r, [...primero.map((i) => r.paradas[i]), ...r.paradas.filter((_, i) => !primero.includes(i))]);
+  },
+  recorrido_mejor_orden: async (d) => {
+    const r = await leerRecorrido(d.dia);
+    if (r.paradas.length < 2) throw new Error(`El ${d.dia} tiene menos de dos paradas: no hay nada para ordenar.`);
+    const { deposito } = configMapa(await leerUno('pedidos_config', 'mapa_reparto'));
+    if (!deposito) throw new Error('Falta ubicar en el mapa de dónde sale el reparto. Se ubica solo al abrir Zonas y recorridos.');
+    const deGoogle = CLAVE_MAPS && r.paradas.length <= 25 ? await calcularRecorrido(deposito, r.paradas, { optimizar: true }).catch((e) => { console.error(e); return null; }) : null;
+    await grabarRecorrido(r, deGoogle ? deGoogle.orden.map((i) => r.paradas[i]) : ordenarParadas(deposito, r.paradas));
+    return { aviso: deGoogle ? `Son unos ${Math.round(deGoogle.km)} km.` : 'Lo ordené por cercanía, sin las calles de Google.' };
+  },
+  zona_crear: async (d) => {
+    const mas = { nombre: d.nombre, dias: d.dias ? numerosDia(d.dias) : [] };
+    if (d.barrios?.length) {
+      const { default: todos } = await import('../data/barriosCaba.json');
+      const elegidos = d.barrios.map(({ barrio }) => {
+        const b = todos.features.find((x) => normalizarNombre(x.properties.nombre) === normalizarNombre(barrio));
+        if (!b) throw new Error(`No conozco el barrio "${barrio}" de Capital. Para otros lugares, decí un punto y cuántos kilómetros alrededor.`);
+        return b;
+      });
+      await zonas.crearZona({ ...mas, poligono: JSON.stringify(unirBarrios(elegidos)), barrios: elegidos.map((b) => b.properties.nombre) });
+      return undefined;
+    }
+    if (!d.centro || !d.km) throw new Error('Falta decir los barrios, o un lugar y cuántos kilómetros alrededor.');
+    const punto = await ubicar1(d.centro);
+    await zonas.crearZona({ ...mas, poligono: JSON.stringify(circulo(punto, d.km)) });
+    return { aviso: `El centro quedó en: ${punto.texto}` };
+  },
+  contacto_ubicar: async (d) => {
+    const c = await traer('contactos', d.contacto, 'Ese contacto');
+    const direccion = d.direccion || c.contacto?.direccion;
+    if (!direccion) throw new Error(`${c.nombre} no tiene dirección cargada.`);
+    const punto = await ubicar1(direccion);
+    await editarContacto(c.id, { ...(d.direccion ? { direccion: d.direccion } : {}), ubicacion: { lat: punto.lat, lng: punto.lng, verificada: false } });
+    return { aviso: `Quedó en: ${punto.texto}. Si no es ahí, corregí la dirección y pedímelo de nuevo.` };
   },
   recorrido_vaciar: async (d) => grabarRecorrido(await leerRecorrido(d.dia), []),
   recorrido_unir: async (d) => { dosDias(d.dia, d.con); await zonas.unirDias(await leerUniones(), numeroDia(d.dia), numeroDia(d.con)); },
@@ -464,6 +517,8 @@ const VENTAS = {
     if (t.filas.length <= 1) throw new Error('Es la única fila: no se puede borrar.');
     await tablas.eliminarFila(t, lugar(t.filas, d.fila, 'Esa fila'));
   },
+  tabla_mover_fila: async (d) => { const t = await tablaDe(d); await tablas.reordenarFilas(t, lugar(t.filas, d.fila, 'Esa fila'), Math.min(d.posicion, t.filas.length) - 1); },
+  tabla_mover_columna: async (d) => { const t = await tablaDe(d); await tablas.reordenarColumnas(t, lugar(t.columnas, d.columna, 'Esa columna'), Math.min(d.posicion, t.columnas.length) - 1); },
   tabla_celda: async (d) => { const t = await tablaDe(d); await tablas.actualizarCelda(t, lugar(t.filas, d.fila, 'Esa fila'), lugar(t.columnas, d.columna, 'Esa columna'), d.valor); },
   tabla_borrar: async (d) => tablas.eliminarTabla((await tablaDe(d)).id),
 };

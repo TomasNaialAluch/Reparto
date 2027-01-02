@@ -16,14 +16,14 @@ export default function PanelPublicidad({ ajustes, cambiar }) {
   const volumen = Math.round(ajustes.volumen * 100);
   return (
     <section className="pc-caja">
-      <h2>3. Publicidad con voz</h2>
+      <h2 data-ir="pantalla-publicidad">3. Publicidad con voz</h2>
       <label className="pc-campo"><input type="checkbox" checked={ajustes.vozPublicidad} onChange={(e) => cambiar({ vozPublicidad: e.target.checked })} /> Que hable</label>
       <label className="pc-campo">Cada cuánto habla
         <select value={ajustes.cadaMin} disabled={!ajustes.vozPublicidad} onChange={(e) => cambiar({ cadaMin: Number(e.target.value) })}>
           {CADA_CUANTO.map(([m, texto]) => <option key={m} value={m}>{texto}</option>)}
         </select>
       </label>
-      <p className="pc-nota">Entre una vez y otra se sigue viendo todo, en silencio y con el texto en pantalla. Estos ajustes quedan en esta compu: cambialos en la que está conectada al monitor.</p>
+      <p className="pc-nota">Entre una vez y otra se sigue viendo todo, en silencio y con el texto en pantalla. Estos ajustes quedan en esta compu: cambialos en la que está conectada al monitor, o pedíselo al asistente desde cualquier lado.</p>
       <label className="pc-campo">Volumen
         <input className="pc-volumen" type="range" min="0" max="100" step="5" value={volumen} onChange={(e) => cambiar({ volumen: Number(e.target.value) / 100 })} /> {volumen}%
         <button type="button" className="pc-btn pc-btn--sec" onClick={() => { callar(); decir('¡Gracias por venir!', { id: 'prueba', volumen: ajustes.volumen }); }}>Probar</button>
