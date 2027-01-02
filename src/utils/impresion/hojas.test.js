@@ -10,11 +10,11 @@ const html = (id, ...d) => htmlHoja(HOJAS[id](...d)).replace(/\s/g, ' ');
 describe('hojas para imprimir', () => {
   it('la lista del reparto suma y dice quién debe', () => {
     const h = html('mi_reparto_imprimir', { nombre: 'Norte', date: '2027-01-04', clientes: [{ clientName: 'Sol <b>', billAmount: 1000, paymentStatus: 'paid' }, { clientName: 'Luna', billAmount: 2000, paymentStatus: 'pending' }] });
-    expect(h).toContain('04/01/2027'); expect(h).toContain('3.000'); expect(h).toContain('Debe'); expect(h).not.toContain('Sol <b>');
+    expect(h).toContain('04/01/2027'); expect(h).toContain('3.000'); expect(h).toContain('A cobrar'); expect(h).not.toContain('Sol <b>');
   });
   it('el saldo muestra cada movimiento, con el número del cheque', () => {
     const h = html('saldo_imprimir', { clientName: 'Uno', date: '2027-01-04', boletas: [{ amount: '1.500,50' }], cheques: [{ id: '123', amount: '500' }], finalBalance: -1000.5 });
-    expect(h).toContain('1.500,5'); expect(h).toContain('Cheque 123'); expect(h).toContain('Saldo que se debe');
+    expect(h).toContain('1.500,5'); expect(h).toContain('Cheque 123'); expect(h).toContain('Saldo a pagar');
   });
   it('la semana y el balance cierran', () => {
     expect(html('semana_imprimir', semana)).toMatch(/Nalga.*800.*Beto.*600.*100.*500/);

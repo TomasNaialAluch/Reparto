@@ -11,8 +11,8 @@ const kilos = (v) => (Number(v) ? `${Number(v).toLocaleString('es-AR', { maximum
 const suma = (l, f) => (l || []).reduce((s, x) => s + (Number(f(x)) || 0), 0);
 const parte = (titulo, columnas, filas, total) => (filas?.length ? [{ titulo, columnas, filas, total }] : []);
 
-const SECCIONES = [['boletas', 'Boletas'], ['ventas', 'Ventas'], ['plataFavor', 'Plata a favor'], ['efectivo', 'Efectivo'], ['cheques', 'Cheques'], ['transferencias', 'Transferencias'], ['deudas', 'Deudas']];
-const PAGO = { paid: 'Pagó', partial: 'Pagó una parte', pending: 'Debe' };
+const SECCIONES = [['boletas', 'Boletas'], ['ventas', 'Ventas'], ['plataFavor', 'Saldo a favor'], ['efectivo', 'Efectivo'], ['cheques', 'Cheques'], ['transferencias', 'Transferencias'], ['deudas', 'Deudas']];
+const PAGO = { paid: 'Pagó', partial: 'Pagó una parte', pending: 'A cobrar' };
 
 export const HOJAS = {
   mi_reparto_imprimir: (l) => {
@@ -26,7 +26,7 @@ export const HOJAS = {
   saldo_imprimir: (s) => ({
     titulo: `Saldo de ${s.clientName}`, sub: dia(s.date),
     partes: SECCIONES.flatMap(([k, nombre]) => parte(nombre, ['Detalle', '#Monto'], (s[k] || []).map((m) => [k === 'cheques' && m.id ? `Cheque ${m.id}` : dia(m.date) || nombre, plata(m.amount ?? m.monto)]), plata(suma(s[k], (m) => parseCurrencyValue(m.amount ?? m.monto))))),
-    pie: [[Number(s.finalBalance) >= 0 ? 'Saldo a favor' : 'Saldo que se debe', plata(Math.abs(Number(s.finalBalance) || 0))]],
+    pie: [[Number(s.finalBalance) >= 0 ? 'Saldo a cobrar' : 'Saldo a pagar', plata(Math.abs(Number(s.finalBalance) || 0))]],
   }),
   transferencia_imprimir: (t) => ({
     titulo: `Transferencias de ${t.nombreCliente}`, sub: dia(t.fecha),
@@ -44,7 +44,7 @@ export const HOJAS = {
       ...parte('Embutidos', ['Día', 'Embutido', '#Kilos'], (s.embutidos || []).flatMap((e) => (e.embutidos || []).map((x) => [e.dia, x.tipo, kilos(x.kg)]))),
       ...parte('Gastos', ['Día', 'Detalle', '#Monto'], (s.gastos || []).map((g) => [g.dia, g.descripcion, plata(Number(g.monto) || 0)]), plata(suma(s.gastos, (g) => g.monto))),
       ...parte('Empleados', ['Nombre', '#Sueldo', '#Adelantos', '#Falta pagar'], (s.empleados || []).map((e) => { const a = suma((s.adelantos || []).filter((x) => x.empleado === e.nombre), (x) => x.monto); return [e.nombre, plata(Number(e.sueldoSemanal) || 0), plata(a), plata((Number(e.sueldoSemanal) || 0) - a)]; })),
-      ...parte('Cuentas de clientes', ['Cliente', '#Debe'], (s.clientesCuenta || []).map((c) => [c.nombre, plata(suma(c.boletas, (b) => b.monto))]), plata(suma(s.clientesCuenta, (c) => suma(c.boletas, (b) => b.monto)))),
+      ...parte('Cuentas de clientes', ['Cliente', '#A cobrar'], (s.clientesCuenta || []).map((c) => [c.nombre, plata(suma(c.boletas, (b) => b.monto))]), plata(suma(s.clientesCuenta, (c) => suma(c.boletas, (b) => b.monto)))),
       ...parte('Pagos a proveedores', ['Día', 'Proveedor', 'Cómo', '#Monto'], (s.pagosProveedores || []).map((p) => [p.dia, p.proveedor, p.metodoPago, plata(Number(p.monto) || 0)]), plata(suma(s.pagosProveedores, (p) => p.monto))),
     ],
   }),
