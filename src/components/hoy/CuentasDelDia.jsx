@@ -9,8 +9,8 @@ import { fechaCorta } from '../../utils/agenda';
 import { IconTrash } from '../gestionSemanal/icons';
 
 const TITULOS = {
-  cobrar: { titulo: 'Para cobrar', ejemplo: 'Nombre y monto (ej. Kevin 60000)', vacio: 'Nadie para cobrar.' },
-  pagar: { titulo: 'Para pagar', ejemplo: 'Nombre y monto (ej. Flete 60000)', vacio: 'Nada para pagar.' },
+  cobrar: { titulo: 'A cobrar', ejemplo: 'Nombre y monto (ej. Kevin 60000)', vacio: 'No hay cobros previstos.' },
+  pagar: { titulo: 'A pagar', ejemplo: 'Nombre y monto (ej. Flete 60000)', vacio: 'No hay pagos previstos.' },
 };
 
 const Lista = ({ tipo, agenda, esHoy, deudaDe, conocidos }) => {

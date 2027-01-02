@@ -41,7 +41,7 @@ const resumenGeneral = async () => {
 };
 
 const clase = (saldo) => (saldo > 0 ? 'rojo' : saldo < 0 ? 'ambar' : 'verde');
-const textoSaldo = (saldo) => (saldo > 0 ? 'Nos debe' : saldo < 0 ? 'Le debemos' : 'Saldado');
+const textoSaldo = (saldo) => (saldo > 0 ? 'A cobrar' : saldo < 0 ? 'A pagar' : 'Saldado');
 
 const GestionDeudas = () => {
   useTemaGestion();
@@ -183,7 +183,7 @@ const GestionDeudas = () => {
         <div className="gx-kpis">
           <div className={`gx-kpi ${saldo == null ? '' : saldo === 0 ? 'verde' : saldo > 0 ? 'rojo' : ''}`}>
             <b className="gx-mono">{saldo == null ? '…' : saldo === 0 ? 'Saldado' : formatCurrency(Math.abs(saldo))}</b>
-            <span>{saldo == null || saldo === 0 ? 'Saldo' : saldo > 0 ? 'Nos debe' : 'Le debemos'}</span>
+            <span>{saldo == null || saldo === 0 ? 'Saldo' : saldo > 0 ? 'A cobrar' : 'A pagar'}</span>
           </div>
           <div className="gx-kpi"><b className="gx-mono">{r ? r.cantidad.toLocaleString('es-AR') : '…'}</b><span>Movimientos</span></div>
         </div>
@@ -195,7 +195,7 @@ const GestionDeudas = () => {
 
         {!showFormMov && (
           <div className="gx-sub" style={{ marginBottom: 12 }}>
-            <b>Suma:</b> me deben algo nuevo / le pagué algo a ellos. <b>Resta:</b> me pagaron / les debo algo nuevo.
+            <b>Suma:</b> nuevo importe a cobrar o pago realizado. <b>Resta:</b> cobro recibido o nuevo importe a pagar.
           </div>
         )}
 
@@ -236,7 +236,7 @@ const GestionDeudas = () => {
                 </div>
                 <div className="gx-fila-meta">
                   <span className="gx-mono">{m.fecha}</span>
-                  <span><b>Saldo</b><span className="gx-mono">{formatCurrency(Math.abs(acum))}</span> {acum > 0 ? 'nos debe' : acum < 0 ? 'le debemos' : ''}</span>
+                  <span><b>Saldo</b><span className="gx-mono">{formatCurrency(Math.abs(acum))}</span> {acum > 0 ? 'a cobrar' : acum < 0 ? 'a pagar' : ''}</span>
                   <button type="button" className="gx-icono peligro" style={{ marginLeft: 'auto', width: 30, height: 30 }} onClick={() => eliminarMovimiento(m.id)} aria-label="Eliminar movimiento">×</button>
                 </div>
               </div>
@@ -251,7 +251,7 @@ const GestionDeudas = () => {
                     <td className="gx-mono">{m.fecha}</td>
                     <td><b>{m.descripcion || (esSuma(m) ? 'Suma' : 'Resta')}</b></td>
                     <td className={`num gx-mono ${esSuma(m) ? 'gx-rojo' : 'gx-verde'}`}><b>{esSuma(m) ? '+' : '−'}{formatCurrency(m.monto)}</b></td>
-                    <td className="num gx-mono">{formatCurrency(Math.abs(acum))} <span className="gx-muted">{acum > 0 ? 'nos debe' : acum < 0 ? 'le debemos' : ''}</span></td>
+                    <td className="num gx-mono">{formatCurrency(Math.abs(acum))} <span className="gx-muted">{acum > 0 ? 'a cobrar' : acum < 0 ? 'a pagar' : ''}</span></td>
                     <td><button type="button" className="gx-icono peligro" onClick={() => eliminarMovimiento(m.id)} aria-label="Eliminar movimiento">×</button></td>
                   </tr>
                 ))}
@@ -291,7 +291,7 @@ const GestionDeudas = () => {
         <div className="gx-kpi"><b className="gx-mono">{personas.length.toLocaleString('es-AR')}</b><span>Personas registradas</span></div>
         <div className={`gx-kpi ${neto > 0 ? 'rojo' : ''}`}>
           <b className="gx-mono">{neto == null ? '…' : formatCurrency(Math.abs(neto))}</b>
-          <span>{neto == null || neto === 0 ? 'Saldo neto de todos' : neto > 0 ? 'Nos deben en total (neto)' : 'Les debemos en total (neto)'}</span>
+          <span>{neto == null || neto === 0 ? 'Saldo neto total' : neto > 0 ? 'Total neto a cobrar' : 'Total neto a pagar'}</span>
         </div>
       </div>
 
@@ -301,7 +301,7 @@ const GestionDeudas = () => {
           <label className="gx-campo"><span className="gx-label">Nombre</span>
             <input type="text" className="gx-input" placeholder="Ej: Juan" value={nombreNuevo} onChange={(e) => setNombreNuevo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && agregarPersona()} autoFocus />
           </label>
-          <div className="gx-sub" style={{ margin: '6px 0 10px' }}>Si nos debe o le debemos se ve solo, según los movimientos.</div>
+          <div className="gx-sub" style={{ margin: '6px 0 10px' }}>El saldo a cobrar o a pagar se calcula según los movimientos.</div>
           <div className="gx-acciones">
             <button type="button" className="gx-boton" onClick={agregarPersona} disabled={guardandoPersona || !nombreNuevo.trim()}>{guardandoPersona ? 'Guardando…' : 'Agregar'}</button>
             <button type="button" className="gx-boton ghost" onClick={() => { setShowFormPersona(false); setNombreNuevo(''); }}>Cancelar</button>

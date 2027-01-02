@@ -57,7 +57,7 @@ export const arrancar = async ({ desde, filas }) => {
     if (movimiento) nuevo('deudaMovimientos', { ...movimiento, personaId: id });
   });
   await runTransaction(db, async (tx) => {
-    if ((await tx.get(CORTE())).data()?.desde) throw new Error('Las cuentas ya arrancaron. Para hacerlo de nuevo, primero deshacé el arranque.');
+    if ((await tx.get(CORTE())).data()?.desde) throw new Error('Los saldos iniciales ya están aplicados. Para volver a aplicarlos, primero hay que anularlos.');
     creados.forEach(({ ref, datos }) => tx.set(ref, datos));
     tx.set(CORTE(), { desde, updatedAt: serverTimestamp() });
     tx.set(APLICADO(), {
@@ -74,7 +74,7 @@ const movimientosDe = async (personaId) => (await getDocs(query(collection(db, '
 /** Saca lo que agregó el arranque y vuelve a contar todo como antes. Lo que se cargó después no se toca. */
 export const deshacer = () => runTransaction(db, async (tx) => {
   const a = (await tx.get(APLICADO())).data();
-  if (!a) throw new Error('No hay un arranque para deshacer.');
+  if (!a) throw new Error('No hay saldos iniciales para anular.');
   // Si a una persona creada por el arranque ya le anotaron algo, se la deja (con esos movimientos).
   const quedan = new Set();
   const propios = new Set(a.creados.map((c) => c.id));

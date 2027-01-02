@@ -388,7 +388,7 @@ export default function EmpleadosTab({
                         <th>Empleado</th>
                         <th>Sueldo Semanal</th>
                         <th>Adelantos</th>
-                        <th>Debe Cobrar</th>
+                        <th>Saldo a pagar</th>
                       </tr>
                     </thead>
                     <tbody>

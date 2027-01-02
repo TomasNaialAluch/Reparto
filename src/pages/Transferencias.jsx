@@ -338,7 +338,7 @@ const Transferencias = () => {
                 </span>
                 <div style={{ flex: 1, height: '1px', background: '#dde2e6' }} />
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#6c757d', marginBottom: '10px' }}>Dinero que el cliente te envió</div>
+              <div style={{ fontSize: '0.72rem', color: '#6c757d', marginBottom: '10px' }}>Importes recibidos del cliente</div>
               {transferencias.map((t, index) => (
                 <div key={index} style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
                   <input type="text" className="form-control" placeholder="Descripción"
@@ -379,7 +379,7 @@ const Transferencias = () => {
                 </span>
                 <div style={{ flex: 1, height: '1px', background: '#dde2e6' }} />
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#6c757d', marginBottom: '10px' }}>Dinero que le debés al cliente</div>
+              <div style={{ fontSize: '0.72rem', color: '#6c757d', marginBottom: '10px' }}>Importes a pagar al cliente</div>
               {boletas.map((b, index) => (
                 <div key={index} style={{ marginBottom: '8px' }}>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '4px' }}>
@@ -476,7 +476,7 @@ const Transferencias = () => {
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px'
               }}>
                 <span style={{ fontSize: '0.78rem', color: '#6c757d' }}>
-                  {summaryData.saldoFinal > 0 ? `Le debés a ${summaryData.nombreCliente}` : summaryData.saldoFinal < 0 ? `${summaryData.nombreCliente} te debe` : 'Cuentas saldadas'}
+                  {summaryData.saldoFinal > 0 ? `A pagar a ${summaryData.nombreCliente}` : summaryData.saldoFinal < 0 ? `A cobrar a ${summaryData.nombreCliente}` : 'Cuentas saldadas'}
                 </span>
                 <span style={{
                   fontWeight: 700, fontSize: '1rem',

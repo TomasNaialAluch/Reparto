@@ -21,23 +21,23 @@ const SIN_PUBLICAR = import.meta.env.DEV && !import.meta.env.VITE_PRUEBA;
 const PARTES = { deudas: 'Deudas', saldo: 'Último saldo', reparto: 'Repartos sin cobrar', compras: 'Boletas sin pagar' };
 const FILTROS = [
   ['todos', 'Todos', () => true],
-  ['mirar', 'Para mirar', (f) => f.avisos.length > 0 && !f.listo],
-  ['deben', 'Nos deben', (f) => f.monto > 0.005],
-  ['debemos', 'Les debemos', (f) => f.monto < -0.005],
+  ['mirar', 'Con observaciones', (f) => f.avisos.length > 0 && !f.listo],
+  ['deben', 'A cobrar', (f) => f.monto > 0.005],
+  ['debemos', 'A pagar', (f) => f.monto < -0.005],
   ['repartos', 'Solo repartos sin cobrar', soloRepartos],
-  ['cero', 'En cero', (f) => Math.abs(f.monto) <= 0.005],
+  ['cero', 'Saldo cero', (f) => Math.abs(f.monto) <= 0.005],
   ['faltan', 'Sin revisar', (f) => !f.listo],
 ];
-const VER_GRUPOS = [['clientes', 'Clientes'], ['proveedores', 'Proveedores'], ['ambos', 'Las dos cosas'], ['todos', 'Todos']];
+const VER_GRUPOS = [['clientes', 'Clientes'], ['proveedores', 'Proveedores'], ['ambos', 'Cliente y proveedor'], ['todos', 'Todos']];
 const ORDENES = {
   nombre: ['Por nombre', (a, b) => a.nombre.localeCompare(b.nombre, 'es')],
-  monto: ['Montos más grandes', (a, b) => Math.abs(b.monto) - Math.abs(a.monto)],
-  viejo: ['Los más viejos', (a, b) => (a.ultima || '9').localeCompare(b.ultima || '9')],
+  monto: ['Mayor monto', (a, b) => Math.abs(b.monto) - Math.abs(a.monto)],
+  viejo: ['Más antiguos', (a, b) => (a.ultima || '9').localeCompare(b.ultima || '9')],
 };
 const proximoLunes = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); return dateToLocalString(d); };
 const enTexto = (n) => (n ? Math.abs(n).toLocaleString('es-AR', { maximumFractionDigits: 2 }) : '0');
 const clase = (n) => (n > 0.005 ? 'gx-rojo' : n < -0.005 ? 'gx-ambar' : 'gx-muted');
-const rotulo = (n) => (n > 0.005 ? 'Nos debe' : n < -0.005 ? 'Le debemos' : 'En cero');
+const rotulo = (n) => (n > 0.005 ? 'A cobrar' : n < -0.005 ? 'A pagar' : 'Saldo cero');
 
 /** Monto con su sentido. Se guarda al salir del campo o con Enter. */
 const Monto = ({ fila, onGuardar }) => {
@@ -47,8 +47,8 @@ const Monto = ({ fila, onGuardar }) => {
   const guardar = (t, s) => { const n = Math.abs(parseCurrencyValue(t)) * s; setTexto(enTexto(n)); if (Math.abs(n - fila.monto) > 0.005) onGuardar(n); };
   return (
     <div className="si-monto">
-      <select className="gx-input" aria-label={`${fila.nombre}: quién debe`} value={signo} onChange={(e) => { const s = Number(e.target.value); setSigno(s); guardar(texto, s); }}>
-        <option value={1}>Nos debe</option><option value={-1}>Le debemos</option>
+      <select className="gx-input" aria-label={`${fila.nombre}: a cobrar o a pagar`} value={signo} onChange={(e) => { const s = Number(e.target.value); setSigno(s); guardar(texto, s); }}>
+        <option value={1}>A cobrar</option><option value={-1}>A pagar</option>
       </select>
       <input className="gx-input gx-mono" inputMode="decimal" aria-label={`${fila.nombre}: saldo inicial`} value={texto}
         onFocus={(e) => e.target.select()} onChange={(e) => setTexto(e.target.value)} onBlur={() => guardar(texto, signo)}
@@ -63,7 +63,7 @@ const Fila = ({ f, elegida, onElegir, onCambiar, onFicha, onUnir }) => {
   const sinFicha = !f.contactoId;
   return (
     <tr className={elegida ? 'elegida' : f.listo ? 'listo' : ''}>
-      <td><input type="checkbox" className="si-check" aria-label={`Elegir a ${f.nombre}`} checked={elegida} onChange={(e) => onElegir([f.clave], e.target.checked)} /></td>
+      <td><input type="checkbox" className="si-check" aria-label={`Seleccionar a ${f.nombre}`} checked={elegida} onChange={(e) => onElegir([f.clave], e.target.checked)} /></td>
       <td>
         <div className="si-nombre">{f.nombre}</div>
         {f.avisos.length > 0 && (
@@ -89,10 +89,10 @@ const Fila = ({ f, elegida, onElegir, onCambiar, onFicha, onUnir }) => {
       </td>
       <td>
         <Monto fila={f} onGuardar={(monto) => onCambiar(f, { monto })} />
-        {f.corregido && Math.abs(f.monto - f.sistema) > 0.005 && <button type="button" className="si-link" onClick={() => onCambiar(f, { monto: f.sistema })}>Volver a {formatCurrency(f.sistema)}</button>}
+        {f.corregido && Math.abs(f.monto - f.sistema) > 0.005 && <button type="button" className="si-link" onClick={() => onCambiar(f, { monto: f.sistema })}>Restablecer {formatCurrency(f.sistema)}</button>}
       </td>
       <td>
-        <select className="gx-input" aria-label={`${f.nombre}: dónde sigue la cuenta`} value={f.destino} onChange={(e) => onCambiar(f, { destino: e.target.value })}>
+        <select className="gx-input" aria-label={`${f.nombre}: dónde se registra`} value={f.destino} onChange={(e) => onCambiar(f, { destino: e.target.value })}>
           <option value="deudas">Deudas</option><option value="saldos">Saldo Proveedores</option>
         </select>
       </td>
@@ -176,7 +176,7 @@ export default function SaldosIniciales() {
     const vuelve = deshacerVarias(ultimo, correcciones);
     const tocadas = Object.keys(ultimo.antes).length - Object.keys(vuelve).length;
     if (Object.keys(vuelve).length) guardar(vuelve);
-    setHechos((h) => h.slice(0, -1)); setAviso(`Deshecho.${tocadas ? ` ${cuantas(tocadas)} que tocaste después ${tocadas === 1 ? 'quedó' : 'quedaron'} como estaba${tocadas === 1 ? '' : 'n'}.` : ''}`);
+    setHechos((h) => h.slice(0, -1)); setAviso(`Deshecho.${tocadas ? ` ${cuantas(tocadas)} con cambios posteriores ${tocadas === 1 ? 'no se modificó' : 'no se modificaron'}.` : ''}`);
   };
   const elegirFecha = (v) => { if (!v) return; setDesde(v); setCopia(null); acciones.guardarBorrador({ desde: v }).catch(console.error); };
 
@@ -214,12 +214,12 @@ export default function SaldosIniciales() {
     const distintas = ahora.filter((f) => { const a = antes.get(f.clave); return !a || Math.abs(a.sistema - f.sistema) > 0.005; });
     if (distintas.length || ahora.length !== filas.length) {
       setDatos(frescos); setCopia(null);
-      throw new Error(`No se arrancó: mientras revisabas cambió ${distintas.map((f) => f.nombre).slice(0, 5).join(', ') || 'la lista'}. Ya está actualizada: miralo y volvé a bajar la copia.`);
+      throw new Error(`No se aplicaron los saldos: durante la revisión cambió ${distintas.map((f) => f.nombre).slice(0, 5).join(', ') || 'la lista'}. Ya está actualizada: revisala y volvé a descargar la copia.`);
     }
     await acciones.arrancar({ desde, filas: ahora });
-    tomarEstado(await acciones.leerEstado()); setAviso('Listo: las cuentas arrancaron.');
+    tomarEstado(await acciones.leerEstado()); setAviso('Saldos iniciales aplicados.');
   });
-  const deshacer = () => hacer('deshacer', async () => { setConfirmar(null); await acciones.deshacer(); tomarEstado(await acciones.leerEstado()); setDatos(null); setCopia(null); setAviso('Se deshizo el arranque: las cuentas quedaron como antes.'); });
+  const deshacer = () => hacer('deshacer', async () => { setConfirmar(null); await acciones.deshacer(); tomarEstado(await acciones.leerEstado()); setDatos(null); setCopia(null); setAviso('Se anularon los saldos iniciales: las cuentas quedaron como antes.'); });
 
   const mensajes = (
     <>
@@ -239,20 +239,20 @@ export default function SaldosIniciales() {
       <div className="gx-page">
         {mensajes}
         <div className="gx-cabecera">
-          <div><h1 className="gx-h1">Las cuentas arrancaron el {formatDateWithWeekday(estado.aplicado.desde).toLowerCase()}</h1>
-            <div className="gx-sub">Desde ese día cuenta cada saldo inicial y lo que se cargue después. Lo anterior se sigue viendo, pero no suma.</div></div>
+          <div><h1 className="gx-h1">Saldos iniciales vigentes desde el {formatDateWithWeekday(estado.aplicado.desde).toLowerCase()}</h1>
+            <div className="gx-sub">Desde esa fecha se computa el saldo inicial de cada cuenta y los movimientos posteriores. Lo anterior se puede consultar, pero no suma.</div></div>
           {confirmar === 'deshacer'
-            ? <div className="gx-acciones"><button type="button" className="gx-boton peligro" disabled={!!trabajando} onClick={deshacer}>Sí, deshacer</button><button type="button" className="gx-boton ghost" onClick={() => setConfirmar(null)}>No</button></div>
-            : <button type="button" className="gx-boton peligro" disabled={!!trabajando} onClick={() => setConfirmar('deshacer')}>{trabajando === 'deshacer' ? 'Deshaciendo…' : 'Deshacer el arranque'}</button>}
+            ? <div className="gx-acciones"><button type="button" className="gx-boton peligro" disabled={!!trabajando} onClick={deshacer}>Sí, anular</button><button type="button" className="gx-boton ghost" onClick={() => setConfirmar(null)}>No</button></div>
+            : <button type="button" className="gx-boton peligro" disabled={!!trabajando} onClick={() => setConfirmar('deshacer')}>{trabajando === 'deshacer' ? 'Anulando…' : 'Anular los saldos iniciales'}</button>}
         </div>
-        {confirmar === 'deshacer' && <div className="gx-aviso">Se sacan los saldos iniciales y vuelve a contar todo lo anterior. Lo que cargaste desde el arranque no se toca.</div>}
+        {confirmar === 'deshacer' && <div className="gx-aviso">Se quitan los saldos iniciales y vuelven a computarse los movimientos anteriores. Lo registrado después no se modifica.</div>}
         <div className="gx-kpis">
-          <div className="gx-kpi rojo"><b className="gx-mono">{formatCurrency(th.nosDeben)}</b><span>Nos debían {th.deudores} al arrancar</span></div>
-          <div className="gx-kpi"><b className="gx-mono">{formatCurrency(th.debemos)}</b><span>Les debíamos a {th.acreedores}</span></div>
-          <div className="gx-kpi verde"><b className="gx-mono">{th.enCero}</b><span>Arrancaron en cero</span></div>
+          <div className="gx-kpi rojo"><b className="gx-mono">{formatCurrency(th.nosDeben)}</b><span>A cobrar al inicio, {th.deudores} {th.deudores === 1 ? 'cuenta' : 'cuentas'}</span></div>
+          <div className="gx-kpi"><b className="gx-mono">{formatCurrency(th.debemos)}</b><span>A pagar al inicio, {th.acreedores} {th.acreedores === 1 ? 'cuenta' : 'cuentas'}</span></div>
+          <div className="gx-kpi verde"><b className="gx-mono">{th.enCero}</b><span>Con saldo cero</span></div>
         </div>
         <div className="gx-filtros"><input type="search" className="gx-input gx-buscar" placeholder="Buscar por nombre" aria-label="Buscar por nombre" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }} /></div>
-        <div className="gx-tabla-scroll"><table className="gx-tabla"><thead><tr><th>Nombre</th><th className="num">Decía el sistema</th><th className="num">Arrancó con</th><th>Sigue en</th></tr></thead>
+        <div className="gx-tabla-scroll"><table className="gx-tabla"><thead><tr><th>Nombre</th><th className="num">Saldo en el sistema</th><th className="num">Saldo inicial</th><th>Se registra en</th></tr></thead>
           <tbody>{p.items.map((f) => <tr key={f.clave}><td className="si-nombre">{f.nombre}</td><td className="num gx-mono gx-muted">{formatCurrency(f.sistema)}</td>
             <td className={`num gx-mono ${clase(f.monto)}`}>{formatCurrency(Math.abs(f.monto))} · {rotulo(f.monto)}</td><td>{f.destino === 'saldos' ? 'Saldo Proveedores' : 'Deudas'}</td></tr>)}</tbody></table></div>
         <Paginador datos={p} onPagina={setPagina} singular="cuenta" plural="cuentas" />
@@ -263,34 +263,34 @@ export default function SaldosIniciales() {
   // ── Preparar ──
   const enSemana = datos ? boletasEnSemanaAbierta(datos.semanas, desde) : 0;
   const faltan = !datos ? [] : [
-    SIN_PUBLICAR && 'Estás en la copia local. Primero hay que publicar Mi Reparto: la página publicada todavía no conoce la fecha y sumaría dos veces. Acá podés revisar la lista y bajar la copia.',
-    getLocalDateString() < desde && `Todavía no es ${formatDateWithWeekday(desde).toLowerCase()}. Hasta ese día se puede seguir corrigiendo.`,
+    SIN_PUBLICAR && 'Estás en la copia local. Antes de aplicar los saldos hay que publicar Mi Reparto: la página publicada todavía no reconoce la fecha de inicio y duplicaría los saldos. Acá podés revisar la lista y descargar la copia.',
+    getLocalDateString() < desde && `Todavía no es ${formatDateWithWeekday(desde).toLowerCase()}. Hasta esa fecha se puede seguir corrigiendo.`,
     enSemana > 0 && `La semana abierta tiene ${enSemana} ${enSemana === 1 ? 'boleta anterior' : 'boletas anteriores'} sin pagar. Cerrala en Gestión Semanal y abrí la nueva, para no pagarlas dos veces.`,
-    !copia && 'Falta bajar la copia.',
+    !copia && 'Falta descargar la copia.',
   ].filter(Boolean);
 
   return (
     <div className="gx-page">
       <SelectorContactoModal isOpen={!!uniendo} onClose={() => setUniendo(null)} consulta="" onSelect={(c) => { const f = uniendo; setUniendo(null); unir(f, c); }} />
       <div className="gx-cabecera">
-        <div><h1 className="gx-h1">Con cuánto arranca cada cuenta</h1>
-          <div className="gx-sub">Corregí la lista tranquilo: se guarda sola y no cambia ninguna cuenta hasta que toques “Arrancar”.</div></div>
-        <label className="gx-campo"><span className="gx-label">Arrancan el</span><input type="date" className="gx-input" value={desde} onChange={(e) => elegirFecha(e.target.value)} /></label>
+        <div><h1 className="gx-h1">Saldos iniciales</h1>
+          <div className="gx-sub">Revisá el saldo inicial de cada cuenta. Los cambios se guardan solos y ninguna cuenta se modifica hasta aplicar los saldos.</div></div>
+        <label className="gx-campo"><span className="gx-label">Fecha de inicio</span><input type="date" className="gx-input" value={desde} onChange={(e) => elegirFecha(e.target.value)} /></label>
       </div>
       {mensajes}
       {!datos ? (
         <div className="gx-card gx-vacio">
-          <b>{estado.borrador ? 'Ya empezaste a revisar la lista' : 'Armá la lista con lo que dice hoy el sistema'}</b>
-          Junta Deudas, Saldo Proveedores, los repartos sin cobrar y las boletas de proveedores sin pagar.
-          <div style={{ marginTop: 12 }}><button type="button" className="gx-boton" disabled={!!trabajando} onClick={armar}>{trabajando === 'armar' ? 'Armando…' : estado.borrador ? 'Seguir revisando' : 'Armar la lista'}</button></div>
+          <b>{estado.borrador ? 'Hay una revisión en curso' : 'Generá la lista con los saldos actuales del sistema'}</b>
+          Reúne Deudas, Saldo Proveedores, los repartos sin cobrar y las boletas de proveedores sin pagar.
+          <div style={{ marginTop: 12 }}><button type="button" className="gx-boton" disabled={!!trabajando} onClick={armar}>{trabajando === 'armar' ? 'Generando…' : estado.borrador ? 'Continuar la revisión' : 'Generar la lista'}</button></div>
         </div>
       ) : (
         <>
           <div className="gx-kpis">
-            <div className="gx-kpi rojo"><b className="gx-mono">{formatCurrency(t.nosDeben)}</b><span>Nos deben {t.deudores}</span></div>
-            <div className="gx-kpi"><b className="gx-mono">{formatCurrency(t.debemos)}</b><span>Les debemos a {t.acreedores}</span></div>
-            <div className={`gx-kpi ${t.paraMirar ? '' : 'verde'}`}><b className="gx-mono">{t.paraMirar}</b><span>Para mirar</span></div>
-            <div className="gx-kpi verde"><b className="gx-mono">{t.listos} de {filas.length}</b><span>Revisados</span></div>
+            <div className="gx-kpi rojo"><b className="gx-mono">{formatCurrency(t.nosDeben)}</b><span>A cobrar, {t.deudores} {t.deudores === 1 ? 'cuenta' : 'cuentas'}</span></div>
+            <div className="gx-kpi"><b className="gx-mono">{formatCurrency(t.debemos)}</b><span>A pagar, {t.acreedores} {t.acreedores === 1 ? 'cuenta' : 'cuentas'}</span></div>
+            <div className={`gx-kpi ${t.paraMirar ? '' : 'verde'}`}><b className="gx-mono">{t.paraMirar}</b><span>Con observaciones</span></div>
+            <div className="gx-kpi verde"><b className="gx-mono">{t.listos} de {filas.length}</b><span>Cuentas revisadas</span></div>
           </div>
           <div className="gx-chips si-grupos" role="group" aria-label="Qué cuentas ver">{VER_GRUPOS.map(([k, n]) => <button key={k} type="button" className={`gx-chip ${grupo === k ? 'on' : ''}`} aria-pressed={grupo === k} onClick={() => verGrupo(k)}>{n} <span>{k === 'todos' ? filas.length : filas.filter((f) => f.grupo === k).length}</span></button>)}</div>
           <div className="gx-filtros">
@@ -299,22 +299,22 @@ export default function SaldosIniciales() {
             <div className="gx-chips">{FILTROS.map(([k, n, r]) => <button key={k} type="button" className={`gx-chip ${filtro === k ? 'on' : ''}`} aria-pressed={filtro === k} onClick={() => { setFiltro(k); setPagina(1); }}>{n} <span>{delGrupo.filter(r).length}</span></button>)}</div>
           </div>
           <div className="si-mas">
-            <button type="button" className="si-link" onClick={() => setNuevo({ nombre: '' })}>+ Agregar a alguien que no está</button>
+            <button type="button" className="si-link" onClick={() => setNuevo({ nombre: '' })}>+ Agregar una cuenta</button>
             <button type="button" className="si-link" disabled={!!trabajando} onClick={armar}>Actualizar</button>
           </div>
           {nuevo && <form className="gx-card" style={{ display: 'flex', gap: 8 }} onSubmit={(e) => { e.preventDefault(); agregar(); }}>
             <input className="gx-input" autoFocus placeholder="Nombre" aria-label="Nombre" value={nuevo.nombre} onChange={(e) => setNuevo({ nombre: e.target.value })} />
             <button type="submit" className="gx-boton">Agregar</button><button type="button" className="gx-boton ghost" onClick={() => setNuevo(null)}>Cancelar</button></form>}
           <div className="si-varias" role="group" aria-label="Cambiar varias a la vez">
-            {hechos.length > 0 && <div className="si-hecho" role="status"><span><b>{hechos.at(-1).texto}</b> Todavía no cambió ninguna cuenta.</span><button type="button" className="gx-boton ghost chico" onClick={deshacerUltimo}>Deshacer</button></div>}
+            {hechos.length > 0 && <div className="si-hecho" role="status"><span><b>{hechos.at(-1).texto}</b> El cambio rige recién al aplicar los saldos iniciales.</span><button type="button" className="gx-boton ghost chico" onClick={deshacerUltimo}>Deshacer</button></div>}
             {marcadas.length === 0 ? (
               grupo === 'todos'
-                ? <span>Marcá las que quieras cambiar juntas. Para elegir todas, entrá a Clientes o a Proveedores.</span>
-                : <><span>Marcá las que quieras cambiar juntas, o</span><button type="button" className="gx-boton ghost chico" disabled={!visibles.length} onClick={() => elegir([...clavesVisibles], true)}>Elegir {visibles.length === 1 ? 'la que se ve' : `las ${visibles.length.toLocaleString('es-AR')} de esta lista`}</button></>
+                ? <span>Seleccioná las cuentas que quieras modificar juntas. Para seleccionar todas, entrá a Clientes o a Proveedores.</span>
+                : <><span>Seleccioná las cuentas que quieras modificar juntas, o</span><button type="button" className="gx-boton ghost chico" disabled={!visibles.length} onClick={() => elegir([...clavesVisibles], true)}>Seleccionar {visibles.length === 1 ? 'la única de esta lista' : `las ${visibles.length.toLocaleString('es-AR')} de esta lista`}</button></>
             ) : (
               <>
-                <span><b>{confirmar === 'cero' ? '¿Poner en $0 a ' : 'Elegiste '}{resumen.texto}{confirmar === 'cero' ? '?' : ''}</b>
-                  <span className="si-varias__plata">{[resumen.nosDeben > 0 && `Nos deben ${formatCurrency(resumen.nosDeben)}`, resumen.debemos > 0 && `Les debemos ${formatCurrency(resumen.debemos)}`].filter(Boolean).join(' · ') || 'Ya están en $0'}{ocultas > 0 ? ` · ${ocultas} no se ${ocultas === 1 ? 've' : 'ven'} con este filtro` : ''}</span></span>
+                <span><b>{confirmar === 'cero' ? '¿Poner en $0 a ' : 'Selección: '}{resumen.texto}{confirmar === 'cero' ? '?' : ''}</b>
+                  <span className="si-varias__plata">{[resumen.nosDeben > 0 && `A cobrar ${formatCurrency(resumen.nosDeben)}`, resumen.debemos > 0 && `A pagar ${formatCurrency(resumen.debemos)}`].filter(Boolean).join(' · ') || 'Ya están en $0'}{ocultas > 0 ? ` · ${ocultas} fuera del filtro actual` : ''}</span></span>
                 {confirmar === 'cero' ? (
                   <span className="gx-acciones">
                     <button type="button" className="gx-boton chico" onClick={() => aVarias(() => ({ monto: 0, listo: true }), `${cuantas(marcadas.length)} en $0.`)}>Sí, poner en $0</button>
@@ -323,31 +323,31 @@ export default function SaldosIniciales() {
                 ) : (
                   <span className="gx-acciones">
                     <button type="button" className="gx-boton chico" onClick={() => setConfirmar('cero')}>Poner en $0</button>
-                    <button type="button" className="gx-boton ghost chico" onClick={() => aVarias(() => ({ monto: null, listo: false }), `${cuantas(marcadas.length)} con lo que dice el sistema.`)}>Volver a lo del sistema</button>
-                    <button type="button" className="gx-boton ghost chico" onClick={() => aVarias(() => ({ listo: true }), `${cuantas(marcadas.length)} ${marcadas.length === 1 ? 'revisada' : 'revisadas'}.`)}>Marcar revisadas</button>
-                    {!todasElegidas && grupo !== 'todos' && <button type="button" className="si-link" onClick={() => elegir([...clavesVisibles], true)}>Sumar las {visibles.length.toLocaleString('es-AR')} de esta lista</button>}
-                    <button type="button" className="si-link" onClick={soltar}>Soltar todas</button>
+                    <button type="button" className="gx-boton ghost chico" onClick={() => aVarias(() => ({ monto: null, listo: false }), `${cuantas(marcadas.length)} con el saldo del sistema.`)}>Restablecer saldo del sistema</button>
+                    <button type="button" className="gx-boton ghost chico" onClick={() => aVarias(() => ({ listo: true }), `${cuantas(marcadas.length)} ${marcadas.length === 1 ? 'revisada' : 'revisadas'}.`)}>Marcar como revisadas</button>
+                    {!todasElegidas && grupo !== 'todos' && <button type="button" className="si-link" onClick={() => elegir([...clavesVisibles], true)}>Agregar las {visibles.length.toLocaleString('es-AR')} de esta lista</button>}
+                    <button type="button" className="si-link" onClick={soltar}>Quitar selección</button>
                   </span>
                 )}
               </>
             )}
           </div>
-          {pag.total === 0 ? <div className="gx-card gx-vacio"><b>No hay nadie con ese filtro</b></div> : (
-            <div className="gx-tabla-scroll"><table className="gx-tabla si-tabla"><thead><tr><th>{grupo === 'todos' ? <span className="visually-hidden">Elegir</span> : <input type="checkbox" className="si-check" aria-label={`Elegir todas las de esta lista (${visibles.length})`} checked={todasElegidas} onChange={(e) => elegir([...clavesVisibles], e.target.checked)} />}</th><th>Nombre</th><th>Dice el sistema</th><th>Arranca con</th><th>Sigue en</th><th>Revisado</th></tr></thead>
+          {pag.total === 0 ? <div className="gx-card gx-vacio"><b>No hay cuentas con ese filtro</b></div> : (
+            <div className="gx-tabla-scroll"><table className="gx-tabla si-tabla"><thead><tr><th>{grupo === 'todos' ? <span className="visually-hidden">Seleccionar</span> : <input type="checkbox" className="si-check" aria-label={`Seleccionar todas las de esta lista (${visibles.length})`} checked={todasElegidas} onChange={(e) => elegir([...clavesVisibles], e.target.checked)} />}</th><th>Nombre</th><th>Saldo en el sistema</th><th>Saldo inicial</th><th>Se registra en</th><th>Revisado</th></tr></thead>
               <tbody>{pag.items.map((f) => <Fila key={f.clave} f={f} elegida={elegidas.has(f.clave)} onElegir={elegir} onCambiar={cambiar} onFicha={crearFicha} onUnir={setUniendo} />)}</tbody></table></div>
           )}
           <Paginador datos={pag} onPagina={setPagina} singular="cuenta" plural="cuentas" />
 
           <div className="si-pasos" style={{ marginTop: 20 }}>
-            <div className="gx-card"><h2 className="gx-card-titulo" style={{ margin: 0 }}>1. Revisar</h2><div className="gx-sub">{t.listos === filas.length ? 'Están todos revisados.' : `Faltan ${filas.length - t.listos}. Lo que no toques arranca con lo que dice el sistema.`}</div></div>
+            <div className="gx-card"><h2 className="gx-card-titulo" style={{ margin: 0 }}>1. Revisar</h2><div className="gx-sub">{t.listos === filas.length ? 'Todas las cuentas están revisadas.' : `Cuentas sin revisar: ${filas.length - t.listos}. Las que no modifiques inician con el saldo del sistema.`}</div></div>
             <div className="gx-card"><h2 className="gx-card-titulo" style={{ margin: 0 }}>2. Guardar una copia</h2>
-              <div className="gx-sub">{copia ? `Bajada: ${copia.archivo}, con ${copia.documentos.toLocaleString('es-AR')} registros. Guardala en un lugar seguro.` : 'Un archivo con todas las cuentas como están ahora.'}</div>
-              <button type="button" className="gx-boton ghost" disabled={!!trabajando} onClick={bajarCopia}>{trabajando === 'copia' ? 'Copiando…' : 'Bajar copia'}</button></div>
-            <div className="gx-card acento"><h2 className="gx-card-titulo" style={{ margin: 0 }}>3. Arrancar</h2>
-              {faltan.length > 0 ? <ul className="si-falta">{faltan.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="gx-sub">{t.paraMirar ? `Quedan ${t.paraMirar} dudosos sin revisar. ` : ''}No se borra nada y se puede deshacer.</div>}
+              <div className="gx-sub">{copia ? `Descargada: ${copia.archivo}, con ${copia.documentos.toLocaleString('es-AR')} registros. Guardala en un lugar seguro.` : 'Un archivo con el estado actual de todas las cuentas.'}</div>
+              <button type="button" className="gx-boton ghost" disabled={!!trabajando} onClick={bajarCopia}>{trabajando === 'copia' ? 'Copiando…' : 'Descargar copia'}</button></div>
+            <div className="gx-card acento"><h2 className="gx-card-titulo" style={{ margin: 0 }}>3. Aplicar</h2>
+              {faltan.length > 0 ? <ul className="si-falta">{faltan.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="gx-sub">{t.paraMirar ? `Cuentas con observaciones sin revisar: ${t.paraMirar}. ` : ''}No se borra ningún dato y se puede anular.</div>}
               {confirmar === 'arrancar'
-                ? <div className="gx-acciones"><button type="button" className="gx-boton" disabled={!!trabajando} onClick={arrancar}>Sí, arrancar</button><button type="button" className="gx-boton ghost" onClick={() => setConfirmar(null)}>No</button></div>
-                : <button type="button" className="gx-boton" disabled={faltan.length > 0 || !!trabajando} onClick={() => setConfirmar('arrancar')}>{trabajando === 'arrancar' ? 'Arrancando…' : 'Arrancar las cuentas'}</button>}</div>
+                ? <div className="gx-acciones"><button type="button" className="gx-boton" disabled={!!trabajando} onClick={arrancar}>Sí, aplicar</button><button type="button" className="gx-boton ghost" onClick={() => setConfirmar(null)}>No</button></div>
+                : <button type="button" className="gx-boton" disabled={faltan.length > 0 || !!trabajando} onClick={() => setConfirmar('arrancar')}>{trabajando === 'arrancar' ? 'Aplicando…' : 'Aplicar saldos iniciales'}</button>}</div>
           </div>
         </>
       )}

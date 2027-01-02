@@ -165,7 +165,7 @@ const ClienteDeudorCard = ({ cliente, onDelete, onEdit, onPrint }) => {
                   bg="rgba(183, 137, 43,0.12)" color="#e6a817" formatCurrency={formatCurrency} />
               ))}
               {cliente.plataFavor?.map((p, i) => (
-                <TransaccionRow key={`p-${i}`} tipo="Plata a favor" monto={parseCurrencyValue(p.amount)} fecha={p.date}
+                <TransaccionRow key={`p-${i}`} tipo="Saldo a favor" monto={parseCurrencyValue(p.amount)} fecha={p.date}
                   bg="rgba(46, 125, 79,0.08)" color="#2e7d4f" formatCurrency={formatCurrency} />
               ))}
               {cliente.efectivo?.map((p, i) => (

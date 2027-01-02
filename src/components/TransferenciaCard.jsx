@@ -93,10 +93,10 @@ const TransferenciaCard = ({ transferencia, onDelete, onEdit, onPrint }) => {
             border: '1px solid #dde2e6', borderLeftWidth: '3px',
           }}>
             {esAFavor
-              ? <>Le debés <strong style={{ color: '#2e7d4f' }}>{formatCurrency(saldo)}</strong> a {transferencia.nombreCliente}</>
+              ? <>A pagar a {transferencia.nombreCliente}: <strong style={{ color: '#2e7d4f' }}>{formatCurrency(saldo)}</strong></>
               : saldado
               ? <strong>Cuentas saldadas</strong>
-              : <>{transferencia.nombreCliente} te debe <strong style={{ color: '#dc3545' }}>{formatCurrency(Math.abs(saldo))}</strong></>}
+              : <>A cobrar a {transferencia.nombreCliente}: <strong style={{ color: '#dc3545' }}>{formatCurrency(Math.abs(saldo))}</strong></>}
           </div>
 
           <div style={{ marginBottom: '10px' }}>

@@ -152,7 +152,7 @@ const FichaContactoModal = ({
               {desde && (
                 <div style={{ background: '#f6ecd6', color: '#6b4200', borderRadius: '4px', padding: '7px 11px', fontSize: '0.78rem', marginBottom: '12px' }}>
                   Cuenta nueva desde el {formatDateSafe(desde)}. Lo anterior se puede consultar, pero no suma.
-                  {inicial > 0 && <> <strong>Saldo inicial que le debemos: {dinero(inicial)}</strong> (está en Saldo Proveedores).</>}
+                  {inicial > 0 && <> <strong>Saldo inicial a pagar: {dinero(inicial)}</strong> (está en Saldo Proveedores).</>}
                 </div>
               )}
 
@@ -166,7 +166,7 @@ const FichaContactoModal = ({
               {t.entradasSinMarcar > 0 && (
                 <div style={{ background: '#f1f3f5', color: C.muted, borderRadius: '4px', padding: '7px 11px', fontSize: '0.78rem', marginBottom: '12px' }}>
                   {t.entradasSinMarcar} {t.entradasSinMarcar === 1 ? 'boleta' : 'boletas'} de semanas cerradas ({dinero(t.sinMarcar)}) no figuran como pagadas.
-                  No se cuentan como deuda: es probable que se hayan saldado sin marcarlas en la app.
+                  No se computan como saldo a pagar: es probable que se hayan saldado sin marcarlas en la app.
                 </div>
               )}
 

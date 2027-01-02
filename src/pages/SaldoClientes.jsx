@@ -776,7 +776,7 @@ const SaldoClientes = () => {
                 const hayMezcla = totalAFavor > 0 && totalDeudaHist > 0;
                 const btnLabel = hayMezcla
                   ? `Aplicar: ${formatCurrency(totalAFavor)} a favor + ${formatCurrency(totalDeudaHist)} en deuda`
-                  : totalAFavor > 0 ? `+ Agregar como Plata a Favor` : `+ Agregar como Deuda`;
+                  : totalAFavor > 0 ? `+ Agregar como Saldo a favor` : `+ Agregar como Deuda`;
                 const btnColor = hayMezcla ? '#0f2336' : totalAFavor > 0 ? '#2e7d4f' : '#dc3545';
 
                 return (
@@ -824,7 +824,7 @@ const SaldoClientes = () => {
                             if (itemsDeuda.length > 0) { setShowDeuda(true); setDeudas(prev => [...prev.filter(d => d.amount), ...itemsDeuda.map(c => ({ date: c.fecha || getLocalDateString(), amount: formatCurrencyNoSymbol(Math.abs(c.saldoFinal)) }))]); }
                             setShowSaldoPrevio(false); setSaldoPrevioDismissed(clientName.trim());
                             const cantFavor = itemsAFavor.length; const cantDeuda = itemsDeuda.length;
-                            showSuccess(hayMezcla ? `✓ ${cantFavor} saldo${cantFavor > 1 ? 's' : ''} a Plata a Favor · ${cantDeuda} deuda${cantDeuda > 1 ? 's' : ''} agregada${cantDeuda > 1 ? 's' : ''}` : cantFavor > 0 ? `✓ ${cantFavor} saldo${cantFavor > 1 ? 's' : ''} (${formatCurrency(totalAFavor)}) agregado${cantFavor > 1 ? 's' : ''} como Plata a Favor` : `✓ ${cantDeuda} deuda${cantDeuda > 1 ? 's' : ''} (${formatCurrency(totalDeudaHist)}) agregada${cantDeuda > 1 ? 's' : ''}`);
+                            showSuccess(hayMezcla ? `✓ ${cantFavor} saldo${cantFavor > 1 ? 's' : ''} a Saldo a favor · ${cantDeuda} deuda${cantDeuda > 1 ? 's' : ''} agregada${cantDeuda > 1 ? 's' : ''}` : cantFavor > 0 ? `✓ ${cantFavor} saldo${cantFavor > 1 ? 's' : ''} (${formatCurrency(totalAFavor)}) agregado${cantFavor > 1 ? 's' : ''} como Plata a Favor` : `✓ ${cantDeuda} deuda${cantDeuda > 1 ? 's' : ''} (${formatCurrency(totalDeudaHist)}) agregada${cantDeuda > 1 ? 's' : ''}`);
                           }}>
                           {btnLabel}
                         </button>
@@ -893,7 +893,7 @@ const SaldoClientes = () => {
               </FormSection>
 
               <FormSection label="Pagos Recibidos">
-                <ToggleRow id="checkPlata" label="Plata a Favor" checked={showPlata}
+                <ToggleRow id="checkPlata" label="Saldo a favor" checked={showPlata}
                   onChange={(e) => { setShowPlata(e.target.checked); if (e.target.checked && plata.length === 0) addPlata(); }} />
                 {showPlata && (
                   <div style={{ marginTop: '10px' }}>
@@ -989,9 +989,9 @@ const SaldoClientes = () => {
 
               {summaryData && summaryData.totalPlata > 0 && (
                 <>
-                  <p className="print-small" style={{ marginTop: '1rem' }}><strong>Plata a Favor:</strong></p>
+                  <p className="print-small" style={{ marginTop: '1rem' }}><strong>Saldo a favor:</strong></p>
                   {summaryData.plataFavor && summaryData.plataFavor.map((p, i) => (
-                    <p key={`pf-${i}`} className="print-small">Plata {i+1}: {formatCurrency(parseCurrencyValue(p.amount))}</p>
+                    <p key={`pf-${i}`} className="print-small">Importe {i+1}: {formatCurrency(parseCurrencyValue(p.amount))}</p>
                   ))}
                 </>
               )}
@@ -1043,17 +1043,17 @@ const SaldoClientes = () => {
                 summaryData.finalBalance > 0 ? (
                   <>
                     <h3 className="print-message">Saldo Final: {formatCurrency(summaryData.finalBalance)}</h3>
-                    <p className="print-message">{summaryData.clientName} te debe {formatCurrency(summaryData.finalBalance)}.</p>
+                    <p className="print-message">Saldo a cobrar a {summaryData.clientName}: {formatCurrency(summaryData.finalBalance)}.</p>
                   </>
                 ) : summaryData.finalBalance < 0 ? (
                   <>
                     <h3 className="print-message">Saldo Final: {formatCurrency(Math.abs(summaryData.finalBalance))}</h3>
-                    <p className="print-message">Tú le debes {formatCurrency(Math.abs(summaryData.finalBalance))} a {summaryData.clientName}.</p>
+                    <p className="print-message">Saldo a pagar a {summaryData.clientName}: {formatCurrency(Math.abs(summaryData.finalBalance))}.</p>
                   </>
                 ) : (
                   <>
                     <h3 className="print-message">Saldo Final: {formatCurrency(0)}</h3>
-                    <p className="print-message">Las cuentas están saldadas. No hay deudas pendientes.</p>
+                    <p className="print-message">Cuenta saldada. No hay saldos pendientes.</p>
                   </>
                 )
               )}
@@ -1140,7 +1140,7 @@ const SaldoClientes = () => {
           {/* Panel de Deudas de Gestión Semanal */}
           {semanaActiva && semanaActiva.clientesCuenta && semanaActiva.clientesCuenta.length > 0 && (
             <div className="mb-3" style={{ background: 'white', borderRadius: '4px', border: '1px solid #d3d9de', overflow: 'hidden' }}>
-              <div className="gx-banda"><span>Deudas de Gestión Semanal</span></div>
+              <div className="gx-banda"><span>Saldos a cobrar de Gestión Semanal</span></div>
               <div style={{ padding: '12px 16px 14px' }}>
               <small style={{ color: '#6c757d', display: 'block', marginBottom: '12px', fontSize: '0.72rem' }}>
                 Importá boletas desde la gestión semanal activa
@@ -1154,7 +1154,7 @@ const SaldoClientes = () => {
                         <div>
                           <strong className="d-block" style={{ fontSize: '0.85rem' }}>{cliente.nombre}</strong>
                           <small style={{ color: '#dc3545', fontWeight: 700, fontSize: '0.75rem' }}>
-                            Debe: {formatCurrency(deudaTotal)}
+                            A cobrar: {formatCurrency(deudaTotal)}
                           </small>
                           <div className="mt-1">
                             <small style={{ color: '#6c757d', fontSize: '0.68rem' }}>

@@ -19,7 +19,7 @@ describe('Home', () => {
   it('tiene un título principal y un título por cada bloque de opciones', () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html.match(/<h2/g)).toHaveLength(3);
-    ['Para hoy', 'Plata y cuentas', 'Más'].forEach((t) => expect(html).toContain(t));
+    ['Para hoy', 'Cuentas y saldos', 'Más'].forEach((t) => expect(html).toContain(t));
   });
 
   it('muestra los avisos y los accesos antes que las opciones', () => {

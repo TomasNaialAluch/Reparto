@@ -338,7 +338,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
 
           {/* Pagos recibidos */}
           <ModalSection label="Pagos Recibidos">
-            <ToggleSwitch label="Plata a Favor" checked={showSections.plataFavor}
+            <ToggleSwitch label="Saldo a favor" checked={showSections.plataFavor}
               onChange={toggleSection('plataFavor', addPlataFavor, formData.plataFavor)} />
             {showSections.plataFavor && (
               <div style={{ marginTop: '10px' }}>
@@ -423,7 +423,7 @@ const EditClienteModal = ({ isOpen, onClose, cliente, onSave }) => {
             </div>
             <div style={{ paddingTop: '10px', borderTop: '1px solid #e9ecef', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: '#6c757d' }}>
-                {esAFavor ? `${formData.clientName || 'El proveedor'} te debe` : finalBalance < 0 ? `Le debés a ${formData.clientName || 'el proveedor'}` : 'Saldado'}
+                {esAFavor ? `A cobrar a ${formData.clientName || 'el proveedor'}` : finalBalance < 0 ? `A pagar a ${formData.clientName || 'el proveedor'}` : 'Saldado'}
               </span>
               <span style={{ fontWeight: 700, fontSize: '1rem', color: esAFavor ? '#2e7d4f' : finalBalance < 0 ? '#dc3545' : '#6c757d',
                 background: esAFavor ? 'rgba(46, 125, 79,0.1)' : finalBalance < 0 ? 'rgba(220,53,69,0.1)' : '#e9ecef',
