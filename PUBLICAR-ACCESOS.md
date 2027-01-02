@@ -48,7 +48,8 @@ Los mismos pasos, con estas diferencias:
    equipo por La Trinidad, así que van **antes** que esa página.
 5. **La Trinidad**, al final, desde Latrinidadcortes: `npm install` y `npx firebase deploy --only hosting --project mireparto-14d64`. El
    operario y el chofer pasan a entrar por `/cuenta`: avisarles ese día.
-6. **La app del chofer** se instala después de las funciones y las reglas: ver `app-chofer/README.md` en Latrinidadcortes.
+6. **La app del chofer** se instala después de las funciones y las reglas: ver `app-chofer/README.md` en Latrinidadcortes. Lo mismo las de
+   gerentes, operarios y clientes: ver `apps/README.md`. Sin las funciones y las reglas publicadas no se puede entrar.
 
 Antes de esto, avisar a quien ya use `/operario` o `/chofer` en Mi Reparto: esas direcciones pasan a mostrar el enlace nuevo.
 
