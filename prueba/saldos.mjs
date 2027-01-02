@@ -57,17 +57,21 @@ let mal = 0;
 const paso = async (t, f) => { try { await f(); console.log('✓', t); } catch (e) { mal++; console.log('✗', t, '\n   ', e.message.slice(0, 700)); await p.screenshot({ path: `/tmp/saldos-falla-${mal}.png`, fullPage: true }); } };
 const ver = (t) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor();
 const buscar = (t) => p.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(t);
+const grupo = (t) => p.getByRole('group', { name: 'Qué cuentas ver' }).getByRole('button', { name: new RegExp(`^${t}`) }).click();
+const filtro = (t) => p.locator('.gx-chips:not(.si-grupos)').getByRole('button', { name: new RegExp(`^${t}`) }).click();
 const quien = async (nombre) => (await crearConsultas({ db }).quien_debe({ nombre })).deudores[0]?.total || 0;
 
 await paso('arma la lista solo cuando se pide, de a 25, y no cambia nada', async () => {
   await p.locator('input[type=date]').fill(hoy);
-  await p.getByRole('button', { name: 'Armar la lista' }).click(); await ver('1–25 de 182 cuentas');
+  await p.getByRole('button', { name: 'Armar la lista' }).click(); await ver('1–25 de 152 cuentas'); await grupo('Todos'); await ver('1–25 de 182 cuentas');
   assert.equal(await p.locator('tbody tr').count(), 25);
   await p.screenshot({ path: `${SALIDA}/1-lista.png` });
   assert.ok(iguales(await foto(), antes));
 });
 await paso('filtra, busca y corrige', async () => {
-  await p.getByRole('button', { name: /^Les debemos/ }).click(); await ver('de 30 cuentas'); await p.getByRole('button', { name: /^Todos/ }).click();
+  await filtro('Les debemos'); await ver('de 30 cuentas');
+  await grupo('Clientes'); await filtro('Solo repartos sin cobrar'); await p.getByText('Carnicería Ana').filter({ visible: true }).first().waitFor(); assert.equal(await p.locator('tbody tr').count(), 1);
+  await filtro('Todos'); await grupo('Todos');
   await buscar('norte 100'); await p.getByLabel('Carnicería Norte 100: saldo inicial').fill('250.000,50'); await p.keyboard.press('Enter');
   await ver('Volver a'); assert.ok(await p.getByLabel('Carnicería Norte 100: revisado').isChecked());
   await buscar('rulo'); await p.getByRole('button', { name: 'Sin contacto' }).click(); await ver('No tiene ficha'); await p.screenshot({ path: `${SALIDA}/2-dudoso.png` });
@@ -78,8 +82,27 @@ await paso('filtra, busca y corrige', async () => {
   await p.getByLabel('Parrilla Nueva: saldo inicial').fill('12000'); await p.keyboard.press('Enter');
 });
 await paso('guarda lo corregido: se sigue desde otra compu', async () => {
-  await p.waitForTimeout(700); await p.reload(); await p.getByRole('button', { name: 'Seguir revisando' }).click(); await ver('de 182 cuentas');
+  await p.waitForTimeout(700); await p.reload(); await p.getByRole('button', { name: 'Seguir revisando' }).click(); await ver('de 152 cuentas');
   await buscar('norte 100'); assert.equal(await p.getByLabel('Carnicería Norte 100: saldo inicial').inputValue(), '250.000,5'); await buscar('');
+});
+await paso('elige varias y las pone en $0 sin tocar proveedores ni cuentas; deshacer las devuelve', async () => {
+  const borrador = async () => (await db.doc('saldos_arranque/borrador').get()).data().correcciones;
+  const justoAntes = await foto();
+  const barra = p.getByRole('group', { name: 'Cambiar varias a la vez' });
+  await buscar('almacen'); await barra.getByRole('button', { name: 'Elegir las 30 de esta lista' }).click(); await barra.getByText('Elegiste 30 clientes').waitFor();
+  await p.getByLabel('Elegir a Almacén Norte 101').uncheck(); await barra.getByText('Elegiste 29 clientes').waitFor();
+  await buscar(''); await barra.getByText('no se ven').waitFor({ state: 'detached' });
+  await barra.getByRole('button', { name: 'Sumar las 152 de esta lista' }).click(); await barra.getByText('Elegiste 152 clientes').waitFor();
+  await p.screenshot({ path: `${SALIDA}/6-varias.png` });
+  await barra.getByRole('button', { name: 'Poner en $0' }).click(); await barra.getByText('¿Poner en $0 a 152 clientes?').waitFor(); await p.screenshot({ path: `${SALIDA}/7-varias-confirmar.png` });
+  await barra.getByRole('button', { name: 'Sí, poner en $0' }).click(); await ver('152 cuentas en $0.'); await p.screenshot({ path: `${SALIDA}/8-varias-hecho.png` });
+  await p.waitForTimeout(700); const b = await borrador();
+  assert.equal(Object.values(b).filter((x) => x.monto === 0).length, 152); assert.ok(Object.keys(b).every((k) => !/^c:v\d/.test(k)));
+  assert.ok(iguales(await foto(), justoAntes));
+  await grupo('Proveedores'); await ver('de 30 cuentas'); assert.equal(await barra.getByText('Elegiste').count(), 0);
+  await p.getByRole('button', { name: 'Deshacer', exact: true }).click(); await ver('Deshecho.'); await grupo('Clientes');
+  await buscar('norte 100'); assert.equal(await p.getByLabel('Carnicería Norte 100: saldo inicial').inputValue(), '250.000,5'); await buscar('');
+  await p.waitForTimeout(700); assert.equal(Object.values(await borrador()).filter((x) => x.monto === 0).length, 0);
 });
 let copia; let previo;
 await paso('no deja arrancar sin la copia', async () => {
@@ -116,7 +139,10 @@ await paso('deshacer deja todo como antes, y respeta lo cargado después', async
   assert.ok(iguales(ahora, previo));
 });
 await paso('todos en $0 también se puede', async () => {
-  await p.getByRole('button', { name: 'Seguir revisando' }).click(); await p.getByRole('button', { name: 'Poner a todos en $0' }).click(); await p.getByRole('button', { name: 'Sí, todos en $0' }).click();
+  await p.getByRole('button', { name: 'Seguir revisando' }).click(); 
+  for (const g of ['Clientes', 'Proveedores']) {
+    await grupo(g); await p.getByLabel(/^Elegir todas las de esta lista/).check(); await p.getByRole('button', { name: 'Poner en $0', exact: true }).click(); await p.getByRole('button', { name: 'Sí, poner en $0' }).click(); await ver('en $0.');
+  }
   await p.getByRole('button', { name: 'Bajar copia' }).click(); await ver('Bajada:'); await p.getByRole('button', { name: 'Arrancar las cuentas' }).click(); await p.getByRole('button', { name: 'Sí, arrancar' }).click();
   await p.getByRole('heading', { name: /Las cuentas arrancaron/ }).waitFor({ timeout: 40000 });
   const r = await crearConsultas({ db }).quien_debe({}); assert.equal(r.cantidad, 0, JSON.stringify(r).slice(0, 300));

@@ -21,6 +21,9 @@ Todo en una sola operación, y **solo agrega**:
 "Deshacer" saca lo agregado. El registro está en `saldos_arranque/aplicado` y lo corregido en `saldos_arranque/borrador`.
 No cambian Ganancias, Balance ni la cuenta del cliente en la página (no muestra saldos). Transferencias compara cada cuenta por separado: tampoco cambia.
 
+## Cambiar varias a la vez
+Se ven por separado Clientes, Proveedores y los que son las dos cosas. Se marcan algunas o todas las de la lista (según buscador y filtro) y se ponen en $0, se vuelve a lo del sistema o se marcan revisadas. Antes de aplicar dice cuántas son y cuánta plata, y después se puede deshacer. Cambia solo el borrador. Al cambiar de grupo se sueltan las marcadas, y en "Todos" no se pueden elegir todas juntas. "Solo repartos sin cobrar" muestra a los que deben únicamente por entregas sin cobro anotado.
+
 ## Antes de usarla con la base real
 1. Publicar las funciones primero (el asistente lee la fecha para contestar quién debe) y después la página. Las reglas no cambian.
 2. Copia completa: `node scripts/copia.mjs copiar copia-AAAA-MM-DD.json --proyecto <id> --base-real`. La pantalla además baja la de las cuentas.

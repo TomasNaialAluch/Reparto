@@ -7,7 +7,7 @@ import * as acciones from '../acciones/arranque';
 import { actualizarContacto, crearContacto } from '../acciones/contactos';
 import SelectorContactoModal from '../components/SelectorContactoModal';
 import { Paginador } from '../components/pedidos/ListaControles';
-import { AVISOS, armarLista, boletasEnSemanaAbierta, conCorrecciones, totales } from '../utils/arranque';
+import { AVISOS, armarLista, boletasEnSemanaAbierta, cambiarVarias, conCorrecciones, deshacerVarias, resumenDe, soloRepartos, totales } from '../utils/arranque';
 import { formatDateWithWeekday, getLocalDateString, dateToLocalString } from '../utils/date';
 import { formatCurrency, parseCurrencyValue } from '../utils/money';
 import { normalizarNombre } from '../utils/nombres';
@@ -24,9 +24,11 @@ const FILTROS = [
   ['mirar', 'Para mirar', (f) => f.avisos.length > 0 && !f.listo],
   ['deben', 'Nos deben', (f) => f.monto > 0.005],
   ['debemos', 'Les debemos', (f) => f.monto < -0.005],
+  ['repartos', 'Solo repartos sin cobrar', soloRepartos],
   ['cero', 'En cero', (f) => Math.abs(f.monto) <= 0.005],
   ['faltan', 'Sin revisar', (f) => !f.listo],
 ];
+const VER_GRUPOS = [['clientes', 'Clientes'], ['proveedores', 'Proveedores'], ['ambos', 'Las dos cosas'], ['todos', 'Todos']];
 const ORDENES = {
   nombre: ['Por nombre', (a, b) => a.nombre.localeCompare(b.nombre, 'es')],
   monto: ['Montos más grandes', (a, b) => Math.abs(b.monto) - Math.abs(a.monto)],
@@ -55,12 +57,13 @@ const Monto = ({ fila, onGuardar }) => {
   );
 };
 
-const Fila = ({ f, onCambiar, onFicha, onUnir }) => {
+const Fila = ({ f, elegida, onElegir, onCambiar, onFicha, onUnir }) => {
   const [abierto, setAbierto] = useState(false);
   const partes = Object.entries(f.partes).filter(([, v]) => Math.abs(v) > 0.005);
   const sinFicha = !f.contactoId;
   return (
-    <tr className={f.listo ? 'listo' : ''}>
+    <tr className={elegida ? 'elegida' : f.listo ? 'listo' : ''}>
+      <td><input type="checkbox" className="si-check" aria-label={`Elegir a ${f.nombre}`} checked={elegida} onChange={(e) => onElegir([f.clave], e.target.checked)} /></td>
       <td>
         <div className="si-nombre">{f.nombre}</div>
         {f.avisos.length > 0 && (
@@ -114,6 +117,9 @@ export default function SaldosIniciales() {
   const [agregados, setAgregados] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('todos');
+  const [grupo, setGrupo] = useState('clientes');
+  const [elegidas, setElegidas] = useState(() => new Set());
+  const [hechos, setHechos] = useState([]); // cambios en varias filas, para deshacer el último
   const [orden, setOrden] = useState('nombre');
   const [pagina, setPagina] = useState(1);
   const [trabajando, setTrabajando] = useState('');
@@ -140,7 +146,8 @@ export default function SaldosIniciales() {
   const filas = useMemo(() => (datos ? conCorrecciones(armarLista(datos, desde), correcciones, agregados) : []), [datos, desde, correcciones, agregados]);
   const t = useMemo(() => totales(filas), [filas]);
   const regla = FILTROS.find(([k]) => k === filtro)[2];
-  const visibles = useMemo(() => filas.filter((f) => regla(f) && coincide(f.nombre, busqueda)).sort(ORDENES[orden][1]), [filas, regla, busqueda, orden]);
+  const delGrupo = useMemo(() => (grupo === 'todos' ? filas : filas.filter((f) => f.grupo === grupo)), [filas, grupo]);
+  const visibles = useMemo(() => delGrupo.filter((f) => regla(f) && coincide(f.nombre, busqueda)).sort(ORDENES[orden][1]), [delGrupo, regla, busqueda, orden]);
   const pag = paginar(visibles, pagina, POR_PAGINA);
 
   const guardar = (cambios) => {
@@ -149,8 +156,28 @@ export default function SaldosIniciales() {
   };
   // `visto` es lo que decía el sistema al revisarla: si después cambia, la fila vuelve a "para mirar".
   const cambiar = (f, v) => guardar({ [f.clave]: { ...v, visto: f.sistema, ...('monto' in v ? { listo: true } : {}) } });
-  const todosEnCero = () => { guardar(Object.fromEntries(filas.map((f) => [f.clave, { monto: 0, visto: f.sistema }]))); setConfirmar(null); setAviso('Listo: todos arrancan en $0. Todavía no se cambió ninguna cuenta.'); };
-  const comoElSistema = () => guardar(Object.fromEntries(filas.filter((f) => !f.agregado).map((f) => [f.clave, { monto: f.sistema, visto: f.sistema, listo: false }])));
+  // ── Varias a la vez. Como todo acá, cambia solo la lista. ──
+  const marcadas = useMemo(() => filas.filter((f) => elegidas.has(f.clave)), [filas, elegidas]);
+  const resumen = useMemo(() => resumenDe(marcadas), [marcadas]);
+  const clavesVisibles = useMemo(() => new Set(visibles.map((f) => f.clave)), [visibles]);
+  const ocultas = marcadas.filter((f) => !clavesVisibles.has(f.clave)).length;
+  const todasElegidas = visibles.length > 0 && visibles.every((f) => elegidas.has(f.clave));
+  const elegir = (claves, si) => { setConfirmar(null); setElegidas((e) => { const n = new Set(e); claves.forEach((k) => (si ? n.add(k) : n.delete(k))); return n; }); };
+  const soltar = () => { setElegidas(new Set()); setConfirmar(null); };
+  // Al cambiar de grupo se sueltan las elegidas: así un cambio para clientes no arrastra proveedores.
+  const verGrupo = (g) => { setGrupo(g); setPagina(1); soltar(); };
+  const aVarias = (cambioDe, texto) => {
+    const cambio = cambiarVarias(marcadas, correcciones, cambioDe);
+    guardar(cambio.despues); setHechos((h) => [...h, { ...cambio, texto }]); soltar(); setAviso(''); setError('');
+  };
+  const cuantas = (n) => `${n.toLocaleString('es-AR')} ${n === 1 ? 'cuenta' : 'cuentas'}`;
+  const deshacerUltimo = () => {
+    const ultimo = hechos.at(-1);
+    const vuelve = deshacerVarias(ultimo, correcciones);
+    const tocadas = Object.keys(ultimo.antes).length - Object.keys(vuelve).length;
+    if (Object.keys(vuelve).length) guardar(vuelve);
+    setHechos((h) => h.slice(0, -1)); setAviso(`Deshecho.${tocadas ? ` ${cuantas(tocadas)} que tocaste después ${tocadas === 1 ? 'quedó' : 'quedaron'} como estaba${tocadas === 1 ? '' : 'n'}.` : ''}`);
+  };
   const elegirFecha = (v) => { if (!v) return; setDesde(v); setCopia(null); acciones.guardarBorrador({ desde: v }).catch(console.error); };
 
   const agregar = () => {
@@ -158,11 +185,11 @@ export default function SaldosIniciales() {
     if (!nombre) return;
     const ya = datos.contactos.find((c) => c.activo !== false && [c.nombre, ...(c.alias || [])].some((n) => normalizarNombre(n) === normalizarNombre(nombre)));
     const clave = ya ? `c:${ya.id}` : `n:${normalizarNombre(nombre)}`;
-    if (filas.some((f) => f.clave === clave)) { setError(`${ya?.nombre || nombre} ya está en la lista.`); setBusqueda(ya?.nombre || nombre); setFiltro('todos'); setNuevo(null); return; }
+    if (filas.some((f) => f.clave === clave)) { setError(`${ya?.nombre || nombre} ya está en la lista.`); setBusqueda(ya?.nombre || nombre); setFiltro('todos'); setGrupo('todos'); setNuevo(null); return; }
     const mas = [...agregados, { clave, nombre: ya?.nombre || nombre, contactoId: ya?.id || null, destino: ya?.roles?.proveedor && !ya?.roles?.cliente ? 'saldos' : 'deudas',
       personas: datos.personas.filter((p) => normalizarNombre(p.nombre) === normalizarNombre(ya?.nombre || nombre)).map((p) => ({ id: p.id, saldo: 0 })) }];
     setAgregados(mas); acciones.guardarBorrador({ agregados: mas }).catch((e) => { console.error(e); setError('No se guardó. Revisá la conexión.'); });
-    setBusqueda(ya?.nombre || nombre); setFiltro('todos'); setPagina(1); setNuevo(null);
+    setBusqueda(ya?.nombre || nombre); setFiltro('todos'); setGrupo('todos'); setPagina(1); setNuevo(null);
   };
   const crearFicha = (f) => hacer('ficha', async () => { const r = await crearContacto(datos.contactos, f.nombre); if (r && r.ok === false) throw new Error(r.motivo); setDatos(await acciones.traerDatos()); setAviso(`${f.nombre} ya tiene ficha.`); });
   const unir = (f, contacto) => hacer('ficha', async () => {
@@ -265,25 +292,49 @@ export default function SaldosIniciales() {
             <div className={`gx-kpi ${t.paraMirar ? '' : 'verde'}`}><b className="gx-mono">{t.paraMirar}</b><span>Para mirar</span></div>
             <div className="gx-kpi verde"><b className="gx-mono">{t.listos} de {filas.length}</b><span>Revisados</span></div>
           </div>
+          <div className="gx-chips si-grupos" role="group" aria-label="Qué cuentas ver">{VER_GRUPOS.map(([k, n]) => <button key={k} type="button" className={`gx-chip ${grupo === k ? 'on' : ''}`} aria-pressed={grupo === k} onClick={() => verGrupo(k)}>{n} <span>{k === 'todos' ? filas.length : filas.filter((f) => f.grupo === k).length}</span></button>)}</div>
           <div className="gx-filtros">
             <input type="search" className="gx-input gx-buscar" placeholder="Buscar por nombre" aria-label="Buscar por nombre" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }} />
             <select className="gx-input" style={{ width: 'auto' }} aria-label="Ordenar" value={orden} onChange={(e) => { setOrden(e.target.value); setPagina(1); }}>{Object.entries(ORDENES).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select>
-            <div className="gx-chips">{FILTROS.map(([k, n, r]) => <button key={k} type="button" className={`gx-chip ${filtro === k ? 'on' : ''}`} aria-pressed={filtro === k} onClick={() => { setFiltro(k); setPagina(1); }}>{n} <span>{filas.filter(r).length}</span></button>)}</div>
+            <div className="gx-chips">{FILTROS.map(([k, n, r]) => <button key={k} type="button" className={`gx-chip ${filtro === k ? 'on' : ''}`} aria-pressed={filtro === k} onClick={() => { setFiltro(k); setPagina(1); }}>{n} <span>{delGrupo.filter(r).length}</span></button>)}</div>
           </div>
           <div className="si-mas">
             <button type="button" className="si-link" onClick={() => setNuevo({ nombre: '' })}>+ Agregar a alguien que no está</button>
-            <button type="button" className="si-link" onClick={() => setConfirmar('cero')}>Poner a todos en $0</button>
-            <button type="button" className="si-link" onClick={comoElSistema}>Volver todos a lo que dice el sistema</button>
             <button type="button" className="si-link" disabled={!!trabajando} onClick={armar}>Actualizar</button>
           </div>
           {nuevo && <form className="gx-card" style={{ display: 'flex', gap: 8 }} onSubmit={(e) => { e.preventDefault(); agregar(); }}>
             <input className="gx-input" autoFocus placeholder="Nombre" aria-label="Nombre" value={nuevo.nombre} onChange={(e) => setNuevo({ nombre: e.target.value })} />
             <button type="submit" className="gx-boton">Agregar</button><button type="button" className="gx-boton ghost" onClick={() => setNuevo(null)}>Cancelar</button></form>}
-          {confirmar === 'cero' && <div className="gx-aviso">Se pierde de vista lo que te deben ({formatCurrency(t.nosDeben)}) y lo que debés ({formatCurrency(t.debemos)}). También borra lo que corregiste en la lista.
-            <div className="gx-acciones" style={{ marginTop: 8 }}><button type="button" className="gx-boton chico" onClick={todosEnCero}>Sí, todos en $0</button><button type="button" className="gx-boton ghost chico" onClick={() => setConfirmar(null)}>No</button></div></div>}
+          <div className="si-varias" role="group" aria-label="Cambiar varias a la vez">
+            {hechos.length > 0 && <div className="si-hecho" role="status"><span><b>{hechos.at(-1).texto}</b> Todavía no cambió ninguna cuenta.</span><button type="button" className="gx-boton ghost chico" onClick={deshacerUltimo}>Deshacer</button></div>}
+            {marcadas.length === 0 ? (
+              grupo === 'todos'
+                ? <span>Marcá las que quieras cambiar juntas. Para elegir todas, entrá a Clientes o a Proveedores.</span>
+                : <><span>Marcá las que quieras cambiar juntas, o</span><button type="button" className="gx-boton ghost chico" disabled={!visibles.length} onClick={() => elegir([...clavesVisibles], true)}>Elegir {visibles.length === 1 ? 'la que se ve' : `las ${visibles.length.toLocaleString('es-AR')} de esta lista`}</button></>
+            ) : (
+              <>
+                <span><b>{confirmar === 'cero' ? '¿Poner en $0 a ' : 'Elegiste '}{resumen.texto}{confirmar === 'cero' ? '?' : ''}</b>
+                  <span className="si-varias__plata">{[resumen.nosDeben > 0 && `Nos deben ${formatCurrency(resumen.nosDeben)}`, resumen.debemos > 0 && `Les debemos ${formatCurrency(resumen.debemos)}`].filter(Boolean).join(' · ') || 'Ya están en $0'}{ocultas > 0 ? ` · ${ocultas} no se ${ocultas === 1 ? 've' : 'ven'} con este filtro` : ''}</span></span>
+                {confirmar === 'cero' ? (
+                  <span className="gx-acciones">
+                    <button type="button" className="gx-boton chico" onClick={() => aVarias(() => ({ monto: 0, listo: true }), `${cuantas(marcadas.length)} en $0.`)}>Sí, poner en $0</button>
+                    <button type="button" className="gx-boton ghost chico" onClick={() => setConfirmar(null)}>No</button>
+                  </span>
+                ) : (
+                  <span className="gx-acciones">
+                    <button type="button" className="gx-boton chico" onClick={() => setConfirmar('cero')}>Poner en $0</button>
+                    <button type="button" className="gx-boton ghost chico" onClick={() => aVarias(() => ({ monto: null, listo: false }), `${cuantas(marcadas.length)} con lo que dice el sistema.`)}>Volver a lo del sistema</button>
+                    <button type="button" className="gx-boton ghost chico" onClick={() => aVarias(() => ({ listo: true }), `${cuantas(marcadas.length)} ${marcadas.length === 1 ? 'revisada' : 'revisadas'}.`)}>Marcar revisadas</button>
+                    {!todasElegidas && grupo !== 'todos' && <button type="button" className="si-link" onClick={() => elegir([...clavesVisibles], true)}>Sumar las {visibles.length.toLocaleString('es-AR')} de esta lista</button>}
+                    <button type="button" className="si-link" onClick={soltar}>Soltar todas</button>
+                  </span>
+                )}
+              </>
+            )}
+          </div>
           {pag.total === 0 ? <div className="gx-card gx-vacio"><b>No hay nadie con ese filtro</b></div> : (
-            <div className="gx-tabla-scroll"><table className="gx-tabla si-tabla"><thead><tr><th>Nombre</th><th>Dice el sistema</th><th>Arranca con</th><th>Sigue en</th><th>Revisado</th></tr></thead>
-              <tbody>{pag.items.map((f) => <Fila key={f.clave} f={f} onCambiar={cambiar} onFicha={crearFicha} onUnir={setUniendo} />)}</tbody></table></div>
+            <div className="gx-tabla-scroll"><table className="gx-tabla si-tabla"><thead><tr><th>{grupo === 'todos' ? <span className="visually-hidden">Elegir</span> : <input type="checkbox" className="si-check" aria-label={`Elegir todas las de esta lista (${visibles.length})`} checked={todasElegidas} onChange={(e) => elegir([...clavesVisibles], e.target.checked)} />}</th><th>Nombre</th><th>Dice el sistema</th><th>Arranca con</th><th>Sigue en</th><th>Revisado</th></tr></thead>
+              <tbody>{pag.items.map((f) => <Fila key={f.clave} f={f} elegida={elegidas.has(f.clave)} onElegir={elegir} onCambiar={cambiar} onFicha={crearFicha} onUnir={setUniendo} />)}</tbody></table></div>
           )}
           <Paginador datos={pag} onPagina={setPagina} singular="cuenta" plural="cuentas" />
 
