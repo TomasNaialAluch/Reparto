@@ -28,6 +28,7 @@ const renglon = (r) => (typeof r === 'string' ? r : [r.producto, r.kg && `${r.kg
 export const textoParaHistorial = ({ texto, acciones = [] }) => [
   texto,
   ...acciones.filter((a) => a.tipo === 'vista').map((a) => `[Tarjeta: pedidos del ${a.fecha} a la vista, para tocar${a.abiertoDe ? `; tiene abierto el de ${a.abiertoDe}` : ''}]`),
+  ...acciones.filter((a) => a.tipo === 'mostrar').map((a) => `[Tarjeta para ver o imprimir: ${String(a.resumen).replace(/[[\]]/g, '')}]`),
   ...acciones.filter((a) => a.tipo === 'app').map((a) => {
     const detalle = a.kind === 'boleta_nueva' ? (a.datos?.renglones || []).map(renglon)
       : a.kind === 'pedidos_varios' ? (a.datos?.pedidos || []).map((p) => `${p.cliente}: ${p.renglones.join(', ')}`) : [];

@@ -4,7 +4,7 @@
 //    con su propia cuenta (src/acciones/ejecutores.js).
 // Depende solo de `db`: se prueba con una base de mentira.
 import { ARBOL, buscarAccion, buscarPantalla, DIAS, docRecorrido, numeroDia, puedeHacer, puedeLeer, puedeVer } from './compartido/arbolApp.js';
-import { aparatoParaElegir, huella, leerRuta, revisarCampo } from './compartido/camposAccion.js';
+import { aparatoParaElegir, noticiaParaElegir, huella, leerRuta, revisarCampo } from './compartido/camposAccion.js';
 import { idBoleta } from './compartido/boletas.js';
 import { esDeCuenta } from './compartido/ajustesBoleta.js';
 import { avisoYaEnviada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable } from './compartido/boletasVenta.js';
@@ -50,7 +50,7 @@ class Falta extends Error {
 
 export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion }) => {
   const visible = (acc) => puedeHacer(acc, permisos);
-  const resumenAccion = (a) => ({ id: a.id, nombre: a.nombre, que: a.que, ...(a.herramienta ? { usar: a.herramienta } : {}), ...(a.irreversible ? { noSeDeshace: true } : {}) });
+  const resumenAccion = (a) => ({ id: a.id, nombre: a.nombre, que: a.que, ...(a.herramienta ? { usar: a.herramienta } : {}), ...(a.muestra ? { soloMuestra: true } : {}), ...(a.irreversible ? { noSeDeshace: true } : {}) });
 
   const verMapa = ({ rama } = {}) => {
     const pedido = String(rama || '').trim();
@@ -106,6 +106,7 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
       const s = await db.collection('equipo_aparatos').where('mail', '==', ctx.docs.persona.id).limit(200).get();
       return s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.estado === 'abierto').sort((a, b) => b.ultima - a.ultima || (a.id < b.id ? 1 : -1)).map(aparatoParaElegir);
     },
+    noticias: async () => ((await leerDoc('pantalla_publicidad', 'hoy'))?.noticias?.items || []).map(noticiaParaElegir),
     localidades: async () => (await leerDoc('pedidos_config', 'zonas_reparto'))?.dias || {},
   };
   /** `ctx.docs` tiene lo ya resuelto (el documento entero de cada dato) y las fuentes de arriba, leídas una sola vez. */
@@ -307,8 +308,9 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
       const primero = accion.campos.map((c) => datos[c.k]).find((v) => v && (typeof v === 'string' || v.nombre || v.texto));
       const de = primero ? primero.nombre || primero.texto || primero : '';
       const avisos = [...ctx.avisos, ...await avisosDe(accion.id, ctx.docs, datos)];
-      const tarjeta = { tipo: 'app', kind: 'arbol', accion: accion.id, id: idAccion(), resumen: `${accion.nombre}${de ? `: ${fechaCorta(de)}` : ''}`.slice(0, 200), datos, antes, avisos };
+      const tarjeta = { ...(accion.muestra ? { tipo: 'mostrar' } : { tipo: 'app', kind: 'arbol' }), accion: accion.id, id: idAccion(), resumen: `${accion.nombre}${de ? `: ${fechaCorta(de)}` : ''}`.slice(0, 200), datos, ...(accion.muestra ? {} : { antes, avisos }) };
       acciones.push(tarjeta);
+      if (accion.muestra) return { ok: true, muestra: tarjeta.resumen, mensaje: 'Quedó a la vista con su botón para verlo o imprimirlo. No se guarda ni se confirma nada.' };
       const legible = Object.fromEntries(accion.campos.filter((c) => datos[c.k] !== undefined).map((c) => {
         const v = datos[c.k];
         const leer = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x.nombre || x.texto || Object.fromEntries(Object.entries(x).map(([k, y]) => [k, leer(y)])) : x);

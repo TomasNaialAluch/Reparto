@@ -31,5 +31,11 @@ export const cambiarPantalla = ({ mostrar, ...que }) => mandar(
 /** Las noticias del día que se sacaron de la publicidad (ids). Alcanza con guardar las últimas. */
 export const guardarNoticiasSacadas = (ids) => setDoc(doc(db, 'pantalla_publicidad', 'ocultas'), { ids: ids.slice(-40) });
 
+/** Cambia ajustes del monitor desde cualquier lado: { volumen, vozPublicidad, cadaMin, precios, parte_clima… }. Ver utils/pantallaRemota.js. */
+export const ajustarPantalla = (cambios) => {
+  const en = Date.now();
+  return setDoc(doc(db, 'pantalla_publicidad', 'ajustes'), Object.fromEntries(Object.entries(cambios).map(([k, valor]) => [k, { valor, en }])), { merge: true });
+};
+
 /** Lo manda solo el monitor, mientras está abierto. */
 export const avisarPresencia = () => setDoc(doc(db, COLECCION_PANTALLAS, ID_PRESENCIA), { vistaEn: serverTimestamp() });

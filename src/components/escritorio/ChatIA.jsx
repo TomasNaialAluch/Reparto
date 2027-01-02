@@ -6,6 +6,7 @@ import BarraMotor from '../asistente/BarraMotor';
 import useMotor from '../asistente/useMotor';
 import IngresoGoogle from '../asistente/IngresoGoogle';
 import TarjetaAccionApp from '../asistente/TarjetaAccionApp';
+import TarjetaMuestra from '../asistente/TarjetaMuestra';
 import { Aviso, Dato, Fila, Tarjeta, TextoRico } from '../asistente/cajas';
 import '../asistente/asistente.css';
 import { useFirebase } from '../../contexts/FirebaseContext';
@@ -212,6 +213,8 @@ const ChatIA = () => {
             {(m.acciones || []).map((a) =>
               a.tipo === 'app' ? (
                 <TarjetaAccionApp key={a.id} accion={a} alCambiar={actualizarAccion} alPedir={enviar} alCorregir={corregir} />
+              ) : a.tipo === 'mostrar' ? (
+                <TarjetaMuestra key={a.id} accion={a} />
               ) : a.tipo === 'cambio' ? (
                 <TarjetaCambio key={a.id} accion={a} onResolver={resolver} />
               ) : (

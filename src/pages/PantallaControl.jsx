@@ -15,7 +15,7 @@ export default function PantallaControl() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
 
-  const cambiar = (nuevos) => setAjustes(guardarAjustesPantalla({ ...ajustes, ...nuevos }));
+  const cambiar = (nuevos) => setAjustes(guardarAjustesPantalla({ ...ajustesGuardados(), ...nuevos }));
   const abrir = () => {
     // Se abre en una ventana aparte: después se arrastra al monitor del cliente. La pantalla completa se activa con un toque.
     const v = window.open('/pantalla', 'pantalla-negocio', 'popup=yes,width=1280,height=720');

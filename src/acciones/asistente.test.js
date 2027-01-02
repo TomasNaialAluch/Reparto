@@ -7,6 +7,7 @@ vi.mock('firebase/auth', async () => { const m = await import('../../demo/fireba
 vi.mock('firebase/firestore', () => import('../../demo/firebase-demo.js'));
 vi.mock('firebase/functions', () => import('../../demo/firebase-demo.js'));
 vi.mock('firebase/storage', () => import('../../demo/firebase-demo.js'));
+vi.mock('../utils/cargarGoogleMaps', () => ({ CLAVE_MAPS: 'prueba', ubicarDireccion: async (d) => ({ lat: -34.65, lng: -58.6, texto: d }), calcularRecorrido: async () => { throw new Error('sin calles'); } }));
 vi.hoisted(() => { globalThis.window ||= { location: { hostname: 'prueba' } }; });
 
 const { ACCIONES } = await import('../utils/arbolApp');
@@ -49,6 +50,7 @@ const SEMILLA = () => ({
   repartos: [{ id: 'l1', date: hoy, clientes: [{ id: 'x1', clientName: 'Carnicería Sol', billAmount: 1000, paymentStatus: 'pending' }, { id: 'x2', clientName: 'Restaurante Luna', billAmount: 2000, paymentStatus: 'pending' }] }],
   boletas_venta: [boleta('b1'), boleta('b2', { factura: { id: 'fa1', numero: 7, tipo: 'Factura C' } })],
   facturacion_facturas: [{ id: 'fa1', numero: 7, tipo: 'Factura C', clienteNombre: 'Carnicería Sol', total: 1000, fecha: hoy, boletaIds: ['b2'] }],
+  pantalla_publicidad: [{ id: 'hoy', noticias: { items: [{ id: 'nt1', titulo: 'Sube el novillo', fuente: 'Infocampo' }, { id: 'nt2', titulo: 'Récord de exportación', fuente: 'Ámbito' }] } }],
   facturacion_notas_credito: [], facturacion_config: [], facturacion_actividad: [],
   tablas_precios: [{ id: 'tb', nombre: 'Lista 1', columnas: ['Corte', 'Precio'], filas: [{ valores: ['Nalga', '100'] }, { valores: ['Asado', '90'] }] }],
   equipo: [{ id: 'ana@x.test', nombre: 'Ana', permisos: ['kilos'], activo: true, horario: { desde: '08:00', hasta: '12:00', dias: [1] } }],
@@ -127,6 +129,10 @@ const conVendedor = () => { (base.pedidos_config ||= new Map()).set('vendedores'
 /** acción → [lo que manda el asistente, cómo tiene que quedar]. */
 const CASOS = {
   inicio_restaurar: [{}, no('config', 'homeLayout')],
+  pantalla_voz: [{ volumen: 30, hablar: false }, () => { const a = uno('pantalla_publicidad', 'ajustes'); return a.volumen.valor === 0.3 && a.volumen.en > 0 && a.vozPublicidad.valor === false; }],
+  pantalla_precios: [{ precios: [{ nombre: 'Nalga', precio: 9000 }] }, () => { const a = uno('pantalla_publicidad', 'ajustes'); return a.precios.valor[0].precio === 9000 && a.parte_precios.valor === true; }],
+  pantalla_parte: [{ parte: 'clima', mostrar: false }, () => uno('pantalla_publicidad', 'ajustes').parte_clima.valor === false],
+  pantalla_noticia: [{ noticia: 'exportación', mostrar: false }, () => uno('pantalla_publicidad', 'ocultas').ids.join() === 'nt2'],
   pantalla_boleta: [{ boleta: 'b1' }, () => { const o = uno('pantallas', 'monitor'); return o.modo === 'boleta' && o.leer && o.factura.cliente === 'Carnicería Sol' && !JSON.stringify(o).includes('costo'); }],
   entrega_informar: [{ pedido: 'p2', estado: 'entregado' }, () => P('p2').entrega.estado === 'entregado'],
   cobro_anotar: [{ pedido: 'p2', monto: 600, medio: 'transferencia' }, () => P('p2').cobros.length === 2 && P('p2').cobros[1].monto === 600],
@@ -179,6 +185,9 @@ const CASOS = {
   mensaje_a_pedido: [{ mensaje: 'm1', renglones: ['5 kg nalga'] }, () => todos('pedidos').length === 3 && !!uno('pedidos_mensajes', 'm1').pedidoId],
   mensaje_descartar: [{ mensajes: ['m1', 'm2'] }, () => JSON.stringify(todos('pedidos_mensajes')) !== JSON.stringify(SEMILLA().pedidos_mensajes)],
   pago_recibido: [{ pago: 'pg1', estado: 'confirmado' }, () => uno('pagos_recibidos', 'pg1').estado === 'confirmado'],
+  zona_crear: [{ nombre: 'Centro', barrios: ['almagro', 'Balvanera'], dias: ['Lunes'] }, hay('pedidos_zonas', (z) => z.nombre === 'Centro' && z.dias.join() === '1' && z.barrios.length === 2 && JSON.parse(z.poligono).type === 'MultiPolygon')],
+  recorrido_mejor_orden: [{ dia: 'Lunes' }, () => rec(1) === 'k2,k1', () => { const r = uno('pedidos_recorridos', 'semana-1'); r.paradas[0].lat = -35; r.paradas[1].lat = -34.61; base.pedidos_recorridos.set('semana-1', r); base.pedidos_config.set('mapa_reparto', { deposito: { lat: -34.6, lng: -58.5 } }); }],
+  contacto_ubicar: [{ contacto: 'Carnicería Sol', direccion: 'Calle 2, Morón' }, () => { const c = uno('contactos', 'c1').contacto; return c.direccion === 'Calle 2, Morón' && c.ubicacion.lat === -34.65 && c.ubicacion.verificada === false; }],
   zona_cambiar: [{ zona: 'oeste', dias: ['lunes', 'miercoles'] }, () => uno('pedidos_zonas', 'z1').dias.join() === '1,3'],
   zona_borrar: [{ zona: 'Oeste' }, no('pedidos_zonas', 'z1')],
   dias_localidades: [{ dia: 'Martes', localidades: 'Castelar' }, () => { const d = uno('pedidos_config', 'zonas_reparto').dias; return d[1] === 'Morón' && d[2] === 'Castelar'; }],
@@ -231,6 +240,8 @@ const CASOS = {
   tabla_columna_borrar: [{ tabla: 'tb', columna: 'Corte' }, () => T().columnas.join() === 'Precio' && T().filas[0].valores.join() === '100'],
   tabla_fila_agregar: [{ tabla: 'tb', valores: ['Vacío', '120'] }, () => T().filas[2].valores.join() === 'Vacío,120'],
   tabla_fila_borrar: [{ tabla: 'tb', fila: 1 }, () => T().filas.length === 1 && T().filas[0].valores[0] === 'Asado'],
+  tabla_mover_fila: [{ tabla: 'tb', fila: 'asado', posicion: 1 }, () => T().filas[0].valores[0] === 'Asado'],
+  tabla_mover_columna: [{ tabla: 'tb', columna: 'Precio', posicion: 1 }, () => T().columnas.join() === 'Precio,Corte' && T().filas[0].valores.join() === '100,Nalga'],
   tabla_celda: [{ tabla: 'tb', fila: 'asado', columna: 'Precio', valor: '95' }, () => T().filas[1].valores.join() === 'Asado,95'],
   tabla_borrar: [{ tabla: 'tb' }, no('tablas_precios', 'tb')],
   contacto_corregir: [{ contacto: 'Restaurante Luna', nombre: 'Luna Bar', telefono: '1155550000' }, () => C('c2').nombre === 'Luna Bar' && JSON.stringify(C('c2')).includes('1155550000')],
@@ -314,7 +325,7 @@ const CASOS = {
 
 describe('cada acción del árbol, del chat a la base', () => {
   it('ninguna acción quedó sin probar', () => {
-    expect(ACCIONES.filter((a) => !a.herramienta && !CASOS[a.id]).map((a) => a.id)).toEqual([]);
+    expect(ACCIONES.filter((a) => !a.herramienta && !a.muestra && !CASOS[a.id]).map((a) => a.id)).toEqual([]);
   });
   it.each(Object.keys(CASOS))('%s', async (id) => {
     const [datos, quedo, antes] = CASOS[id];
@@ -327,6 +338,23 @@ describe('cada acción del árbol, del chat a la base', () => {
     await ejecutarAccion(tarjeta.accion, tarjeta.datos, { clave: 'clave-de-prueba' });
     expect(quedo()).toBeTruthy();
     if (!NO_TOCAN_LA_BASE.includes(id)) expect(JSON.stringify(Object.keys(base).map(todos))).not.toBe(foto);
+  });
+});
+
+const PIDEN = {
+  pedidos_imprimir: { que: 'comprobantes' }, pago_foto: { pago: 'pg1' }, mi_reparto_imprimir: { lista: 'l1' }, boleta_ver: { boleta: 'b1' }, factura_imprimir: { factura: 'fa1' }, tabla_imprimir: { tabla: 'tb' },
+  semana_imprimir: {}, balance_imprimir: {}, saldo_imprimir: { saldo: 'sa' }, transferencia_imprimir: { cuenta: 'tc' }, cotizacion_imprimir: { lista: 'lp' },
+};
+
+describe('ver o imprimir', () => {
+  it('queda un botón, sin nada para confirmar', async () => {
+    expect(ACCIONES.filter((a) => a.muestra).map((a) => a.id).sort()).toEqual(Object.keys(PIDEN).sort());
+    for (const [id, datos] of Object.entries(PIDEN)) {
+      const { r, tarjeta } = await preparar(id, datos);
+      expect(r, id).toMatchObject({ ok: true });
+      expect(tarjeta, id).toMatchObject({ tipo: 'mostrar', accion: id });
+      await expect(ejecutarAccion(id, tarjeta.datos)).rejects.toThrow();
+    }
   });
 });
 
@@ -350,7 +378,7 @@ describe('lo que no deja hacer', () => {
   it('sin el permiso no arma ninguna tarjeta', async () => {
     for (const a of ACCIONES.filter((x) => !x.herramienta)) {
       for (const p of [[], ...PERMISOS.filter((x) => !a.permiso.includes(x)).map((x) => [x])]) {
-        const { r, tarjeta } = await preparar(a.id, CASOS[a.id][0], p);
+        const { r, tarjeta } = await preparar(a.id, PIDEN[a.id] || CASOS[a.id][0], p);
         expect([a.id, p, !!r.error, tarjeta]).toEqual([a.id, p, true, undefined]);
       }
     }
