@@ -15,7 +15,7 @@ const Bienvenida = ({ t }) => (
       <p className="pn-kicker">Bienvenidos</p>
       <h2 className="pn-titulo">Qué bueno verte por acá</h2>
       <p className="pd-horario" style={demora(0.5)}>{t.horario}</p>
-      <p className="pn-linea" style={demora(0.8)}>{t.direccion}<br />{t.telefono}</p>
+      <p className="pn-linea" style={demora(0.8)}>{t.direccion}<br />WhatsApp {t.whatsapp}</p>
     </div>
     <Foto img="foto-frente" />
   </div>
@@ -47,7 +47,7 @@ const Precios = ({ precios }) => {
 };
 
 const PASOS = [
-  ['1', 'Pedís', 'Por WhatsApp, por teléfono o en el local.'],
+  ['1', 'Pedís', 'Por WhatsApp, por la página o en el local.'],
   ['2', 'Armamos', 'Cortamos y pesamos tu pedido.'],
   ['3', 'Repartimos', 'Te lo llevamos, o lo retirás.'],
   ['4', 'Recibís tu comprobante', 'Con el detalle de cada corte.'],
