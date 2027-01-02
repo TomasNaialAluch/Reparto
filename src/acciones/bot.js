@@ -39,7 +39,8 @@ export const quitarFaq = quitar('pedidos_faq');
 
 /** Avance del trámite de conexión con WhatsApp. */
 export const guardarConexion = (cambios) => setDoc(doc(db, 'pedidos_config', 'whatsapp'), { ...cambios, updatedAt: serverTimestamp() }, { merge: true });
-/** Cuándo el bot manda a la gente a la página de La Trinidad: { enlaceChat, recomendarCuenta }. */
+/** Cuándo el bot manda a la gente a la página de La Trinidad: { enlaceChat, recomendarCuenta }, y desde cuántos kilos
+ *  se arma un presupuesto: { minimoPresupuestoKg }. */
 export const guardarPagina = (cambios) => setDoc(doc(db, 'pedidos_config', 'bot'), { ...cambios, updatedAt: serverTimestamp() }, { merge: true });
 /** Mensaje automático a los clientes fijos: prendido o apagado, días, horas y texto. */
 export const guardarEnvioFijos = (cambios) => setDoc(doc(db, 'pedidos_config', 'clientes_fijos'), { ...cambios, updatedAt: serverTimestamp() }, { merge: true });

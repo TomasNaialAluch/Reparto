@@ -34,14 +34,22 @@ const registrarUso = async (sesion, reloj) => {
   });
 };
 
-/** Guarda en `pedidos` (la página Hoy). false si esa sesión ya anotó demasiado hoy. */
-const anotarEnHoy = async (sesion, reloj, pedido) => {
+/** Guarda en `pedidos` (la página Hoy) y devuelve el id, o null si esa sesión ya anotó demasiado hoy. */
+const anotarEnHoy = async (sesion, reloj, pedido, presupuestoId) => {
   const refCupo = db.collection('pedidos_limites').doc(`web_anotados_${sesion}_${reloj.fecha.replaceAll('-', '')}`);
   const refPedido = db.collection('pedidos').doc();
   return db.runTransaction(async (tx) => {
     const n = ((await tx.get(refCupo)).data()?.n || 0) + 1;
-    if (n > MAX_ANOTADOS_POR_DIA) return false;
+    // Los datos que manda después van al presupuesto que ya anotó, si nadie lo atendió todavía.
+    const refPrevio = pedido.completa && presupuestoId ? db.collection('pedidos').doc(presupuestoId) : null;
+    const previo = refPrevio && (await tx.get(refPrevio)).data();
+    if (n > MAX_ANOTADOS_POR_DIA) return null;
     tx.set(refCupo, { n, updatedAt: FieldValue.serverTimestamp() });
+    if (previo?.estado === 'pendiente') {
+      const nuevos = pedido.renglones.filter((r) => !r.startsWith('⚠')).map((texto, i) => ({ id: `lin_${refPedido.id}_${i}`, texto, hecha: false }));
+      tx.update(refPrevio, { renglones: FieldValue.arrayUnion(...nuevos), novedadBot: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      return presupuestoId;
+    }
     tx.set(refPedido, {
       fecha: pedido.fecha,
       cliente: pedido.cliente,
@@ -56,7 +64,7 @@ const anotarEnHoy = async (sesion, reloj, pedido) => {
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
-    return true;
+    return refPedido.id;
   });
 };
 
@@ -109,12 +117,12 @@ export const chatWeb = onRequest(
 
       const respuestas = [...salida.respuestas];
       const pedido = contacto && pedidoParaHoy({ accion: salida.accion, texto, contacto, reloj });
+      let { presupuestoId = null } = previa;
       if (pedido) {
-        const anotado = await anotarEnHoy(sesion, reloj, pedido);
+        const anotado = await anotarEnHoy(sesion, reloj, pedido, presupuestoId);
+        if (anotado && pedido.etiqueta === 'presupuesto') presupuestoId = anotado;
         if (!anotado) {
           respuestas.splice(0, respuestas.length, `Por hoy no puedo anotar más desde este chat. ${AVISO_WHATSAPP}`);
-        } else if (salida.accion.tipo !== 'crearPedido' && respuestas.length > 0) {
-          respuestas[respuestas.length - 1] += `\n\n${AVISO_WHATSAPP}`;
         }
       }
 
@@ -129,6 +137,7 @@ export const chatWeb = onRequest(
         contacto,
         estado: salida.estado,
         pendiente: salida.pendiente || null,
+        presupuestoId,
         historial,
         ultimoEntrante: ahora.toISOString(),
         updatedAt: FieldValue.serverTimestamp(),

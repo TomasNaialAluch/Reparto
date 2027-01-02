@@ -14,6 +14,10 @@ import { listaDePrecios, textoPorGrupos } from './listaPrecios.js';
 import {
   esPedidoMinorista, interpretarAclaracion, pedidoSinCantidad, preguntaDe, prepararTexto, revisarPedido,
 } from './mayorista.js';
+import {
+  compraParaNegocio, consultaCompra, esReclamo, esVacunoOPollo, kilosDelTexto, kilosDeRenglones, minimoDe, TEXTOS_NUEVOS,
+  textoCompraChica, textoVacunoYPollo,
+} from './compradores.js';
 import { menosDeUnaPieza, pesoEstimado, porPaquete } from './pesos.js';
 
 export const ZONA = 'America/Argentina/Buenos_Aires';
@@ -28,7 +32,7 @@ export const TEXTOS = {
   pedirPedido: 'Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 5 kg churrasquito.',
   noEntendi: 'No te entendí. Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 5 kg churrasquito. O escribí "menú" para ver las opciones.',
   sinPedido: 'Listo, hoy no anoto nada. Cuando quieras hacer un pedido, escribime.',
-  revisar: 'Anoté tu mensaje, pero hay algo que quiero confirmar con una persona. Te escribimos enseguida.',
+  revisar: TEXTOS_NUEVOS.revisar,
   humano: 'Listo, ya aviso para que te atienda una persona. Te van a escribir a la brevedad.',
   esperandoPersona: 'Ya avisamos para que te atienda una persona; en este chat no te van a contestar. Escribinos por WhatsApp: https://wa.me/5491173508899\nPara seguir con el asistente, escribí "menú".',
   sinDato: 'Ese dato no lo tengo cargado. Te paso con una persona que te lo confirma.',
@@ -505,7 +509,10 @@ const datosDelNegocio = (deps, reloj) => [
   textoPromociones(promocionesVigentes(deps.promociones || [], reloj.fecha)),
   `Cortes que se reconocen en un pedido: ${(deps.cortes || []).map((c) => c.nombre).join(', ') || 'sin cargar'}.`,
   `Retiro en el local: el mínimo es una pieza entera.`,
-  `Envíos por mayor a un local: desde ${MINIMO_ENVIO_KG} kg; los coordina una persona.`,
+  `Envíos por mayor a un local: desde ${MINIMO_ENVIO_KG} kg; el día se coordina después de tomar el pedido.`,
+  `Lo que más se vende es cerdo y embutidos. La carne vacuna y el pollo se venden solo por cantidad, desde ${minimoDe(deps.config)} kg.`,
+  `Presupuestos para negocios: desde ${minimoDe(deps.config)} kg. El cliente escribe "presupuesto", deja sus datos y el frigorífico se comunica.`,
+  'Si un producto no figura en los precios ni en los cortes, no se vende.',
   `Por mayor los cortes se venden por pieza.`,
   `Compras por menor con envío: se hacen en ${PEDIDOS_MINORISTAS}`,
 ].join('\n\n');
@@ -627,14 +634,19 @@ const textoLibre = async (texto, deps, reloj, entrada, motivo = 'sinRespuesta') 
 // ── Entrada principal ───────────────────────────────────────────────────────────────────
 
 /**
- * entrada: { canal: 'web' | 'whatsapp', estado, pendiente, texto, media, ahora, identificado }
+ * entrada: { canal: 'web' | 'whatsapp', estado, pendiente, texto, media, ahora, identificado, conCuenta }
+ *   identificado (cliente reconocido) o conCuenta (entró con su usuario): puede pedir una persona. Al resto lo atiende siempre el bot.
  * deps: { cortes, precios, actualizado, promociones, faq, config, ultimoPedido, programacion, llm }
  *   programacion: la de `pedidos_programacion` del cliente dueño del número, o nada si no se lo conoce.
  * Devuelve { respuestas: [texto], estado, pendiente, accion } con accion = null o
  *   { tipo: 'crearPedido' | 'revisar' | 'humano' | 'baja' | 'ia', ... }.
  *   `noEntendio: true` avisa que era un pedido y no se pudo leer: WhatsApp lo usa para ayudar (ayudaWhatsApp.js).
  */
-export const responder = async (entrada, deps = {}) => {
+export const responder = (entrada, deps = {}) => (
+  entrada.identificado || entrada.conCuenta || deps.programacion ? conversar(entrada, deps) : atenderNuevo(entrada, deps)
+);
+
+const conversar = async (entrada, deps) => {
   const estado = entrada.estado || 'menu';
   const texto = String(entrada.texto ?? '').trim().slice(0, MAX_TEXTO);
   const reloj = ahoraAR(entrada.ahora || new Date());
@@ -844,4 +856,163 @@ export const responder = async (entrada, deps = {}) => {
   const opcion = t.split(' ').length <= MAX_PALABRAS_CLAVE ? opcionDeMenu(texto) : null;
   if (opcion) return ejecutarOpcion(opcion, deps, reloj, entrada);
   return textoLibre(texto, deps, reloj, entrada);
+};
+
+// ── Quien todavía no es cliente ─────────────────────────────────────────────────────────
+// Misma conversación, con otra política (compradores.js): nunca se lo deja esperando a una persona.
+
+const CON_PEDIDO = ['completar', 'aclarar', 'entrega', 'direccion', 'confirmando'];
+const HORAS_PARA_DATOS = 24; // pasado ese tiempo, lo que escriba ya es otra consulta
+
+/** Los textos que nombran a una persona, con lo que se dice en su lugar. */
+const CAMBIOS_DE_TEXTO = () => [
+  [textoMenu(), textoMenu({ cliente: false })],
+  ...['audio', 'humano', 'contame', 'sinDato', 'repetirEntrega', 'sinIdentificar', 'pedirPresupuesto', 'presupuestoAnotado', 'pedidoCompleto', 'pedidoDescartado']
+    .map((k) => [TEXTOS[k], TEXTOS_NUEVOS[k]]),
+  ['Una persona te confirma', 'Nos vamos a comunicar con vos para confirmarte'],
+  ['Si querés que te lo confirme una persona, escribí "persona".', TEXTOS_NUEVOS.invitacion],
+];
+
+const categoriaDe = (r, deps) => (deps.cortes || []).find((c) => c.id === r.corteId || c.nombre === r.corte)?.categoria;
+const esDeCantidad = (r, deps) => esVacunoOPollo(r.corte || r.texto, categoriaDe(r, deps));
+
+/** Pide presupuesto: si junta los kilos se anota para contactarlo; si no dijo cuántos, se le pregunta una vez. */
+const presupuestar = (texto, entrada, deps, ahora) => {
+  const previo = (entrada.estado === 'presupuesto' && entrada.pendiente) || {};
+  const todo = [previo.texto, texto].filter(Boolean).join('\n');
+  const cortes = leerPedido(todo, deps).renglones.filter((r) => r.corte);
+  const kilos = kilosDelTexto(todo, cortes);
+  const minimo = minimoDe(deps.config);
+  if (kilos === null && !previo.pidioKilos) {
+    return respuesta([TEXTOS_NUEVOS.pedirKilos], 'presupuesto', { pendiente: { texto: todo, pidioKilos: true } });
+  }
+  if (kilos !== null && kilos < minimo) {
+    const soloCantidad = cortes.length > 0 && cortes.every((r) => esDeCantidad(r, deps));
+    return respuesta([soloCantidad ? textoVacunoYPollo(minimo) : textoCompraChica(minimo)], 'pedido');
+  }
+  const { accion } = anotarPresupuesto(todo, deps);
+  const conCantidad = { ...accion, renglones: [...(kilos ? [`Cantidad: unos ${fmtKg(kilos)} kg`] : []), ...accion.renglones] };
+  // Si lo pidió de una, sin que se le preguntaran los datos, se los pide después de anotarlo: así no se pierde.
+  return entrada.estado === 'presupuesto'
+    ? respuesta([TEXTOS_NUEVOS.presupuestoAnotado], 'menu', { accion: conCantidad })
+    : respuesta([`${TEXTOS_NUEVOS.presupuestoAnotado}\n\n${entrada.canal === 'whatsapp' ? TEXTOS_NUEVOS.pedirDatos : TEXTOS_NUEVOS.pedirNegocio}`], 'datos', {
+      accion: conCantidad, pendiente: { desde: ahora.toISOString() },
+    });
+};
+
+/** Separa la carne vacuna y el pollo que no juntan los kilos (`chicos`) de lo demás. */
+const separarDeCantidad = (leido, deps) => {
+  const renglones = leido.tipo === 'pedido' ? leido.renglones : [];
+  const deCantidad = renglones.filter((r) => esDeCantidad(r, deps));
+  const chicos = kilosDeRenglones(deCantidad) < minimoDe(deps.config) ? deCantidad : [];
+  return { chicos, resto: renglones.filter((r) => !chicos.includes(r)) };
+};
+
+/** Avisa que eso se vende por cantidad y sigue con el resto del pedido. */
+const avisarDeCantidad = (resto, deps, reloj) => {
+  const aviso = textoVacunoYPollo(minimoDe(deps.config));
+  if (resto.length === 0) return respuesta([`${aviso}\n\nSi querés, escribime qué necesitás de eso.`], 'pedido');
+  const sigue = procesarPedido({ renglones: resto }, deps, reloj);
+  return { ...sigue, respuestas: [`${aviso}\n\n${sigue.respuestas[0]}`, ...sigue.respuestas.slice(1)] };
+};
+
+/** Con el pedido a medias quiere sumar solo eso: lo anotado queda como estaba. */
+const agregadoDeCantidad = (texto, entrada, deps) => {
+  const { chicos, resto } = separarDeCantidad(leerPedido(texto.replace(/^\s*y\s+/i, ''), deps), deps);
+  return chicos.length > 0 && resto.length === 0
+    ? respuesta([`${textoVacunoYPollo(minimoDe(deps.config))}\n\nRespondé 1 si tu pedido está completo o escribime qué agregás.`], 'completar', { pendiente: entrada.pendiente })
+    : null;
+};
+
+/** "me pasás con un vendedor?", "necesito que me atienda alguien". */
+const BUSCA_PERSONA = /\b(habl\w*|comunic\w*|contact\w*|pasa(me|r|s)?|atiend\w*)\b.*\b(persona|alguien|humano|vendedor|encargado|asesor|dueno)\b|\b(telefono|numero|celular) (de|del|para|donde)\b.*\b(persona|local|negocio|frigorifico|vendedor|encargado|dueno|llamar(los|te)?|llamo)\b/;
+
+/** Lo que al que no es cliente se le contesta distinto. null si sigue la conversación de siempre. */
+const respuestaPropia = (texto, entrada, deps, ahora) => {
+  const estado = entrada.estado || 'menu';
+  const t = normal(texto);
+  if (!texto || estado === 'humano' || esBaja(texto)) return null;
+
+  if (CON_PEDIDO.includes(estado)) {
+    return PIDE_PERSONA.test(t) || (estado === 'aclarar' && /\b(persona|humano)\b/.test(t))
+      ? respuesta([TEXTOS_NUEVOS.humanoConPedido], estado, { pendiente: entrada.pendiente || null })
+      : estado === 'completar' ? agregadoDeCantidad(texto, entrada, deps) : null;
+  }
+  if (PIDE_PERSONA.test(t) && !(t === '7' && ['menu', 'pedido', 'datos'].includes(estado))) return respuesta([TEXTOS_NUEVOS.humano], 'menu');
+  if (SALUDO.test(t) || SOLO_NUMERO.test(texto)) return null;
+  if (BUSCA_PERSONA.test(t) && !/\d/.test(t)) return respuesta([TEXTOS_NUEVOS.humano], 'menu');
+  if (esReclamo(texto)) {
+    return respuesta([TEXTOS_NUEVOS.reclamo], 'menu', { accion: { tipo: 'humano', motivo: 'reclamo', texto } });
+  }
+
+  const leido = leerPedido(texto, deps);
+  const cortes = leido.renglones.filter((r) => r.corte);
+  const kilos = kilosDelTexto(texto, cortes);
+  const pregunta = /\?/.test(texto) || PREGUNTA_PRECIO.test(t);
+
+  if (estado === 'datos') {
+    const vigente = ahora.getTime() - new Date(entrada.pendiente?.desde || 0).getTime() < HORAS_PARA_DATOS * 3600_000;
+    if (!vigente) return null;
+    if (esCortesia(texto)) return entrada.canal === 'whatsapp' ? respuesta([], 'datos', { pendiente: entrada.pendiente }) : respuesta([TEXTOS_NUEVOS.sinMasDatos], 'menu');
+    if (NO.test(t) || esSinPedido(texto)) return respuesta([TEXTOS_NUEVOS.sinMasDatos], 'menu');
+    const otraCosa = pregunta || cortes.length > 0 || (t.split(' ').length <= MAX_PALABRAS_CLAVE && opcionDeMenu(texto));
+    return otraCosa ? null : respuesta([TEXTOS_NUEVOS.datosAnotados], 'menu', {
+      accion: { tipo: 'humano', motivo: 'presupuesto', completa: true, texto: `Sus datos: ${texto}` },
+    });
+  }
+
+  // Por menor tiene su propia respuesta, igual que siempre.
+  if (POR_MENOR.test(t) || esPedidoMinorista(texto)) return null;
+  if (estado === 'presupuesto') {
+    if (NO.test(t) || esSinPedido(texto) || esCortesia(texto)) return null;
+    return pregunta && kilos === null ? null : presupuestar(texto, entrada, deps, ahora);
+  }
+  if (PRESUPUESTO.test(t)) return kilos === null ? null : presupuestar(texto, entrada, deps, ahora);
+  if (kilos >= minimoDe(deps.config) && consultaCompra(texto)) {
+    const salida = presupuestar(texto, entrada, deps, ahora);
+    const precio = precioDeCorte(texto, deps)?.respuestas[0].split('\n\nSi querés pedir')[0];
+    return precio && !/No tengo cargado/.test(precio) ? { ...salida, respuestas: [`${precio}\n\n${salida.respuestas[0]}`] } : salida;
+  }
+  const { chicos, resto } = separarDeCantidad(leido, deps);
+  if (chicos.length > 0 && !pregunta) return avisarDeCantidad(resto, deps, ahoraAR(ahora));
+  if (compraParaNegocio(texto) && !pregunta && leido.tipo !== 'pedido') return respuesta([TEXTOS_NUEVOS.pedirPresupuesto], 'presupuesto');
+  return null;
+};
+
+/** La salida de siempre, sin nada que lo deje esperando a una persona. */
+const sinPersona = (salida, entrada, deps) => {
+  const texto = String(entrada.texto ?? '').trim();
+  const cambiar = (r) => CAMBIOS_DE_TEXTO().reduce((a, [de, por]) => a.replaceAll(de, por), r);
+  const nueva = { ...salida, respuestas: salida.respuestas.map(cambiar) };
+
+  // Preguntó el precio de algo vacuno o pollo: se le dice y se aclara que es por cantidad.
+  if (nueva.respuestas[0]?.includes('Si querés pedir, escribime') && !entrada.pendiente
+    && texto.split(/\s+/).some((p) => esVacunoOPollo(p))) {
+    nueva.respuestas = [nueva.respuestas[0].replace(/Si querés pedir, escribime.*$/, textoVacunoYPollo(minimoDe(deps.config)))];
+  }
+  if (nueva.accion?.tipo === 'ia' && compraParaNegocio(texto) && !/presupuesto/i.test(nueva.respuestas[0])) {
+    nueva.respuestas = [`${nueva.respuestas[0]}\n\n${TEXTOS_NUEVOS.invitacion}`, ...nueva.respuestas.slice(1)];
+  }
+  if (nueva.estado !== 'humano' || entrada.estado === 'humano') return nueva;
+
+  const { motivo, renglones } = nueva.accion || {};
+  // Hay algo para revisar (un envío, un cambio): se anota igual y el bot sigue contestando.
+  if (!['pidio', 'sinRespuesta'].includes(motivo) || renglones?.length) return { ...nueva, estado: 'menu' };
+  if (nueva.noEntendio) return respuesta([TEXTOS.noEntendi], 'pedido', { noEntendio: true });
+  if (!nueva.accion.texto) return respuesta([TEXTOS_NUEVOS.contame], 'menu');
+  // No sabe contestar: lo dice y termina ahí. No se le avisa a nadie.
+  const conPagina = entrada.canal === 'whatsapp' && deps.config?.enlaceChat !== false;
+  return respuesta([`${TEXTOS_NUEVOS.sinDato}${conPagina ? `\n\n${TEXTOS_NUEVOS.enLaPagina}` : ''}`], 'menu');
+};
+
+const atenderNuevo = async (original, deps) => {
+  const ahora = original.ahora || new Date();
+  // En la página nadie contesta en el mismo chat: si había quedado esperando, el bot sigue.
+  const entrada = original.estado === 'humano' && original.canal === 'web' ? { ...original, estado: 'menu', pendiente: null } : original;
+  const texto = String(entrada.texto ?? '').trim().slice(0, MAX_TEXTO);
+  const propia = entrada.media ? null : respuestaPropia(texto, entrada, deps, ahora);
+  if (propia) return propia;
+  const deDatos = entrada.estado === 'datos' || (entrada.estado === 'presupuesto' && /\?/.test(texto));
+  const base = deDatos ? { ...entrada, estado: 'menu', pendiente: null } : entrada;
+  return sinPersona(await conversar(base, deps), base, deps);
 };

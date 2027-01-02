@@ -55,3 +55,15 @@ test('sabe si el número ya tiene cuenta, aunque lo haya escrito distinto', asyn
   assert.equal(await repo.tieneCuenta({ clienteId: null, telefono: '5491155550009' }), true);
   assert.equal(await repo.tieneCuenta({ clienteId: 'otro', telefono: '5491155550008' }), false);
 });
+
+test('los datos que manda después se suman al presupuesto ya anotado', async () => {
+  const { enviados, aviso } = mundo();
+  const de = '5491155550004';
+  await aviso(de, 'cotizame 200 kg de bondiola');
+  await aviso(de, 'Juan, parrilla El Ejemplo, Morón');
+  assert.equal(enviados.length, 2);
+  const pedidos = (await db.collection('pedidos').where('telefono', '==', de).get()).docs.map((d) => d.data());
+  assert.equal(pedidos.length, 1);
+  assert.equal(pedidos[0].etiqueta, 'presupuesto');
+  assert.deepEqual(pedidos[0].renglones.map((r) => r.texto), ['⚠ Pide presupuesto', 'Cantidad: unos 200 kg', 'cotizame 200 kg de bondiola', 'Sus datos: Juan, parrilla El Ejemplo, Morón']);
+});

@@ -1,12 +1,13 @@
 // Qué se le dice al cliente de WhatsApp cuando el bot no llega a leer el pedido, y cuándo se le recomienda la página.
 //   1. Escribió en partes (o falló dos veces): se le pide UNA vez que lo escriba completo en un solo mensaje.
-//   2. Si tampoco se entiende: el pedido pasa a una persona, con todo lo que escribió, y se le ofrece el chat de la página.
+//   2. Si tampoco se entiende: el pedido queda para revisar en la hoja del día, con todo lo que escribió, y se le ofrece el chat de la página.
 // Mientras tanto lo que escribió está en Pedidos > Respuestas (`aMedias`), así no se pierde si no contesta más.
-// Los dos enlaces a la página se prenden en Bot > Precios y respuestas > Página (`pedidos_config/bot`) y arrancan apagados.
+// Los dos enlaces a la página se manejan en Bot > Precios y respuestas > Página (`pedidos_config/bot`): el del chat
+// arranca prendido y el de la cuenta, apagado.
 import { TEXTOS } from './cerebro.js';
+import { PAGINA_CHAT, PAGINA_CUENTA } from './compradores.js';
 
-export const PAGINA_CHAT = 'https://frigorificolatrinidad.com.ar/?chat=1';
-export const PAGINA_CUENTA = 'https://frigorificolatrinidad.com.ar/cuenta';
+export { PAGINA_CHAT, PAGINA_CUENTA };
 /** Horas que se recuerda que ya se le pidió escribir todo junto. */
 const HORAS_AYUDA = 12;
 /** Días entre una recomendación de la página y la siguiente, para el mismo número. */
@@ -14,7 +15,7 @@ export const DIAS_ENTRE_RECOMENDACIONES = 30;
 const MAX_TEXTO_A_MEDIAS = 3000;
 
 export const TEXTO_TODO_JUNTO = 'Perdón, no quiero anotar mal tu pedido. Si me llega en partes, me confundo.\n\nEscribímelo completo en un solo mensaje, con la cantidad y el corte. Por ejemplo:\n\n8 carré\n6 pechitos\n5 kg churrasquito';
-export const TEXTO_PAGINA = `Todavía no llego a entender bien tu pedido. Ya se lo pasé a una persona para que lo vea.\n\nSi querés resolverlo ahora, entrá al chat de nuestra página. Es más fácil: mientras escribís te muestra los cortes.\n${PAGINA_CHAT}`;
+export const TEXTO_PAGINA = `Todavía no llego a entender bien tu pedido. Ya lo dejé anotado para revisarlo.\n\nSi querés resolverlo ahora, entrá al chat de nuestra página. Es más fácil: mientras escribís te muestra los cortes.\n${PAGINA_CHAT}`;
 export const TEXTO_CUENTA = `También podés pedir desde nuestra página. Creá tu cuenta y ahí ves tus pedidos y comprobantes:\n${PAGINA_CUENTA}`;
 
 const vigente = (ayuda, ahora) => (ayuda && ahora.getTime() - new Date(ayuda.en).getTime() < HORAS_AYUDA * 3600_000 ? ayuda : null);
@@ -44,7 +45,7 @@ export const ayudar = ({ salida, previa = {}, mensaje, config = {}, ahora }) => 
   if (ayuda?.paso === 'junto') {
     return {
       salida: {
-        respuestas: [config.enlaceChat === true ? TEXTO_PAGINA : TEXTOS.revisar],
+        respuestas: [config.enlaceChat !== false ? TEXTO_PAGINA : TEXTOS.revisar],
         estado: 'menu', pendiente: null, accion: { tipo: 'revisar', renglones: [] },
       },
       ayuda: { paso: 'pagina', en: ahora.toISOString() },

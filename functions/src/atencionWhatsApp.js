@@ -134,7 +134,7 @@ export const atenderPreparado = async (mensaje, deps) => {
   // El menú se manda como lista desplegable; el texto queda de respaldo y en el historial.
   const nombre = cliente && saludoDe(datos.programacion, cliente.nombre);
   const filas = filasMenu({ identificado: !!cliente, titular });
-  const envios = salida.respuestas.map((r) => (r === textoMenu()
+  const envios = salida.respuestas.map((r) => ([textoMenu(), textoMenu({ cliente: false })].includes(r)
     ? { texto: conNombre(textoMenuDe(filas), nombre), lista: { cuerpo: conNombre(`Hola! Somos ${NOMBRE_NEGOCIO}. ¿Qué querés hacer?`, nombre), filas } }
     : { texto: conNombre(r, nombre) }));
   salida.respuestas = envios.map((e) => e.texto);

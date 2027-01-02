@@ -116,12 +116,17 @@ const pedidoAbierto = async ({ clienteId, fecha, telefono }) => (await db.collec
     // Si el cliente tiene dos números y escriben los dos, cada pedido es aparte: así se ve si está duplicado.
     && (!d.data().telefono || !telefono || d.data().telefono === telefono));
 
+/** El último presupuesto sin atender de ese número: ahí van los datos que manda después. */
+const presupuestoAbierto = async ({ telefono }) => (await db.collection('pedidos').where('telefono', '==', telefono).get())
+  .docs.filter((d) => d.data().etiqueta === 'presupuesto' && d.data().estado === 'pendiente')
+  .sort((a, b) => String(b.data().creada).localeCompare(String(a.data().creada)))[0] || null;
+
 /**
  * Guarda todo junto, incluida la marca de "ya recibido": si Meta repite el aviso, no se anota dos veces.
  * Devuelve false si el mensaje ya estaba.
  */
 export const guardar = async ({ mensajeId, mensajeIds = [mensajeId], aMedias, telefono, conversacion, pedido, pago, bandeja, baja, parcial, respuestaFijos, numeroId }) => {
-  const abierto = pedido?.sumar ? await pedidoAbierto(pedido) : null;
+  const abierto = pedido?.sumar ? await pedidoAbierto(pedido) : pedido?.completa ? await presupuestoAbierto(pedido) : null;
   // Una charla suelta solo entra al tablero si a ese cliente ya se le escribió por ese reparto.
   const idFijos = respuestaFijos && `${respuestaFijos.fechaReparto}_${respuestaFijos.clienteId}`;
   const anotarFijos = !!respuestaFijos
@@ -134,7 +139,8 @@ export const guardar = async ({ mensajeId, mensajeIds = [mensajeId], aMedias, te
   if (pedido) {
     const ref = abierto?.ref || db.collection('pedidos').doc();
     const base = Date.now().toString(36);
-    const renglones = pedido.renglones.map((texto, i) => ({ id: `lin_${ref.id}_${base}_${i}`, texto, hecha: false }));
+    const nuevos = abierto && pedido.completa ? pedido.renglones.filter((r) => !r.startsWith('⚠')) : pedido.renglones;
+    const renglones = nuevos.map((texto, i) => ({ id: `lin_${ref.id}_${base}_${i}`, texto, hecha: false }));
     if (abierto) {
       lote.update(ref, { renglones: FieldValue.arrayUnion(...renglones), novedadBot: ahora, updatedAt: ahora });
     } else {
