@@ -16,6 +16,8 @@ import './Gestion.css';
 import './SaldosIniciales.css';
 
 const POR_PAGINA = 25;
+// Desde la compu, contra la base real (sin VITE_PRUEBA), se puede preparar todo pero no arrancar.
+const SIN_PUBLICAR = import.meta.env.DEV && !import.meta.env.VITE_PRUEBA;
 const PARTES = { deudas: 'Deudas', saldo: 'Último saldo', reparto: 'Repartos sin cobrar', compras: 'Boletas sin pagar' };
 const FILTROS = [
   ['todos', 'Todos', () => true],
@@ -234,6 +236,7 @@ export default function SaldosIniciales() {
   // ── Preparar ──
   const enSemana = datos ? boletasEnSemanaAbierta(datos.semanas, desde) : 0;
   const faltan = !datos ? [] : [
+    SIN_PUBLICAR && 'Estás en la copia local. Primero hay que publicar Mi Reparto: la página publicada todavía no conoce la fecha y sumaría dos veces. Acá podés revisar la lista y bajar la copia.',
     getLocalDateString() < desde && `Todavía no es ${formatDateWithWeekday(desde).toLowerCase()}. Hasta ese día se puede seguir corrigiendo.`,
     enSemana > 0 && `La semana abierta tiene ${enSemana} ${enSemana === 1 ? 'boleta anterior' : 'boletas anteriores'} sin pagar. Cerrala en Gestión Semanal y abrí la nueva, para no pagarlas dos veces.`,
     !copia && 'Falta bajar la copia.',
