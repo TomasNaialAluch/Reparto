@@ -74,6 +74,17 @@ Todo está en el repo Reparto.
 
 **La clave nunca va escrita en el repo ni en este archivo.** Para publicar el sitio hay que tener `.env.local` presente en la compu donde se hace el `npm run build`, porque Vite mete la clave al armar la página. Si se publica desde otra compu, hay que copiarle ese archivo.
 
+## El mapa de la camioneta (Entregas y cobros, y la cuenta del cliente)
+
+- Los dos leen la posición que manda la app del chofer (`chofer_ubicaciones/{repartoId}`). El cliente la recibe por `clienteSeguimiento`: solo con su pedido en el reparto de hoy, redondeada, y hasta que se entrega.
+- Los colores están en `src/utils/mapaCamioneta.js`. Ese mapa va **sin Map ID**: con Map ID, Google ignora los colores puestos por código.
+- **Mi Reparto** usa la clave de siempre. **La página de La Trinidad** necesita una propia, `PUBLIC_GOOGLE_MAPS_API_KEY` en su `.env.local`, al construirla. Conviene otra clave y no la misma, porque esa página es pública:
+  - sitios: `https://frigorificolatrinidad.com.ar/*` y `https://frigorifico-la-trinidad.web.app/*` (y `www.` si se usa);
+  - única API: Maps JavaScript;
+  - cuota "Map loads per day" en 300: así nunca pasa de las 10.000 aperturas gratis por mes.
+- Cada vez que alguien abre el mapa cuenta como una apertura; que la camioneta se mueva no suma. Pasadas las 10.000 son USD 7 cada 1.000 (precio visto el 2/1/2027).
+- **Ojo con la prueba gratis de Google Cloud (90 días):** al terminar, sin pasar a cuenta paga, Google corta los mapas. Pasar a cuenta paga no cobra nada mientras se esté dentro de lo gratis, pero pide tarjeta.
+
 ## Cómo se usa (armar un reparto)
 
 1. Entrar a Pedidos, "Días y zonas de reparto", solapa Recorridos.

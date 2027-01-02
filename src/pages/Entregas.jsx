@@ -17,7 +17,8 @@ import { nombreReparto } from '../utils/repartosPedidos';
 import { filtrarPorTexto, paginar } from '../utils/paginar';
 import { NOMBRE_MEDIO, aCobrarDe, cobradoDe, estadoCobro, estadoEntrega, faltaCobrar, filasEnConflicto, listaAlDia, resumenReparto } from '../utils/entregas';
 import { enlaceMapa, estadoUbicacion } from '../utils/ubicacionChofer';
-import { CLAVE_MAPS, MAP_ID, cargarGoogleMaps } from '../utils/cargarGoogleMaps';
+import { CLAVE_MAPS, cargarGoogleMaps } from '../utils/cargarGoogleMaps';
+import { crearMapaCamioneta } from '../utils/mapaCamioneta';
 import { formatCurrency } from '../utils/money';
 import './Entregas.css';
 
@@ -25,23 +26,22 @@ const nombreCliente = (c) => String(c || '').split(' · ')[0];
 const FILTROS = [['todos', 'Todos'], ['por-entregar', 'Por entregar'], ['visitados', 'Ya visitados'], ['deben', 'Entregados y sin cobrar']];
 const POR_PAGINA = 10;
 
-/** Mapa de Google (la misma clave que Zonas) con un punto que se mueve; sin clave no se muestra y queda el enlace. */
-function Mapa({ lat, lng }) {
+/** Mapa de Google (la misma clave que Zonas) con nuestros colores y la camioneta que se mueve. Si no carga, queda el enlace. */
+function Mapa({ lat, lng, vivo }) {
   const caja = useRef(null);
-  const [obj, setObj] = useState(null);
+  const [mapa, setMapa] = useState(null);
+  const [falla, setFalla] = useState(false);
   const inicial = useRef({ lat, lng });
   useEffect(() => {
-    let vivo = true;
-    cargarGoogleMaps().then(async (maps) => {
-      const { AdvancedMarkerElement } = await maps.importLibrary('marker');
-      if (!vivo || !caja.current) return;
-      const mapa = new maps.Map(caja.current, { center: inicial.current, zoom: 15, mapId: MAP_ID, mapTypeControl: false, streetViewControl: false });
-      setObj({ mapa, punto: new AdvancedMarkerElement({ map: mapa, position: inicial.current, title: 'La camioneta' }) });
-    }).catch((e) => console.error('Mapa de la camioneta:', e));
-    return () => { vivo = false; };
+    let sigue = true;
+    cargarGoogleMaps()
+      .then((maps) => { if (sigue && caja.current) setMapa(crearMapaCamioneta(maps, caja.current, inicial.current, { fullscreenControl: true })); })
+      .catch((e) => { console.error('Mapa de la camioneta:', e); if (sigue) setFalla(true); });
+    return () => { sigue = false; };
   }, []);
-  useEffect(() => { if (obj) { obj.punto.position = { lat, lng }; obj.mapa.panTo({ lat, lng }); } }, [obj, lat, lng]);
-  return <div ref={caja} className="oc-mapa" role="img" aria-label="Mapa con la camioneta" />;
+  useEffect(() => { mapa?.mover({ lat, lng }); mapa?.viva(vivo); }, [mapa, lat, lng, vivo]);
+  if (falla) return <p className="oc-sub">No se pudo cargar el mapa. Podés abrirlo en Google Maps.</p>;
+  return <div ref={caja} className="oc-mapa" role="region" aria-label="Mapa con la camioneta" />;
 }
 
 function Camion({ ubi }) {
@@ -53,7 +53,7 @@ function Camion({ ubi }) {
       <div className="oc-fila"><h3>La camioneta</h3><span className="oc-sub"><span className={`oc-punto ${e.vivo ? 'vivo' : ''}`} />{e.texto}</span></div>
       {ubi ? (
         <>
-          {CLAVE_MAPS && <Mapa lat={ubi.lat} lng={ubi.lng} />}
+          {CLAVE_MAPS && <Mapa key={ubi.repartoId} lat={ubi.lat} lng={ubi.lng} vivo={e.vivo} />}
           <div className="oc-sub" style={{ marginTop: 6 }}>{ubi.nombre || ubi.chofer} · <a href={enlaceMapa(ubi)} target="_blank" rel="noreferrer">Abrir en Google Maps</a></div>
         </>
       ) : <p className="oc-vacio">El chofer todavía no compartió su ubicación.</p>}
