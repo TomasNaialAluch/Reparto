@@ -44,6 +44,8 @@ Lo publicado es `e3afa91` (31/12). Desde entonces cambiaron reglas y funciones, 
 - En el asistente de gerentes, los pedidos dictados en tarjetas, la grilla y los kilos para tocar (`chatAsistente`). Lo demás del
   asistente anda con la versión publicada.
 - Crear usuarios, cambiar claves y cerrar aparatos hablándole al asistente (las funciones del asistente). A mano, desde "Equipo y accesos", anda.
+- Lo nuevo del asistente: imprimir, fotos de pagos, direcciones, zonas, mejor orden, mover filas de tablas y cambiar el monitor
+  (las funciones del asistente). Direcciones, zonas por kilómetros y calles usan además la clave de Google Maps en `.env.local`.
 - Del chofer: los botones "Llegué" y "Ya descargué" (reglas), y que lo que cobra pase solo a la lista de Mi Reparto (función
   `cobrosALista`). La app de Android necesita las dos cosas publicadas antes de instalarla.
 - El bot nuevo, que contesta siempre y toma los datos de las compras grandes (`webhookWhatsApp`, `chatWeb` y `clienteChat`). El chat
