@@ -171,6 +171,7 @@ await paso('sin señal: entrega y cobra, se cierra la app, la abre de nuevo y no
   await app.getByRole('button', { name: 'Por transferencia' }).click();
   await app.getByText('Hechas 2').waitFor();
   // Android mata la app: se cierra y se abre otra vez, todavía sin señal.
+  await app.waitForTimeout(500); // guardar en el celular tarda unos milisegundos: nadie la cierra en el mismo instante en que toca
   const ctx = app.context(); await app.close();
   const otra = await ctx.newPage(); otra.setDefaultTimeout(20000); abiertas.app = otra;
   otra.on('pageerror', (e) => errores.push(`app: ${e.message}`));

@@ -45,5 +45,10 @@ Lo publicado es `e3afa91` (31/12). Desde entonces cambiaron reglas y funciones, 
   asistente anda con la versión publicada.
 - Del chofer: los botones "Llegué" y "Ya descargué" (reglas), y que lo que cobra pase solo a la lista de Mi Reparto (función
   `cobrosALista`). La app de Android necesita las dos cosas publicadas antes de instalarla.
+- El bot nuevo, que contesta siempre y toma los datos de las compras grandes (`webhookWhatsApp`, `chatWeb` y `clienteChat`). El chat
+  de la página local habla con el bot publicado, que es el viejo. Las funciones se publican antes que las páginas, o con ellas.
+- Saldos iniciales: se puede armar la lista, corregirla y bajar la copia. **Arrancar no**: la pantalla no deja hasta que estén
+  publicadas las funciones y la página, porque la página vieja no conoce la fecha y sumaría dos veces. Ojo: lo que se corrige en
+  la lista queda guardado (sin tocar saldos), y "Crear ficha" y "Es otro nombre de…" cambian Contactos en el momento.
 
 Para probar eso sin publicar está la versión con datos de mentira: `README-VERSION-DE-PRUEBA.md` (ahí lo que no anda es la IA).
