@@ -14,7 +14,7 @@ describe('novedades del reparto', () => {
       p('Eva', { repartoId: null, visita: { llego: h(6) } }),
     ]);
     expect(r.map((x) => [x.cliente, x.texto, x.tipo])).toEqual([['Beto', 'Llegó', 'camino'], ['Ana', 'Entregado', 'falta'], ['Caro', 'No se pudo entregar', 'falta']]);
-    expect(r[1].detalle).toMatch(/Pagó .*400.*efectivo.* debe .*600/);
+    expect(r[1].detalle).toMatch(/Pagó .*400.*efectivo.*a cobrar.*600/);
   });
   it('si volvió a "todavía no pasé", sigue valiendo lo último de la visita', () => {
     expect(novedadesDeReparto([p('Ana', { visita: { cerca: h(1) }, entrega: { estado: 'por-entregar', hora: h(2) } })])[0].texto).toBe('Está llegando');

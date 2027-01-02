@@ -473,11 +473,11 @@ const PrintDocument = ({ data, type, onClose }) => {
             {(() => {
               const saldo = saldoFinal || 0;
               if (saldo > 0) {
-                return `Le debes ${formatCurrency(saldo)} a ${nombreCliente}`;
+                return `Saldo a pagar a ${nombreCliente}: ${formatCurrency(saldo)}`;
               } else if (saldo < 0) {
-                return `${nombreCliente} te debe ${formatCurrency(Math.abs(saldo))}`;
+                return `Saldo a cobrar a ${nombreCliente}: ${formatCurrency(Math.abs(saldo))}`;
               } else {
-                return 'Las cuentas están saldadas. No hay deudas pendientes.';
+                return 'Cuenta saldada. No hay saldos pendientes.';
               }
             })()}
           </div>
@@ -717,14 +717,14 @@ const PrintDocument = ({ data, type, onClose }) => {
         {/* Plata a favor */}
         {plataFavor && plataFavor.length > 0 && (
           <div className="print-section">
-            <div className="print-section-title">Plata a Favor:</div>
+            <div className="print-section-title">Saldo a favor:</div>
             {plataFavor.map((p, i) => (
               <div key={i} className="print-item">
-                Plata {i + 1}{p.date ? `: ${p.date}` : ''} - {formatCurrency(parseCurrencyValue(p.amount))}
+                Importe {i + 1}{p.date ? `: ${p.date}` : ''} - {formatCurrency(parseCurrencyValue(p.amount))}
               </div>
             ))}
             <div className="print-subtotal">
-              Total Plata a Favor: {formatCurrency(plataFavor.reduce((sum, p) => sum + parseCurrencyValue(p.amount), 0))}
+              Total Saldo a favor: {formatCurrency(plataFavor.reduce((sum, p) => sum + parseCurrencyValue(p.amount), 0))}
             </div>
           </div>
         )}
@@ -815,11 +815,11 @@ const PrintDocument = ({ data, type, onClose }) => {
               const balanceCorrecto = totalIngresosCalc - totalBoletasCalc - totalDeudasCalc;
               
               if (balanceCorrecto > 0) {
-                return `${clientName} te debe ${formatCurrency(balanceCorrecto)}`;
+                return `Saldo a cobrar a ${clientName}: ${formatCurrency(balanceCorrecto)}`;
               } else if (balanceCorrecto < 0) {
-                return `Tú le debes ${formatCurrency(Math.abs(balanceCorrecto))} a ${clientName}`;
+                return `Saldo a pagar a ${clientName}: ${formatCurrency(Math.abs(balanceCorrecto))}`;
               } else {
-                return 'Las cuentas están saldadas. No hay deudas pendientes.';
+                return 'Cuenta saldada. No hay saldos pendientes.';
               }
             })()}
           </div>
@@ -863,7 +863,7 @@ const PrintDocument = ({ data, type, onClose }) => {
                 </tr>
                 <tr className={saldoPendiente >= 0 ? 'table-success' : 'table-warning'}>
                   <td><strong>Saldo Pendiente:</strong></td>
-                  <td><strong>{formatCurrency(Math.abs(saldoPendiente))} {saldoPendiente >= 0 ? '(A favor del empleado)' : '(Debe el empleado)'}</strong></td>
+                  <td><strong>{formatCurrency(Math.abs(saldoPendiente))} {saldoPendiente >= 0 ? '(A favor del empleado)' : '(A cobrar al empleado)'}</strong></td>
                 </tr>
               </tbody>
             </table>
@@ -897,7 +897,7 @@ const PrintDocument = ({ data, type, onClose }) => {
                       <td>{formatCurrency(empleado.sueldoSemanal)}</td>
                       <td>{formatCurrency(totalAdelantosEmpleado)}</td>
                       <td className={saldoEmpleado >= 0 ? 'text-success' : 'text-warning'}>
-                        {formatCurrency(Math.abs(saldoEmpleado))} {saldoEmpleado >= 0 ? '(A favor)' : '(Debe)'}
+                        {formatCurrency(Math.abs(saldoEmpleado))} {saldoEmpleado >= 0 ? '(A favor)' : '(A cobrar)'}
                       </td>
                       <td>
                         <span className={`badge ${estaPagado ? 'bg-success' : 'bg-warning'}`}>

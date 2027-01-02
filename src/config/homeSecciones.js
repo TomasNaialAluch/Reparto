@@ -4,7 +4,7 @@
 // para poder guardarlo tal cual en la base.
 export const SECCIONES_HOME = [
   { clave: 'dia', titulo: 'Para hoy', opciones: ['/hoy', '/pedidos', '/bot', '/reparto'] },
-  { clave: 'plata', titulo: 'Plata y cuentas', opciones: ['/saldo-proveedores', '/transferencias', 'gestion-semanal', '/facturacion'] },
+  { clave: 'plata', titulo: 'Cuentas y saldos', opciones: ['/saldo-proveedores', '/transferencias', 'gestion-semanal', '/facturacion'] },
   { clave: 'mas', titulo: 'Más', opciones: ['/contactos', '/zonas', '/entregas', '/operario', '/chofer', '/equipo', '/cuentas-clientes', 'herramientas', 'gestion'] },
 ];
 

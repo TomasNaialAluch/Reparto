@@ -31,11 +31,11 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
     const texto = `cobrar a ${d.nombre}`;
     const yaEsta = agenda.tareas.some((t) => !t.hecha && normalizarNombre(t.texto) === normalizarNombre(texto));
     if (yaEsta) {
-      setAviso(`${d.nombre} ya está en Para cobrar`);
+      setAviso(`${d.nombre} ya está en A cobrar`);
     } else {
       try {
         await agenda.agregarTarea({ texto });
-        setAviso(`${d.nombre} sumado a Para cobrar`);
+        setAviso(`${d.nombre} agregado a A cobrar`);
       } catch (err) {
         console.error(err);
         setAviso('No se pudo anotar el cobro');
@@ -47,7 +47,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
   return (
     <section className="hoy-zona" data-ir="hoy-deudores">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontWeight: 700, color: '#243b53', flex: 1 }}>Deben</div>
+        <div style={{ fontWeight: 700, color: '#243b53', flex: 1 }}>Saldos a cobrar</div>
         {deudores.length > 0 && (
           <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#b91c1c' }}>{formatCurrency(total)}</span>
         )}
@@ -70,7 +70,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
       {fuentes.loading ? (
         <div style={{ color: '#9ca3af', fontSize: '0.88rem' }}>Cargando…</div>
       ) : deudores.length === 0 ? (
-        <div style={{ color: '#9ca3af', fontSize: '0.88rem' }}>Nadie debe nada.</div>
+        <div style={{ color: '#9ca3af', fontSize: '0.88rem' }}>No hay saldos a cobrar.</div>
       ) : (
         <div style={{ maxHeight: 560, overflowY: 'auto' }}>
           {visibles.map((d) => (
@@ -96,7 +96,7 @@ const DeudoresBloque = ({ buscarExacto, agenda }) => {
                 <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#b91c1c', whiteSpace: 'nowrap' }}>{formatCurrency(d.total)}</span>
                 <button
                   type="button"
-                  title="Sumar a «Para cobrar» de hoy"
+                  title="Agregar a «A cobrar» de hoy"
                   aria-label={`Anotar cobro a ${d.nombre}`}
                   onClick={() => cobrarA(d)}
                   className="hoy-cobro"

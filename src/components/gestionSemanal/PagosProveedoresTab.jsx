@@ -939,17 +939,17 @@ export default function PagosProveedoresTab({
 
             {faltante.tieneFaltante ? (
               <div className="alert alert-danger mb-2">
-                <strong className="d-inline-flex align-items-center gap-2"><IconWarning size={15} /> FALTA:</strong>
+                <strong className="d-inline-flex align-items-center gap-2"><IconWarning size={15} /> Faltante:</strong>
                 <div className="fs-3 fw-bold">{formatCurrency(faltante.faltante)}</div>
-                <small>No tienes suficiente dinero para pagar las boletas seleccionadas</small>
+                <small>El dinero disponible no alcanza para las boletas seleccionadas</small>
               </div>
             ) : (
               <div className="alert alert-success mb-2">
                 <strong className="d-inline-flex align-items-center gap-2"><IconCheck size={15} /> Suficiente:</strong>
-                <div className="fs-5">Tienes dinero suficiente para pagar las boletas seleccionadas</div>
+                <div className="fs-5">El dinero disponible alcanza para las boletas seleccionadas</div>
                 {faltante.faltante < 0 && (
                   <small className="text-muted">
-                    Sobra: {formatCurrency(Math.abs(faltante.faltante))}
+                    Excedente: {formatCurrency(Math.abs(faltante.faltante))}
                   </small>
                 )}
               </div>

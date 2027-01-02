@@ -17,7 +17,7 @@ import useNotaDeVoz from '../asistente/voz/useNotaDeVoz';
 
 const LS_KEY = 'mireparto_chat_ia_v1';
 const SUGERENCIAS = [
-  '¿Quiénes me deben más plata?',
+  '¿Cuáles son los mayores saldos a cobrar?',
   'Anotá mercadería que entró',
   'Haceme una boleta',
   '¿Qué tengo anotado en la agenda?',

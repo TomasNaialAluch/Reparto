@@ -7,8 +7,8 @@ const ms = (iso) => Date.parse(iso) || 0;
 
 const pago = (p) => {
   const medios = Object.keys(NOMBRE_MEDIO).filter((m) => cobradoDe(p, m) > 0).map((m) => NOMBRE_MEDIO[m].toLowerCase()).join(' y ');
-  if (cobradoDe(p) > 0) return faltaCobrar(p) > 0 ? `Pagó ${formatCurrency(cobradoDe(p))} (${medios}) y debe ${formatCurrency(faltaCobrar(p))}` : `Pagó ${formatCurrency(cobradoDe(p))} (${medios})`;
-  return aCobrarDe(p) > 0 ? `No pagó: debe ${formatCurrency(aCobrarDe(p))}` : '';
+  if (cobradoDe(p) > 0) return faltaCobrar(p) > 0 ? `Pagó ${formatCurrency(cobradoDe(p))} (${medios}). Saldo a cobrar: ${formatCurrency(faltaCobrar(p))}` : `Pagó ${formatCurrency(cobradoDe(p))} (${medios})`;
+  return aCobrarDe(p) > 0 ? `No pagó. Saldo a cobrar: ${formatCurrency(aCobrarDe(p))}` : '';
 };
 
 /** { id, cliente, texto, detalle, tipo: 'camino' | 'bien' | 'falta', momento (ms) } o null si todavía no pasó nada. */

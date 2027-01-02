@@ -298,7 +298,7 @@ export default function ClientesTab({
                             
                             <div className="mb-2">
                               <span className="badge bg-danger fs-6">
-                                Debe: {editingClientes === clienteIndex ? 
+                                A cobrar: {editingClientes === clienteIndex ? 
                                   formatCurrency(tempClientesData.boletas?.reduce((sum, b) => sum + (parseFloat(b.monto) || 0), 0) || 0) :
                                   formatCurrency(deuda)
                                 }
