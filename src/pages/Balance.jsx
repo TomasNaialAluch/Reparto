@@ -510,7 +510,7 @@ export default function Balance() {
           <div className="col-lg-3 col-md-6 mb-3">
             <div className="card border-primary">
               <div className="card-header bg-primary text-white py-1">
-                <h6 className="mb-0 d-inline-flex align-items-center gap-2"><IconCheque size={13} /> Deudas por Cobrar</h6>
+                <h6 className="mb-0 d-inline-flex align-items-center gap-2"><IconCheque size={13} /> Cuentas a cobrar</h6>
               </div>
               <div className="card-body text-center py-2">
                 <h5 className="text-primary mb-0">

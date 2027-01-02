@@ -93,7 +93,7 @@ export default function ArbolContactos({ contactos, grupos, etiquetasExtra = [],
   const resumen = (r) => {
     const clientes = r.contactos.filter((c) => c.roles?.cliente).length;
     const deuda = r.contactos.reduce((t, c) => t + debo(c), 0);
-    return `${clientes} ${clientes === 1 ? 'cliente' : 'clientes'}${r.contactos.length - clientes > 0 ? ` · ${r.contactos.length - clientes} otros` : ''}${deuda > 0 ? ` · le debo ${dinero(deuda)}` : ''}`;
+    return `${clientes} ${clientes === 1 ? 'cliente' : 'clientes'}${r.contactos.length - clientes > 0 ? ` · ${r.contactos.length - clientes} otros` : ''}${deuda > 0 ? ` · a pagar ${dinero(deuda)}` : ''}`;
   };
 
   return (

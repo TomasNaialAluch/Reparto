@@ -16,13 +16,13 @@ const seParecen = (a, b) => numeros(a) === numeros(b) && sonParecidos(a, b);
 export const AVISOS = {
   sinContacto: 'Sin contacto',
   parecido: 'Nombre parecido',
-  varios: 'En varios lugares',
-  cruzado: 'Uno dice que debe y otro que le debemos',
-  viejo: 'Muy viejo',
+  varios: 'En varios registros',
+  cruzado: 'Saldos a cobrar y a pagar',
+  viejo: 'Sin movimientos recientes',
   sinPrecio: 'Boletas sin precio',
-  precio: 'Precio dudoso',
-  sinMarcar: 'Boletas viejas sin marcar',
-  cambio: 'Cambió desde que lo viste',
+  precio: 'Precio a verificar',
+  sinMarcar: 'Boletas anteriores sin marcar',
+  cambio: 'Cambió desde la revisión',
 };
 
 const restarDias = (dia, n) => new Date(Date.parse(`${dia}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
@@ -131,21 +131,22 @@ export const armarLista = ({ contactos = [], semanas = [], vinculaciones = [], s
     const valores = Object.values(f.partes).filter((v) => Math.abs(v) > 0.005);
     const contacto = f.contactoId ? porId.get(f.contactoId) : null;
     const parecidos = nombres.filter((n) => n.clave !== f.clave && seParecen(n.nombre, f.nombre)).map((n) => n.nombre);
-    if (!f.contactoId) avisos.push({ tipo: 'sinContacto', detalle: 'No tiene ficha: puede ser alguien nuevo o el mismo de otra fila con otro nombre.' });
-    if (parecidos.length) avisos.push({ tipo: 'parecido', detalle: `Se parece a ${parecidos.slice(0, 4).join(', ')}. Si es el mismo, juntalos.` });
-    if (valores.some((v) => v > 0) && valores.some((v) => v < 0)) avisos.push({ tipo: 'cruzado', detalle: 'En un lugar nos debe y en otro le debemos. El total es la resta.' });
-    else if (valores.length > 1) avisos.push({ tipo: 'varios', detalle: 'Está anotado en más de un lugar: fijate que no sea la misma deuda dos veces.' });
-    if (f.ultima && f.ultima < viejo) avisos.push({ tipo: 'viejo', detalle: 'Hace más de 60 días que no se mueve.' });
+    if (!f.contactoId) avisos.push({ tipo: 'sinContacto', detalle: 'No tiene ficha: puede ser una cuenta nueva o la misma de otra fila con otro nombre.' });
+    if (parecidos.length) avisos.push({ tipo: 'parecido', detalle: `Se parece a ${parecidos.slice(0, 4).join(', ')}. Si es la misma cuenta, unilas.` });
+    if (valores.some((v) => v > 0) && valores.some((v) => v < 0)) avisos.push({ tipo: 'cruzado', detalle: 'Tiene un saldo a cobrar en un registro y uno a pagar en otro. El total es la diferencia.' });
+    else if (valores.length > 1) avisos.push({ tipo: 'varios', detalle: 'Figura en más de un registro: verificá que no sea el mismo saldo dos veces.' });
+    if (f.ultima && f.ultima < viejo) avisos.push({ tipo: 'viejo', detalle: 'No tiene movimientos en los últimos 60 días.' });
     if (f.sinPrecio) avisos.push({ tipo: 'sinPrecio', detalle: `${f.sinPrecio} ${f.sinPrecio === 1 ? 'boleta sin pagar no tiene' : 'boletas sin pagar no tienen'} precio: falta sumarla${f.sinPrecio === 1 ? '' : 's'}.` });
     if (contacto) {
       const t = calcularCuenta(contacto, semanas.filter((s) => diaDe(s.fechaInicio) < desde), vinculaciones);
       if (t.totales.atipicas) avisos.push({ tipo: 'precio', detalle: `${t.totales.atipicas} ${t.totales.atipicas === 1 ? 'boleta tiene' : 'boletas tienen'} un precio por kilo fuera de lo normal.` });
       const sueltas = t.compras.filter((c) => !c.pagada && !idsPorPagar.has(c.semanaId));
-      if (sueltas.length) avisos.push({ tipo: 'sinMarcar', detalle: `${sueltas.length} de semanas viejas figuran sin pagar. No se suman: suelen estar pagadas sin marcar.`, monto: redondo(sueltas.reduce((a, c) => a + c.costo, 0)) });
+      if (sueltas.length) avisos.push({ tipo: 'sinMarcar', detalle: `${sueltas.length} de semanas anteriores figuran sin pagar. No se suman: suelen estar pagadas sin marcar.`, monto: redondo(sueltas.reduce((a, c) => a + c.costo, 0)) });
     }
     // La cuenta sigue donde ya se lleva: proveedores en Saldo Proveedores, el resto en Gestión de Deudas.
     const proveedor = Math.abs(f.partes.compras) > 0 || f.sinPrecio > 0 || Math.abs(f.partes.saldo) > 0.005 || !!(f.roles?.proveedor && !f.roles?.cliente);
-    return { ...f, avisos, destino: proveedor ? 'saldos' : 'deudas' };
+    const comoCliente = f.partes.reparto > 0.005 || Math.abs(f.partes.deudas) > 0.005;
+    return { ...f, avisos, destino: proveedor ? 'saldos' : 'deudas', grupo: !proveedor ? 'clientes' : comoCliente ? 'ambos' : 'proveedores' };
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 };
 
@@ -153,7 +154,7 @@ export const armarLista = ({ contactos = [], semanas = [], vinculaciones = [], s
 export const conCorrecciones = (lista, correcciones = {}, agregados = []) => {
   const claves = new Set(lista.map((f) => f.clave));
   const extra = agregados.filter((a) => !claves.has(a.clave)).map((a) => ({
-    personas: [], partes: { deudas: 0, saldo: 0, reparto: 0, compras: 0 }, repartos: 0, boletas: 0, sinPrecio: 0, ultima: '', sistema: 0, avisos: [], destino: 'deudas', contactoId: null, roles: null, ...a, agregado: true,
+    personas: [], partes: { deudas: 0, saldo: 0, reparto: 0, compras: 0 }, repartos: 0, boletas: 0, sinPrecio: 0, ultima: '', sistema: 0, avisos: [], destino: 'deudas', contactoId: null, roles: null, grupo: a.destino === 'saldos' ? 'proveedores' : 'clientes', ...a, agregado: true,
   }));
   return [...lista, ...extra].map((f) => {
     const c = correcciones[f.clave] || {};
@@ -162,10 +163,13 @@ export const conCorrecciones = (lista, correcciones = {}, agregados = []) => {
     return {
       ...f, monto: c.monto ?? f.sistema, corregido: c.monto != null, destino: c.destino || f.destino, nota: c.nota || '',
       listo: !!c.listo && !cambio,
-      avisos: cambio ? [{ tipo: 'cambio', detalle: 'Hubo movimientos nuevos después de que lo revisaste.' }, ...f.avisos] : f.avisos,
+      avisos: cambio ? [{ tipo: 'cambio', detalle: 'Hubo movimientos nuevos después de la revisión.' }, ...f.avisos] : f.avisos,
     };
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 };
+
+/** Debe solo por repartos sin cobrar: lo típico cuando se cobró y se anotó en papel. */
+export const soloRepartos = (f) => f.partes.reparto > 0.005 && ['deudas', 'saldo', 'compras'].every((k) => Math.abs(f.partes[k]) <= 0.005);
 
 export const totales = (filas) => filas.reduce((t, f) => {
   if (f.monto > 0.005) { t.nosDeben += f.monto; t.deudores += 1; }
@@ -176,7 +180,27 @@ export const totales = (filas) => filas.reduce((t, f) => {
   return t;
 }, { nosDeben: 0, debemos: 0, deudores: 0, acreedores: 0, enCero: 0, listos: 0, paraMirar: 0 });
 
-const DESCRIPCION_CIERRE = 'Cierre de lo anterior (arranque)';
+export const GRUPOS = { clientes: ['cliente', 'clientes'], proveedores: ['proveedor', 'proveedores'], ambos: ['que es cliente y proveedor', 'que son clientes y proveedores'] };
+
+/** Cuántas cuentas de cada grupo y cuánta plata mueve un cambio en varias a la vez. */
+export const resumenDe = (filas) => {
+  const t = totales(filas);
+  const partes = Object.entries(GRUPOS).map(([k, [uno, varios]]) => [filas.filter((f) => f.grupo === k).length, uno, varios]).filter(([n]) => n).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
+  return { texto: partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0] || '', nosDeben: t.nosDeben, debemos: t.debemos };
+};
+
+const limpia = (c = {}) => ({ monto: c.monto ?? null, destino: c.destino || null, visto: c.visto ?? null, listo: !!c.listo, nota: c.nota || '' });
+const mismos = (a, b) => JSON.stringify(limpia(a)) === JSON.stringify(limpia(b));
+
+/** Un cambio en varias filas: qué guardar y qué había antes, para poder deshacerlo. */
+export const cambiarVarias = (filas, correcciones, cambioDe) => {
+  const despues = Object.fromEntries(filas.map((f) => [f.clave, limpia({ ...correcciones[f.clave], visto: f.sistema, ...cambioDe(f) })]));
+  return { despues, antes: Object.fromEntries(filas.map((f) => [f.clave, limpia(correcciones[f.clave])])) };
+};
+/** Lo que hay que volver a guardar. Lo que se tocó a mano después de ese cambio queda como está. */
+export const deshacerVarias = ({ antes, despues }, correcciones) => Object.fromEntries(Object.entries(antes).filter(([k]) => mismos(correcciones[k], despues[k])));
+
+const DESCRIPCION_CIERRE = 'Cierre del saldo anterior';
 export const DESCRIPCION_INICIAL = 'Saldo inicial';
 
 /**

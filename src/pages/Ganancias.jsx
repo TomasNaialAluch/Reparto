@@ -55,7 +55,7 @@ export default function Ganancias() {
 
   return (
     <div className="fz-pagina" style={{ minHeight: '100vh' }}>
-      <EncabezadoZona titulo="GANANCIAS" subtitulo="Cuánto dejó cada vendedor y cada canal." />
+      <EncabezadoZona titulo="GANANCIAS" subtitulo="Ganancia por vendedor y por canal." />
       <div className="fz-layout" style={{ marginTop: 14 }}>
         <main className="fz-cuerpo">
           <div className="fz-barra" data-ir="ganancias-periodo">
@@ -74,50 +74,50 @@ export default function Ganancias() {
               <FaltaCompletar key={`falta-${modo}-${periodo.desde}`} cuenta={cuenta} desde={periodo.desde} onGuardado={recargar} />
 
               <div className="gn-cifras">
-                <div className="gn-cifra" style={{ '--gn-color': LA_TRINIDAD.color }}>La Trinidad<b className={signo(cuenta.casa)}>{formatCurrency(cuenta.casa)}</b><span className="fz-suave">Todo lo que es del negocio</span></div>
-                {aparte.map((f) => <div key={f.id} className="gn-cifra" style={{ '--gn-color': colorDe(f.id) }}>{nombreDe(f.id)}<b className={signo(f.total)}>{formatCurrency(f.total)}</b><span className="fz-suave">Aparte: no suma en La Trinidad</span></div>)}
-                <div className="gn-cifra">Todo junto<b className={signo(cuenta.total)}>{formatCurrency(cuenta.total)}</b><span className="fz-suave">Antes de gastos y sueldos</span></div>
+                <div className="gn-cifra" style={{ '--gn-color': LA_TRINIDAD.color }}>La Trinidad<b className={signo(cuenta.casa)}>{formatCurrency(cuenta.casa)}</b><span className="fz-suave">Ganancia propia del negocio</span></div>
+                {aparte.map((f) => <div key={f.id} className="gn-cifra" style={{ '--gn-color': colorDe(f.id) }}>{nombreDe(f.id)}<b className={signo(f.total)}>{formatCurrency(f.total)}</b><span className="fz-suave">Por separado: no suma en La Trinidad</span></div>)}
+                <div className="gn-cifra">Total general<b className={signo(cuenta.total)}>{formatCurrency(cuenta.total)}</b><span className="fz-suave">Antes de gastos y sueldos</span></div>
               </div>
 
               <div className="ct-scroll" style={{ overflowX: 'auto' }}>
                 <table className="fz-tabla">
-                  <thead><tr><th scope="col">Vendedor</th><th scope="col" className="gn-n">Reparto</th><th scope="col" className="gn-n">Local</th><th scope="col" className="gn-n">Ganancia</th><th scope="col" className="gn-n">Vendido</th><th scope="col" className="gn-n">De cada $ 100 vendidos</th></tr></thead>
+                  <thead><tr><th scope="col">Vendedor</th><th scope="col" className="gn-n">Reparto</th><th scope="col" className="gn-n">Local</th><th scope="col" className="gn-n">Ganancia</th><th scope="col" className="gn-n">Vendido</th><th scope="col" className="gn-n">Ganancia cada $ 100 vendidos</th></tr></thead>
                   <tbody>{cuenta.filas.map((f) => (
                     <tr key={f.id}>
-                      <td><span className="vd-nombre"><span className="vd-punto" style={{ background: colorDe(f.id) }} aria-hidden="true" />{nombreDe(f.id)}</span>{f.id === 'sin' && <div className="fz-suave">Cuenta en La Trinidad. <Link to="/contactos">Ponerles vendedor</Link></div>}</td>
+                      <td><span className="vd-nombre"><span className="vd-punto" style={{ background: colorDe(f.id) }} aria-hidden="true" />{nombreDe(f.id)}</span>{f.id === 'sin' && <div className="fz-suave">Se computa en La Trinidad. <Link to="/contactos">Asignar vendedor</Link></div>}</td>
                       <td className={`gn-n${signo(f.reparto)}`}>{formatCurrency(f.reparto)}</td><td className={`gn-n${signo(f.local)}`}>{formatCurrency(f.local)}</td>
                       <td className={`gn-n${signo(f.total)}`}><strong>{formatCurrency(f.total)}</strong></td><td className="gn-n">{formatCurrency(f.ventas)}</td>
-                      <td className="gn-n">{f.ventas ? `quedan ${formatCurrency((f.total / f.ventas) * 100)}` : '—'}</td>
+                      <td className="gn-n">{f.ventas ? `${formatCurrency((f.total / f.ventas) * 100)}` : '—'}</td>
                     </tr>
                   ))}</tbody>
                 </table>
               </div>
 
-              <h2 className="gn-t">Lo que le queda a La Trinidad</h2>
+              <h2 className="gn-t">Resultado de La Trinidad</h2>
               <div className="gn-cuenta">
                 <span>Ganancia<b>{formatCurrency(cuenta.casa)}</b></span><span>Gastos<b>−{formatCurrency(cuenta.gastos)}</b></span><span>Sueldos<b>−{formatCurrency(cuenta.sueldos)}</b></span>
-                <span>Queda<b className={signo(cuenta.queda)}>{formatCurrency(cuenta.queda)}</b></span>
+                <span>Resultado<b className={signo(cuenta.queda)}>{formatCurrency(cuenta.queda)}</b></span>
               </div>
               <p className="fz-suave" style={{ marginTop: 6 }}>Gastos y sueldos salen de Gestión Semanal{esActual ? ', hasta lo cargado hoy' : ''}.</p>
 
               {cuenta.sacado.length > 0 && (
                 <>
-                  <h2 className="gn-t">Mercadería sacada de La Trinidad, al costo</h2>
+                  <h2 className="gn-t">Mercadería retirada de La Trinidad, al costo</h2>
                   <div className="gn-cuenta">{cuenta.sacado.map((s) => <span key={s.id}>{nombreDe(s.id)}<b>{formatCurrency(s.costo)}</b></span>)}</div>
-                  <p className="fz-suave" style={{ marginTop: 6 }}>Es lo que costaron los kilos de las boletas de sus clientes.</p>
+                  <p className="fz-suave" style={{ marginTop: 6 }}>Costo de los kilos de las boletas de sus clientes.</p>
                 </>
               )}
-              {compraAfuera.length > 0 && <div className="fz-aviso">{compraAfuera.map((f) => nombreDe(f.id)).join(', ')}: compra afuera, así que su ganancia es aproximada. Se calcula con el costo de La Trinidad.</div>}
+              {compraAfuera.length > 0 && <div className="fz-aviso">{compraAfuera.map((f) => nombreDe(f.id)).join(', ')}: compra a otros proveedores, por lo que su ganancia es aproximada. Se calcula con el costo de La Trinidad.</div>}
 
-              <h2 className="gn-t">Cómo viene</h2>
+              <h2 className="gn-t">Evolución</h2>
               {!verEvolucion ? <button type="button" className="fz-btn fz-btn--sec" onClick={() => setVerEvolucion(true)}>{modo === 'semana' ? 'Ver las últimas 8 semanas' : 'Ver los últimos 6 meses'}</button>
                 : anteriores.error ? <div className="fz-aviso" role="alert">{anteriores.error}</div>
                   : !evolucion ? <div className="fz-vacio">Cargando…</div>
                     : <Evolucion periodos={evolucion} actual={periodo.desde} nombreDe={nombreDe} colorDe={colorDe} onElegir={(p) => setFecha(p.desde)} />}
 
-              <h2 className="gn-t">Cliente por cliente</h2>
+              <h2 className="gn-t">Detalle por cliente</h2>
               {verClientes ? <PorCliente key={`clientes-${modo}-${periodo.desde}`} clientes={cuenta.clientes} vendedores={activos} vendedorDe={vendedorDe} />
-                : <button type="button" className="fz-btn fz-btn--sec" data-ir="ganancias-clientes" onClick={() => setVerClientes(true)}>Ver cliente por cliente</button>}
+                : <button type="button" className="fz-btn fz-btn--sec" data-ir="ganancias-clientes" onClick={() => setVerClientes(true)}>Ver detalle por cliente</button>}
             </>
           )}
         </main>

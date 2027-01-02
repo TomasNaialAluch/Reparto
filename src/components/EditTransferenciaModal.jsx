@@ -125,7 +125,7 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
 
           {/* Transferencias */}
           <ModalSection label="Transferencias Recibidas" action={<AddBtn onClick={addTransferenciaRow} label="Agregar" />}>
-            <div style={{ fontSize: '0.7rem', color: '#6c757d', marginBottom: '8px' }}>Dinero que el cliente te envió</div>
+            <div style={{ fontSize: '0.7rem', color: '#6c757d', marginBottom: '8px' }}>Importes recibidos del cliente</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {formData.transferencias.map((t, i) => (
                 <div key={i} style={{ background: '#f8f9fa', borderRadius: '8px', padding: '8px', borderLeft: '2px solid rgba(15, 35, 54,0.35)', display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -144,7 +144,7 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
 
           {/* Boletas */}
           <ModalSection label="Boletas Vendidas" action={<AddBtn onClick={addBoleta} label="Agregar" />}>
-            <div style={{ fontSize: '0.7rem', color: '#6c757d', marginBottom: '8px' }}>Dinero que le debés al cliente</div>
+            <div style={{ fontSize: '0.7rem', color: '#6c757d', marginBottom: '8px' }}>Importes a pagar al cliente</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {formData.boletas.map((b, i) => (
                 <div key={i} style={{ background: '#f8f9fa', borderRadius: '8px', padding: '8px', borderLeft: '2px solid rgba(230,168,23,0.35)', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
@@ -181,7 +181,7 @@ const EditTransferenciaModal = ({ isOpen, onClose, transferencia, onSave }) => {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: '#6c757d' }}>
-                {saldoFinal > 0 ? `Le debés a ${formData.nombreCliente || 'el cliente'}` : saldoFinal < 0 ? `${formData.nombreCliente || 'El cliente'} te debe` : 'Cuentas saldadas'}
+                {saldoFinal > 0 ? `A pagar a ${formData.nombreCliente || 'el cliente'}` : saldoFinal < 0 ? `A cobrar a ${formData.nombreCliente || 'el cliente'}` : 'Cuentas saldadas'}
               </span>
               <span style={{ fontWeight: 700, fontSize: '0.9rem', color: pillColor, background: pillBg, padding: '3px 12px', borderRadius: '999px' }}>
                 {formatCurrency(Math.abs(saldoFinal))}

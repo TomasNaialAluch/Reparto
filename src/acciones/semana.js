@@ -486,13 +486,13 @@ export const pagarBoletaProveedor = async (semanaActiva, index, montos) => {
   if (estado.boletasPagadas?.[id]) throw new Error('Esa boleta ya está marcada como pagada.');
   const pagos = pagosDeBoleta({ proveedor: entrada.proveedor, dia: entrada.dia, index, entradaId: entrada.id }, montos);
   const total = pagos.reduce((s, p) => s + p.monto, 0);
-  if (!(total > 0)) throw new Error('Decí con cuánta plata se paga.');
+  if (!(total > 0)) throw new Error('Indicá con qué importe se paga.');
   if (total > costoDeEntrada(entrada) + 0.01) throw new Error('El pago es más que el total de la boleta.');
   const disponible = { efectivo: 0, transferencia: 0, cheques: 0, ...estado.dineroDisponible };
   const dineroDisponible = { ...disponible };
   METODOS.forEach(([k, nombre]) => {
     const queda = Math.round((Number(disponible[k]) - (Number(montos[k]) || 0)) * 100) / 100;
-    if (queda < 0) throw new Error(`No alcanza la plata disponible (${nombre.toLowerCase()}: $ ${disponible[k]}). Primero anotá cuánta plata hay.`);
+    if (queda < 0) throw new Error(`El dinero disponible no alcanza (${nombre.toLowerCase()}: $ ${disponible[k]}). Primero registrá el dinero disponible.`);
     dineroDisponible[k] = queda;
   });
   const ahora = new Date().toISOString();

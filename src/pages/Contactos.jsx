@@ -342,7 +342,7 @@ const Contactos = () => {
                     <th scope="col">Nombre</th>
                     <th scope="col">{enClientes ? 'Vendedor' : 'Es'}</th>
                     <th scope="col">Teléfono y dirección</th>
-                    <th scope="col" className="fz-der">Le debo</th>
+                    <th scope="col" className="fz-der">A pagar</th>
                     <th scope="col"><span className="visually-hidden">Acciones</span></th>
                   </tr>
                 </thead>
@@ -385,7 +385,7 @@ const Contactos = () => {
                         </td>
                         <td>
                           <div className="ct-acciones">
-                            <button type="button" className="fz-btn" onClick={() => setFichaId(c.id)} title="Ver ficha: compras, deuda y comprobantes">Ficha</button>
+                            <button type="button" className="fz-btn" onClick={() => setFichaId(c.id)} title="Ver ficha: compras, saldo a pagar y comprobantes">Ficha</button>
                             <button type="button" className="fz-btn fz-btn--sec" onClick={() => abrirEditar(c)}>Editar</button>
                             {archivado ? (
                               <button type="button" className="fz-btn fz-btn--sec" onClick={() => reactivar(c)}>Reactivar</button>

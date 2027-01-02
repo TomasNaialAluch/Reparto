@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarLista, boletasEnSemanaAbierta, conCorrecciones, deudaInicialAbierta, planDeArranque, totales } from './arranque';
+import { armarLista, boletasEnSemanaAbierta, cambiarVarias, conCorrecciones, deshacerVarias, deudaInicialAbierta, planDeArranque, resumenDe, soloRepartos, totales } from './arranque';
 import { cuentaDesde, diaDe } from './corteSaldos';
 import { calcularDeudores } from './deudores';
 import { calcularCuenta } from './cuentaContacto';
@@ -123,5 +123,42 @@ describe('fechas y copia', () => {
     const vuelta = deTexto(texto, { fecha: (seconds, nanoseconds) => ({ seconds, nanoseconds, toDate() {} }), lugar: (latitude, longitude) => ({ latitude, longitude }) });
     expect(iguales(aTexto(vuelta), texto)).toBe(true);
     expect(vuelta.a[2].f.seconds).toBe(5);
+  });
+});
+
+describe('cambiar varias cuentas a la vez', () => {
+  const b = base();
+  b.repartos.push({ date: '2026-12-30', clientes: [{ clientName: 'Solo Papel', billAmount: 900, paymentAmount: 0 }] });
+  const lista = armarLista(b, D);
+  const sinTocar = conCorrecciones(lista, {});
+  const de = (n, filas = lista) => filas.find((f) => f.nombre === n);
+  it('separa clientes, proveedores y los que son las dos cosas', () => {
+    expect([de('Almacén Uno').grupo, de('Frigo Dos').grupo]).toEqual(['clientes', 'proveedores']);
+    const c = base(); c.repartos.push({ date: '2026-12-30', clientes: [{ clientName: 'Frigo Dos', billAmount: 50, paymentAmount: 0 }] });
+    expect(de('Frigo Dos', armarLista(c, D)).grupo).toBe('ambos');
+  });
+  it('reconoce a los que deben solo por repartos sin cobrar', () => {
+    expect(lista.filter(soloRepartos).map((f) => f.nombre)).toEqual(['Solo Papel']);
+  });
+  it('dice cuántas cuentas y cuánta plata antes de aplicar', () => {
+    expect(resumenDe([de('Almacén Uno', sinTocar), de('Solo Papel', sinTocar)])).toEqual({ texto: '2 clientes', nosDeben: 1900, debemos: 0 });
+    expect(resumenDe([de('Almacén Uno', sinTocar), de('Frigo Dos', sinTocar)])).toEqual({ texto: '1 cliente y 1 proveedor', nosDeben: 1000, debemos: 600 });
+  });
+  it('pone en $0 solo las elegidas y al deshacer vuelve lo que ya estaba corregido', () => {
+    const uno = de('Almacén Uno').clave; const papel = de('Solo Papel').clave; const frigo = de('Frigo Dos').clave;
+    const previas = { [uno]: { monto: 1234, visto: 1000, listo: true, nota: 'hablado' }, [frigo]: { monto: -77, visto: -600, listo: true } };
+    const cambio = cambiarVarias([de('Almacén Uno'), de('Solo Papel')], previas, () => ({ monto: 0, listo: true }));
+    expect(Object.keys(cambio.despues).sort()).toEqual([uno, papel].sort());
+    const luego = { ...previas, ...cambio.despues };
+    const filas = conCorrecciones(lista, luego);
+    expect(['Almacén Uno', 'Solo Papel', 'Frigo Dos'].map((n) => de(n, filas).monto)).toEqual([0, 0, -77]);
+    expect(luego[uno].nota).toBe('hablado');
+    const vuelta = conCorrecciones(lista, { ...luego, ...deshacerVarias(cambio, luego) });
+    expect(vuelta).toEqual(conCorrecciones(lista, previas));
+  });
+  it('deshacer no pisa lo que se tocó a mano después', () => {
+    const f = de('Solo Papel'); const cambio = cambiarVarias([f, de('Almacén Uno')], {}, () => ({ monto: 0, listo: true }));
+    const luego = { ...cambio.despues, [f.clave]: { ...cambio.despues[f.clave], monto: 300 } };
+    expect(Object.keys(deshacerVarias(cambio, luego))).toEqual([de('Almacén Uno').clave]);
   });
 });
