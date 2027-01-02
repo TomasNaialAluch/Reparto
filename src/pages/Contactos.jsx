@@ -7,6 +7,7 @@ import { Paginador } from '../components/pedidos/ListaControles';
 import { coincideTelefono, telefonosConNombre, textoTelefono } from '../utils/whatsapp';
 import { useDatosCuentas } from '../hooks/useDatosCuentas';
 import { calcularCuenta, nombresSinContacto } from '../utils/cuentaContacto';
+import { deudaInicialAbierta } from '../utils/arranque';
 import SelectorContactoModal from '../components/SelectorContactoModal';
 import FichaContactoModal from '../components/FichaContactoModal';
 import ContactoFormModal from '../components/ContactoFormModal';
@@ -67,7 +68,7 @@ const Contactos = () => {
   const [aviso, setAviso] = useState('');
   const [fichaId, setFichaId] = useState(null);
   const {
-    semanas, vinculaciones, saldos, personas, movimientos, cheques, loading: cargandoCuentas,
+    semanas, vinculaciones, saldos, personas, movimientos, cheques, desde, loading: cargandoCuentas,
   } = useDatosCuentas(true, { conFacturas: false });
   // Las facturas (la colección que más crece) se bajan recién cuando se abre una ficha, y una sola vez.
   const [facturas, setFacturas] = useState(null);
@@ -125,11 +126,11 @@ const Contactos = () => {
     const mapa = {};
     if (cargandoCuentas) return mapa;
     mostrados.forEach((c) => {
-      const { totales } = calcularCuenta(c, semanas, vinculaciones);
-      mapa[c.id] = totales;
+      const { totales } = calcularCuenta(c, semanas, vinculaciones, desde);
+      mapa[c.id] = { ...totales, pendiente: totales.pendiente + deudaInicialAbierta(c, saldos, desde) };
     });
     return mapa;
-  }, [mostrados, semanas, vinculaciones, cargandoCuentas]);
+  }, [mostrados, semanas, vinculaciones, saldos, desde, cargandoCuentas]);
 
   const mostrarAviso = (texto) => {
     setAviso(texto);
@@ -423,6 +424,7 @@ const Contactos = () => {
           personas={personas}
           movimientos={movimientos}
           cheques={cheques}
+          desde={desde}
           cargando={cargandoCuentas || !facturas}
           onClose={() => setFichaId(null)}
           onEditar={() => { const c = contactos.find((x) => x.id === fichaId); setFichaId(null); if (c) abrirEditar(c); }}

@@ -5,6 +5,8 @@ import { collection, onSnapshot, query, where, getDocs } from 'firebase/firestor
 import { db } from '../firebase/config';
 import { crearSaldo, editarSaldo, eliminarSaldo } from '../acciones/saldos';
 import { getLocalDateString } from '../utils/date';
+import { leerCorte } from './useCorteSaldos';
+import { cuentaDesde } from '../utils/corteSaldos';
 
 const COLECCION = 'clientBalances';
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -43,11 +45,12 @@ export const useSaldosPeriodo = (filtro, mesElegido) => {
   return { balances, loading, error, addClientBalance: crearSaldo, updateBalance: editarSaldo, deleteBalance: eliminarSaldo };
 };
 
-/** Últimos saldos de UN proveedor (por vínculo o por nombre exacto), sin bajar los de los demás. */
+/** Últimos saldos de UN proveedor (por vínculo o por nombre exacto), sin bajar los de los demás ni los de antes de arrancar de cero. */
 export const buscarSaldosDeProveedor = async (nombre, contactoId) => {
   const consultas = [getDocs(query(collection(db, COLECCION), where('clientName', '==', nombre)))];
   if (contactoId) consultas.push(getDocs(query(collection(db, COLECCION), where('contactoId', '==', contactoId))));
   const mapa = new Map();
-  (await Promise.all(consultas)).forEach((s) => s.docs.forEach((d) => mapa.set(d.id, { id: d.id, ...d.data() })));
-  return [...mapa.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
+  const [desde, ...listas] = await Promise.all([leerCorte(), ...consultas]);
+  listas.forEach((s) => s.docs.forEach((d) => mapa.set(d.id, { id: d.id, ...d.data() })));
+  return [...mapa.values()].filter((s) => cuentaDesde(s.date, desde)).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
 };

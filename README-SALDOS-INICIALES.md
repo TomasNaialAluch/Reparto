@@ -1,0 +1,31 @@
+# Saldos iniciales: arrancar las cuentas de cero
+
+Pantalla `/saldos-iniciales` (Inicio → Gestión → Saldos iniciales, solo gerentes). Cada cuenta arranca un día con lo que se debe de verdad; lo anterior se sigue viendo, pero no suma.
+
+## De dónde sale cada saldo
+No hay una cuenta única: se juntan cuatro lugares. Positivo es que nos deben; negativo, que les debemos.
+
+| Lugar | Qué se toma | Dónde está |
+|---|---|---|
+| Deudas | La suma de sus movimientos | `deudaPersonas`, `deudaMovimientos` |
+| Saldo Proveedores | Solo el último saldo | `clientBalances` |
+| Mi Reparto | Lo que quedó sin cobrar | `repartos` |
+| Boletas de proveedores | Las sin pagar de la semana abierta o cerrada en los últimos 7 días, si no estaban en el último saldo | `gestion_semanal` |
+
+## Qué hace "Arrancar"
+Todo en una sola operación, y **solo agrega**:
+- En Deudas, un movimiento contrario que cierra lo anterior (con fecha del día antes) y el saldo inicial.
+- En Saldo Proveedores, un saldo nuevo con el monto inicial, que el próximo saldo puede traer.
+- `config/arranque.desde`: repartos, saldos, boletas y saldos a favor anteriores a ese día dejan de sumar.
+
+"Deshacer" saca lo agregado. El registro está en `saldos_arranque/aplicado` y lo corregido en `saldos_arranque/borrador`.
+No cambian Ganancias, Balance ni la cuenta del cliente en la página (no muestra saldos). Transferencias compara cada cuenta por separado: tampoco cambia.
+
+## Antes de usarla con la base real
+1. Publicar las funciones primero (el asistente lee la fecha para contestar quién debe) y después la página. Las reglas no cambian.
+2. Copia completa: `node scripts/copia.mjs copiar copia-AAAA-MM-DD.json --proyecto <id> --base-real`. La pantalla además baja la de las cuentas.
+3. Volver desde una copia: `node scripts/copia.mjs volver <archivo> --proyecto <id>`. Sin `--escribir` solo muestra qué cambiaría.
+
+Las copias tienen datos de clientes: no se suben a GitHub.
+
+Prueba: `npm run prueba:saldos`, con el emulador y la página de prueba andando.

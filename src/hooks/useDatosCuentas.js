@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { useCorteSaldos } from './useCorteSaldos';
 
 const FUENTES = {
   semanas: 'gestion_semanal',
@@ -19,6 +20,7 @@ const FUENTES = {
 // `conFacturas: false` deja afuera las facturas: es la colección que más crece y solo hace falta
 // al abrir una ficha, así que la pantalla la pide recién entonces (ver Contactos).
 export const useDatosCuentas = (activo = true, { conFacturas = true } = {}) => {
+  const corte = useCorteSaldos();
   const [datos, setDatos] = useState({});
   const fuentes = Object.entries(FUENTES).filter(([clave]) => conFacturas || clave !== 'facturas');
   const [pendientes, setPendientes] = useState(fuentes.length);
@@ -49,7 +51,8 @@ export const useDatosCuentas = (activo = true, { conFacturas = true } = {}) => {
     personas: datos.personas || [],
     movimientos: datos.movimientos || [],
     cheques: datos.cheques || [],
-    loading: pendientes > 0,
+    desde: corte.desde,
+    loading: pendientes > 0 || corte.loading,
   };
 };
 

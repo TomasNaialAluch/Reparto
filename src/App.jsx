@@ -35,6 +35,7 @@ import ListaPrecios from './pages/ListaPrecios';
 import PreciosClientes from './pages/PreciosClientes';
 import DolarHoy from './pages/DolarHoy';
 import GestionDeudas from './pages/GestionDeudas';
+import SaldosIniciales from './pages/SaldosIniciales';
 import LibroCheques from './pages/LibroCheques';
 import Facturacion from './pages/Facturacion';
 import TablasPrecios from './pages/TablasPrecios';
@@ -231,6 +232,12 @@ const AppContent = () => {
               <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
                 <EncabezadoZona titulo="GESTIÓN DE DEUDAS" />
                 <GestionDeudas />
+              </div>
+            } />
+          <Route path="/saldos-iniciales" element={
+              <div className="rd" style={{ minHeight: '100vh', paddingBottom: PAGE_BOTTOM_PADDING }}>
+                <EncabezadoZona titulo="SALDOS INICIALES" subtitulo="Solo gerentes" />
+                <SaldosIniciales />
               </div>
             } />
           <Route path="/libro-cheques" element={

@@ -1,0 +1,19 @@
+.si-partes { display: flex; flex-direction: column; gap: 1px; font-size: 0.76rem; color: #495057; }
+.si-partes span { display: flex; justify-content: space-between; gap: 10px; }
+.si-nombre { font-weight: 700; color: #0f2336; }
+.si-avisos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.si-avisos button { border: 0; cursor: pointer; }
+.si-detalle { font-size: 0.78rem; color: #6b4200; margin-top: 5px; max-width: 46ch; }
+.si-monto { display: flex; gap: 6px; }
+.si-monto select { width: 128px; flex: none; }
+.si-monto input { width: 140px; text-align: right; }
+.si-tabla tr.listo td { background: #f3f8f4; }
+.si-tabla .gx-input { min-height: 34px; padding: 4px 8px; font-size: 0.86rem; }
+.si-check { width: 20px; height: 20px; accent-color: #0f2336; cursor: pointer; }
+.si-link { border: 0; background: none; padding: 0; color: #0f2336; text-decoration: underline; font-size: 0.76rem; cursor: pointer; }
+.si-link + .si-link { margin-left: 10px; }
+.si-pasos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.si-pasos .gx-card { margin: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.si-falta { font-size: 0.82rem; color: #8b1c26; margin: 0; padding-left: 18px; }
+.si-mas { display: flex; flex-wrap: wrap; gap: 14px; margin: -2px 0 12px; }
+@media (max-width: 900px) { .si-pasos { grid-template-columns: 1fr; } }

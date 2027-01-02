@@ -6,6 +6,7 @@
 // No guarda nada: así siempre coincide con lo que muestra Pagos a Proveedores.
 import { normalizarNombre } from './nombres.js';
 import { idBoleta } from './boletas.js';
+import { cuentaDesde, vinculacionesVigentes } from './corteSaldos.js';
 
 export const kgDeEntrada = (entrada) =>
   (entrada?.cortes || []).reduce((s, c) => s + (Number(c.kg) || 0), 0);
@@ -21,8 +22,9 @@ export const codigoReferencia = (entradaId) =>
  * @param {object} contacto       { id, nombre, nombreNormalizado, alias }
  * @param {Array}  semanas        documentos de gestion_semanal
  * @param {Array}  vinculaciones  documentos de saldoProveedorVinculaciones
+ * @param {string} desde          día en que se arrancó de cero: lo comprado antes se ve, pero ya no figura como deuda
  */
-export const calcularCuenta = (contacto, semanas = [], vinculaciones = []) => {
+export const calcularCuenta = (contacto, semanas = [], vinculaciones = [], desde = null) => {
   const claves = new Set([contacto.nombreNormalizado, ...(contacto.alias || []).map(normalizarNombre)]);
   const esDelContacto = (entrada) => (entrada.proveedorId
     ? entrada.proveedorId === contacto.id
@@ -47,6 +49,7 @@ export const calcularCuenta = (contacto, semanas = [], vinculaciones = []) => {
         kg: kgDeEntrada(entrada),
         costo: costoDeEntrada(entrada),
         pagada: pagadas[idBoleta(entrada, index)] === true,
+        anterior: !cuentaDesde(entrada.timestamp || semana.fechaInicio, desde),
       });
     });
   });
@@ -54,7 +57,7 @@ export const calcularCuenta = (contacto, semanas = [], vinculaciones = []) => {
   compras.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
 
   const idsDelContacto = new Set(compras.map((c) => c.entradaId).filter(Boolean));
-  const saldosAFavor = vinculaciones
+  const saldosAFavor = vinculacionesVigentes(vinculaciones, desde)
     .filter((v) => claves.has(normalizarNombre(v.proveedor))
       || (v.entradaIds || []).some((id) => idsDelContacto.has(id)))
     .map((v) => ({
@@ -75,7 +78,7 @@ export const calcularCuenta = (contacto, semanas = [], vinculaciones = []) => {
   compras.forEach((c) => {
     c.precioAtipico = mediana > 0 && c.kg > 0 && c.costo / c.kg > mediana * 8;
   });
-  const pendientes = compras.filter((c) => !c.pagada);
+  const pendientes = compras.filter((c) => !c.pagada && !c.anterior);
   const pagadas = compras.filter((c) => c.pagada);
   // Solo la semana en curso es "deuda" confiable: es lo que se paga y marca en Pagos a
   // Proveedores. En semanas cerradas la falta de marca suele ser porque se saldó fuera de la

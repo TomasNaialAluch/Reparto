@@ -32,3 +32,6 @@ acceso-correos.json
 firestore.rules
 storage.rules
 functions/src/gerentes.json
+
+# Copias de los datos (tienen clientes reales)
+copia-*.json
