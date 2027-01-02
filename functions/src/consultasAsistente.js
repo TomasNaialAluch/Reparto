@@ -34,11 +34,12 @@ export const crearConsultas = ({ db, buscarDolar }) => {
     },
 
     async quien_debe({ nombre } = {}) {
-      const [personas, movimientos, repartos, saldos, contactos] = await Promise.all(['deudaPersonas', 'deudaMovimientos', 'repartos', 'clientBalances', 'contactos'].map(todos));
+      const [corte, personas, movimientos, repartos, saldos, contactos] = await Promise.all([db.collection('config').doc('arranque').get(), ...['deudaPersonas', 'deudaMovimientos', 'repartos', 'clientBalances', 'contactos'].map(todos)]);
+      const desde = corte.data()?.desde || null; // se arrancó de cero ese día: lo anterior no cuenta
       const porClave = new Map();
       contactos.forEach((c) => [c.nombre, ...(c.alias || [])].map(normalizarNombre).filter(Boolean).forEach((k) => { if (!porClave.has(k)) porClave.set(k, c); }));
       const aguja = normalizarNombre(nombre);
-      const lista = calcularDeudores({ personas, movimientos, repartos, saldos }, (n) => porClave.get(normalizarNombre(n)) || null).filter((d) => !aguja || normalizarNombre(d.nombre).includes(aguja));
+      const lista = calcularDeudores({ personas, movimientos, repartos, saldos, desde }, (n) => porClave.get(normalizarNombre(n)) || null).filter((d) => !aguja || normalizarNombre(d.nombre).includes(aguja));
       return {
         cantidad: lista.length, total: redondo(lista.reduce((s, d) => s + d.total, 0)),
         deudores: lista.slice(0, 40).map((d) => ({ nombre: d.nombre, total: redondo(d.total), partes: d.partes.map((p) => ({ de: ORIGENES[p.origen], monto: redondo(p.monto), ...(aguja ? { fechas: p.detalles.slice(0, 20) } : {}) })) })),

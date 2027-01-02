@@ -42,6 +42,8 @@ const APARTE = {
   'ventasOperario.clientesParaVender': 'lectura', 'ventasOperario.fichaDeVenta': 'lectura', 'ventasOperario.nuevoIdVenta': 'arma un id', 'ventasOperario.mandarVenta': 'la manda el operario, que no tiene asistente',
   'ventasOperario.aprobarVenta': 'el gerente la revisa en su pantalla, viendo kilos y precios',
   // Se hacen a mano (dicho en `aMano` de su pantalla)
+  'arranque.traerDatos': 'lectura', 'arranque.leerEstado': 'lectura', 'arranque.armarCopia': 'lectura', 'arranque.guardarCorreccion': 'se corrige viendo la lista',
+  'arranque.guardarBorrador': 'se corrige viendo la lista', 'arranque.arrancar': 'hay que revisar la lista entera antes', 'arranque.deshacer': 'hay que ver qué se saca antes',
   'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.cerrarAparato': 'hay que ver cuál es antes de cerrarlo', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
   'vendedores.leerVendedores': 'lectura',

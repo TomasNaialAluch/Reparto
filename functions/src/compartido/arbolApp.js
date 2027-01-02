@@ -492,6 +492,12 @@ export const ARBOL = [
         ],
       },
       {
+        id: 'arranque', nombre: 'Saldos iniciales', decir: ['arrancar los saldos de cero', 'limpiar los saldos', 'empezar las cuentas de nuevo', 'saldo inicial'], ruta: '/saldos-iniciales',
+        que: 'Empezar las cuentas de clientes y proveedores desde un día, cada uno con lo que se debe de verdad. Lo anterior se guarda y deja de sumar.',
+        lleva: ['contactos', 'deudas', 'saldo_proveedores'], colecciones: ['saldos_arranque', 'config'], consultas: [],
+        aMano: ['Revisar y corregir la lista de saldos', 'Bajar la copia de los datos', 'Arrancar o deshacer el arranque'], acciones: [],
+      },
+      {
         id: 'cheques', nombre: 'Libro de cheques', decir: ['libro de cheques', 'cheques en cartera', 'valores'], ruta: '/libro-cheques', que: 'Los cheques que entraron y a quién se le dieron.',
         lleva: [], colecciones: ['libroCheques'], consultas: ['Buscar un cheque por librador, banco o número', 'Qué cheques vencen pronto', 'Cuántos quedan sin entregar'], aMano: ['Traer cheques desde un Excel'],
         seBusca: {

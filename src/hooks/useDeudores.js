@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { useCorteSaldos } from './useCorteSaldos';
 
 const FUENTES = {
   personas: 'deudaPersonas',
@@ -11,6 +12,7 @@ const FUENTES = {
 };
 
 export const useDeudores = () => {
+  const corte = useCorteSaldos();
   const [datos, setDatos] = useState({});
   const [pendientes, setPendientes] = useState(Object.keys(FUENTES).length);
 
@@ -35,6 +37,7 @@ export const useDeudores = () => {
     movimientos: datos.movimientos || [],
     repartos: datos.repartos || [],
     saldos: datos.saldos || [],
-    loading: pendientes > 0,
+    desde: corte.desde,
+    loading: pendientes > 0 || corte.loading,
   };
 };

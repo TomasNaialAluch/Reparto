@@ -136,6 +136,7 @@ export const NAV_ITEMS = [
     Icon: IconClipboard,
     submenu: [
       { path: '/gestion-deudas',  label: 'Deudas' },
+      { path: '/saldos-iniciales', label: 'Saldos iniciales' },
       { path: '/libro-cheques',   label: 'Libro de Cheques' },
       { path: '/tablas-precios',  label: 'Lista de Precios' },
     ],

@@ -4,6 +4,7 @@
 //  - 'saldo':   último saldo de cada cliente en clientBalances, si es a favor del negocio (> 0)
 // Es solo lectura: cobrar se hace en el origen y el cuadro se actualiza solo.
 import { normalizarNombre } from './nombres';
+import { cuentaDesde } from './corteSaldos';
 
 export const ORIGENES = {
   mano: 'a mano',
@@ -20,12 +21,13 @@ const aNumero = (v) => {
 const MARGEN = 0.005;
 
 /**
- * @param {object} fuentes  { personas, movimientos, repartos, saldos }
+ * @param {object} fuentes  { personas, movimientos, repartos, saldos, desde }. `desde`: día en que se arrancó de cero; los repartos y
+ *   saldos de antes no cuentan (en lo anotado a mano no hace falta: al arrancar se cerró con un movimiento contrario)
  * @param {Function} buscarExacto  nombre → contacto|null (para unir un mismo contacto)
  * @returns {Array<{ clave, nombre, contactoId, total, partes: [{ origen, monto, detalles }] }>}
  *          ordenado de mayor a menor deuda
  */
-export const calcularDeudores = ({ personas = [], movimientos = [], repartos = [], saldos = [] }, buscarExacto) => {
+export const calcularDeudores = ({ personas = [], movimientos = [], repartos = [], saldos = [], desde = null }, buscarExacto) => {
   const mapa = new Map();
 
   const sumar = (nombre, origen, monto, detalle) => {
@@ -58,6 +60,7 @@ export const calcularDeudores = ({ personas = [], movimientos = [], repartos = [
 
   // Mi Reparto
   repartos.forEach((r) => {
+    if (!cuentaDesde(r.date, desde)) return;
     (r.clientes || []).forEach((c) => {
       const falta = aNumero(c.billAmount) - aNumero(c.paymentAmount);
       sumar(c.clientName, 'reparto', falta, r.date || null);
@@ -67,6 +70,7 @@ export const calcularDeudores = ({ personas = [], movimientos = [], repartos = [
   // Saldo: solo el último saldo de cada cliente (los anteriores ya quedaron incluidos)
   const ultimos = new Map();
   saldos.forEach((sd) => {
+    if (!cuentaDesde(sd.date, desde)) return;
     const clave = sd.contactoId ? `c:${sd.contactoId}` : `n:${normalizarNombre(sd.clientName)}`;
     const actual = ultimos.get(clave);
     if (!actual || String(sd.date || '') >= String(actual.date || '')) ultimos.set(clave, sd);

@@ -1,6 +1,8 @@
 import { Hashtags } from './Etiquetas';
 import React, { useEffect, useMemo, useState } from 'react';
 import { telefonosConNombre, textoTelefono } from '../utils/whatsapp';
+import { deudaInicialAbierta } from '../utils/arranque';
+import { formatDateSafe } from '../utils/date';
 import { calcularCuenta, calcularVentasYSaldos, buscarReferencias } from '../utils/cuentaContacto';
 import BoletaTicketModal from './BoletaTicketModal';
 import { IconX, IconEdit } from './gestionSemanal/icons';
@@ -34,7 +36,7 @@ const SEMANAS_INICIALES = 6;
  * La cuenta se calcula en el momento desde los datos existentes (ver utils/cuentaContacto).
  */
 const FichaContactoModal = ({
-  contacto, semanas, vinculaciones, saldos = [], facturas = [], personas = [], movimientos = [], cheques = [],
+  contacto, semanas, vinculaciones, saldos = [], facturas = [], personas = [], movimientos = [], cheques = [], desde = null,
   cargando, onClose, onEditar,
 }) => {
   const [seccion, setSeccion] = useState('compras');
@@ -49,10 +51,11 @@ const FichaContactoModal = ({
   }, [onClose, ticket]);
 
   const cuenta = useMemo(
-    () => (contacto ? calcularCuenta(contacto, semanas, vinculaciones) : null),
-    [contacto, semanas, vinculaciones]
+    () => (contacto ? calcularCuenta(contacto, semanas, vinculaciones, desde) : null),
+    [contacto, semanas, vinculaciones, desde]
   );
 
+  const inicial = contacto ? deudaInicialAbierta(contacto, saldos, desde) : 0;
   const ventas = useMemo(
     () => (contacto ? calcularVentasYSaldos(contacto, saldos) : null),
     [contacto, saldos]
@@ -145,6 +148,13 @@ const FichaContactoModal = ({
                 <Kpi etiqueta="Pagado" valor={dinero(t.pagado)} color={C.green} nota="Boletas marcadas como pagadas" />
                 <Kpi etiqueta="Total comprado" valor={dinero(t.comprado)} color={C.primary} nota={`${Math.round(t.kg)} kg · ${t.entradas} ${t.entradas === 1 ? 'entrada' : 'entradas'}`} />
               </div>
+
+              {desde && (
+                <div style={{ background: '#f6ecd6', color: '#6b4200', borderRadius: '4px', padding: '7px 11px', fontSize: '0.78rem', marginBottom: '12px' }}>
+                  Cuenta nueva desde el {formatDateSafe(desde)}. Lo anterior se puede consultar, pero no suma.
+                  {inicial > 0 && <> <strong>Saldo inicial que le debemos: {dinero(inicial)}</strong> (está en Saldo Proveedores).</>}
+                </div>
+              )}
 
               {t.atipicas > 0 && (
                 <div style={{ background: 'rgba(220,53,69,0.08)', color: '#8b1c26', borderRadius: '4px', padding: '7px 11px', fontSize: '0.78rem', marginBottom: '12px' }}>

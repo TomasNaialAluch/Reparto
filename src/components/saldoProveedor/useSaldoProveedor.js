@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase/config';
+import { useCorteSaldos } from '../../hooks/useCorteSaldos';
+import { vinculacionesVigentes } from '../../utils/corteSaldos';
 
 /**
  * Hook personalizado para manejar saldos a favor de proveedores
@@ -16,8 +18,12 @@ export const useSaldoProveedor = () => {
   const [descuentosAplicados, setDescuentosAplicados] = useState({});
   
   // Estado para vinculaciones cargadas desde Firebase
-  const [vinculaciones, setVinculaciones] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [todas, setVinculaciones] = useState([]);
+  const [cargando, setLoading] = useState(true);
+  // Los saldos a favor de antes de arrancar de cero ya no se ofrecen como descuento.
+  const corte = useCorteSaldos();
+  const loading = cargando || corte.loading;
+  const vinculaciones = useMemo(() => (corte.loading ? [] : vinculacionesVigentes(todas, corte.desde)), [todas, corte.loading, corte.desde]);
 
   // Escuchar cambios en tiempo real de las vinculaciones
   useEffect(() => {
