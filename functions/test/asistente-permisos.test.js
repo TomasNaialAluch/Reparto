@@ -72,6 +72,12 @@ test('en el celular contesta corto y no ofrece abrir pantallas', async () => {
   assert.match(r.config.systemInstruction, /celular/);
 });
 
+test('la app de gerentes sí deja un botón para lo que necesita la pantalla grande', async () => {
+  const r = await correr('abrir_pantalla', { ruta: '/libro-cheques' }, { pantalla: '/celu', vistas: true });
+  assert.ok(r.ofrecidas.includes('abrir_pantalla') && !r.ofrecidas.includes('proponer_cambio'));
+  assert.deepEqual(r.acciones.map((a) => [a.tipo, a.ruta]), [['abrir', '/libro-cheques']]);
+});
+
 test('las cuentas las hace el servidor', async () => {
   const c = (await correr('calcular', { renglones: [{ cantidad: 3, valor: 10000 }, { cantidad: 7, valor: 0.1 }, { valor: -500 }] })).contestado;
   assert.equal(c.total, 29500.7);
