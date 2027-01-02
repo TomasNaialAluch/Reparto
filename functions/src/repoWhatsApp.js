@@ -39,8 +39,10 @@ const refTanda = (telefono) => db.collection('pedidos_tandas').doc(telefono);
  *   'enCurso'  Meta repitió un aviso que se está atendiendo: que vuelva a probar más tarde, por si aquel se cae
  *   'repetido' ya estaba contestado
  */
-export const anotarEnTanda = async ({ telefono, mensajes, duenio, ahora, reservaMs }) => db.runTransaction(async (tx) => {
+export const anotarEnTanda = async ({ telefono, mensajes, duenio, reloj, reservaMs }) => db.runTransaction(async (tx) => {
   const [tanda, ...recibidos] = await tx.getAll(refTanda(telefono), ...mensajes.map((m) => refRecibido(m.id)));
+  // La hora se toma acá, en cada intento: si la base tarda, el mensaje no queda con una llegada vieja.
+  const ahora = reloj();
   const actual = tanda.data() || { mensajes: [] };
   const sinAtender = mensajes.filter((_, i) => !recibidos[i].exists);
   const nuevos = sinAtender.filter((m) => !actual.mensajes.some((a) => a.id === m.id));

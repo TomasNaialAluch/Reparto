@@ -34,7 +34,8 @@ const mundo = ({ config = {}, contactos = [], cuenta = false, llm = null } = {})
       return true;
     },
     enviar: async (e) => { m.enviados.push({ ...e, t: m.t - T0 }); },
-    anotarEnTanda: async ({ telefono, mensajes, duenio, ahora, reservaMs }) => {
+    anotarEnTanda: async ({ telefono, mensajes, duenio, reloj, reservaMs }) => {
+      const ahora = reloj();
       const actual = m.tandas[telefono] || { mensajes: [] };
       const sin = mensajes.filter((x) => !m.vistos.has(x.id));
       const nuevos = sin.filter((x) => !actual.mensajes.some((a) => a.id === x.id));
@@ -210,6 +211,21 @@ test('una pregunta clara que el bot no sabe se contesta en un mensaje, sin pedir
   assert.deepEqual(m.enviados.map((e) => e.texto), [`${TEXTOS_NUEVOS.sinDato}\n\n${TEXTOS_NUEVOS.enLaPagina}`]);
   assert.equal(m.ultimo().pedido, null);
   assert.equal(m.ultimo().conversacion.estado, 'menu');
+});
+
+test('si la base tarda en anotar, igual espera la pausa y contesta una sola vez', async () => {
+  const m = mundo();
+  const { anotarEnTanda } = m.deps;
+  let primero = true;
+  m.deps.anotarEnTanda = async (x) => {
+    const r = await anotarEnTanda(x);
+    if (primero) { primero = false; m.t += 8000; }
+    return r;
+  };
+  m.agenda.push({ en: T0 + 9000, hacer: () => m.llega('3 bondiola') });
+  await m.llega('2 carre');
+  assert.equal(m.enviados.length, 1);
+  assert.match(m.enviados[0].texto, /2 Carre\n3 Bondiola/);
 });
 
 test('baja y "menú" valen aunque vengan entre otros mensajes', async () => {
