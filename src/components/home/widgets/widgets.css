@@ -1,0 +1,32 @@
+/* Widgets del Inicio: mismo marco que el bloque de Avisos. */
+.widget { background: #14243a; border: 1px solid #0b1626; border-top: 3px solid #C9A24A; border-radius: 2px; padding: 14px; margin-bottom: 14px; box-shadow: 0 10px 24px rgba(0,0,0,0.35); color: #fff; text-align: left; }
+.widget-titulo { color: #E3C877; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+.widget-nota { margin: 0; color: #d6dde5; font-size: 0.88rem; }
+.widget ul { list-style: none; margin: 0; padding: 0; }
+.widget a:focus-visible, .widget button:focus-visible { outline: 3px solid #E3B84F; outline-offset: 2px; }
+
+.widget-ahora { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; font-size: 0.95rem; font-weight: 600; }
+.widget-ahora strong { font-size: 2.5rem; font-weight: 700; line-height: 1; }
+.widget-ahora small { display: block; color: #d6dde5; font-size: 0.8rem; font-weight: 500; }
+.widget-dias li { display: grid; grid-template-columns: minmax(0, 1fr) 24px 64px 66px; align-items: center; gap: 8px; min-height: 42px; border-top: 1px solid rgba(201,162,74,0.3); font-size: 0.9rem; }
+.widget-dias b { font-weight: 600; }
+.widget-cielo { width: 24px; height: 24px; color: #c5d3e0; }
+.widget-cielo-sol { color: #E3B84F; }
+.widget-cielo-lluvia { color: #8fc4ee; }
+.widget-estado { color: #d6dde5; font-size: 0.8rem; }
+.widget-temp { text-align: right; color: #b9c6d3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.widget-temp strong { color: #fff; font-weight: 700; margin-right: 4px; }
+.widget-fuente { margin: 8px 0 0; font-size: 0.72rem; color: #b9c6d3; }
+.widget-fuente a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+.widget-filtros { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.widget-filtros button { min-height: 36px; padding: 0 8px; border: 1px solid rgba(201,162,74,0.6); border-radius: 2px; background: transparent; color: #fff; font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+.widget-filtros button:hover { background: rgba(201,162,74,0.18); }
+.widget-filtros button[aria-pressed="true"] { background: #C9A24A; border-color: #C9A24A; color: #14243a; font-weight: 700; }
+.widget-tema h3 { margin: 12px 0 2px; font-size: 0.8rem; font-weight: 700; color: #E3C877; }
+.widget-tema li + li { border-top: 1px solid rgba(201,162,74,0.3); }
+.widget-tema a { display: block; padding: 9px 0; color: #fff; text-decoration: none; }
+.widget-tema a:hover .widget-titular { text-decoration: underline; text-underline-offset: 3px; }
+.widget-titular { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.88rem; font-weight: 600; line-height: 1.35; }
+.widget-tema small { display: block; margin-top: 3px; color: #b9c6d3; font-size: 0.76rem; }
+@media (pointer: coarse) { .widget-filtros button { min-height: 44px; } }

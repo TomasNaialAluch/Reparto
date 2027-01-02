@@ -1,40 +1,9 @@
 // Clima y noticias para el modo publicidad de la segunda pantalla. Lógica pura, sin red ni base: se prueba sola.
 import { createHash } from 'node:crypto';
 
+export { URL_CLIMA, diaArgentina, resumirClima } from './compartido/clima.js';
+
 const HORA = 3600e3;
-export const diaArgentina = (ms) => new Date(ms - 3 * HORA).toISOString().slice(0, 10);
-
-// ── Clima ──
-// Instituto Meteorológico de Noruega (api.met.no): datos de todo el mundo, sin clave, licencia CC BY 4.0 (se cita en pantalla).
-// Coordenadas del local: las del enlace de mapa de la página de La Trinidad.
-export const URL_CLIMA = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-34.6579&lon=-58.5036';
-
-/** Pronóstico por hora → un renglón por día: mínima, máxima y sol / nublado / lluvia (mirando de 7 a 21 hs). */
-export const resumirClima = (json, ahora) => {
-  const dias = new Map();
-  for (const p of json?.properties?.timeseries || []) {
-    const ms = Date.parse(p.time);
-    const temp = p.data?.instant?.details?.air_temperature;
-    if (!Number.isFinite(ms) || !Number.isFinite(temp)) continue;
-    const fecha = diaArgentina(ms);
-    if (!dias.has(fecha)) dias.set(fecha, { temps: [], sol: 0, horas: 0, mm: 0 });
-    const d = dias.get(fecha);
-    d.temps.push(temp);
-    const hora = new Date(ms - 3 * HORA).getUTCHours();
-    if (hora < 7 || hora > 20) continue;
-    // Los primeros días vienen por hora; los últimos, cada 6.
-    const tramo = p.data.next_1_hours || p.data.next_6_hours;
-    if (!tramo) continue;
-    d.horas += 1;
-    d.mm += tramo.details?.precipitation_amount || 0;
-    if (/^(clearsky|fair)/.test(tramo.summary?.symbol_code || '')) d.sol += 1;
-  }
-  const lista = [...dias].filter(([, d]) => d.horas > 0).sort(([a], [b]) => (a < b ? -1 : 1)).slice(0, 7).map(([fecha, d]) => ({
-    fecha, min: Math.round(Math.min(...d.temps)), max: Math.round(Math.max(...d.temps)),
-    estado: d.mm >= 0.5 ? 'lluvia' : d.sol / d.horas >= 0.6 ? 'sol' : 'nublado',
-  }));
-  return lista.length >= 3 ? { generado: ahora, dias: lista } : null;
-};
 
 // ── Noticias ──
 export const FUENTES = [
@@ -66,12 +35,16 @@ const limpiar = (s = '') => s
 
 const idDe = (link) => createHash('sha1').update(link).digest('hex').slice(0, 10);
 
-/** RSS → notas de las últimas 36 horas que no estén vetadas. */
-export const leerRss = (xml, fuente, ahora) => String(xml).split(/<item[\s>]/).slice(1).map((item) => {
+/** RSS → todas las notas, sin filtrar. */
+export const notasRss = (xml, fuente) => String(xml).split(/<item[\s>]/).slice(1).map((item) => {
   const campo = (t) => limpiar(item.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`))?.[1]);
   const link = campo('link');
   return { id: idDe(link), titulo: campo('title').slice(0, 220), bajada: campo('description').slice(0, 500), link, fuente, fecha: Date.parse(campo('pubDate')) || 0 };
-}).filter((n) => n.titulo && /^https?:\/\//.test(n.link) && ahora - n.fecha < 36 * HORA && n.fecha <= ahora + HORA && !VETADAS.test(`${n.titulo} ${n.bajada}`));
+}).filter((n) => n.titulo && /^https?:\/\//.test(n.link));
+
+/** RSS → notas de las últimas 36 horas que no estén vetadas. */
+export const leerRss = (xml, fuente, ahora) => notasRss(xml, fuente)
+  .filter((n) => ahora - n.fecha < 36 * HORA && n.fecha <= ahora + HORA && !VETADAS.test(`${n.titulo} ${n.bajada}`));
 
 export const INSTRUCCIONES = [
   'Elegís y resumís noticias para la pantalla de un frigorífico de Buenos Aires. La miran los clientes mientras esperan y una voz lee los resúmenes.',

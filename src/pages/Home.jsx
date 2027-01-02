@@ -8,6 +8,8 @@ import MisAccesos from '../components/home/MisAccesos';
 import { agruparHome, idDe, CON_CANDADO } from '../config/homeSecciones';
 import Tecla from '../components/home/Tecla';
 import EditorInicio from '../components/home/EditorInicio';
+import Widgets from '../components/home/widgets';
+import { normalizarWidgets } from '../config/widgetsHome';
 import { useDisenoHome } from '../components/home/useDisenoHome';
 import '../components/home/home.css';
 import { useAcceso } from '../contexts/FirebaseContext';
@@ -47,20 +49,22 @@ const Seccion = ({ grupo }) => {
   );
 };
 
-// Celular: una columna, teclas de a tres. Compu: los avisos quedan a la izquierda y las teclas
-// a la derecha, así se ve todo junto sin recorrer la pantalla.
+// Celular: una columna, teclas de a tres, y los widgets al final. Compu: avisos y widgets a la izquierda, teclas
+// en el medio y los otros widgets a la derecha, así se ve todo junto sin recorrer la pantalla.
 // Quien entró con Google puede editar las filas; el diseño se guarda igual para todos.
 export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar, editandoInicial = false }) => {
   const [editando, setEditando] = useState(editandoInicial);
   const [aviso, setAviso] = useState(false);
   const acceso = useAcceso();
   const grupos = agruparHome(CATALOGO, guardado);
+  const widgets = normalizarWidgets(guardado?.widgets);
+  const conDerecha = widgets.derecha.length > 0;
   const cerrarDespues = (fn) => async (...a) => { await fn(...a); setEditando(false); };
   return (
     <div className="rd home-fondo">
       <EncabezadoZona titulo="Mi Reparto" subtitulo="¿Qué necesitás hacer hoy?" textoBuscador={editando ? undefined : 'Buscar qué hacer'} />
 
-      <main className="home-contenido">
+      <main className={`home-contenido${conDerecha && !editando ? ' home-contenido-ancho' : ''}`}>
         {!editando && (
           <div className="home-editar-fila">
             <button type="button" className="home-editar" onClick={() => (esAdmin ? setEditando(true) : setAviso(true))}>
@@ -83,8 +87,11 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
             alCancelar={() => setEditando(false)}
           />
         ) : (
-          <div className="home-cuerpo">
-            <div className="home-avisos"><PanelAvisos /></div>
+          <div className={`home-cuerpo${conDerecha ? ' home-con-derecha' : ''}`}>
+            <div className="home-izquierda">
+              <div className="home-avisos"><PanelAvisos /></div>
+              <div className="home-widgets-izquierda"><Widgets ids={widgets.izquierda} /></div>
+            </div>
             <div className="home-accesos"><MisAccesos /></div>
             <div className="home-secciones">
               {grupos
@@ -92,6 +99,7 @@ export const HomeVista = ({ guardado = null, esAdmin = false, guardar, restaurar
                 .filter((g) => g.items.length)
                 .map((g) => <Seccion key={g.clave} grupo={g} />)}
             </div>
+            {conDerecha && <div className="home-widgets-derecha"><Widgets ids={widgets.derecha} /></div>}
           </div>
         )}
       </main>

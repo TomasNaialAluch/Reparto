@@ -5,7 +5,12 @@
 .home-fondo { min-height: 100vh; display: flex; flex-direction: column; font-family: 'Montserrat', sans-serif; background: linear-gradient(rgba(10, 24, 38, .74), rgba(10, 24, 38, .74)), url(/fondo.jpg) center / cover no-repeat fixed; }
 .home-contenido { width: 100%; max-width: 480px; margin: 0 auto; padding: 18px 20px 110px; }
 .home-editar-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 14px; }
-.home-cuerpo { display: block; }
+/* Hasta la compu grande, avisos y widgets de la izquierda se ubican por separado: los widgets van después de las teclas. */
+.home-cuerpo { display: flex; flex-direction: column; }
+.home-izquierda { display: contents; }
+.home-avisos { order: -2; }
+.home-accesos { order: -1; }
+.home-widgets-izquierda, .home-widgets-derecha { order: 1; margin-top: 22px; }
 .home-secciones { display: flex; flex-direction: column; gap: 4px; }
 .home-seccion-titulo { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #e8c277; margin: 22px 0 10px; }
 .home-teclas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
@@ -41,9 +46,11 @@
   .home-cuerpo {
     display: grid; gap: 0 20px; align-items: start;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "avisos accesos" "secciones secciones";
+    grid-template-areas: "avisos accesos" "secciones secciones" "widgets-i widgets-d";
   }
   .home-avisos { grid-area: avisos; }
+  .home-widgets-izquierda { grid-area: widgets-i; }
+  .home-widgets-derecha { grid-area: widgets-d; }
   .home-accesos { grid-area: accesos; }
   .home-secciones { grid-area: secciones; margin-top: 6px; }
   .home-seccion-titulo { margin-top: 20px; }
@@ -53,12 +60,20 @@
 @media (min-width: 1280px) {
   .home-contenido { max-width: 1280px; }
   .home-cuerpo {
-    grid-template-columns: 340px minmax(0, 1fr);
-    grid-template-areas: "avisos accesos" "avisos secciones";
+    grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto 1fr;
+    grid-template-areas: "izquierda accesos" "izquierda secciones";
   }
+  .home-izquierda { display: block; grid-area: izquierda; }
+  .home-widgets-izquierda, .home-widgets-derecha { margin-top: 0; }
+  .home-contenido-ancho { max-width: 1720px; }
+  .home-con-derecha { grid-template-columns: 300px minmax(0, 1fr) 290px; grid-template-areas: "izquierda accesos widgets-d" "izquierda secciones widgets-d"; }
   .home-secciones { margin-top: 0; }
   .home-teclas { grid-template-columns: repeat(auto-fill, 132px); }
   .home-accesos .accesos-grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1600px) {
+  .home-con-derecha { grid-template-columns: 350px minmax(0, 1fr) 330px; gap: 0 28px; }
 }
 
 .home-editar { min-height: 44px; padding: 0 18px; border-radius: 2px; border: 1px solid #C9A24A; background: rgba(20,36,58,0.85); color: #E3C877; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
