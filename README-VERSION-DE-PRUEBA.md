@@ -69,3 +69,6 @@ corrige y la aprueba, sale la boleta, y los kilos que se cargan avisan una vez p
 
 `npm run prueba:chofer` recorre la app del chofer con un celular simulado: recorrido, llegadas, cobros, corte de señal y lo que ve el
 gerente. Necesita también la app en el puerto 4330.
+
+`npm run prueba:apps` recorre las apps instaladas de gerentes, operarios y clientes, con Android simulado. Necesita la base y, en
+Latrinidadcortes/apps, `PUBLIC_PRUEBA=emulador npm run armar`.
