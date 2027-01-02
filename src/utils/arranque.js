@@ -145,7 +145,8 @@ export const armarLista = ({ contactos = [], semanas = [], vinculaciones = [], s
     }
     // La cuenta sigue donde ya se lleva: proveedores en Saldo Proveedores, el resto en Gestión de Deudas.
     const proveedor = Math.abs(f.partes.compras) > 0 || f.sinPrecio > 0 || Math.abs(f.partes.saldo) > 0.005 || !!(f.roles?.proveedor && !f.roles?.cliente);
-    return { ...f, avisos, destino: proveedor ? 'saldos' : 'deudas' };
+    const comoCliente = f.partes.reparto > 0.005 || Math.abs(f.partes.deudas) > 0.005;
+    return { ...f, avisos, destino: proveedor ? 'saldos' : 'deudas', grupo: !proveedor ? 'clientes' : comoCliente ? 'ambos' : 'proveedores' };
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 };
 
@@ -153,7 +154,7 @@ export const armarLista = ({ contactos = [], semanas = [], vinculaciones = [], s
 export const conCorrecciones = (lista, correcciones = {}, agregados = []) => {
   const claves = new Set(lista.map((f) => f.clave));
   const extra = agregados.filter((a) => !claves.has(a.clave)).map((a) => ({
-    personas: [], partes: { deudas: 0, saldo: 0, reparto: 0, compras: 0 }, repartos: 0, boletas: 0, sinPrecio: 0, ultima: '', sistema: 0, avisos: [], destino: 'deudas', contactoId: null, roles: null, ...a, agregado: true,
+    personas: [], partes: { deudas: 0, saldo: 0, reparto: 0, compras: 0 }, repartos: 0, boletas: 0, sinPrecio: 0, ultima: '', sistema: 0, avisos: [], destino: 'deudas', contactoId: null, roles: null, grupo: a.destino === 'saldos' ? 'proveedores' : 'clientes', ...a, agregado: true,
   }));
   return [...lista, ...extra].map((f) => {
     const c = correcciones[f.clave] || {};
@@ -167,6 +168,9 @@ export const conCorrecciones = (lista, correcciones = {}, agregados = []) => {
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 };
 
+/** Debe solo por repartos sin cobrar: lo típico cuando se cobró y se anotó en papel. */
+export const soloRepartos = (f) => f.partes.reparto > 0.005 && ['deudas', 'saldo', 'compras'].every((k) => Math.abs(f.partes[k]) <= 0.005);
+
 export const totales = (filas) => filas.reduce((t, f) => {
   if (f.monto > 0.005) { t.nosDeben += f.monto; t.deudores += 1; }
   else if (f.monto < -0.005) { t.debemos -= f.monto; t.acreedores += 1; }
@@ -175,6 +179,26 @@ export const totales = (filas) => filas.reduce((t, f) => {
   if (f.avisos.length && !f.listo) t.paraMirar += 1;
   return t;
 }, { nosDeben: 0, debemos: 0, deudores: 0, acreedores: 0, enCero: 0, listos: 0, paraMirar: 0 });
+
+export const GRUPOS = { clientes: ['cliente', 'clientes'], proveedores: ['proveedor', 'proveedores'], ambos: ['que es cliente y proveedor', 'que son clientes y proveedores'] };
+
+/** Cuántas cuentas de cada grupo y cuánta plata mueve un cambio en varias a la vez. */
+export const resumenDe = (filas) => {
+  const t = totales(filas);
+  const partes = Object.entries(GRUPOS).map(([k, [uno, varios]]) => [filas.filter((f) => f.grupo === k).length, uno, varios]).filter(([n]) => n).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
+  return { texto: partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0] || '', nosDeben: t.nosDeben, debemos: t.debemos };
+};
+
+const limpia = (c = {}) => ({ monto: c.monto ?? null, destino: c.destino || null, visto: c.visto ?? null, listo: !!c.listo, nota: c.nota || '' });
+const mismos = (a, b) => JSON.stringify(limpia(a)) === JSON.stringify(limpia(b));
+
+/** Un cambio en varias filas: qué guardar y qué había antes, para poder deshacerlo. */
+export const cambiarVarias = (filas, correcciones, cambioDe) => {
+  const despues = Object.fromEntries(filas.map((f) => [f.clave, limpia({ ...correcciones[f.clave], visto: f.sistema, ...cambioDe(f) })]));
+  return { despues, antes: Object.fromEntries(filas.map((f) => [f.clave, limpia(correcciones[f.clave])])) };
+};
+/** Lo que hay que volver a guardar. Lo que se tocó a mano después de ese cambio queda como está. */
+export const deshacerVarias = ({ antes, despues }, correcciones) => Object.fromEntries(Object.entries(antes).filter(([k]) => mismos(correcciones[k], despues[k])));
 
 const DESCRIPCION_CIERRE = 'Cierre de lo anterior (arranque)';
 export const DESCRIPCION_INICIAL = 'Saldo inicial';

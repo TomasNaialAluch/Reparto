@@ -17,3 +17,12 @@
 .si-falta { font-size: 0.82rem; color: #8b1c26; margin: 0; padding-left: 18px; }
 .si-mas { display: flex; flex-wrap: wrap; gap: 14px; margin: -2px 0 12px; }
 @media (max-width: 900px) { .si-pasos { grid-template-columns: 1fr; } }
+.si-grupos { margin-bottom: 10px; }
+.si-tabla tr.elegida td { background: #f6ecd6; }
+.si-varias {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 52px; margin-bottom: 10px;
+  background: #fff; border: 1px solid #d3d9de; border-left: 3px solid #b7892b; border-radius: 4px; padding: 8px 12px; font-size: 0.86rem;
+}
+.si-varias .gx-acciones { align-items: center; }
+.si-varias__plata { display: block; font-size: 0.8rem; color: #495057; }
+.si-hecho { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: #166534; }
