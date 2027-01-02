@@ -1,0 +1,24 @@
+/* Formulario de una persona del equipo. En la compu va chico, dentro de la tarjeta del chat; en el celular (.fp-grande) crece todo. */
+.fp { --fp-letra: 14.5px; --fp-chica: 12.5px; --fp-alto: 44px; --fp-azul: #0f2336; --fp-borde: #7b8794; display: flex; flex-direction: column; gap: 10px; margin: 0; font-size: var(--fp-letra); color: #1d3442; }
+.fp-grande .fp { --fp-letra: 21px; --fp-chica: 18px; --fp-alto: 60px; gap: 16px; }
+.fp input, .fp button { font: inherit; }
+.fp small { display: block; font-size: var(--fp-chica); font-weight: 400; color: #3e4c59; }
+.fp__campo { display: flex; flex-direction: column; gap: 4px; font-weight: 700; min-width: 0; }
+.fp__campo input { width: 100%; min-width: 0; min-height: var(--fp-alto); padding: 6px 12px; border: 1px solid var(--fp-borde); border-radius: 4px; background: #fff; color: var(--fp-azul); font-size: max(16px, var(--fp-letra)); }
+.fp__grupo { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.fp__grupo legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.fp__tilde { display: flex; align-items: center; gap: 10px; min-height: var(--fp-alto); padding: 6px 10px; border: 1px solid #b8c4cc; border-radius: 4px; background: #fff; cursor: pointer; }
+.fp__tilde input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--fp-azul); }
+.fp-grande .fp__tilde input { width: 32px; height: 32px; }
+.fp__tilde b { display: block; color: var(--fp-azul); }
+.fp__horas { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); gap: 8px; }
+.fp__dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2em, 1fr)); gap: 6px; }
+.fp__dias button { min-height: var(--fp-alto); padding: 4px; border: 1px solid #b8c4cc; border-radius: 4px; background: #fff; color: var(--fp-azul); font-weight: 600; cursor: pointer; }
+.fp__dias button[aria-pressed=true] { background: var(--fp-azul); border-color: var(--fp-azul); color: #fff; }
+.fp__falta { margin: 0; padding: 8px 12px; border-radius: 4px; background: #f7e3e5; color: #5c0f17; font-weight: 600; }
+.fp__botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp__botones button { flex: 1 1 130px; min-height: var(--fp-alto); padding: 6px 14px; border-radius: 4px; font-weight: 700; cursor: pointer; }
+.fp__ok { background: var(--fp-azul); color: #fff; border: none; border-bottom: 3px solid #b7892b; }
+.fp__no { background: #fff; color: var(--fp-azul); border: 1px solid #b8c4cc; }
+.fp__botones button:disabled { opacity: .55; cursor: default; }
+.fp :focus-visible { outline: 3px solid #b7892b; outline-offset: 2px; }

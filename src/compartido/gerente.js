@@ -8,7 +8,13 @@ export { default as TarjetaAccionApp } from '../components/asistente/TarjetaAcci
 export { TextoRico } from '../components/asistente/cajas';
 export { soltarReemplazadas } from '../components/asistente/vistaArbol';
 export { leerUno } from '../acciones/lecturas';
-export { consultarChat, mandarAlChat } from '../acciones/equipo';
+export { actualizarPersona, cerrarAparato, consultarChat, crearPersona, listarAparatos, mandarAlChat } from '../acciones/equipo';
+export { leerTodos } from '../acciones/lecturas';
+export { esteAparato } from '../acciones/aparato';
+export { default as FormPersona } from '../components/equipo/FormPersona';
+export { desdeFicha, horarioDe, nombreTrabajo, textoHorario } from '../components/equipo/persona';
+export { direccionEquipo } from '../utils/direccionEquipo';
+export { usuarioVisible } from '../utils/usuarioEquipo';
 export { imprimirComprobante } from '../components/facturacion/boletas/imprimirComprobante';
 export { datosComprobante, pesos } from '../utils/comprobanteNoFiscal';
 export { fuentesComprobanteCss } from '../utils/impresion/fuentesComprobante';

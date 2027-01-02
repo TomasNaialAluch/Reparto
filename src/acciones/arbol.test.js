@@ -44,7 +44,7 @@ const APARTE = {
   // Se hacen a mano (dicho en `aMano` de su pantalla)
   'arranque.traerDatos': 'lectura', 'arranque.leerEstado': 'lectura', 'arranque.armarCopia': 'lectura', 'arranque.guardarCorreccion': 'se corrige viendo la lista',
   'arranque.guardarBorrador': 'se corrige viendo la lista', 'arranque.arrancar': 'hay que revisar la lista entera antes', 'arranque.deshacer': 'hay que ver qué se saca antes',
-  'equipo.crearPersona': 'lleva una clave: no se escribe en el chat', 'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.cerrarAparato': 'hay que ver cuál es antes de cerrarlo', 'equipo.guardarInicio': 'se acomoda arrastrando',
+  'equipo.enviarPorWhatsApp': 'los comprobantes van por el chat de La Trinidad', 'equipo.listarAparatos': 'lectura', 'equipo.guardarInicio': 'se acomoda arrastrando',
   'zonas.crearZona': 'se dibuja en el mapa', 'bot.guardarConexion': 'trámite con WhatsApp', 'cheques.importarCheques': 'sale de un Excel',
   'vendedores.leerVendedores': 'lectura',
   'tablas.reordenarColumnas': 'se arrastra', 'tablas.reordenarFilas': 'se arrastra',
@@ -100,7 +100,7 @@ describe('árbol de la app', () => {
       const claves = a.campos.map((c) => c.k);
       expect(new Set(claves).size, `${a.id}: datos repetidos`).toBe(claves.length);
       (a.algunoDe || []).forEach((k) => expect(claves, a.id).toContain(k));
-      a.campos.filter((c) => c.tipo === 'item').forEach((c) => expect(['semana', 'recorrido', ...claves], `${a.id}: de dónde sale ${c.k}`).toContain(c.en.split('.')[0]));
+      a.campos.filter((c) => c.tipo === 'item').forEach((c) => expect(['semana', 'recorrido', 'aparatos', ...claves], `${a.id}: de dónde sale ${c.k}`).toContain(c.en.split('.')[0]));
       // Borrar o anular siempre avisa que no se deshace.
       if (/_(borrar|anular|quitar_renglon|vaciar)$/.test(a.id)) expect(a.irreversible, `${a.id}: falta decir que no se puede deshacer`).toBeTruthy();
     });

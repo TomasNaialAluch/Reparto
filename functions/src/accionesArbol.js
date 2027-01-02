@@ -4,7 +4,7 @@
 //    con su propia cuenta (src/acciones/ejecutores.js).
 // Depende solo de `db`: se prueba con una base de mentira.
 import { ARBOL, buscarAccion, buscarPantalla, DIAS, docRecorrido, numeroDia, puedeHacer, puedeLeer, puedeVer } from './compartido/arbolApp.js';
-import { huella, leerRuta, revisarCampo } from './compartido/camposAccion.js';
+import { aparatoParaElegir, huella, leerRuta, revisarCampo } from './compartido/camposAccion.js';
 import { idBoleta } from './compartido/boletas.js';
 import { esDeCuenta } from './compartido/ajustesBoleta.js';
 import { avisoYaEnviada, motivoNoAnulableBoleta, motivoNoBorrable, motivoNoEditable } from './compartido/boletasVenta.js';
@@ -101,6 +101,11 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
     mapa: async () => configMapa(await leerDoc('pedidos_config', 'mapa_reparto')),
     fijos: async () => configVigente(await leerDoc('pedidos_config', 'clientes_fijos')),
     bot: async () => ({ enlaceChat: true, recomendarCuenta: false, minimoPresupuestoKg: 50, ...(await leerDoc('pedidos_config', 'bot')) }),
+    aparatos: async (ctx) => {
+      if (!ctx.docs.persona) throw new Falta('Falta la persona.');
+      const s = await db.collection('equipo_aparatos').where('mail', '==', ctx.docs.persona.id).limit(200).get();
+      return s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.estado === 'abierto').sort((a, b) => b.ultima - a.ultima || (a.id < b.id ? 1 : -1)).map(aparatoParaElegir);
+    },
     localidades: async () => (await leerDoc('pedidos_config', 'zonas_reparto'))?.dias || {},
   };
   /** `ctx.docs` tiene lo ya resuelto (el documento entero de cada dato) y las fuentes de arriba, leídas una sola vez. */
@@ -312,7 +317,7 @@ export const crearAccionesArbol = ({ db, permisos = [], hoy, acciones, idAccion 
       return {
         ok: true, prepara: accion.nombre, datos: legible, ...(Object.keys(antes).length ? { antes } : {}), ...(avisos.length ? { avisos } : {}),
         ...(accion.irreversible ? { noSeDeshace: accion.irreversible } : {}),
-        mensaje: `Quedó una tarjeta para confirmar. Todavía NO se guardó nada.${accion.irreversible ? ' Decile claramente que no se puede deshacer.' : ''}`,
+        mensaje: accion.formulario ? 'Quedó una tarjeta para completar. La clave la escribe la persona ahí: no se la pidas ni la repitas. Todavía NO se guardó nada.' : `Quedó una tarjeta para confirmar. Todavía NO se guardó nada.${accion.irreversible ? ' Decile claramente que no se puede deshacer.' : ''}`,
       };
     } catch (e) {
       if (e instanceof Falta) return { error: e.message, ...(e.extra || {}) };

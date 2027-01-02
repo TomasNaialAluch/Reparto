@@ -52,6 +52,7 @@ const SEMILLA = () => ({
   facturacion_notas_credito: [], facturacion_config: [], facturacion_actividad: [],
   tablas_precios: [{ id: 'tb', nombre: 'Lista 1', columnas: ['Corte', 'Precio'], filas: [{ valores: ['Nalga', '100'] }, { valores: ['Asado', '90'] }] }],
   equipo: [{ id: 'ana@x.test', nombre: 'Ana', permisos: ['kilos'], activo: true, horario: { desde: '08:00', hasta: '12:00', dias: [1] } }],
+  equipo_aparatos: [{ id: 'ap1', mail: 'ana@x.test', aparato: 'Chrome en Windows', lugar: 'Morón', desde: 1767000000000, ultima: 5, estado: 'abierto' }, { id: 'ap2', mail: 'ana@x.test', aparato: 'iPhone', lugar: 'Merlo', desde: 1767100000000, ultima: 9, estado: 'abierto' }, { id: 'ap3', mail: 'ana@x.test', aparato: 'iPad', lugar: '', desde: 1, ultima: 1, estado: 'cerrado' }],
   gestion_semanal: [{
     id: 's1', fechaInicio: hoy, cerrada: false,
     mercaderia: [{ id: 'e1', dia: 'Lunes', proveedor: 'Frigorífico Uno', proveedorId: 'v1', cortes: [{ corte: 'Nalga', kg: 10, precioKg: 80 }, { corte: 'Asado', kg: 5, precioKg: 60 }] }, { id: 'e2', dia: 'Martes', proveedor: 'Otro', cortes: [{ corte: 'Asado', kg: 1, precioKg: 50 }] }],
@@ -100,6 +101,9 @@ beforeEach(() => {
   Object.entries(SEMILLA()).forEach(([c, filas]) => { base[c] = new Map(filas.map(({ id, ...d }) => [id, structuredClone(d)])); });
   pedidas.length = 0;
   globalThis.__demoFunciones = {
+    equipoCrear: ({ usuario, ...d }) => { base.equipo.set(`${usuario}@x.test`, { ...d, activo: true }); return { ok: true }; },
+    equipoAparatos: ({ mail, estado }) => ({ items: todos('equipo_aparatos').filter((a) => a.mail === mail && a.estado === estado).sort((a, b) => b.ultima - a.ultima), siguiente: null }),
+    equipoCerrarAparato: ({ id }) => { base.equipo_aparatos.get(id).estado = 'cerrado'; return { ok: true }; },
     equipoActualizar: ({ mail, ...c }) => { base.equipo.set(mail, { ...base.equipo.get(mail), ...c }); return { ok: true }; },
     clienteCuentaActualizar: ({ uid, accion, clienteId = null }) => { base.clientes_cuentas.set(uid, { ...base.clientes_cuentas.get(uid), clienteId, estado: { vincular: 'vinculada', bloquear: 'bloqueada' }[accion] || 'pendiente' }); return { ok: true }; },
     clienteCuentasAjustes: (d) => { pedidas.push(d); return d; },
@@ -242,6 +246,9 @@ const CASOS = {
   grupo_cambiar: [{ grupo: 'Centro', nombre: 'Microcentro' }, () => uno('pedidos_grupos', 'gr1').nombre === 'Microcentro'],
   grupo_cliente: [{ grupo: 'Centro', cliente: 'Carnicería Sol' }, () => uno('pedidos_grupos', 'gr1').miembros.join() === 'c2,c1'],
   grupo_borrar: [{ grupo: 'Centro' }, no('pedidos_grupos', 'gr1')],
+  equipo_crear: [{ nombre: 'Juan', usuario: 'juan', permisos: ['chofer'], desde: '7:00', hasta: '15:00', dias: ['Lunes'] }, () => { const j = uno('equipo', 'juan@x.test'); return j.clave === 'clave-de-prueba' && j.permisos.join() === 'chofer' && j.horario.dias.join() === '1'; }],
+  equipo_clave: [{ persona: 'Ana' }, () => uno('equipo', 'ana@x.test').clave === 'clave-de-prueba'],
+  equipo_cerrar_aparato: [{ persona: 'Ana', aparato: 'iphone' }, () => uno('equipo_aparatos', 'ap2').estado === 'cerrado' && uno('equipo_aparatos', 'ap1').estado === 'abierto'],
   equipo_permisos: [{ persona: 'Ana', permisos: ['kilos', 'reparto'] }, () => uno('equipo', 'ana@x.test').permisos.length === 2],
   equipo_horario: [{ persona: 'Ana', desde: '7:00', hasta: '15:00', dias: ['Lunes', 'Domingo'] }, () => { const h = uno('equipo', 'ana@x.test').horario; return h.desde === '07:00' && h.dias.join() === '0,1'; }],
   equipo_sin_horario: [{ persona: 'Ana' }, () => uno('equipo', 'ana@x.test').horario === null],
@@ -317,9 +324,24 @@ describe('cada acción del árbol, del chat a la base', () => {
     expect(r.error).toBeUndefined();
     expect(JSON.stringify(Object.keys(base).map(todos))).toBe(foto); // preparar no guarda nada
     expect(tarjeta).toMatchObject({ tipo: 'app', kind: 'arbol', accion: id });
-    await ejecutarAccion(tarjeta.accion, tarjeta.datos);
+    await ejecutarAccion(tarjeta.accion, tarjeta.datos, { clave: 'clave-de-prueba' });
     expect(quedo()).toBeTruthy();
     if (!NO_TOCAN_LA_BASE.includes(id)) expect(JSON.stringify(Object.keys(base).map(todos))).not.toBe(foto);
+  });
+});
+
+describe('la clave de una persona', () => {
+  it('no viaja en la tarjeta ni se le pide a la IA', async () => {
+    for (const [id, datos] of [['equipo_crear', { nombre: 'Juan', permisos: ['chofer'] }], ['equipo_clave', { persona: 'Ana' }]]) {
+      const { r, tarjeta } = await preparar(id, datos);
+      expect(r.mensaje).toMatch(/no se la pidas/);
+      expect(tarjeta.datos).not.toHaveProperty('clave');
+      expect((await preparar(id, { ...datos, clave: 'secreta123' })).r.error).toMatch(/no son de esta acción/);
+      await expect(ejecutarAccion(id, tarjeta.datos)).rejects.toThrow(/clave/);
+    }
+  });
+  it('sin decir qué aparato, los muestra para elegir', async () => {
+    expect((await preparar('equipo_cerrar_aparato', { persona: 'Ana' })).r.opciones).toEqual([expect.stringMatching(/iPhone · Merlo/), expect.stringMatching(/Chrome en Windows · Morón/)]);
   });
 });
 

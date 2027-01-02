@@ -13,6 +13,9 @@ export const huella = (v) => {
   return JSON.stringify(v);
 };
 
+/** Un aparato del equipo como se muestra para elegirlo. Sin la conexión ni la última vez, que cambia sola. */
+export const aparatoParaElegir = (a) => ({ id: a.id, aparato: a.aparato || '', lugar: a.lugar || '', desde: new Date(a.desde || 0).toISOString().slice(0, 10) });
+
 /** Dónde está ahora el renglón que la persona vio: en su lugar, o corrido si se sacó otro. -1 si cambió o ya no está. */
 export const ubicar = (lista = [], visto) => {
   if (lista[visto?.pos] !== undefined && huella(lista[visto.pos]) === visto.huella) return visto.pos;

@@ -11,6 +11,7 @@ import {
   ejecutarReparto, facturaCambio, filaRepartoDeId, prepararFactura, vistaMercaderia,
 } from './accionesApp';
 import TarjetaArbol from './TarjetaArbol';
+import TarjetaPersona from './TarjetaPersona';
 import { Botones, ErrorAccion, Final } from './piezasTarjeta';
 import { abierta } from './vistaArbol';
 import { Aviso, Dato, Fila, Producto, Productos, Tarjeta, Totales } from './cajas';
@@ -337,6 +338,7 @@ const TarjetaSimple = ({ accion, alCambiar, def }) => {
 };
 
 const TarjetaAccionApp = ({ accion, alCambiar, alPedir, alCorregir }) => {
+  if (accion.kind === 'arbol' && buscarAccion(accion.accion)?.formulario === 'persona') return <TarjetaPersona accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'arbol' && buscarAccion(accion.accion)) return <TarjetaArbol accion={accion} alCambiar={alCambiar} />;
   if (accion.kind === 'boleta_nueva') return <TarjetaBoletaNueva accion={accion} alCambiar={alCambiar} alPedir={alPedir} alCorregir={alCorregir} />;
   if (SIMPLES[accion.kind]) return <TarjetaSimple accion={accion} alCambiar={alCambiar} def={SIMPLES[accion.kind]} />;

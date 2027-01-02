@@ -5,7 +5,7 @@ import { auth } from '../firebase/config';
 import { ACCIONES, DIAS, docRecorrido, numeroDia } from '../utils/arbolApp';
 import { idBoleta } from '../utils/boletas';
 import { avisoYaEnviada, estaFacturada, motivoNoEditable, nuevaBoleta } from '../utils/boletasVenta';
-import { ubicar, revisarDatos } from '../utils/camposAccion';
+import { aparatoParaElegir, ubicar, revisarDatos } from '../utils/camposAccion';
 import { errorDeMensaje } from '../utils/clientesFijos';
 import { faltantesParaFacturar, fiscalDeContacto, tipoFacturaSugerido } from '../utils/datosFiscales';
 import { getLocalDateString } from '../utils/date';
@@ -522,6 +522,25 @@ const PERSONAS = {
   cuenta_bloquear: async (d) => { await cuentasClientes.actualizarCuenta({ uid: d.cuenta.id, accion: d.bloqueada ? 'bloquear' : 'desbloquear' }); },
   cuenta_pedir_mail: async (d) => { await cuentasClientes.ajustesDeCuentas({ validarMail: d.pedir }); },
 
+  equipo_crear: async (d, { clave }) => {
+    if (!d.usuario || !d.permisos?.length || !clave) throw new Error('Falta completar el usuario, la clave o qué va a hacer.');
+    const conHorario = d.desde && d.hasta;
+    await equipo.crearPersona({ ...solo(d, ['usuario', 'nombre', 'permisos']), clave, horario: conHorario ? { desde: d.desde, hasta: d.hasta, dias: numerosDia(d.dias) } : null });
+  },
+  equipo_clave: async (d, { clave }) => {
+    if (!clave) throw new Error('Falta la clave nueva.');
+    await cambiarPersona(d, { clave });
+  },
+  equipo_cerrar_aparato: async (d) => {
+    const { id } = await personaDe(d);
+    const abiertos = []; // lo mismo que mostró el servidor (functions/src/accionesArbol.js, `aparatos`)
+    let cursor = null;
+    do {
+      const r = await equipo.listarAparatos({ mail: id, estado: 'abierto', cursor });
+      abiertos.push(...r.items.map(aparatoParaElegir)); cursor = r.siguiente;
+    } while (cursor && abiertos.length < 100);
+    await equipo.cerrarAparato({ id: abiertos[lugar(abiertos, d.aparato, 'Ese aparato')].id });
+  },
   equipo_permisos: (d) => cambiarPersona(d, { permisos: d.permisos }),
   equipo_horario: (d) => cambiarPersona(d, { horario: { desde: d.desde, hasta: d.hasta, dias: numerosDia(d.dias) } }),
   equipo_sin_horario: (d) => cambiarPersona(d, { horario: null }),
@@ -701,12 +720,12 @@ const PLATA = {
 
 export const EJECUTORES = { ...DIA, ...CALLE, ...MAPA, ...REPARTO, ...VENTAS, ...PERSONAS, ...SEMANA, ...PLATA };
 
-/** Guarda una acción confirmada. Devuelve lo que haya que mostrar: { boletaId?, numero?, tipo?, aviso? }. Tira con un mensaje entendible si no se pudo. */
-export const ejecutarAccion = async (id, datos) => {
+/** Guarda una acción confirmada. `secreto`: lo que se escribe solo en la tarjeta y no viaja en `datos` ({ clave }). Devuelve lo que haya que mostrar: { boletaId?, numero?, tipo?, aviso? }. Tira con un mensaje entendible si no se pudo. */
+export const ejecutarAccion = async (id, datos, secreto = {}) => {
   const accion = ACCIONES.find((a) => a.id === id);
   if (!accion || !EJECUTORES[id]) throw new Error('No sé hacer eso.');
   revisarDatos(accion, datos, { hoy: getLocalDateString() });
-  const r = await EJECUTORES[id](datos);
+  const r = await EJECUTORES[id](datos, secreto);
   // Lo que devuelve la base (ids sueltos) no le sirve a nadie: solo se pasa lo que la tarjeta muestra.
   return Object.fromEntries(['boletaId', 'numero', 'tipo', 'aviso'].filter((k) => r?.[k] !== undefined).map((k) => [k, r[k]]));
 };
