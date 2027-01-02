@@ -287,7 +287,8 @@ await paso('gerente en el celular: completa los kilos de un pedido y muestra la 
 });
 
 await paso('en el celular cada uno recibe solo su parte, y un cliente no baja nada del equipo', async () => {
-  const deEquipo = (nombre) => bajados[nombre].filter((u) => /mireparto-react|\/src\/equipo\/|\/equipo/.test(u));
+  const DEL_MAPA = /mireparto-react\/src\/(compartido\/mapa|utils\/mapaCamioneta)\.js/; // los colores del mapa: lo único compartido que usa el cliente
+  const deEquipo = (nombre) => bajados[nombre].filter((u) => /mireparto-react|\/src\/equipo\/|\/equipo/.test(u) && !DEL_MAPA.test(u));
   assert.deepEqual([...deEquipo('ana'), ...deEquipo('beto')], []);
   const tiene = (nombre, archivo) => bajados[nombre].some((u) => u.includes(`/src/equipo/${archivo}.jsx`));
   for (const [nombre, suyo] of [['operario', 'Operario'], ['chofer', 'Chofer'], ['gerente-celu', 'Gerente']]) {
