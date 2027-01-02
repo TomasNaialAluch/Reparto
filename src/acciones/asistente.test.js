@@ -206,7 +206,7 @@ const CASOS = {
   lista_corregir_cliente: [{ lista: 'l1', fila: 'sol', monto: 1500 }, () => L()[0].billAmount === 1500 && L()[1].billAmount === 2000],
   lista_cobrar: [{ lista: 'l1', fila: 'luna', cobrado: 500 }, () => JSON.stringify(L()[1]).includes('500') && JSON.stringify(L()[0]) === JSON.stringify(SEMILLA().repartos[0].clientes[0])],
   lista_quitar_cliente: [{ lista: 'l1', fila: 1 }, () => L().length === 1 && L()[0].id === 'x2'],
-  lista_fecha: [{ lista: 'l1', fecha: '2027-01-02' }, () => uno('repartos', 'l1').date === '2027-01-02' && L().length === 2],
+  lista_fecha: [{ lista: 'l1', fecha: '2030-01-15' }, () => uno('repartos', 'l1').date === '2030-01-15' && L().length === 2],
   lista_borrar: [{ lista: 'l1' }, no('repartos', 'l1')],
   boleta_corregir: [{ boleta: 'b1', renglones: nalga }, () => uno('boletas_venta', 'b1').total === 1320],
   boleta_kilos: [{ boleta: 'reparto_l1_x1', cliente: 'Carnicería Sol', renglones: nalga }, () => { const b = uno('boletas_venta', 'reparto_l1_x1'); return b.total === 1320 && b.origen === 'reparto' && b.repartoId === 'l1'; }],

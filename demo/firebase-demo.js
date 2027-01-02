@@ -58,7 +58,7 @@ const ponerRuta = (obj, ruta, valor) => {
 const mezclar = (o, d) => { Object.entries(d).forEach(([k, v]) => { if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && !v.__borrar && !v.__sumar && !v.__sacar) { if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}; mezclar(o[k], v); } else aplicar(o, k, v); }); return o; };
 const limpiar = (v) => (Array.isArray(v) ? v.map(limpiar) : v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiar(x)])) : v);
 
-export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({});
+export const getFirestore = () => ({}); export const initializeFirestore = () => ({}); export const persistentLocalCache = () => ({}); export const persistentSingleTabManager = () => ({});
 export const collection = (_db, nombre) => ({ __col: nombre });
 export const doc = (a, nombre, id) => (a && a.__col ? { __col: a.__col, id: `d${Date.now()}${autoId++}` } : { __col: nombre, id: id || `d${Date.now()}${autoId++}` });
 export const query = (c, ...r) => ({ __col: c.__col, __q: [...(c.__q || []), ...r] });
