@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   leerPrecio, normalizarAjustes, diapositivasQueGiran, facturaParaPantalla, lecturaCompleta, normalizarEstado,
   boletaParaPantalla, facturaVencida, textoPrecio, fraseFactura, ESTADO_INICIAL, SEGUNDOS_FACTURA,
+  textosFijos,
 } from './pantallaNegocio';
 
 describe('leerPrecio', () => {
@@ -99,5 +100,13 @@ describe('leer la boleta entera', () => {
     const f = boletaParaPantalla(b, { conSaldo: true });
     expect(f.total).toBe(136250);
     expect(lecturaCompleta(f)).toMatch(/Saldo anterior: cinco mil pesos/);
+  });
+});
+
+describe('teléfonos en la pantalla del negocio', () => {
+  it('el único que se muestra es el del bot', () => {
+    const t = textosFijos();
+    expect(t.telefono).toBeUndefined();
+    expect(t.whatsapp.replace(/\D/g, '')).toBe('5491173508899');
   });
 });

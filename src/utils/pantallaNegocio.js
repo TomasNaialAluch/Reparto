@@ -141,11 +141,11 @@ export const lecturaCompleta = (factura) => {
   return [nombre && !/^consumidor final$/i.test(nombre) ? `Boleta de ${nombre}.` : 'Tu boleta.', ...renglones, `${rotulo} ${pesosHablados(factura?.total)}.`].join(' ');
 };
 
-/** Textos de las diapositivas fijas. Salen de los datos del negocio, nada inventado. */
+/** Textos de las diapositivas fijas. Salen de los datos del negocio, nada inventado.
+ * El único teléfono que se muestra es el del bot: el fijo no va, para que los pedidos entren por el chat. */
 export const textosFijos = () => ({
   horario: DATOS_LA_TRINIDAD.horario,
   direccion: DATOS_LA_TRINIDAD.direccion,
-  telefono: DATOS_LA_TRINIDAD.telefono,
   whatsapp: DATOS_LA_TRINIDAD.whatsappPedidos,
 });
 
