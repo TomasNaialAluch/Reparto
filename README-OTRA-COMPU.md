@@ -43,6 +43,7 @@ Lo publicado es `e3afa91` (31/12). Desde entonces cambiaron reglas y funciones, 
 - La venta que carga el operario: buscar el cliente y mandarla para aprobar (función `operarioClientes` y reglas).
 - En el asistente de gerentes, los pedidos dictados en tarjetas, la grilla y los kilos para tocar (`chatAsistente`). Lo demás del
   asistente anda con la versión publicada.
+- Crear usuarios, cambiar claves y cerrar aparatos hablándole al asistente (las funciones del asistente). A mano, desde "Equipo y accesos", anda.
 - Del chofer: los botones "Llegué" y "Ya descargué" (reglas), y que lo que cobra pase solo a la lista de Mi Reparto (función
   `cobrosALista`). La app de Android necesita las dos cosas publicadas antes de instalarla.
 - El bot nuevo, que contesta siempre y toma los datos de las compras grandes (`webhookWhatsApp`, `chatWeb` y `clienteChat`). El chat
