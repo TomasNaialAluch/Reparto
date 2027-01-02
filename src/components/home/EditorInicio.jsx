@@ -12,6 +12,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Tecla from './Tecla';
+import EditorWidgets from './EditorWidgets';
+import { normalizarWidgets } from '../../config/widgetsHome';
 import {
   CON_CANDADO, idDe, normalizar, moverTecla, dondeEsta, ocultar, renombrarBloque, agregarBloque, borrarBloque,
 } from '../../config/homeSecciones';
@@ -88,6 +90,7 @@ const FilaArrastrable = ({ bloque, porId, alRenombrar, alBorrar, alOcultar }) =>
 
 const EditorInicio = ({ catalogo, inicial, alGuardar, alCancelar, alRestaurar }) => {
   const [d, setD] = useState(() => normalizar(inicial, catalogo));
+  const [widgets, setWidgets] = useState(() => normalizarWidgets(inicial?.widgets));
   const [agarrado, setAgarrado] = useState(null);
   const [estado, setEstado] = useState(null); // null | 'guardando' | 'error'
   const [confirmando, setConfirmando] = useState(false);
@@ -157,7 +160,7 @@ const EditorInicio = ({ catalogo, inicial, alGuardar, alCancelar, alRestaurar })
 
   const guardar = async () => {
     setEstado('guardando');
-    try { await alGuardar(d); } catch { setEstado('error'); }
+    try { await alGuardar({ ...d, widgets }); } catch { setEstado('error'); }
   };
   const restaurar = async () => {
     setEstado('guardando');
@@ -197,6 +200,8 @@ const EditorInicio = ({ catalogo, inicial, alGuardar, alCancelar, alRestaurar })
         </div>
         {estado === 'error' && <p role="alert" className="editor-error">No se pudo guardar. Revisá la conexión y probá de nuevo.</p>}
       </div>
+
+      <EditorWidgets widgets={widgets} alCambiar={setWidgets} />
 
       <DndContext
         sensors={sensores} collisionDetection={colision}

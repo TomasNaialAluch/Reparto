@@ -28,3 +28,5 @@ export {
 } from './src/cuentasClientes.js';
 // Segunda pantalla: clima y noticias del día para el modo publicidad.
 export { publicidadDelDia } from './src/publicidad.js';
+// Inicio de Mi Reparto: titulares de carne, mercado y política.
+export { noticiasInicio } from './src/noticiasInicio.js';

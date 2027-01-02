@@ -8,6 +8,7 @@ vi.mock('../components/avisos/PanelAvisos', () => ({ default: () => <div>avisos<
 vi.mock('../components/avisos/CampanaAvisos', () => ({ default: () => <button type="button">campana</button> }));
 vi.mock('../components/home/MisAccesos', () => ({ default: () => <div>accesos</div> }));
 vi.mock('../components/home/home.css', () => ({}));
+vi.mock('../components/home/widgets/datos', () => ({ HORA: 3600e3, traerClima: async () => null, traerNoticias: async () => null }));
 vi.mock('../components/home/useDisenoHome', () => ({ useDisenoHome: () => ({ guardado: null, esAdmin: false }) }));
 vi.mock('../contexts/FirebaseContext', () => ({ useAcceso: () => ({ listo: false, permisos: [], esGerente: false }) }));
 
@@ -28,7 +29,7 @@ describe('Home', () => {
   });
 
   it('deja Home AI dentro del último bloque', () => {
-    const ultimo = html.slice(html.lastIndexOf('<section'));
+    const ultimo = html.slice(html.lastIndexOf('<section class="home-seccion"'));
     expect(ultimo).toContain('Home AI');
     expect(html.match(/Home AI/g)).toHaveLength(1);
   });
@@ -84,5 +85,24 @@ describe('Inicio sin vista Tablero', () => {
     const html = pagina({});
     expect(html).not.toContain('Tablero');
     expect(html).not.toMatch(/>Opciones</);
+  });
+});
+
+describe('Home con widgets', () => {
+  it('de fábrica: noticias antes de las opciones y clima después', () => {
+    const html = pagina({});
+    expect(html.indexOf('aria-label="Noticias"')).toBeLessThan(html.indexOf('Para hoy'));
+    expect(html.indexOf('aria-label="Clima de la semana"')).toBeGreaterThan(html.indexOf('Para hoy'));
+  });
+
+  it('lo que se sacó no aparece, y sin nada a la derecha no queda la columna vacía', () => {
+    const html = pagina({ guardado: { widgets: { izquierda: [], derecha: [], ocultos: ['clima', 'noticias'] } } });
+    expect(html).not.toContain('aria-label="Noticias"');
+    expect(html).not.toContain('home-con-derecha');
+  });
+
+  it('el editor deja elegir el lado de cada uno', () => {
+    const html = pagina({ esAdmin: true, editandoInicial: true });
+    ['Widgets', 'Clima de la semana', 'Izquierda', 'Derecha', 'No mostrar'].forEach((t) => expect(html).toContain(t));
   });
 });

@@ -37,3 +37,8 @@
 .editor-quitar { position: absolute; top: -8px; left: -8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #C9A24A; background: #14243a; color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; z-index: 2; }
 .editor-quitar:hover { background: #8f1d1d; }
 @media (pointer: coarse) { .editor-quitar { width: 40px; height: 40px; top: -10px; left: -10px; } }
+.editor-widgets { border-style: solid; border-color: rgba(201,162,74,0.55); }
+.editor-widget { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
+.editor-widget strong { flex: 0 0 190px; font-size: 0.95rem; }
+.editor-widget button:hover { background: rgba(201,162,74,0.2); }
+.editor-widget button[aria-pressed="true"] { background: #C9A24A; color: #14243a; }

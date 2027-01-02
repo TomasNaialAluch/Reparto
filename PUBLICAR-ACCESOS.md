@@ -39,6 +39,7 @@ Los mismos pasos, con estas diferencias:
 2. **Funciones, siempre antes que las páginas**: `firebase deploy --only functions`. Suma las cuentas de clientes, el envío de
    comprobantes, el seguimiento, las acciones del asistente (`chatAsistente`, `confirmarAccion`) y las notas de voz (`interpretarAudio`), y la que prepara a la
    madrugada el clima y las noticias de la pantalla (`publicidadDelDia`, usa Cloud Scheduler).
+   `noticiasInicio` deja una vez por hora los titulares del widget del Inicio; hasta publicarla, ese widget solo anda con `npm run dev`.
    Las páginas nuevas las llaman: publicadas al revés, dan error.
    También `cobrosALista`, que pasa lo que cobra el chofer a la lista de Mi Reparto. Es la primera que arranca con un cambio en la base:
    Firebase puede pedir activar Eventarc y, la primera vez, fallar por permisos recién dados. Esperar unos minutos y repetir.
